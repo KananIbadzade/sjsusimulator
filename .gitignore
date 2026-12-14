@@ -1,0 +1,25 @@
+# OS and Python
+.DS_Store
+__pycache__/
+*.py[cod]
+
+# Local dev snapshots, tuning labs, scratch downloads, and build outputs
+.snaps/
+labs/
+scratch/
+.scratch/
+dist/
+
+# Secrets and local environment files
+.env
+.env.*
+
+# Local agent skills and assistant instructions (not tracked in Git)
+.agents/
+.cursor/
+AGENTS.md
+GEMINI.md
+CLAUDE.md
+
+# Raw intermediate downloads (keep baked/packed campus data used by the app)
+data/osm.json
