@@ -1,4 +1,5 @@
 import { createCustomizer } from './customizer.js';
+import { TIMES, setHour } from './look.js';
 
 // Camera tracks are anchored to the SJSU bake. Drift across the facade, then
 // dissolve through blue instead of flying through intervening buildings.
@@ -11,13 +12,51 @@ const tour = [
 
 const $ = id => document.getElementById(id);
 const state = document.body.dataset;
-export const playing = () => state.screen === 'play';
+const settings = $('settings');
+export const playing = () => state.screen === 'play' && !settings.open;
+
+function setupSettings(player) {
+  const slider = $('sensitivity'), hours = $('hours');
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem('sjsu.settings')); } catch { /* Use defaults. */ }
+  let hour = TIMES.some(t => t.hour === saved?.hour) ? saved.hour : 14;
+  if (Number.isFinite(saved?.sensitivity)) slider.value = saved.sensitivity;
+
+  function apply(save) {
+    player.state.sensitivity = slider.valueAsNumber;
+    $('speed').value = `${slider.value}×`;
+    setHour(hour);
+    for (const btn of hours.children) btn.setAttribute('aria-pressed', String(+btn.value === hour));
+    if (save) {
+      try {
+        localStorage.setItem('sjsu.settings', JSON.stringify({ hour, sensitivity: player.state.sensitivity }));
+      } catch { /* Settings still work without persistent storage. */ }
+    }
+  }
+  for (const time of TIMES) {
+    const button = document.createElement('button');
+    button.textContent = time.label;
+    button.value = time.hour;
+    button.onclick = () => { hour = time.hour; apply(true); };
+    hours.append(button);
+  }
+  slider.oninput = () => apply(true);
+  apply(false);
+}
 
 export function createUI(camera, player, campus) {
   const curtain = $('curtain'), sight = $('sight');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let elapsed = 0, transition = 0;
   state.screen = campus ? 'title' : 'play';
+  setupSettings(player);
+  $('title-settings').onclick = $('game-settings').onclick = () => {
+    if (transition) return;
+    if (document.pointerLockElement) document.exitPointerLock();
+    player.clearInput();
+    settings.showModal();
+  };
+  $('close-settings').onclick = () => settings.close();
   const editor = createCustomizer(camera, player);
   $('customize').onclick = () => {
     if (transition) return;
@@ -35,6 +74,7 @@ export function createUI(camera, player, campus) {
   });
 
   function play() {
+    if (settings.open) settings.close();
     if (state.screen === 'edit') editor.close();
     transition = 0;
     curtain.style.opacity = '0';
