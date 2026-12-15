@@ -3,7 +3,8 @@
 // building with that id is skipped (buildings.js), its footprint still blocks the player, and the builder's merged
 // mesh stands in its place. See README.md in this folder for the workflow and the budget.
 // A builder may open a walkable passage through its footprint by setting, on the object it returns:
-//   userData.collide = [[x, z], ...][]  player collision outlines (world metres) used instead of the footprint
+//   userData.collide = [[x, z], ...][]  player collision outlines (world metres) used instead of the footprint; they
+//                                       may reach outside it (a fence, a railing), the lookup grid is widened to match
 //   userData.floorAt(x, z)              walkable floor height there, or -Infinity (raises the ground for the player)
 //   userData.roofed(x, y, z)            true inside the mass over the passage (keeps the camera under its ceiling)
 import * as THREE from 'three';
@@ -48,7 +49,7 @@ export const LANDMARKS = {
   w467837309: scienceBuilding, // Science Building (SCI)
 };
 
-export function buildLandmarks(records, heightAt) {
+export function buildLandmarks(records, heightAt, grid) {
   const material = solidMaterial(true), group = new THREE.Group(), built = [], floors = [], roofs = [];
   for (const rec of records) {
     const build = LANDMARKS[rec.id];
@@ -57,7 +58,7 @@ export function buildLandmarks(records, heightAt) {
       const obj = build({ THREE, building: rec, heightAt, palette, paint: paintLit, mergeGeometries, material });
       obj.name = `landmark:${rec.id}`;
       const { collide, floorAt, roofed } = obj.userData;
-      if (collide) rec.collide = collide;
+      if (collide) { rec.collide = collide; if (grid) widen(grid, rec, collide); }
       if (floorAt) floors.push(floorAt);
       if (roofed) roofs.push(roofed);
       group.add(obj);
@@ -77,4 +78,15 @@ export function buildLandmarks(records, heightAt) {
   const floorAt = floors.length ? (x, z) => floors.reduce((h, f) => Math.max(h, f(x, z)), -Infinity) : null;
   const roofed = roofs.length ? (x, y, z) => roofs.some(f => f(x, y, z)) : null;
   return { group, floorAt, roofed, stats: { landmarks: built, drawCalls, triangles } };
+}
+
+// Register a record in every grid cell its collision outlines touch, so collision finds it there too.
+function widen(grid, rec, rings) {
+  let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+  for (const r of rings) for (const [x, z] of r) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
+  const c = grid.cell;
+  for (let i = Math.floor(x0 / c); i <= Math.floor(x1 / c); i++) for (let j = Math.floor(z0 / c); j <= Math.floor(z1 / c); j++) {
+    const x = (i + 0.5) * c, z = (j + 0.5) * c;
+    if (!grid.at(x, z).includes(rec)) grid.add(rec, x, z, x, z);
+  }
 }
