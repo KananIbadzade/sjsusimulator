@@ -13,7 +13,8 @@ import { buildSky } from './sky.js';
 import { createPlayer } from './player.js';
 import { installDebug } from './debug.js';
 import { LANDMARKS, buildLandmarks } from './landmarks/index.js';
-import { toPts, inside, area } from './geom.js';
+import { inside } from './geom.js';
+import { createPlaceBanner } from './place_banner.js';
 
 const $ = id => document.getElementById(id);
 const bar = (p, text) => { $('bar').style.transform = `scaleX(${p})`; if (text) $('status').textContent = text; };
@@ -70,14 +71,9 @@ async function main() {
     if (!buildings.grid.at(x, z).some(b => inside(b.rings, x, z))) { player.go(x, z); break; }
   }
 
-  // place names: the smallest named area under the player, at most 4 times a second
-  const named = data.areas.filter(a => a.name).map(a => ({ name: a.name, rings: a.rings.map(toPts) })).map(a => ({ ...a, size: Math.abs(area(a.rings[0])) })).sort((a, b) => a.size - b.size);
-  let placeAt = 0;
-  const place = t => {
-    if (t - placeAt < 250) return; placeAt = t;
-    const p = player.pos, b = buildings.grid.at(p.x, p.z).find(b => b.name && inside(b.rings, p.x, p.z));
-    $('place').textContent = b?.name || named.find(a => inside(a.rings, p.x, p.z))?.name || '';
-  };
+  // top sliding building info & campus history notification bar (<= 4 Hz)
+  const banner = createPlaceBanner({ data, buildings, el: $('place') });
+  banner.update(player.pos, performance.now(), true);
 
   const resize = () => {
     const w = innerWidth || 1280, h = innerHeight || 800; // a hidden pane can report 0x0
@@ -90,7 +86,7 @@ async function main() {
     const fc = window.toolkit?.freeCam; // debug: a free camera { pos: [x, y, z], at: [x, y, z] }
     if (fc) { camera.position.set(...fc.pos); camera.lookAt(...fc.at); }
     sky.update(camera.position); trees.update(camera.position);
-    place(performance.now());
+    banner.update(player.pos, performance.now());
     renderer.render(scene, camera);
   };
   const info = { name, buildings: buildings.stats, landmarks: landmarks.stats, trees: trees.stats };
