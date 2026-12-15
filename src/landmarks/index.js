@@ -2,6 +2,10 @@
 // the map building it replaces (OSM "w<way id>" / "r<relation id>", or "s<n>" in the offline sample). The extruded
 // building with that id is skipped (buildings.js), its footprint still blocks the player, and the builder's merged
 // mesh stands in its place. See README.md in this folder for the workflow and the budget.
+// A builder may open a walkable passage through its footprint by setting, on the object it returns:
+//   userData.collide = [[x, z], ...][]  player collision outlines (world metres) used instead of the footprint
+//   userData.floorAt(x, z)              walkable floor height there, or -Infinity (raises the ground for the player)
+//   userData.roofed(x, y, z)            true inside the mass over the passage (keeps the camera under its ceiling)
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { palette, paintLit, solidMaterial } from '../look.js';
@@ -45,13 +49,17 @@ export const LANDMARKS = {
 };
 
 export function buildLandmarks(records, heightAt) {
-  const material = solidMaterial(true), group = new THREE.Group(), built = [];
+  const material = solidMaterial(true), group = new THREE.Group(), built = [], floors = [], roofs = [];
   for (const rec of records) {
     const build = LANDMARKS[rec.id];
     if (!build) continue;
     try {
       const obj = build({ THREE, building: rec, heightAt, palette, paint: paintLit, mergeGeometries, material });
       obj.name = `landmark:${rec.id}`;
+      const { collide, floorAt, roofed } = obj.userData;
+      if (collide) rec.collide = collide;
+      if (floorAt) floors.push(floorAt);
+      if (roofed) roofs.push(roofed);
       group.add(obj);
       built.push(rec.id);
     } catch (e) { console.warn(`landmark ${rec.id} failed to build:`, e); } // a silent failure is easy to miss: check toolkit.info.landmarks
@@ -66,5 +74,7 @@ export function buildLandmarks(records, heightAt) {
   }
   let triangles = 0, drawCalls = 0;
   group.traverse(o => { if (o.isMesh) { drawCalls++; const g = o.geometry; triangles += (g.index ? g.index.count : g.attributes.position.count) / 3; } });
-  return { group, stats: { landmarks: built, drawCalls, triangles } };
+  const floorAt = floors.length ? (x, z) => floors.reduce((h, f) => Math.max(h, f(x, z)), -Infinity) : null;
+  const roofed = roofs.length ? (x, y, z) => roofs.some(f => f(x, y, z)) : null;
+  return { group, floorAt, roofed, stats: { landmarks: built, drawCalls, triangles } };
 }

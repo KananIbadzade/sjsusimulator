@@ -12,7 +12,9 @@ const MODES = {
   scooter: { label: 'E-Scooter', walk: 13.5, boost: 20.0, accel: 22, turn: 8.5, jump: 5.2, dist: 5.4, fovBoost: 8, lean: 0.20 },
 };
 
-export function createPlayer({ camera, dom, heightAt, buildings, docks, onMode, playing }) {
+export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, docks, onMode, playing, floorAt, roofed }) {
+  // Walkable ground: the terrain, raised by landmark floors (a passage floor, its steps) where they exist.
+  const heightAt = floorAt ? (x, z) => Math.max(terrainAt(x, z), floorAt(x, z)) : terrainAt;
   const pos = new THREE.Vector3(0, heightAt(0, 0), 0);
   const st = {
     mode: 'foot', yaw: 0, camYaw: 0, camPitch: -0.18, sensitivity: 1,
@@ -121,18 +123,20 @@ export function createPlayer({ camera, dom, heightAt, buildings, docks, onMode, 
     for (const b of near(pos.x, pos.z)) {
       if (pos.y > b.top - 0.2 || pos.y + 1.8 < b.base - 2) continue;
       let best = null;
-      for (const r of b.rings) for (let i = 0; i < r.length; i++) {
+      const rings = b.collide || b.rings; // a landmark may open a walkable passage through its footprint
+      for (const r of rings) for (let i = 0; i < r.length; i++) {
         const c = closest(pos.x, pos.z, ...r[i], ...r[(i + 1) % r.length]);
         if (!best || c[2] < best[2]) best = c;
       }
       if (!best) continue;
-      const d = Math.sqrt(best[2]), into = inside(b.rings, pos.x, pos.z);
+      const d = Math.sqrt(best[2]), into = inside(rings, pos.x, pos.z);
       if (!into && d >= R) continue;
       const nx = (pos.x - best[0]) / (d || 1), nz = (pos.z - best[1]) / (d || 1), s = into ? -1 : 1;
       pos.x = best[0] + nx * s * R; pos.z = best[1] + nz * s * R;
     }
   }
-  const solid = (x, y, z) => y < heightAt(x, z) + 0.25 || [...buildings.grid.at(x, z)].some(b => y < b.top + 0.7 && y > b.base - 3 && inside(b.rings, x, z));
+  const solid = (x, y, z) => y < heightAt(x, z) + 0.25 || roofed?.(x, y, z) ||
+    [...buildings.grid.at(x, z)].some(b => y < b.top + 0.7 && y > b.base - 3 && inside(b.collide || b.rings, x, z));
 
   const fwd = new THREE.Vector3(), right = new THREE.Vector3(), move = new THREE.Vector3();
   const pivot = new THREE.Vector3(), dir = new THREE.Vector3(), probe = new THREE.Vector3();
