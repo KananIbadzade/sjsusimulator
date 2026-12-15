@@ -10,10 +10,13 @@
 //   toolkit.info                          what was built: counts, triangles, draw calls, landmarks
 // Keep these out of the shipped build if you like, but keep them while you build: you cannot judge what you
 // cannot snapshot or measure.
+import { setHour } from './look.js';
+
 export function installDebug({ renderer, frame, player, heightAt, info, minimap }) {
   const step = (n = 1) => { for (let i = 0; i < n; i++) frame(1 / 30); };
   window.toolkit = {
     info, renderer, player, heightAt, step, freeCam: null,
+    time: hour => { setHour(hour); step(); },
     go: (x, z) => { player.go(x, z); step(2); return [x, +heightAt(x, z).toFixed(2), z]; },
     look: (yaw, pitch) => { player.look(yaw, pitch); step(2); },
     mode: m => { player.setMode(m); step(2); return player.getMode(); },
