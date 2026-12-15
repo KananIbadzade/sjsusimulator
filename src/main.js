@@ -126,7 +126,8 @@ export async function main() {
     $('switch-ride').hidden = mode === 'foot';
     $('switch-ride').textContent = mode === 'bike' ? 'Scooter' : 'Bike';
   };
-  const player = createPlayer({ camera, dom: canvas, heightAt, buildings, docks, onMode: syncModeUI, playing });
+  const player = createPlayer({ camera, dom: canvas, heightAt, buildings, docks, onMode: syncModeUI, playing,
+    floorAt: landmarks.floorAt, roofed: landmarks.roofed });
   scene.add(player.rig);
   modeBtns.forEach(b => b.addEventListener('click', () => player.setMode(b.dataset.mode)));
   syncModeUI('foot');
