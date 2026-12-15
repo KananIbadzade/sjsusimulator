@@ -19,6 +19,7 @@ import clarkHall from './clark_hall.js';
 import macquarrieHall from './macquarrie_hall.js';
 import duncanHall from './duncan_hall.js';
 import businessTower from './business_tower.js';
+import smithCarlosStatue from './smith_carlos_statue.js';
 
 export const LANDMARKS = {
   s4: exampleTower,          // "Tower" in data/sample.json
@@ -50,6 +51,14 @@ export function buildLandmarks(records, heightAt) {
       group.add(obj);
       built.push(rec.id);
     } catch (e) { console.warn(`landmark ${rec.id} failed to build:`, e); } // a silent failure is easy to miss: check toolkit.info.landmarks
+  }
+  if (records.some(r => r.id === 'w25774628')) {
+    try {
+      const statue = smithCarlosStatue({ THREE, heightAt, palette, paint: paintLit, mergeGeometries, material });
+      statue.name = 'landmark:smith-carlos-statue';
+      group.add(statue);
+      built.push('smith-carlos-statue');
+    } catch (e) { console.warn('landmark smith-carlos-statue failed to build:', e); }
   }
   let triangles = 0, drawCalls = 0;
   group.traverse(o => { if (o.isMesh) { drawCalls++; const g = o.geometry; triangles += (g.index ? g.index.count : g.attributes.position.count) / 3; } });
