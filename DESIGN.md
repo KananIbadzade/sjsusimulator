@@ -130,6 +130,7 @@ The world uses clean, stylized low-poly geometry with flat colors, soft vertical
     player.js        — walk, sprint, jump, 2D footprint collision, bike & e-scooter modes
     place_banner.js  — spatial grid lookup + top building notification bar + SJSU lore data
     campus_life.js   — fearless squirrels + 7th St clipboard petitioners
+    street_props.js  — instanced benches, lamps, and blue/gold banners
     minimap.js       — pre-rendered minimap + full map overlay + shuttle fast-travel
     mobile.js        — pointer-event virtual joystick, drag-look, portrait FOV
     ui.js            — title flyover, character customizer, settings panel
@@ -213,7 +214,7 @@ The world uses clean, stylized low-poly geometry with flat colors, soft vertical
 - [x] Add **Fearless Campus Squirrels** (six instanced squirrels near Student Union & Tower Lawn that approach, stare, and return home)
 - [x] Add **Clipboard Petitioners** along 7th Street Plaza and Paseo de San Carlos with a session counter for clean passes
 - [x] Instance six bike/e-scooter racks, clear building and path footprints, and keep the CEFCU shuttle landing 5 m from its rack
-- [ ] Add campus street props via `InstancedMesh` (benches, lamps, Spartan blue/gold banners)
+- [x] Add 15 benches, 17 lamps, and 17 Spartan blue/gold banners via `InstancedMesh` (3 draw calls; 0.1 ms median paired cost at spawn)
 
 ### Milestone 6 — Title Screen, Character Customizer & Mobile Support
 - [ ] Build live landmark flyover title screen, loading bar with error states, character customizer, and single Settings panel
