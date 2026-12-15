@@ -11,8 +11,10 @@ import { buildBuildings } from './buildings.js';
 import { buildTrees } from './trees.js';
 import { buildSky } from './sky.js';
 import { createPlayer } from './player.js';
+import { buildCampusDocks } from './vehicles.js';
 import { installDebug } from './debug.js';
 import { LANDMARKS, buildLandmarks } from './landmarks/index.js';
+import { solidMaterial } from './look.js';
 import { inside } from './geom.js';
 import { createPlaceBanner } from './place_banner.js';
 
@@ -63,8 +65,15 @@ async function main() {
   const sky = buildSky();
   scene.add(trees.group, sky.mesh);
 
-  const player = createPlayer({ camera, dom: canvas, heightAt, buildings });
+  const docks = buildCampusDocks({ heightAt, material: solidMaterial() });
+  scene.add(docks.mesh);
+
+  const modeBtns = [...document.querySelectorAll('#mode-bar button[data-mode]')];
+  const syncModeUI = mode => modeBtns.forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+  const player = createPlayer({ camera, dom: canvas, heightAt, buildings, docks, onMode: syncModeUI });
   scene.add(player.rig);
+  modeBtns.forEach(b => b.addEventListener('click', () => player.setMode(b.dataset.mode)));
+  syncModeUI('foot');
   // spawn at the origin, or the nearest point outside every building (spiral search)
   for (let k = 0, a = 0; k < 400; k++, a += 0.7) {
     const r = k * 0.8, x = Math.cos(a) * r, z = Math.sin(a) * r;

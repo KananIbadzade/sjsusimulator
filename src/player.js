@@ -1,50 +1,89 @@
-// player.js: a simple character and a third-person camera.
-//
-// - WASD / arrows to walk (relative to where the camera looks), Shift to sprint, Space to jump. Click the canvas for
-//   pointer lock, then the mouse turns the camera.
-// - Collision is 2D against building footprints (cheap, exact enough), plus terrain height from heightAt(), so the
-//   player walks on the same surface the GPU draws.
-// - The step phase advances by distance walked, not by time, so the feet never slide whatever the speed.
-// - The camera sits over the shoulder at ~4.5 m and pulls in when a building or the ground is in the way (a short
-//   march along the view ray against the same footprints), snapping in fast and easing back out.
-// Replace the capsule with your own character; keep the distance-driven phase.
+// player.js: third-person student character, walk/sprint/jump, bicycle & e-scooter riding, and orbit camera.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { palette, solidMaterial, paint } from './look.js';
 import { inside, closest } from './geom.js';
+import { createBicycleRig, createScooterRig } from './vehicles.js';
 
-const R = 0.35, WALK = 4.2, SPRINT = 9, STRIDE = 1.5, DIST = 4.5, EYE = 1.55;
+const R = 0.38, STRIDE = 1.55, EYE = 1.62;
+const MODES = {
+  foot:    { label: 'On Foot',   walk: 4.6,  boost: 9.5,  accel: 34, turn: 12, jump: 6.2, dist: 4.5, fovBoost: 4, lean: 0 },
+  bike:    { label: 'Bicycle',   walk: 14.5, boost: 22.0, accel: 16, turn: 6.5, jump: 4.8, dist: 5.8, fovBoost: 9, lean: 0.24 },
+  scooter: { label: 'E-Scooter', walk: 13.5, boost: 20.0, accel: 22, turn: 8.5, jump: 5.2, dist: 5.4, fovBoost: 8, lean: 0.20 },
+};
 
-export function createPlayer({ camera, dom, heightAt, buildings }) {
+export function createPlayer({ camera, dom, heightAt, buildings, docks, onMode }) {
   const pos = new THREE.Vector3(0, heightAt(0, 0), 0);
-  const st = { yaw: 0, camYaw: 0, camPitch: -0.18, vy: 0, ground: true, phase: 0, camDist: DIST, sprint: false };
+  const st = {
+    mode: 'foot', yaw: 0, camYaw: 0, camPitch: -0.18,
+    vx: 0, vz: 0, vy: 0, ground: true, phase: 0, lean: 0, camDist: 4.5, boost: false,
+  };
   const keys = new Set();
 
-  // character: body + head + a pack on the back (shows facing) merged into one mesh; two feet animate with the phase
+  // stylized student character (shared solidMaterial)
   const mat = solidMaterial();
-  const body = new THREE.Mesh(mergeGeometries([
-    paint(new THREE.CapsuleGeometry(0.3, 0.75, 4, 10).translate(0, 0.95, 0), palette.body),
-    paint(new THREE.SphereGeometry(0.22, 12, 8).translate(0, 1.68, 0), palette.body),
-    paint(new THREE.BoxGeometry(0.4, 0.45, 0.2).translate(0, 1.15, 0.3), palette.accent),
+  const norm = g => { const n = g.index ? g.toNonIndexed() : g; n.deleteAttribute('uv'); return n; };
+  const torso = new THREE.Mesh(mergeGeometries([
+    paint(norm(new THREE.CapsuleGeometry(0.25, 0.56, 4, 10)).translate(0, 1.02, 0), palette.accent), // Spartan Blue hoodie
+    paint(norm(new THREE.SphereGeometry(0.21, 12, 8)).translate(0, 1.64, 0), '#e7c6a5'),           // head
+    paint(norm(new THREE.SphereGeometry(0.215, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.55)).translate(0, 1.66, 0.01), '#2a2420'), // hair
+    paint(norm(new THREE.BoxGeometry(0.36, 0.42, 0.18)).translate(0, 1.08, 0.24), '#e5a823'),      // Spartan Gold backpack
   ]), mat);
-  const foot = () => new THREE.Mesh(paint(new THREE.BoxGeometry(0.16, 0.12, 0.3), palette.accent), mat);
-  const feet = [foot(), foot()];
+  const limb = (w, h, d, col) => new THREE.Mesh(paint(norm(new THREE.BoxGeometry(w, h, d)), col), mat);
+  const arms = [limb(0.13, 0.46, 0.13, palette.accent), limb(0.13, 0.46, 0.13, palette.accent)];
+  const legs = [limb(0.15, 0.58, 0.17, '#2d3748'), limb(0.15, 0.58, 0.17, '#2d3748')];
+  const rider = new THREE.Group();
+  rider.add(torso, ...arms, ...legs);
+
+  const bike = createBicycleRig(mat);
+  const scooter = createScooterRig(mat);
+  bike.group.visible = false;
+  scooter.group.visible = false;
+
+  const tilt = new THREE.Group();
+  tilt.add(rider, bike.group, scooter.group);
   const rig = new THREE.Group();
-  rig.add(body, ...feet);
+  rig.add(tilt);
+
+  function setMode(next) {
+    if (!MODES[next]) return;
+    st.mode = next;
+    bike.group.visible = next === 'bike';
+    scooter.group.visible = next === 'scooter';
+    onMode?.(next, MODES[next].label);
+  }
 
   // ---- input
-  addEventListener('keydown', e => { keys.add(e.code); if (e.code === 'Space' && st.ground) { st.vy = 5; st.ground = false; } });
+  addEventListener('keydown', e => {
+    if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+    keys.add(e.code);
+    if (e.code === 'Space' && st.ground) { st.vy = MODES[st.mode].jump; st.ground = false; }
+    if (e.code === 'Digit1') setMode('foot');
+    if (e.code === 'Digit2') setMode('bike');
+    if (e.code === 'Digit3') setMode('scooter');
+    if (e.code === 'KeyE') {
+      if (st.mode !== 'foot') setMode('foot');
+      else {
+        const d = docks?.nearest(pos.x, pos.z);
+        setMode(d ? d.kind : 'scooter');
+      }
+    }
+  });
   addEventListener('keyup', e => keys.delete(e.code));
   addEventListener('blur', () => keys.clear());
   dom.addEventListener('click', () => dom.requestPointerLock?.());
   addEventListener('mousemove', e => {
     if (document.pointerLockElement !== dom) return;
     st.camYaw -= e.movementX * 0.0025;
-    st.camPitch = Math.min(0.9, Math.max(-1.2, st.camPitch - e.movementY * 0.0025));
+    st.camPitch = Math.min(0.85, Math.max(-1.15, st.camPitch - e.movementY * 0.0025));
   });
 
-  // ---- collision: push the circle out of nearby footprint edges (only below the roof)
-  const near = (x, z) => { const s = new Set(); for (const [a, b] of [[R, R], [-R, R], [R, -R], [-R, -R]]) for (const r of buildings.grid.at(x + a, z + b)) s.add(r); return s; };
+  // ---- 2D building footprint collision
+  const near = (x, z) => {
+    const s = new Set();
+    for (const [a, b] of [[R, R], [-R, R], [R, -R], [-R, -R]]) for (const r of buildings.grid.at(x + a, z + b)) s.add(r);
+    return s;
+  };
   function collide() {
     for (const b of near(pos.x, pos.z)) {
       if (pos.y > b.top - 0.2 || pos.y + 1.8 < b.base - 2) continue;
@@ -56,61 +95,104 @@ export function createPlayer({ camera, dom, heightAt, buildings }) {
       if (!best) continue;
       const d = Math.sqrt(best[2]), into = inside(b.rings, pos.x, pos.z);
       if (!into && d >= R) continue;
-      const nx = (pos.x - best[0]) / (d || 1), nz = (pos.z - best[1]) / (d || 1), s = into ? -1 : 1; // inside: out past the nearest edge
+      const nx = (pos.x - best[0]) / (d || 1), nz = (pos.z - best[1]) / (d || 1), s = into ? -1 : 1;
       pos.x = best[0] + nx * s * R; pos.z = best[1] + nz * s * R;
     }
   }
   const solid = (x, y, z) => y < heightAt(x, z) + 0.25 || [...buildings.grid.at(x, z)].some(b => y < b.top + 0.7 && y > b.base - 3 && inside(b.rings, x, z));
 
   const fwd = new THREE.Vector3(), right = new THREE.Vector3(), move = new THREE.Vector3();
+  const pivot = new THREE.Vector3(), dir = new THREE.Vector3(), probe = new THREE.Vector3();
+
   function update(dt) {
     dt = Math.min(dt, 0.05);
+    const cfg = MODES[st.mode];
     fwd.set(-Math.sin(st.camYaw), 0, -Math.cos(st.camYaw)); right.set(-fwd.z, 0, fwd.x);
     move.set(0, 0, 0);
     if (keys.has('KeyW') || keys.has('ArrowUp')) move.add(fwd);
     if (keys.has('KeyS') || keys.has('ArrowDown')) move.sub(fwd);
     if (keys.has('KeyD') || keys.has('ArrowRight')) move.add(right);
     if (keys.has('KeyA') || keys.has('ArrowLeft')) move.sub(right);
-    st.sprint = keys.has('ShiftLeft') || keys.has('ShiftRight');
+    st.boost = keys.has('ShiftLeft') || keys.has('ShiftRight');
+
+    const topSpeed = st.boost ? cfg.boost : cfg.walk;
+    let tx = 0, tz = 0;
+    if (move.lengthSq() > 0) { move.normalize(); tx = move.x * topSpeed; tz = move.z * topSpeed; }
+    const blend = Math.min(1, cfg.accel * dt / Math.max(topSpeed, 1));
+    st.vx += (tx - st.vx) * blend;
+    st.vz += (tz - st.vz) * blend;
+
     const x0 = pos.x, z0 = pos.z;
-    if (move.lengthSq() > 0) {
-      move.normalize().multiplyScalar((st.sprint ? SPRINT : WALK) * dt);
-      pos.add(move);
-      const want = Math.atan2(-move.x, -move.z); // turn toward where it walks
-      st.yaw += Math.atan2(Math.sin(want - st.yaw), Math.cos(want - st.yaw)) * Math.min(1, dt * 12);
+    pos.x += st.vx * dt;
+    pos.z += st.vz * dt;
+    const speed = Math.hypot(st.vx, st.vz);
+    let yawDelta = 0;
+    if (speed > 0.35) {
+      const want = Math.atan2(-st.vx, -st.vz);
+      yawDelta = Math.atan2(Math.sin(want - st.yaw), Math.cos(want - st.yaw));
+      st.yaw += yawDelta * Math.min(1, dt * cfg.turn);
     }
     collide();
-    const g = heightAt(pos.x, pos.z);
-    st.vy -= 14 * dt; pos.y += st.vy * dt;
-    if (pos.y <= g) { pos.y = g; st.vy = 0; st.ground = true; }
-    else if (st.ground && pos.y - g < 0.4 && st.vy <= 0) pos.y = g; // stick to downhill slopes
 
-    // step phase by distance: one full cycle per two strides
+    const g = heightAt(pos.x, pos.z);
+    st.vy -= 16 * dt; pos.y += st.vy * dt;
+    if (pos.y <= g) { pos.y = g; st.vy = 0; st.ground = true; }
+    else if (st.ground && pos.y - g < 0.45 && st.vy <= 0) pos.y = g;
+
     const moved = Math.hypot(pos.x - x0, pos.z - z0);
-    st.phase = (st.phase + moved / (STRIDE * (st.sprint ? 1.6 : 1) * 2)) % 1;
-    const swing = Math.sin(st.phase * Math.PI * 2) * Math.min(1, moved / dt / WALK);
+    st.phase = (st.phase + moved / (STRIDE * (st.boost ? 1.5 : 1) * 2)) % 1;
+    const targetLean = cfg.lean ? THREE.MathUtils.clamp(-yawDelta * 1.4, -cfg.lean, cfg.lean) * Math.min(1, speed / 6) : 0;
+    st.lean += (targetLean - st.lean) * Math.min(1, dt * 8);
+
     rig.position.copy(pos);
     rig.rotation.y = st.yaw;
-    body.position.y = st.ground ? Math.abs(swing) * 0.05 : 0;
-    feet.forEach((f, i) => { const s = i ? swing : -swing; f.position.set(i ? 0.13 : -0.13, 0.06 + Math.max(0, s) * 0.12, -s * 0.32); });
+    tilt.rotation.z = st.lean;
 
-    // camera: orbit the pivot, pull in when blocked
-    const pivot = new THREE.Vector3(pos.x, pos.y + EYE, pos.z);
-    const dir = new THREE.Vector3(Math.sin(st.camYaw) * Math.cos(st.camPitch), -Math.sin(st.camPitch), Math.cos(st.camYaw) * Math.cos(st.camPitch));
-    const want = DIST * (st.sprint ? 1.12 : 1);
-    let free = want;
-    for (let t = 0.3; t <= want; t += 0.25) { const p = pivot.clone().addScaledVector(dir, t); if (solid(p.x, p.y, p.z)) { free = Math.max(0.3, t - 0.3); break; } }
+    if (st.mode === 'foot') {
+      rider.position.set(0, 0, 0);
+      rider.rotation.x = 0;
+      const swing = Math.sin(st.phase * Math.PI * 2) * Math.min(1, moved / Math.max(dt, 1e-3) / cfg.walk);
+      torso.position.y = st.ground ? Math.abs(swing) * 0.05 : 0.04;
+      legs.forEach((l, i) => { const s = i ? swing : -swing; l.position.set(i ? 0.12 : -0.12, 0.30 + Math.max(0, s) * 0.06, -s * 0.22); l.rotation.x = s * 0.55; });
+      arms.forEach((a, i) => { const s = i ? -swing : swing; a.position.set(i ? 0.32 : -0.32, 1.02, -s * 0.14); a.rotation.x = s * 0.5; });
+    } else if (st.mode === 'bike') {
+      rider.position.set(0, 0.34, 0.24);
+      rider.rotation.x = -0.22;
+      torso.position.y = 0;
+      const ped = Math.sin(st.phase * Math.PI * 4);
+      legs.forEach((l, i) => { const s = i ? ped : -ped; l.position.set(i ? 0.15 : -0.15, 0.34 + s * 0.08, -0.14 + s * 0.05); l.rotation.x = -0.55 + s * 0.35; });
+      arms.forEach((a, i) => { a.position.set(i ? 0.24 : -0.24, 0.96, -0.32); a.rotation.x = 0.95; });
+      for (const w of bike.wheels) w.rotation.x -= moved / bike.wheelR;
+    } else {
+      rider.position.set(0, 0.16, 0.06);
+      rider.rotation.x = -0.06;
+      torso.position.y = 0;
+      legs[0].position.set(-0.07, 0.30, -0.10); legs[0].rotation.x = 0;
+      legs[1].position.set(0.07, 0.30, 0.16);   legs[1].rotation.x = 0;
+      arms.forEach((a, i) => { a.position.set(i ? 0.22 : -0.22, 1.0, -0.28); a.rotation.x = 0.85; });
+      for (const w of scooter.wheels) w.rotation.x -= moved / scooter.wheelR;
+    }
+
+    // third-person camera with ray pull-in and dynamic speed FOV
+    pivot.set(pos.x, pos.y + EYE + (st.mode === 'bike' ? 0.25 : 0), pos.z);
+    dir.set(Math.sin(st.camYaw) * Math.cos(st.camPitch), -Math.sin(st.camPitch), Math.cos(st.camYaw) * Math.cos(st.camPitch));
+    const wantDist = cfg.dist * (st.boost && speed > 1 ? 1.1 : 1);
+    let free = wantDist;
+    for (let t = 0.3; t <= wantDist; t += 0.25) {
+      probe.copy(pivot).addScaledVector(dir, t);
+      if (solid(probe.x, probe.y, probe.z)) { free = Math.max(0.3, t - 0.3); break; }
+    }
     st.camDist = free < st.camDist ? free : st.camDist + (free - st.camDist) * Math.min(1, dt * 3);
     camera.position.copy(pivot).addScaledVector(dir, st.camDist);
-    rig.visible = st.camDist > 1.2; // pressed against a wall: don't fill the screen with the back of the character
+    rig.visible = st.camDist > 1.2;
     camera.lookAt(pivot);
-    const fov = (camera.aspect < 1 ? 75 : 55) + (st.sprint && moved > 0 ? 4 : 0);
+    const fov = (camera.aspect < 1 ? 75 : 55) + (speed > 2 ? cfg.fovBoost * Math.min(1, speed / cfg.boost) : 0);
     if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 6); camera.updateProjectionMatrix(); }
   }
 
   return {
-    rig, pos, state: st, update,
-    go(x, z) { pos.set(x, heightAt(x, z), z); st.vy = 0; },
+    rig, pos, state: st, update, setMode, getMode: () => st.mode,
+    go(x, z) { pos.set(x, heightAt(x, z), z); st.vx = st.vz = st.vy = 0; st.ground = true; },
     look(yaw, pitch = st.camPitch) { st.camYaw = yaw; st.camPitch = pitch; },
   };
 }
