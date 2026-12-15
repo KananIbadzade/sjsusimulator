@@ -14,6 +14,7 @@ import studentUnion from './student_union.js';
 import isb from './isb.js';
 import srac from './srac.js';
 import cefcuStadium, { spartanAthletics } from './cefcu_stadium.js';
+import eventCenter from './event_center.js';
 
 export const LANDMARKS = {
   s4: exampleTower,          // "Tower" in data/sample.json
@@ -26,6 +27,8 @@ export const LANDMARKS = {
   w1078136775: srac,         // Spartan Recreation and Aquatic Center (SRAC)
   w503822366: cefcuStadium,  // CEFCU Stadium West/South Bowl + Field (South Campus)
   w1077880724: spartanAthletics, // Spartan Athletics Center (East side of CEFCU Stadium)
+  w25774723: eventCenter,    // Provident Credit Union Event Center (PCUEC)
+  w973338163: null,          // Unnamed OSM arena inner polygon inside Event Center (skip extrusion)
 };
 
 export function buildLandmarks(records, heightAt) {
