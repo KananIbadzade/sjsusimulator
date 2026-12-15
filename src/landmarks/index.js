@@ -13,6 +13,13 @@ import engineering from './engineering.js';
 import studentUnion from './student_union.js';
 import isb from './isb.js';
 import srac from './srac.js';
+import cefcuStadium, { spartanAthletics } from './cefcu_stadium.js';
+import eventCenter from './event_center.js';
+import clarkHall from './clark_hall.js';
+import macquarrieHall from './macquarrie_hall.js';
+import duncanHall from './duncan_hall.js';
+import businessTower from './business_tower.js';
+import smithCarlosStatue from './smith_carlos_statue.js';
 
 export const LANDMARKS = {
   s4: exampleTower,          // "Tower" in data/sample.json
@@ -23,6 +30,14 @@ export const LANDMARKS = {
   w25774831: studentUnion,   // Diaz Compean Student Union (SU)
   w1078071070: isb,          // Interdisciplinary Science Building (ISB)
   w1078136775: srac,         // Spartan Recreation and Aquatic Center (SRAC)
+  w503822366: cefcuStadium,  // CEFCU Stadium West/South Bowl + Field (South Campus)
+  w1077880724: spartanAthletics, // Spartan Athletics Center (East side of CEFCU Stadium)
+  w25774723: eventCenter,    // Provident Credit Union Event Center (PCUEC)
+  w973338163: null,          // Unnamed OSM arena inner polygon inside Event Center (skip extrusion)
+  w411542659: clarkHall,     // Robert D. Clark Hall (CL)
+  w25774678: macquarrieHall, // MacQuarrie Hall (MH)
+  w25774763: duncanHall,     // Duncan Hall (DH)
+  w25774833: businessTower,  // Business Tower (BT)
 };
 
 export function buildLandmarks(records, heightAt) {
@@ -36,6 +51,14 @@ export function buildLandmarks(records, heightAt) {
       group.add(obj);
       built.push(rec.id);
     } catch (e) { console.warn(`landmark ${rec.id} failed to build:`, e); } // a silent failure is easy to miss: check toolkit.info.landmarks
+  }
+  if (records.some(r => r.id === 'w25774628')) {
+    try {
+      const statue = smithCarlosStatue({ THREE, heightAt, palette, paint: paintLit, mergeGeometries, material });
+      statue.name = 'landmark:smith-carlos-statue';
+      group.add(statue);
+      built.push('smith-carlos-statue');
+    } catch (e) { console.warn('landmark smith-carlos-statue failed to build:', e); }
   }
   let triangles = 0, drawCalls = 0;
   group.traverse(o => { if (o.isMesh) { drawCalls++; const g = o.geometry; triangles += (g.index ? g.index.count : g.attributes.position.count) / 3; } });
