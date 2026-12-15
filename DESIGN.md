@@ -210,7 +210,7 @@ The world uses clean, stylized low-poly geometry with flat colors, soft vertical
 - [x] Daylight visual review pass across all 8 landmarks loaded together (`78,894` tris in `7` draw calls, `4.0 ms` spawn, `0` errors; multi-hour time-of-day check follows in Milestone 6)
 
 ### Milestone 5 — SJSU Campus Life & Signature Mechanics
-- [ ] Add **Fearless Campus Squirrels** (low-poly animated critters near Student Union & Tower Lawn that approach and stare down the player)
+- [x] Add **Fearless Campus Squirrels** (six instanced squirrels near Student Union & Tower Lawn that approach, stare, and return home)
 - [ ] Add **Clipboard Petitioners** along 7th Street Plaza / Paseo with a lighthearted dodge interaction
 - [ ] Add campus street props via `InstancedMesh` (benches, bike racks, e-scooter parking zones, lamps, Spartan blue/gold banners)
 
