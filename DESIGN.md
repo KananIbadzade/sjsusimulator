@@ -212,7 +212,8 @@ The world uses clean, stylized low-poly geometry with flat colors, soft vertical
 ### Milestone 5 — SJSU Campus Life & Signature Mechanics
 - [x] Add **Fearless Campus Squirrels** (six instanced squirrels near Student Union & Tower Lawn that approach, stare, and return home)
 - [x] Add **Clipboard Petitioners** along 7th Street Plaza and Paseo de San Carlos with a session counter for clean passes
-- [ ] Add campus street props via `InstancedMesh` (benches, bike racks, e-scooter parking zones, lamps, Spartan blue/gold banners)
+- [x] Instance six bike/e-scooter racks, clear building and path footprints, and keep the CEFCU shuttle landing 5 m from its rack
+- [ ] Add campus street props via `InstancedMesh` (benches, lamps, Spartan blue/gold banners)
 
 ### Milestone 6 — Title Screen, Character Customizer & Mobile Support
 - [ ] Build live landmark flyover title screen, loading bar with error states, character customizer, and single Settings panel

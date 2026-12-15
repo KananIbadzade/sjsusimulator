@@ -1,16 +1,18 @@
 // minimap.js: pre-painted SJSU minimap (rotated crop each frame) + Full Campus Map (M) with South Campus Shuttle.
 import { palette } from './look.js';
 import { toPts } from './geom.js';
+import { SOUTH_DOCK } from './vehicles.js';
 
 export const SHUTTLE_STOPS = [
   { label: '7th St Plaza (Main Spawn)', code: '7TH ST', x: 0, z: 0 },
   { label: 'Tower Hall & Tower Lawn', code: 'TH', x: -185, z: 22 },
-  { label: 'Dr. Martin Luther King, Jr. Library', code: 'KING', x: -305, z: -25 },
-  { label: 'College of Engineering', code: 'ENG', x: -48, z: -162 },
-  { label: 'Diaz Compean Student Union', code: 'SU', x: 52, z: -142 },
+  { label: 'Dr. Martin Luther King, Jr. Library', code: 'KING', x: -278, z: -13 },
+  { label: 'College of Engineering', code: 'ENG', x: -58, z: -127 },
+  { label: 'Diaz Compean Student Union', code: 'SU', x: 49, z: -105 },
   { label: 'ISB & Duncan Hall (Shuttle Stop)', code: 'ISB', x: -105, z: 250 },
-  { label: 'SRAC & Event Center', code: 'SRAC', x: 100, z: 68 },
-  { label: 'South Campus / CEFCU Stadium Shuttle', code: 'CEFCU', x: 1116, z: 1622 },
+  { label: 'SRAC & Event Center', code: 'SRAC', x: 96, z: 50 },
+  // Land 5 m from the rack, clear of its footprint but inside the 8 m pickup radius.
+  { label: 'South Campus / CEFCU Stadium Shuttle', code: 'CEFCU', x: SOUTH_DOCK.x + 3, z: SOUTH_DOCK.z + 4 },
 ];
 
 const LANDMARK_RE = /tower hall|washington square|martin luther king|engineering|student union|interdisciplinary|spartan recreation|cefcu|athletics center/i;
