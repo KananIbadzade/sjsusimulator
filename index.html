@@ -33,6 +33,19 @@
   #mode-bar { left: 12px; bottom: 48px; display: flex; gap: 6px; padding: 5px; pointer-events: auto; }
   #mode-bar button { border: 0; border-radius: 5px; padding: 5px 10px; font: 600 12px/1 system-ui, sans-serif; background: rgb(20 34 51 / .08); color: #142233; cursor: pointer; }
   #mode-bar button.active { background: #0055a2; color: #fff; box-shadow: inset 0 -2px 0 #e5a823; }
+  #minimap-wrap { position: fixed; right: 12px; bottom: 32px; padding: 4px; border-radius: 10px; background: rgb(255 255 255 / .88); box-shadow: 0 3px 14px rgb(0 0 0 / .16); border: 2px solid #0055a2; cursor: pointer; }
+  #minimap { display: block; width: 156px; height: 156px; border-radius: 6px; }
+  #map-modal { position: fixed; inset: 0; display: none; place-items: center; background: rgb(15 26 40 / .55); backdrop-filter: blur(4px); z-index: 20; }
+  #map-modal.open { display: grid; }
+  .map-card { display: flex; gap: 16px; background: #fff; padding: 16px; border-radius: 12px; box-shadow: 0 12px 40px rgb(0 0 0 / .3); max-width: calc(100vw - 32px); max-height: calc(100vh - 32px); }
+  #fullmap { width: min(500px, 55vw); height: min(500px, 55vw); border-radius: 8px; border: 1px solid #d5dde5; }
+  .map-side { width: 250px; display: flex; flex-direction: column; gap: 8px; }
+  .map-head { display: flex; justify-content: space-between; align-items: center; font-weight: 700; color: #0055a2; font-size: 15px; }
+  .close-map { border: 0; background: #eef2f6; border-radius: 6px; padding: 4px 9px; cursor: pointer; font-weight: 700; }
+  #shuttle-stops { display: flex; flex-direction: column; gap: 6px; overflow: auto; }
+  .stop-btn { display: flex; align-items: center; gap: 8px; border: 1px solid #dce3ea; background: #f8fafc; border-radius: 6px; padding: 7px 9px; text-align: left; cursor: pointer; font: 500 12px/1.25 system-ui, sans-serif; color: #142233; }
+  .stop-btn:hover { border-color: #0055a2; background: #edf4fb; }
+  .stop-code { flex: 0 0 auto; background: #0055a2; color: #fff; font-weight: 700; font-size: 10px; padding: 2px 6px; border-radius: 4px; border-bottom: 2px solid #e5a823; }
   #credit { right: 0; bottom: 0; border-radius: 6px 0 0 0; font-size: 11px; }
 </style>
 </head>
@@ -43,8 +56,20 @@
   <button data-mode="foot" class="active">1 Walk</button>
   <button data-mode="bike">2 Bike</button>
   <button data-mode="scooter">3 Scooter</button>
+  <button id="map-btn">M Map</button>
 </div>
-<div id="hint" class="hud">Click to look · WASD move · Shift sprint/boost · Space jump · 1/2/3 or E ride</div>
+<div id="hint" class="hud">Click to look · WASD move · Shift sprint/boost · Space jump · 1/2/3 or E ride · M map</div>
+<div id="minimap-wrap" title="Click or press M for Full Campus Map"><canvas id="minimap" width="156" height="156"></canvas></div>
+<div id="map-modal">
+  <div class="map-card">
+    <canvas id="fullmap" width="512" height="512"></canvas>
+    <div class="map-side">
+      <div class="map-head"><span>SJSU Campus Map &amp; Shuttle</span><button class="close-map">✕</button></div>
+      <div style="font-size:12px;color:#4b5c6e">Click any campus landmark or South Campus Shuttle stop to travel there:</div>
+      <div id="shuttle-stops"></div>
+    </div>
+  </div>
+</div>
 <div id="credit" class="hud">© OpenStreetMap contributors</div>
 <div id="loading"><div class="track"><div id="bar"></div></div><div id="status">Loading</div></div>
 <script type="module" src="src/main.js"></script>

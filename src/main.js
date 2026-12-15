@@ -12,6 +12,7 @@ import { buildTrees } from './trees.js';
 import { buildSky } from './sky.js';
 import { createPlayer } from './player.js';
 import { buildCampusDocks } from './vehicles.js';
+import { createMinimap } from './minimap.js';
 import { installDebug } from './debug.js';
 import { LANDMARKS, buildLandmarks } from './landmarks/index.js';
 import { solidMaterial } from './look.js';
@@ -84,6 +85,14 @@ async function main() {
   const banner = createPlaceBanner({ data, buildings, el: $('place') });
   banner.update(player.pos, performance.now(), true);
 
+  // pre-painted minimap + full map overlay (M) with South Campus Shuttle fast-travel
+  const minimap = createMinimap({
+    data, field, miniCanvas: $('minimap'), fullCanvas: $('fullmap'),
+    modalEl: $('map-modal'), stopsEl: $('shuttle-stops'),
+    onTravel: (x, z) => { player.go(x, z); banner.update(player.pos, performance.now(), true); },
+  });
+  $('map-btn').addEventListener('click', () => minimap.setOpen(!minimap.isOpen()));
+
   const resize = () => {
     const w = innerWidth || 1280, h = innerHeight || 800; // a hidden pane can report 0x0
     renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
@@ -96,10 +105,11 @@ async function main() {
     if (fc) { camera.position.set(...fc.pos); camera.lookAt(...fc.at); }
     sky.update(camera.position); trees.update(camera.position);
     banner.update(player.pos, performance.now());
+    minimap.update(player.pos, player.state.camYaw);
     renderer.render(scene, camera);
   };
   const info = { name, buildings: buildings.stats, landmarks: landmarks.stats, trees: trees.stats };
-  installDebug({ renderer, frame, player, heightAt, info });
+  installDebug({ renderer, frame, player, heightAt, info, minimap });
   console.info('toolkit: built', info);
 
   let last = performance.now();
