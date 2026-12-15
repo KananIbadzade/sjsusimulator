@@ -18,6 +18,7 @@ import eventCenter from './event_center.js';
 import clarkHall from './clark_hall.js';
 import macquarrieHall from './macquarrie_hall.js';
 import duncanHall from './duncan_hall.js';
+import businessTower from './business_tower.js';
 
 export const LANDMARKS = {
   s4: exampleTower,          // "Tower" in data/sample.json
@@ -35,6 +36,7 @@ export const LANDMARKS = {
   w411542659: clarkHall,     // Robert D. Clark Hall (CL)
   w25774678: macquarrieHall, // MacQuarrie Hall (MH)
   w25774763: duncanHall,     // Duncan Hall (DH)
+  w25774833: businessTower,  // Business Tower (BT)
 };
 
 export function buildLandmarks(records, heightAt) {
