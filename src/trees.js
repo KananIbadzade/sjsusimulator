@@ -49,25 +49,34 @@ function prototypes() {
 export function buildTrees(data, heightAt, buildings, ground) {
   const r = rng(42), pts = [];
   const inBuilding = (x, z) => buildings.grid.at(x, z).some(b => inside(b.rings, x, z));
-  const free = (x, z) => !ground.blocked(x, z) && ![[0, 0], [2.5, 0], [-2.5, 0], [0, 2.5], [0, -2.5]].some(([a, b]) => inBuilding(x + a, z + b));
-  for (let i = 0; i < data.trees.length; i += 2) if (!inBuilding(data.trees[i], data.trees[i + 1])) pts.push([data.trees[i], data.trees[i + 1], r() < 0.15 ? 1 : 0]);
-
-  // clustered scatter: jittered grid, kept where a low-frequency noise field is high (groves) and the ground is free
-  const ph = [r() * 6.3, r() * 6.3, r() * 6.3];
-  const grove = (x, z) => (Math.sin(x / 37 + ph[0]) + Math.sin(z / 29 + ph[1]) + Math.sin((x + z) / 53 + ph[2])) / 3;
-  const scatter = (ring, step, keep, conifers) => {
-    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
-    for (const [x, z] of ring[0]) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
-    for (let x = x0; x < x1; x += step) for (let z = z0; z < z1; z += step) {
-      const px = x + r() * step, pz = z + r() * step;
-      if (grove(px, pz) + r() * 0.5 < keep || !inside(ring, px, pz) || !free(px, pz)) continue;
-      pts.push([px, pz, r() < conifers ? 1 : 0]);
+  const free = (x, z) => !ground.blocked(x, z) && ![[0, 0], [2.2, 0], [-2.2, 0], [0, 2.2], [0, -2.2]].some(([a, b]) => inBuilding(x + a, z + b));
+  if (data.treeSpecs && data.treeSpecs.length) {
+    // Real LiDAR trees: [x, z, height_m, crownRadius_m, ...]
+    for (let i = 0; i < data.treeSpecs.length; i += 4) {
+      const x = data.treeSpecs[i], z = data.treeSpecs[i + 1], h = data.treeSpecs[i + 2], rad = data.treeSpecs[i + 3];
+      if (!free(x, z)) continue;
+      const conifer = h >= 13 && h / Math.max(rad, 1.5) > 4.2 ? 1 : (r() < 0.08 ? 1 : 0);
+      pts.push([x, z, conifer, h, rad]);
     }
-  };
-  for (const a of data.areas) {
-    if (a.k === 'wood') scatter(a.rings.map(toPts), 6, -0.35, 0.35);
-    else if (a.k === 'park') scatter(a.rings.map(toPts), 13, 0.2, 0.15);
-    else if (a.k === 'grass') scatter(a.rings.map(toPts), 15, 0.28, 0.12);
+  } else {
+    for (let i = 0; i < data.trees.length; i += 2) if (!inBuilding(data.trees[i], data.trees[i + 1])) pts.push([data.trees[i], data.trees[i + 1], r() < 0.15 ? 1 : 0, 0, 0]);
+    // clustered scatter fallback when no LiDAR canopy data exists
+    const ph = [r() * 6.3, r() * 6.3, r() * 6.3];
+    const grove = (x, z) => (Math.sin(x / 37 + ph[0]) + Math.sin(z / 29 + ph[1]) + Math.sin((x + z) / 53 + ph[2])) / 3;
+    const scatter = (ring, step, keep, conifers) => {
+      let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+      for (const [x, z] of ring[0]) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
+      for (let x = x0; x < x1; x += step) for (let z = z0; z < z1; z += step) {
+        const px = x + r() * step, pz = z + r() * step;
+        if (grove(px, pz) + r() * 0.5 < keep || !inside(ring, px, pz) || !free(px, pz)) continue;
+        pts.push([px, pz, r() < conifers ? 1 : 0, 0, 0]);
+      }
+    };
+    for (const a of data.areas) {
+      if (a.k === 'wood') scatter(a.rings.map(toPts), 6, -0.35, 0.35);
+      else if (a.k === 'park') scatter(a.rings.map(toPts), 13, 0.2, 0.15);
+      else if (a.k === 'grass') scatter(a.rings.map(toPts), 15, 0.28, 0.12);
+    }
   }
 
   // two LOD tiers per prototype per cell sharing the same instance matrices & colors
@@ -84,10 +93,11 @@ export function buildTrees(data, heightAt, buildings, ground) {
   for (const lists of cells.values()) lists.forEach((list, kind) => {
     if (!list.length) return;
     const nearMesh = new THREE.InstancedMesh(protos.near[kind], material, list.length);
-    list.forEach(([x, z], i) => {
-      const s = 0.75 + r() * 0.55;
+    list.forEach(([x, z, , h, rad], i) => {
+      const sy = h ? Math.min(3.0, Math.max(0.65, h / (kind ? 7.8 : 6.6))) : (0.75 + r() * 0.55) * (0.9 + r() * 0.25);
+      const sx = rad ? Math.min(2.3, Math.max(0.65, rad / (kind ? 2.4 : 2.8))) : (0.75 + r() * 0.55);
       q.setFromAxisAngle(up, r() * Math.PI * 2);
-      m4.compose(new THREE.Vector3(x, heightAt(x, z) - 0.15, z), q, new THREE.Vector3(s, s * (0.9 + r() * 0.25), s));
+      m4.compose(new THREE.Vector3(x, heightAt(x, z) - 0.15, z), q, new THREE.Vector3(sx, sy, sx));
       nearMesh.setMatrixAt(i, m4);
       col.copy(kind ? conifer : crowns[Math.floor(r() * crowns.length)]).offsetHSL((r() - 0.5) * 0.04, (r() - 0.5) * 0.08, (r() - 0.5) * 0.06);
       nearMesh.setColorAt(i, col);
