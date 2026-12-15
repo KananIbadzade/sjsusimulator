@@ -1,0 +1,69 @@
+// Camera tracks are anchored to the SJSU bake. Drift across the facade, then
+// dissolve through blue instead of flying through intervening buildings.
+const tour = [
+  ['Tower Hall', -232, 16, 28, -192, 13, 0],
+  ['Diaz Compean Student Union', 43, 32, -56, 38, 9, -133],
+  ['Dr. Martin Luther King, Jr. Library', -266, 31, 18, -334, 15, -32],
+  ['Spartan Recreation and Aquatic Center', 40, 36, 68, 112, 9, 85],
+];
+
+const $ = id => document.getElementById(id);
+const state = document.body.dataset;
+export const playing = () => state.screen === 'play';
+
+export function createUI(camera, player, campus) {
+  const curtain = $('curtain'), sight = $('sight');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let elapsed = 0, transition = 0;
+  state.screen = campus ? 'title' : 'play';
+
+  function play() {
+    transition = 0;
+    curtain.style.opacity = '0';
+    state.screen = 'play';
+    camera.fov = camera.aspect < 1 ? 75 : 55;
+    camera.updateProjectionMatrix();
+    player.rig.visible = true;
+    $('view').focus({ preventScroll: true });
+  }
+  $('play').onclick = () => {
+    if (reduced.matches) return play();
+    if (!transition) transition = 0.001;
+  };
+
+  function fly(dt) {
+    if (!reduced.matches) elapsed += dt;
+    const index = Math.floor(elapsed / 10) % tour.length, second = elapsed % 10;
+    const [name, x, y, z, ax, ay, az] = tour[index];
+    if (sight.textContent !== name) sight.textContent = name;
+    const radius = Math.hypot(x - ax, z - az);
+    const angle = Math.atan2(x - ax, z - az) + 0.032 * (second - 3);
+    const s = Math.sin(angle), c = Math.cos(angle), portrait = camera.aspect < 1;
+    const shift = radius * (portrait ? (index === 0 ? 0.22 : 0) : 0.31);
+    const fov = portrait ? 75 : 55;
+    if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
+    camera.position.set(ax + radius * s, y, az + radius * c);
+    camera.lookAt(ax - shift * c, ay - (portrait ? radius * 0.23 : 0), az + shift * s);
+    player.rig.visible = false;
+    if (!transition) {
+      const fade = Math.min(1, (10 - second) * 2, elapsed < 1 ? 1 : second * 2);
+      curtain.style.opacity = String(1 - fade);
+    }
+  }
+
+  function update(dt) {
+    if (transition) {
+      const previous = transition;
+      transition += dt;
+      if (previous < 0.16 && transition >= 0.16) {
+        // Always present a fully covered frame, even at low frame rates.
+        play();
+        transition = 0.16;
+      }
+      curtain.style.opacity = String(Math.max(0, 1 - Math.abs(transition - 0.16) / 0.16));
+      if (transition >= 0.32) transition = 0;
+    }
+    if (state.screen === 'title') fly(dt);
+  }
+  return { update, play };
+}

@@ -17,7 +17,7 @@ export const SHUTTLE_STOPS = [
 
 const LANDMARK_RE = /tower hall|washington square|martin luther king|engineering|student union|interdisciplinary|spartan recreation|cefcu|athletics center/i;
 
-export function createMinimap({ data, field, miniCanvas, fullCanvas, modalEl, stopsEl, onTravel }) {
+export function createMinimap({ data, field, playing, miniCanvas, fullCanvas, modalEl, stopsEl, onTravel }) {
   // Bake the entire 3.2 km × 3.2 km campus once onto a 768 × 768 offscreen canvas.
   const S = 768;
   const map = document.createElement('canvas');
@@ -74,6 +74,7 @@ export function createMinimap({ data, field, miniCanvas, fullCanvas, modalEl, st
   miniCanvas.addEventListener('click', () => setOpen(!open));
   modalEl.querySelector('.close-map')?.addEventListener('click', () => setOpen(false));
   addEventListener('keydown', e => {
+    if (!playing()) return;
     if (e.code === 'KeyM') setOpen(!open);
     else if (e.code === 'Escape' && open) setOpen(false);
   });
