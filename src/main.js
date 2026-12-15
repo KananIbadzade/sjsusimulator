@@ -151,6 +151,7 @@ export async function main() {
   const resetTouch = touch ? installTouch(canvas, player, minimap, playing) : null;
   $('map-btn').addEventListener('click', () => minimap.setOpen(!minimap.isOpen()));
 
+  let getFreeCam = () => null;
   const frame = dt => {
     ui.update(dt);
     if (petitioners) petitioners.group.visible = playing();
@@ -162,15 +163,14 @@ export async function main() {
       minimap.update(player.pos, player.state.camYaw);
     }
     props?.update();
-    const fc = window.toolkit?.freeCam; // debug: a free camera { pos: [x, y, z], at: [x, y, z] }
+    const fc = getFreeCam();
     if (fc) { camera.position.set(...fc.pos); camera.lookAt(...fc.at); }
     sky.update(camera.position); trees.update(camera.position);
     renderer.render(scene, camera);
   };
   const info = { name, buildings: buildings.stats, landmarks: landmarks.stats, trees: trees.stats };
   frame(0);
-  installDebug({ renderer, frame, player, heightAt, info, minimap, play: ui.play, quality });
-  console.info('toolkit: built', info);
+  getFreeCam = installDebug({ renderer, frame, player, heightAt, info, minimap, play: ui.play, quality }) || getFreeCam;
 
   let last = performance.now();
   renderer.setAnimationLoop(t => {

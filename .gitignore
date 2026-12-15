@@ -9,6 +9,7 @@ labs/
 scratch/
 .scratch/
 dist/
+node_modules/
 
 # Secrets and local environment files
 .env

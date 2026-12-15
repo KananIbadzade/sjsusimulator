@@ -48,4 +48,6 @@ export function installDebug({ renderer, frame, player, heightAt, info, minimap,
         px: [renderer.domElement.width, renderer.domElement.height], glError: gl.getError() };
     },
   };
+  console.info('toolkit: built', info);
+  return () => window.toolkit?.freeCam;
 }
