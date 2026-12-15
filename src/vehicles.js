@@ -55,18 +55,18 @@ export function createScooterRig(material) {
   return { group, wheels: [frontWheel, rearWheel], wheelR: 0.14 };
 }
 
-// Campus share docks (Bay Wheels bikes + campus e-scooters) merged into one draw call.
+// Each mixed rack fits within 2 m of its center, clear of walls and path edges.
+export const SOUTH_DOCK = { name: 'South Campus / CEFCU Dock', x: 1124, z: 1611, yaw: -0.5, kind: 'bike' };
 export const DOCKS = [
   { name: '7th St Plaza Dock', x: 10, z: -8, yaw: 0.2, kind: 'scooter' },
   { name: 'Tower Lawn Dock', x: -158, z: 22, yaw: 1.5, kind: 'bike' },
-  { name: 'MLK Library Dock', x: -292, z: -22, yaw: -0.4, kind: 'scooter' },
-  { name: 'Engineering Dock', x: -46, z: -162, yaw: 0.0, kind: 'bike' },
-  { name: 'Duncan Hall / ISB Dock', x: -102, z: 248, yaw: 0.8, kind: 'scooter' },
-  { name: 'South Campus / CEFCU Dock', x: 1122, z: 1622, yaw: -0.5, kind: 'bike' },
+  { name: 'MLK Library Dock', x: -283, z: -16, yaw: -0.4, kind: 'scooter' },
+  { name: 'Engineering Dock', x: -61, z: -132, yaw: 0.0, kind: 'bike' },
+  { name: 'Duncan Hall / ISB Dock', x: -100, z: 245, yaw: 0.8, kind: 'scooter' },
+  SOUTH_DOCK,
 ];
 
 export function buildCampusDocks({ heightAt, material }) {
-  const parts = [];
   const bikeStub = () => mergeGeometries([
     cyl(0.03, 0.03, 0.85, 6, BLUE, 0, 0.55, 0, 1.35),
     cyl(0.025, 0.025, 0.52, 6, DARK, 0, 0.94, -0.4, 0, Math.PI / 2),
@@ -80,15 +80,14 @@ export function buildCampusDocks({ heightAt, material }) {
     cyl(0.025, 0.03, 0.92, 6, BLUE, 0, 0.58, -0.34, 0.15),
     cyl(0.02, 0.02, 0.44, 6, DARK, 0, 1.03, -0.40, 0, Math.PI / 2),
   ]);
-  for (const d of DOCKS) {
-    const y = heightAt(d.x, d.z);
-    const rack = [box(3.4, 0.08, 1.5, METAL, 0, 0.04, 0), box(3.2, 0.05, 0.08, BLUE, 0, 0.1, -0.58)];
-    for (let i = 0; i < 2; i++) rack.push(bikeStub().translate(-1.05 + i * 0.72, 0.05, 0));
-    for (let i = 0; i < 2; i++) rack.push(scootStub().translate(0.45 + i * 0.65, 0.05, 0.05));
-    const merged = mergeGeometries(rack).rotateY(d.yaw).translate(d.x, y, d.z);
-    parts.push(merged);
-  }
-  const mesh = new THREE.Mesh(mergeGeometries(parts), material);
+  const rack = [box(3.4, 0.08, 1.5, METAL, 0, 0.04, 0), box(3.2, 0.05, 0.08, BLUE, 0, 0.1, -0.58)];
+  for (let i = 0; i < 2; i++) rack.push(bikeStub().translate(-1.05 + i * 0.72, 0.05, 0));
+  for (let i = 0; i < 2; i++) rack.push(scootStub().translate(0.45 + i * 0.65, 0.05, 0.05));
+  const mesh = new THREE.InstancedMesh(mergeGeometries(rack), material, DOCKS.length);
+  const matrix = new THREE.Matrix4();
+  DOCKS.forEach(({ x, z, yaw }, i) => {
+    mesh.setMatrixAt(i, matrix.makeRotationY(yaw).setPosition(x, heightAt(x, z), z));
+  });
   mesh.name = 'campus-docks';
   const nearest = (x, z, maxD = 8) => {
     let best = null, bestD2 = maxD * maxD;
