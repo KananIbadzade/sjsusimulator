@@ -6,9 +6,11 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { palette, paint, solidMaterial } from '../look.js';
 import exampleTower from './example.js';
+import towerHall from './tower_hall.js';
 
 export const LANDMARKS = {
-  s4: exampleTower, // "Tower" in data/sample.json. Add yours: w123456789: myLibrary,
+  s4: exampleTower,          // "Tower" in data/sample.json
+  w25774628: towerHall,      // Tower Hall (TH) & Morris Dailey Auditorium (MDA)
 };
 
 export function buildLandmarks(records, heightAt) {
