@@ -13,6 +13,7 @@ import { buildSky } from './sky.js';
 import { createPlayer } from './player.js';
 import { buildCampusDocks } from './vehicles.js';
 import { createPetitioners, createSquirrels } from './campus_life.js';
+import { buildStreetProps } from './street_props.js';
 import { createMinimap } from './minimap.js';
 import { installDebug } from './debug.js';
 import { LANDMARKS, buildLandmarks } from './landmarks/index.js';
@@ -69,6 +70,7 @@ async function main() {
 
   const docks = buildCampusDocks({ heightAt, material: solidMaterial() });
   scene.add(docks.mesh);
+  if (name === 'sjsu') scene.add(buildStreetProps(heightAt, ground, buildings));
   const squirrels = name === 'sjsu' ? createSquirrels(heightAt) : null;
   const petitioners = name === 'sjsu' ? createPetitioners(heightAt, $('dodges')) : null;
   if (squirrels) scene.add(squirrels.mesh, petitioners.group);
