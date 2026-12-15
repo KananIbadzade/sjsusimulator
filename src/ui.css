@@ -53,3 +53,17 @@ body:not([data-screen="edit"]) #editor { display: none; }
 @media (orientation: landscape) and (max-width: 850px) {
   #editor { left: 2vw; width: 46vw; padding: 12px; }
 }
+#game-settings {
+  top: 14px; right: 14px; border: 0; font: 650 14px system-ui; color: var(--ink);
+  padding: 10px 16px; pointer-events: auto; cursor: pointer;
+}
+#settings { margin: 0; border: none; }
+#settings::backdrop { background: #08254240; }
+#settings h3 { margin: 18px 0 8px; font-size: 16px; }
+#hours { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#hours button { background: #e2edf8; color: var(--ink); cursor: pointer; border: none; border-radius: 6px; min-height: 44px; font: 600 14px system-ui; }
+#hours [aria-pressed=true] { color: white; background: var(--blue); box-shadow: inset 0 -3px var(--gold); }
+#sensitivity { width: 100%; margin: 8px 0; accent-color: var(--blue); }
+#speed { float: right; font-weight: 650; }
+#settings dl { display: grid; grid-template-columns: auto 1fr; gap: 8px; }
+#settings dd { margin: 0; text-align: right; color: #435c73; }

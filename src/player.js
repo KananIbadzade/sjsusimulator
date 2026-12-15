@@ -15,7 +15,7 @@ const MODES = {
 export function createPlayer({ camera, dom, heightAt, buildings, docks, onMode, playing }) {
   const pos = new THREE.Vector3(0, heightAt(0, 0), 0);
   const st = {
-    mode: 'foot', yaw: 0, camYaw: 0, camPitch: -0.18,
+    mode: 'foot', yaw: 0, camYaw: 0, camPitch: -0.18, sensitivity: 1,
     vx: 0, vz: 0, vy: 0, ground: true, phase: 0, lean: 0, camDist: 4.5, boost: false,
   };
   const keys = new Set();
@@ -96,8 +96,8 @@ export function createPlayer({ camera, dom, heightAt, buildings, docks, onMode, 
   dom.addEventListener('click', () => { if (playing()) dom.requestPointerLock?.(); });
   addEventListener('mousemove', e => {
     if (!playing() || document.pointerLockElement !== dom) return;
-    st.camYaw -= e.movementX * 0.0025;
-    st.camPitch = Math.min(0.85, Math.max(-1.15, st.camPitch - e.movementY * 0.0025));
+    st.camYaw -= e.movementX * 0.0025 * st.sensitivity;
+    st.camPitch = Math.min(0.85, Math.max(-1.15, st.camPitch - e.movementY * 0.0025 * st.sensitivity));
   });
 
   // ---- 2D building footprint collision
@@ -214,6 +214,7 @@ export function createPlayer({ camera, dom, heightAt, buildings, docks, onMode, 
 
   return {
     rig, pos, state: st, update, setMode, setOutfit, getMode: () => st.mode,
+    clearInput: () => keys.clear(),
     go(x, z) { pos.set(x, heightAt(x, z), z); st.vx = st.vz = st.vy = 0; st.ground = true; },
     look(yaw, pitch = st.camPitch) { st.camYaw = yaw; st.camPitch = pitch; },
   };
