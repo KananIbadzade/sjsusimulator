@@ -15,6 +15,7 @@ import isb from './isb.js';
 import srac from './srac.js';
 import cefcuStadium, { spartanAthletics } from './cefcu_stadium.js';
 import eventCenter from './event_center.js';
+import clarkHall from './clark_hall.js';
 
 export const LANDMARKS = {
   s4: exampleTower,          // "Tower" in data/sample.json
@@ -29,6 +30,7 @@ export const LANDMARKS = {
   w1077880724: spartanAthletics, // Spartan Athletics Center (East side of CEFCU Stadium)
   w25774723: eventCenter,    // Provident Credit Union Event Center (PCUEC)
   w973338163: null,          // Unnamed OSM arena inner polygon inside Event Center (skip extrusion)
+  w411542659: clarkHall,     // Robert D. Clark Hall (CL)
 };
 
 export function buildLandmarks(records, heightAt) {
