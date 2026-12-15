@@ -13,6 +13,7 @@ import engineering from './engineering.js';
 import studentUnion from './student_union.js';
 import isb from './isb.js';
 import srac from './srac.js';
+import cefcuStadium, { spartanAthletics } from './cefcu_stadium.js';
 
 export const LANDMARKS = {
   s4: exampleTower,          // "Tower" in data/sample.json
@@ -23,6 +24,8 @@ export const LANDMARKS = {
   w25774831: studentUnion,   // Diaz Compean Student Union (SU)
   w1078071070: isb,          // Interdisciplinary Science Building (ISB)
   w1078136775: srac,         // Spartan Recreation and Aquatic Center (SRAC)
+  w503822366: cefcuStadium,  // CEFCU Stadium West/South Bowl + Field (South Campus)
+  w1077880724: spartanAthletics, // Spartan Athletics Center (East side of CEFCU Stadium)
 };
 
 export function buildLandmarks(records, heightAt) {
