@@ -19,6 +19,7 @@ import clarkHall from './clark_hall.js';
 import macquarrieHall from './macquarrie_hall.js';
 import duncanHall from './duncan_hall.js';
 import businessTower from './business_tower.js';
+import scienceBuilding from './science_building.js';
 import smithCarlosStatue from './smith_carlos_statue.js';
 
 export const LANDMARKS = {
@@ -38,6 +39,7 @@ export const LANDMARKS = {
   w25774678: macquarrieHall, // MacQuarrie Hall (MH)
   w25774763: duncanHall,     // Duncan Hall (DH)
   w25774833: businessTower,  // Business Tower (BT)
+  w467837309: scienceBuilding, // Science Building (SCI)
 };
 
 export function buildLandmarks(records, heightAt) {
