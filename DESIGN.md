@@ -1,0 +1,227 @@
+# SJSU Campus 3D — Design & System Document
+
+An unofficial, 1:1, walkable 3D browser world of **San José State University (SJSU)** built with plain ES modules, Three.js, OpenStreetMap footprints, and open elevation data.
+
+> **Unofficial Status:** This is an independent, unofficial student-style project. It does not use the official SJSU seal or trademarked logos.
+
+---
+
+## 1. Campus Scope, Origin & Bounds
+
+The world covers **Main Campus**, surrounding **Downtown San José** blocks, and the full **1.5-mile South Campus corridor** across I-280.
+
+| Setting | Value |
+|---|---|
+| **Campus** | San José State University (Main Campus + Downtown buffer + South Campus) |
+| **Origin `(0, 0, 0)`** | `37.3352° N, -121.8812° W` (7th Street Plaza / Tower Lawn heart, `y = 0`) |
+| **Bounding Box `(S, W, N, E)`** | `37.3145, -121.8940, 37.3430, -121.8580` |
+| **Area Size** | ~3.15 km (North–South) × ~3.19 km (East–West) |
+| **Coordinate System** | Equirectangular local metres (`+x` east, `+z` south, `+y` up) |
+
+### Areas Inside the Bounds
+- **Main Campus:** Bounded by E Santa Clara St, S 10th St, E San Salvador St, and S 4th St (including all 4 quadrants divided by Paseo de San Carlos and 7th Street Paseo).
+- **Downtown SJSU & City Buffer:** San José City Hall, Plaza de César Chávez, Hammer Theatre Center (`HT`), Spartan Village on the Paseo (`SVP`), Alquist Building (`ALQ`), AS Childhood Development Center (`CDC`), AS Community Garden (`CG`), International House (`IH`), and the Naglee Park edge.
+- **South Campus Corridor (1.5 miles south across I-280):** SJSU Art Foundry (1036 S 5th St), CEFCU Stadium, Spartan Athletics Center, Simpkins Stadium Center, Alan B. Simpkins Intercollegiate Athletics Building, Koret Center & Lot 9, East Fieldhouse, South Campus Parking Garage, Recreation/Soccer/Football/Baseball/Softball/Tennis/Beach Volleyball fields, and Spartan Golf Complex.
+
+---
+
+## 2. Signature Landmarks & Building Directory
+
+Every building inside the bounds appears in 3D from OpenStreetMap footprints with realistic heights, campus-matched facade styles, and top-bar location info. The **Top 8 Signature Landmarks** below get hand-built architectural models researched from real ground-level photos.
+
+### Priority Landmark List (Most Recognizable First)
+1. **Tower Hall (`TH`)** — Historic Spanish Colonial Revival landmark (1910) and symbol of SJSU.
+2. **Morris Dailey Auditorium (`MDA`)** — Historic auditorium attached to Tower Hall (modeled as a cohesive heritage cluster with `TH`).
+3. **Washington Square Hall (`WSQ`)** — Classic cream stucco & terracotta-accented quad hall bordering Tower Lawn.
+4. **Dr. Martin Luther King, Jr. Library (`KING`)** — Eight-story joint SJSU + City of San José library on 4th & San Fernando.
+5. **Charles W. Davidson College of Engineering (`ENG`)** — Prominent multi-wing glass, concrete, and louver engineering complex.
+6. **Diaz Compean Student Union (`SU`)** — Modern student hub along 7th St Paseo (houses the Welcome Center `WC`, Student Union Theater `SUT`, and Ballrooms A–C).
+7. **Interdisciplinary Science Building (`ISB`)** — New eight-story modern glass-and-panel science tower on the southwest side.
+8. **Spartan Recreation and Aquatic Center (`SRAC`)** — Modern athletic and aquatics complex with curved roofline and outdoor pool area.
+
+*(Future expansion candidates after Phase 4: CEFCU Stadium, Provident Credit Union Event Center, Tommie Smith & John Carlos Statue Plaza, and Campus Village.)*
+
+### Clarified Campus Map Abbreviations
+The project building metadata table incorporates all official SJSU Location Key entries plus these clarified labels:
+- `FOB` — Faculty Offices Building (between Spartan Memorial and Uchida Hall)
+- `M-A`, `M-B`, `M-F` — Modular A, Modular B, Modular F (restricted staff/utility buildings)
+- `MDA` — Morris Dailey Auditorium (at Tower Hall)
+- `HTT` — Hal Todd Theater (studio theater inside Hugh Gillis Hall)
+- `SUT` & `SU Ballrooms` — Student Union Theater (basement) & Student Union Ballrooms A–C (upper level)
+- `MT` — Music Concert Hall / Music Theater (on the Music Building)
+- `WSH` — Washburn Hall (residence hall; distinct from `SH` Sweeney Hall)
+- `WC` — Welcome Center (ground floor, north side of Student Union)
+- `9` (South Campus) — Marker next to Koret Center (likely Lot 9 parking/tailgate lot)
+
+---
+
+## 3. Look & Feel (Art Direction)
+
+### User Direction (Verbatim)
+> "normal day type of vibes, normal nature vibes and colors."
+
+### Visual Interpretation for SJSU
+The world uses clean, stylized low-poly geometry with flat colors, soft vertical gradients, two-tone sunlight with hue-keeping shade, and smooth aerial horizon fog. No photo textures, no PBR/normal maps, and no imported third-party 3D models.
+
+- **Mood & Light:** Bright, natural Silicon Valley afternoon daylight — clear California blue sky, crisp warm sunlight, cool natural open shade (shade keeps the surface hue, never flat grey or purple), and soft haze in the distance. Full time-of-day keyframes (morning, noon, afternoon, golden hour, dusk, deep-blue night with warm lit windows) with **clear daytime (~14:00)** as the default.
+- **Architectural Palette (Derived from SJSU Campus):**
+
+| Surface / Role | Primary Hex | Secondary / Shade / Trim | Where Used |
+|---|---|---|---|
+| **Sky (Daytime)** | `#5b9de0` (top) → `#9dc9f0` (mid) | `#d9ebfa` (horizon) / `#f5efe0` (sun horizon) | Sky dome & matching directional fog |
+| **Heritage Stucco** | `#e8dfd0` | `#d4c7b2` (base/plinth) | Tower Hall, Washington Square Hall, Dwight Bentel |
+| **Terracotta Roof / Trim** | `#b85a3a` | `#8f4027` (shadow edge) | Historic Spanish Revival roofs and accents |
+| **Campus Brick** | `#a4553f` | `#7e3f2e` | Classic mid-century halls (e.g., Hugh Gillis, Sweeney) |
+| **Modern Concrete / Panels** | `#d8d9d6` | `#b3b6b2` (recesses) | MLK Library, Engineering, Student Union, Garages |
+| **Modern Glass** | `#3d5364` | `#2b3c4a` (deep recess) | ISB, SRAC, Student Union, Engineering curtain walls |
+| **Lawn & Grass** | `#639948` | `#4d7d38` (clumps / patches) | Tower Lawn, Paseo lawns, South Campus fields |
+| **Tree Foliage** | `#4c7e3b` (oaks) / `#3b6935` (redwoods) | `#6f9d4c` (sunlit tips / palms) | Campus groves, avenues, plazas |
+| **Paseo & Paving** | `#cfc8bc` (paseo concrete) | `#9c968b` (sidewalks) / `#5a5e63` (asphalt roads) | 7th St Paseo, San Carlos Paseo, downtown streets |
+| **SJSU Accent (UI & Props)** | `#0055A2` (Spartan Blue) | `#E5A823` (Spartan Gold) | Banners, bike/scooter trim, UI highlights, player outfits |
+
+---
+
+## 4. Gameplay, Controls & SJSU Culture
+
+### Core Player Loop (GTA / Roblox-Style Campus Roam)
+- **On Foot:** Walk (`WASD` / arrows), Sprint (`Shift`), Jump (`Space`), smooth third-person orbit camera (`Mouse` with pointer lock). Distance-driven walk/run cycle so feet do not slide.
+- **Vehicles (Bicycle & E-Scooter):** Pick up or toggle a campus bicycle or e-scooter (`E` near racks/docks or quick-mount hotkey). Faster travel (essential for riding the 1.5-mile path to South Campus), leaning turns, wider camera pull-back, and speed FOV boost.
+- **Top Building Info Notification Bar:** As the player walks or rides past a named building or plaza, a clean banner slides in at the top of the screen showing:
+  - Building / place name and code (e.g., `Dr. Martin Luther King, Jr. Library (KING)`)
+  - Short campus note, fun fact, or history (e.g., 1857 West Coast founding, joint city-university library, Silicon Valley talent pipeline, or commuter garage lore).
+  - Checked on a lightweight uniform spatial grid (at most 4 checks/sec, zero per-frame allocation).
+- **Minimap & Full Map:** Pre-painted campus canvas minimap showing player heading and nearby landmarks, plus a toggleable full map (`M`) with fast-travel points (e.g., Main Campus ↔ South Campus Shuttle).
+- **No Building Interiors (v1):** All exploration stays outdoors for crisp performance and full campus coverage.
+
+### SJSU Signature Mechanics (Campus Culture)
+1. **Fearless Campus Squirrels:** Noticeably bold, oversized squirrels roam near Student Union, Tower Lawn, and the Paseo. When the player walks close (especially on foot), nearby squirrels turn, scamper closer, and stare the player down for lunch.
+2. **Dodging Clipboard Petitioners:** Animated petitioners stationed along 7th Street Plaza and Paseo de San Carlos step forward and wave clipboards when the player passes nearby—weaving past them without getting stopped is an optional campus mini-game/counter.
+3. **Commuter & Campus Lore:** Passing North, South, West, and 10th Street parking garages surfaces "Parking Garage Hunger Games" campus humor in the top bar; academic buildings highlight SJSU's 1857 heritage and Silicon Valley engineering/CS/business pipeline.
+
+### Target Devices
+- **Desktop & Laptop (Primary):** 60 fps target (`~10 ms/frame` at `dpr 2` on High), keyboard + mouse controls.
+- **Phones & Tablets (Yes):** Supported via touch-first detection:
+  - Floating virtual thumbstick on the left (deflection controls walk/sprint), touch drag to orbit camera on the right, and large action buttons (Jump, Bike/Scooter, Map) on the bottom right.
+  - Portrait FOV automatically widens (`55° → ~75°`).
+  - Mobile-safe presets (max `2048` shadow map, capped render pixels `~2.0 M`, half-size painted ground canvases to keep memory safe on iOS Safari).
+
+---
+
+## 5. System Design & Infrastructure
+
+### Architecture (v1 — 100% Static, Zero Database)
+
+```text
+[Offline Bake Pipeline (Python)]
+  Overpass API (OSM) ──┐
+  Elevation (DEM)    ──┼─> tools/fetch_campus.py ─> data/sjsu.json
+  SJSU Metadata/Lore ──┘   tools/pack.py         ─> data/pack/*.gz + manifest.json
+
+[Static Web Client (Cloudflare Pages)]
+  index.html (inline loader + HUD + building banner + touch controls)
+  src/
+    main.js          — boot, streaming data load, render loop, Auto quality scaler
+    look.js          — shared palette, lighting uniforms, time-of-day keyframes, fog
+    terrain.js       — heightmap mesh + CPU/GPU matched bilinear heightAt(x, z)
+    ground.js        — painted land-cover canvas + roads/paseos + tree-free mask
+    buildings.js     — 250 m spatial chunks, shared procedural facade shader, pads
+    landmarks/       — Top 8 hand-built landmark builders registered by OSM ID
+    trees.js         — instanced species prototypes + LOD tiers (mesh / impostor / blob)
+    player.js        — walk, sprint, jump, 2D footprint collision, bike & e-scooter modes
+    place_banner.js  — spatial grid lookup + top building notification bar + SJSU lore data
+    campus_life.js   — fearless squirrels + 7th St clipboard petitioners
+    minimap.js       — pre-rendered minimap + full map overlay + shuttle fast-travel
+    mobile.js        — pointer-event virtual joystick, drag-look, portrait FOV
+    ui.js            — title flyover, character customizer, settings panel
+    debug.js         — dev-only window.toolkit handles (stripped from production build)
+```
+
+### Do We Need a Database?
+- **Phase 1–7 (Single-Player Launch): No database required.** All campus geometry, elevation, building notes, and lore ship as static gzipped files (~2–4 MB total). Character customization and settings save locally in `localStorage`.
+- **Optional Future Phase (Multiplayer / Leaderboards / Live Visitors):** If we later add real-time students walking around together or a petitioner-dodge leaderboard, we add **Cloudflare Workers + Durable Objects** (for real-time WebSocket rooms) and **Cloudflare D1 / KV** (lightweight edge storage). No heavy backend server or Supabase is needed unless user accounts are added.
+
+### Hosting, Domain & Analytics Dashboard
+- **Host:** **Cloudflare Pages** (Free tier).
+  - **Why:** Unlimited free bandwidth (critical if the site goes viral—1 TB+ transfer stays free), fast global edge caching, automatic deploy previews per Git branch, and a free starter URL (`<project>.pages.dev`) until a custom domain is purchased later.
+- **Traffic Dashboard:** **Cloudflare Zone Analytics + Cloudflare Web Analytics (Free)**.
+  - Gives the exact traffic dashboard style (Total Requests, Data Transfer, Total Visits, Cache Hit Rate, Error Rate, and privacy-friendly pageview/visitor trends) at zero cost.
+
+### Hard Performance & Asset Budgets
+| Metric | Budget |
+|---|---|
+| Frame time (spawn, High, laptop dpr 2) | `<= 10 ms` (60 fps with headroom) |
+| Single feature cost | `<= 0.5 ms` |
+| One hand-built landmark | `<= 20,000` triangles, `<= 3` draw calls |
+| Whole scene at spawn | `~100–150` draw calls, `~1–2 M` triangles |
+| Initial download size (shipped gzip pack) | `~2–5 MB` total |
+| Console / WebGL errors | `0` console errors, `glError === 0` |
+
+---
+
+## 6. Git, Branching & Release Workflow
+
+- **Repository:** `KananIbadzade/sjsusimulator` (private during development).
+- **Branches:**
+  - `main` — default protected integration branch. Receives reviewed releases from `initial_version` (and hotfixes via PR).
+  - `prod` — protected production branch deployed to Cloudflare Pages. Updated only via PR from `main`.
+  - `initial_version` — primary development integration branch where all initial-version features are assembled and verified before promoting to `main` and `prod`.
+  - `kibadzade/<feature>` — short-lived feature branches branched from `initial_version` (e.g., `kibadzade/sjsu-map-data`, `kibadzade/building-banner`, `kibadzade/bike-scooter`) and merged back via small, focused PRs.
+- **Branch Protection Rules:** No direct pushes, no force pushes, and no branch deletions on `main` or `prod`; all changes enter through pull requests.
+- **Commit discipline:** Small, focused commits—one logical change per commit.
+- **Ignored local files:** `.agents/`, `AGENTS.md`, `.snaps/`, `labs/`, `scratch/`, `dist/`, `data/osm.json` stay out of Git.
+- **Verification before every merge:** Before/after `toolkit.snap()` screenshots, `toolkit.bench()` frame-time check, `0` console errors, and `glError === 0`.
+
+---
+
+## 7. Phased Roadmap & Milestones
+
+### Milestone 0 — Project Foundation & GitHub Setup
+- [x] Reorganize workspace & initialize local Git repository (`main`)
+- [x] Finalize `DESIGN.md` (bounds, landmarks, palette, mechanics, architecture)
+- [ ] Connect GitHub repository and push initial baseline + `DESIGN.md`
+
+### Milestone 1 — Playable Real SJSU Campus (Phase 1 MVP)
+- [ ] Update `tools/fetch_campus.py` to support an explicit `--origin` separate from bbox center (so `(0, 0, 0)` sits at 7th St Plaza while covering South Campus)
+- [ ] Bake `data/sjsu.json` from OpenStreetMap + elevation data for the 3.2 km × 3.2 km SJSU bounds
+- [ ] Load `sjsu` as the default dataset in `src/main.js` and verify spawn at 7th St Plaza / Tower Lawn
+- [ ] Snapshot & benchmark baseline real SJSU map
+
+### Milestone 2 — SJSU Look, Natural Daylight & Top Building Info Bar
+- [ ] Apply SJSU natural daylight palette, sky dome, directional horizon fog, and time-of-day table (`src/look.js`, `src/sky.js`)
+- [ ] Style ordinary SJSU buildings by zone/archetype (historic stucco/terracotta, mid-century brick, modern glass/concrete, parking garages)
+- [ ] Build SJSU building directory & lore dataset (`data/sjsu_places.json` covering all PDF buildings + South Campus)
+- [ ] Build the top sliding **Building Info Notification Bar** (`src/place_banner.js`) with name, code, and short note/history
+
+### Milestone 3 — Player Movement, Jump, Bicycle & E-Scooter
+- [ ] Upgrade player controller with walk, sprint, jump physics, and smooth third-person camera (`src/player.js`)
+- [ ] Add campus **Bicycle** and **E-Scooter** riding modes (mount/dismount near racks or toggle key, faster travel speed, lean physics, camera pull-back)
+- [ ] Add pre-painted **Minimap**, full-screen **Campus Map (`M`)**, and Main Campus ↔ South Campus shuttle fast-travel
+
+### Milestone 4 — Top 8 Hand-Built Signature Landmarks
+- [ ] Resolve exact OSM IDs, footprints, and heights for all 8 landmarks in `data/sjsu.json`
+- [ ] Model landmarks in parallel from real ground-level photos (under 20k tris / 3 draw calls each):
+  1. Tower Hall (`TH`) & Morris Dailey Auditorium (`MDA`)
+  2. Washington Square Hall (`WSQ`)
+  3. Dr. Martin Luther King, Jr. Library (`KING`)
+  4. Charles W. Davidson College of Engineering (`ENG`)
+  5. Diaz Compean Student Union (`SU`)
+  6. Interdisciplinary Science Building (`ISB`)
+  7. Spartan Recreation and Aquatic Center (`SRAC`)
+- [ ] Visual review pass across all 8 landmarks at morning, afternoon, golden hour, and night
+
+### Milestone 5 — SJSU Campus Life & Signature Mechanics
+- [ ] Add **Fearless Campus Squirrels** (low-poly animated critters near Student Union & Tower Lawn that approach and stare down the player)
+- [ ] Add **Clipboard Petitioners** along 7th Street Plaza / Paseo with a lighthearted dodge interaction
+- [ ] Add campus street props via `InstancedMesh` (benches, bike racks, e-scooter parking zones, lamps, Spartan blue/gold banners)
+
+### Milestone 6 — Title Screen, Character Customizer & Mobile Support
+- [ ] Build live landmark flyover title screen, loading bar with error states, character customizer, and single Settings panel
+- [ ] Add phone/tablet touch controls (floating left thumbstick, right drag-look, Jump/Ride/Map buttons, portrait FOV, safe-area HUD, mobile memory presets)
+- [ ] Verify on mobile viewport emulation and real phone browser
+
+### Milestone 7 — Data Packing, Performance Pass & Cloudflare Pages Deploy
+- [ ] Pack `data/sjsu.json` into gzipped packs + `manifest.json` (target ~2–5 MB wire size)
+- [ ] Implement Low / Medium / High / Auto quality presets and tree LOD impostors
+- [ ] Create production build script (`esbuild` minify + content-hash, vendor Three.js, strip `debug.js` and `labs/`)
+- [ ] Run automated headless boot check (`0` console errors, `glError === 0`)
+- [ ] Deploy to **Cloudflare Pages**, enable **Cloudflare Analytics**, and verify live site (then optionally submit to `stanfordsimulator.com/world` with user approval)
