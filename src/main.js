@@ -22,6 +22,7 @@ import { inside } from './geom.js';
 import { createPlaceBanner } from './place_banner.js';
 import { createUI, playing } from './ui.js';
 import { installTouch } from './mobile.js';
+import { createQuality } from './quality.js';
 
 const $ = id => document.getElementById(id);
 const bar = (p, text) => { $('bar').style.transform = `scaleX(${p})`; if (text) $('status').textContent = text; };
@@ -137,7 +138,8 @@ export async function main() {
 
   // top sliding building info & campus history notification bar (<= 4 Hz)
   const banner = createPlaceBanner({ data, buildings, el: $('place') });
-  const ui = createUI(camera, player, name === 'sjsu');
+  const quality = createQuality({ renderer, camera, trees, touch, recovering });
+  const ui = createUI(camera, player, name === 'sjsu', quality);
 
   // pre-painted minimap + full map overlay (M) with South Campus Shuttle fast-travel
   const minimap = createMinimap({
@@ -148,16 +150,6 @@ export async function main() {
   });
   const resetTouch = touch ? installTouch(canvas, player, minimap, playing) : null;
   $('map-btn').addEventListener('click', () => minimap.setOpen(!minimap.isOpen()));
-
-  const resize = () => {
-    const w = innerWidth || 1280, h = innerHeight || 800; // a hidden pane can report 0x0
-    const cap = recovering ? 1e6 : touch ? 2e6 : Infinity;
-    const ratio = Math.min(devicePixelRatio, 2, Math.sqrt(cap / (w * h)));
-    renderer.setDrawingBufferSize(w, h, ratio);
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-  };
-  addEventListener('resize', resize); resize();
 
   const frame = dt => {
     ui.update(dt);
@@ -177,11 +169,15 @@ export async function main() {
   };
   const info = { name, buildings: buildings.stats, landmarks: landmarks.stats, trees: trees.stats };
   frame(0);
-  installDebug({ renderer, frame, player, heightAt, info, minimap, play: ui.play });
+  installDebug({ renderer, frame, player, heightAt, info, minimap, play: ui.play, quality });
   console.info('toolkit: built', info);
 
   let last = performance.now();
-  renderer.setAnimationLoop(t => { frame(Math.max(0, Math.min(0.1, (t - last) / 1000))); last = t; });
+  renderer.setAnimationLoop(t => {
+    const rawMs = t - last; last = t;
+    quality.sample(rawMs);
+    frame(Math.max(0, Math.min(0.1, rawMs / 1000)));
+  });
   bar(1, '');
   $('loading').classList.add('done');
 }
