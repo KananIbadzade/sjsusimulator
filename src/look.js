@@ -43,24 +43,69 @@ export const palette = {
 
 const v3 = a => new THREE.Vector3(...a);
 const lin = hex => new THREE.Color(hex);
-const sunDir = () => {
-  const e = THREE.MathUtils.degToRad(palette.sunElevation), a = THREE.MathUtils.degToRad(palette.sunAzimuth);
+const sunDir = (elevation, azimuth) => {
+  const e = THREE.MathUtils.degToRad(elevation), a = THREE.MathUtils.degToRad(azimuth);
   return new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)); // -z is north
 };
 
-// Shared uniforms: every material spreads these in, so changing one value here changes the whole world.
-export const U = {
-  uSunDir: { value: sunDir() }, uSunTint: { value: v3(palette.sunTint) }, uShadeMul: { value: v3(palette.shadeMul) },
-  uBounce: { value: v3(palette.bounce) }, uHorizon: { value: lin(palette.horizon) }, uHorizonSun: { value: lin(palette.horizonSun) },
-  uFog: { value: new THREE.Vector4(...palette.fog) }, uFogDesat: { value: palette.fogDesat },
-  uSkyTop: { value: lin(palette.skyTop) }, uSkyMid: { value: lin(palette.skyMid) }, uSunColor: { value: lin(palette.sun) },
-};
+export const TIMES = [
+  { hour: 8, label: 'Morning' }, { hour: 14, label: 'Afternoon' },
+  { hour: 18, label: 'Golden Hour' }, { hour: 21, label: 'Night' },
+];
+
+function lighting(p, night = 0) {
+  return {
+    uSunDir: sunDir(p.sunElevation, p.sunAzimuth), uSunTint: v3(p.sunTint),
+    uShadeMul: v3(p.shadeMul), uBounce: v3(p.bounce),
+    uHorizon: lin(p.horizon), uHorizonSun: lin(p.horizonSun),
+    uFog: new THREE.Vector4(...p.fog), uFogDesat: p.fogDesat,
+    uSkyTop: lin(p.skyTop), uSkyMid: lin(p.skyMid), uSunColor: lin(p.sun), uNight: night,
+  };
+}
+
+const keys = [
+  lighting({
+    skyTop: '#78afe1', skyMid: '#b6d7ec', horizon: '#e8eff2', horizonSun: '#ffe5c5', sun: '#ffe1af',
+    sunElevation: 22, sunAzimuth: 102, sunTint: [1.01, 0.90, 0.78],
+    shadeMul: [0.46, 0.58, 0.8], bounce: [0.07, 0.06, 0.055],
+    fog: [0.00034, 0.00011, 1 / 38, 0.91], fogDesat: 0.21,
+  }),
+  lighting(palette),
+  lighting({
+    skyTop: '#5e85c4', skyMid: '#efae93', horizon: '#ffd3af', horizonSun: '#ffae62', sun: '#ffbf6a',
+    sunElevation: 12, sunAzimuth: 262, sunTint: [1.19, 0.66, 0.31],
+    shadeMul: [0.55, 0.45, 0.58], bounce: [0.14, 0.058, 0.03],
+    fog: [0.00031, 0.00009, 1 / 36, 0.91], fogDesat: 0.1,
+  }),
+  lighting({
+    skyTop: '#102044', skyMid: '#203b71', horizon: '#465e89', horizonSun: '#52658b', sun: '#101a2d',
+    sunElevation: 43, sunAzimuth: 300, sunTint: [0.105, 0.165, 0.34],
+    shadeMul: [0.06, 0.105, 0.24], bounce: [0.014, 0.024, 0.062],
+    fog: [0.00054, 0.00016, 1 / 42, 0.95], fogDesat: 0.1,
+  }, 1),
+];
+
+// Keep the same uniform objects across every shader. Only update on a time change.
+export const U = Object.fromEntries(Object.entries(lighting(palette)).map(([key, value]) => [key, { value }]));
+export function setHour(hour) {
+  if (!Number.isFinite(hour)) return;
+  const h = THREE.MathUtils.clamp(hour, TIMES[0].hour, TIMES.at(-1).hour);
+  const i = Math.max(1, TIMES.findIndex(key => key.hour >= h));
+  const t = (h - TIMES[i - 1].hour) / (TIMES[i].hour - TIMES[i - 1].hour);
+  for (const key of Object.keys(U)) {
+    const a = keys[i - 1][key], b = keys[i][key];
+    if (typeof a === 'number') U[key].value = a + (b - a) * t;
+    else U[key].value.copy(a).lerp(b, t);
+  }
+  U.uSunDir.value.normalize();
+}
 
 // Two-tone lighting. One sun; each fragment is lit or in shade with a tight terminator. Shade multiplies the
 // surface's own colour (it keeps its hue: red stays red, grass stays green) and never gets brighter than ~60% of lit.
 // There are no shadow maps in the starter; `shadow` is there so you can plug one in (0 = in cast shadow, 1 = lit).
 export const LIGHT = /* glsl */`
 uniform vec3 uSunDir, uSunTint, uShadeMul, uBounce;
+uniform float uNight;
 float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 vec3 twoTone(vec3 albedo, vec3 n, float shadow) {
   float ndl = dot(n, uSunDir);
@@ -72,7 +117,7 @@ vec3 twoTone(vec3 albedo, vec3 n, float shadow) {
   vec3 shade = ndl < 0.0 ? form : castShade;
   shade *= min(1.0, 0.6 * luma(sun) / max(luma(shade), 1e-4));
   sun *= mix(1.0, mix(0.82, 1.0, clamp(ndl, 0.0, 1.0)), wall); // two sunlit faces of a box still differ
-  return mix(shade, sun, lit);
+  return mix(shade, sun, lit) + uNight * vec3(0.005, 0.009, 0.025);
 }`;
 
 // Fog to the horizon colour: exponential distance fog plus analytic height fog, capped so far silhouettes survive.
