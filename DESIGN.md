@@ -228,8 +228,8 @@ The world uses clean, stylized low-poly geometry with flat colors, soft vertical
 - [ ] Verify on a physical phone browser
 
 ### Milestone 7 — Data Packing, Performance Pass & Cloudflare Pages Deploy
-- [ ] Pack `data/sjsu.json` into gzipped packs + `manifest.json` (target ~2–5 MB wire size)
-- [ ] Implement Low / Medium / High / Auto quality presets and tree LOD impostors
-- [ ] Create production build script (`esbuild` minify + content-hash, vendor Three.js, strip `debug.js` and `labs/`)
-- [ ] Run automated headless boot check (`0` console errors, `glError === 0`)
-- [ ] Deploy to **Cloudflare Pages**, enable **Cloudflare Analytics**, and verify live site (then optionally submit to `stanfordsimulator.com/world` with user approval)
+- [x] Pack `data/sjsu.json` into gzipped packs + `manifest.json` (`data/pack/sjsu.json.gz`, 558 KB; streamed via `DecompressionStream('gzip')` with `?rawdata` fallback, PR #24)
+- [x] Implement Low / Medium / High / Auto quality presets, frame-time Auto resolution scaler, and two-tier distance tree LOD (`src/quality.js`, `src/trees.js`, PR #25)
+- [x] Create production build script (`tools/build.mjs`: `esbuild` minify + content-hash, vendored `three@0.170.0`, stripped `debug.js`, leak guard, Cloudflare `_headers`, PR #26)
+- [x] Run automated headless boot check (`tools/boot_check.mjs`: desktop `2433×1520` & mobile `780×1688`, `0` console errors, `0` external CDN requests, `window.toolkit === undefined`, PR #26)
+- [ ] Connect `prod` branch to **Cloudflare Pages**, enable **Cloudflare Analytics**, verify live site on desktop and a physical phone (then optionally submit to `stanfordsimulator.com/world` with user approval)
