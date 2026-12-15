@@ -7,10 +7,12 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { palette, paint, solidMaterial } from '../look.js';
 import exampleTower from './example.js';
 import towerHall from './tower_hall.js';
+import washingtonSquare from './washington_square.js';
 
 export const LANDMARKS = {
   s4: exampleTower,          // "Tower" in data/sample.json
   w25774628: towerHall,      // Tower Hall (TH) & Morris Dailey Auditorium (MDA)
+  w25774768: washingtonSquare, // Washington Square Hall (WSQ)
 };
 
 export function buildLandmarks(records, heightAt) {
