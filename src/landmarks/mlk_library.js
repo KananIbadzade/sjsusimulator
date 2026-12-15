@@ -520,8 +520,36 @@ export default function mlkLibrary({ THREE, building, heightAt, paint, mergeGeom
   const entLen = Math.hypot(entBridgeB[0] - entBridgeA[0], entBridgeB[1] - entBridgeA[1]);
   edgeBox(entBridgeA, entBridgeB, -2.4, entLen + 1.4, 4.55, 5.75, -2.2, 1.4, C.bronze);
   edgeBox(entBridgeA, entBridgeB, -2.4, entLen + 1.4, 4.42, 4.56, -2.2, 1.35, C.bronzeDark);
-  // Crisp light-silver lettering frieze strip across the front center of the campus bronze fascia
+  // Light lettering frieze. The real fascia carries the library name; block letters sit a few centimetres proud of the band.
   edgeBox(entBridgeA, entBridgeB, 1.2, entLen - 1.2, 5.02, 5.34, 1.38, 1.46, C.signBand);
+  {
+    const FONT = {
+      A: ['01110', '10001', '10001', '11111', '10001', '10001', '10001'],
+      B: ['11110', '10001', '10001', '11110', '10001', '10001', '11110'],
+      E: ['11111', '10000', '10000', '11110', '10000', '10000', '11111'],
+      G: ['01111', '10000', '10000', '10011', '10001', '10001', '01110'],
+      I: ['11111', '00100', '00100', '00100', '00100', '00100', '11111'],
+      K: ['10001', '10010', '10100', '11000', '10100', '10010', '10001'],
+      L: ['10000', '10000', '10000', '10000', '10000', '10000', '11111'],
+      N: ['10001', '11001', '10101', '10011', '10001', '10001', '10001'],
+      R: ['11110', '10001', '10001', '11110', '10100', '10010', '10001'],
+      Y: ['10001', '10001', '01010', '00100', '00100', '00100', '00100'],
+      ' ': ['00000', '00000', '00000', '00000', '00000', '00000', '00000'],
+    };
+    const text = 'KING LIBRARY';
+    const u0 = 1.6, u1 = entLen - 1.6, y0 = 5.05, y1 = 5.31, d = 1.48;
+    const cell = (u1 - u0) / (text.length * 6);
+    const row = (y1 - y0) / 7;
+    if (cell > 0.012) [...text].forEach((ch, i) => {
+      const g = FONT[ch];
+      if (!g) return;
+      g.forEach((bits, r) => [...bits].forEach((bit, c) => {
+        if (bit !== '1') return;
+        const u = u0 + (i * 6 + c) * cell;
+        edgeBox(entBridgeA, entBridgeB, u, u + cell * 0.82, y1 - (r + 1) * row, y1 - r * row + 0.004, d, d + 0.035, C.bronzeDark);
+      }));
+    });
+  }
   // Recessed entrance doors + aluminum frames right under the campus bronze fascia bridge
   edgeBox(entBridgeA, entBridgeB, 1.5, entLen - 1.5, 0.35, 4.45, -1.8, -1.2, C.glassLobby);
   for (let i = 0; i <= 4; i++) {
@@ -727,7 +755,7 @@ export default function mlkLibrary({ THREE, building, heightAt, paint, mergeGeom
   // Pale concrete paving under the walk from the entrance to the passage (LiDAR bare ground there; the ground map has
   // lawn). 3 m tiles, each just above its own ground, so the slope never leaves a gap or buries the slab.
   for (let u = -1.0; u < 26.0 - 0.01; u += 3.0) {
-    for (const [d0, d1] of [[0.0, bed.d0]]) {
+    for (const [d0, d1] of [[0.0, bed.d0], [bed.d1, bed.d1 + 3.4]]) {
       const u1 = Math.min(u + 3.0, 26.0);
       let g = -Infinity;
       for (const [uu, dd] of [[u, d0], [u1, d0], [u1, d1], [u, d1], [(u + u1) / 2, (d0 + d1) / 2]]) g = Math.max(g, gyE(uu, dd));
@@ -756,21 +784,21 @@ export default function mlkLibrary({ THREE, building, heightAt, paint, mergeGeom
     let gTop = -Infinity;
     for (const [u, d] of [[bed.u0, bed.d0], [bed.u1, bed.d0], [bed.u1, bed.d1], [bed.u0, bed.d1]]) gTop = Math.max(gTop, gyE(u, d));
     edgeBox(P[12], P[13], bed.u0 + 0.2, bed.u1 - 0.2, gTop - 0.6, gTop + 0.3, bed.d0 + 0.2, bed.d1 - 0.2, BC.soil);
-    // Clumping bamboo: many slim, tall leafy spires (stretched icosahedra) that splay outward a little, so the grove
-    // reads as a dense, vertically streaked wall with a ragged top rather than a few round bushes
+    // Clumping bamboo: a few tan culms per clump, with a short leaf crown. LiDAR 2020 puts this grove at 4-7 m,
+    // taller than the 5.75 m fascia (photo 12). Open 4-side culms keep the grove under the triangle budget.
     let s = 7;
     const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-    const um = (bed.u0 + bed.u1) / 2, dm = (bed.d0 + bed.d1) / 2;
-    for (let u = bed.u0 + 0.75; u <= bed.u1 - 0.6; u += 1.2) {
-      for (let d = bed.d0 + 0.8; d <= bed.d1 - 0.6; d += 1.25) {
-        const uu = u + (rnd() - 0.5) * 0.7, dd = d + (rnd() - 0.5) * 0.6;
-        const h = 7.2 + rnd() * 2.6, r = 0.55 + rnd() * 0.3; // taller than the 5.75 m fascia (photo 12); LiDAR 2020: 4-7 m
-        const [lx, lz] = e12(uu, dd), g = gy(lx, lz);
-        const [ox, oz] = e12(um, dm); // lean away from the bed centre
-        const lean = 0.06 + rnd() * 0.1, ang = Math.atan2(lx - ox, lz - oz);
-        const col = [C.bamboo, BC.b2, BC.b3, BC.b2][Math.floor(rnd() * 4)];
-        add(new THREE.IcosahedronGeometry(1, 0).scale(r, h * 0.5, r).rotateY(rnd() * 3)
-          .translate(0, h * 0.5, 0).rotateX(lean).rotateY(ang).translate(lx, g + 0.2, lz), col);
+    for (let u = bed.u0 + 0.9; u <= bed.u1 - 0.7; u += 2.15) {
+      for (let d = bed.d0 + 0.9; d <= bed.d1 - 0.7; d += 2.05) {
+        const [lx, lz] = e12(u + (rnd() - 0.5) * 0.4, d + (rnd() - 0.5) * 0.4), g = gy(lx, lz);
+        const h = 5.2 + rnd() * 1.8;
+        const leaf = [C.bamboo, BC.b2, BC.b3][Math.floor(rnd() * 3)];
+        for (let k = 0; k < 3; k++) {
+          const culm = new THREE.CylinderGeometry(0.03, 0.045, h * (0.82 + rnd() * 0.18), 4, 1, true);
+          culm.translate(lx + (k - 1) * 0.12, g + 0.15 + h * 0.45, lz + ((k % 2) - 0.5) * 0.1);
+          add(culm, '#c2b089');
+        }
+        add(new THREE.IcosahedronGeometry(1, 0).scale(0.42, 0.22, 0.42).translate(lx, g + 0.2 + h, lz), leaf);
       }
     }
   }
@@ -784,7 +812,7 @@ export default function mlkLibrary({ THREE, building, heightAt, paint, mergeGeom
     const theta = Math.atan2(-tz, tx);
     // Pale concrete paving pad around both skylights (sunk so terrain slope never shows a gap)
     {
-      const [u0, u1, d0, d1] = [-6.5, 8.5, 2.0, 9.4];
+      const [u0, u1, d0, d1] = [-8.5, 12.0, 0.35, 12.2];
       const um = (u0 + u1) / 2, dm = (d0 + d1) / 2;
       const ox = P[15][0] + tx * um + nx * dm, oz = P[15][1] + tz * um + nz * dm;
       let gTop = -Infinity;

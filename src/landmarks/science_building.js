@@ -63,7 +63,7 @@ export default function scienceBuilding({ THREE, building, heightAt, paint, merg
     deck: '#d3cec4',      // walkway concrete
     curb: '#c2bdb2',      // walkway side walls
     pipe: '#3a3e42',      // steel pipe railings
-    hedge: '#3f6c34', shrub: '#5d8c41', bloom: '#eee3e6', bark: '#8b5b45', rock: '#cdc7ba',
+    hedge: '#3f6c34', shrub: '#5d8c41', bloom: '#fbf7f4', bark: '#8b5b45', rock: '#cdc7ba', paver: '#8d4a38',
     bronze: '#3b3834',    // the two sculpture slabs
     plinth: '#c9c4b9',
   };
@@ -367,14 +367,11 @@ export default function scienceBuilding({ THREE, building, heightAt, paint, merg
     };
     const rect = (u0, u1, v0, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
     const shrub = (u, v, r, col = C.shrub, sq = 0.75) => push(new THREE.IcosahedronGeometry(1, 0).scale(r, r * sq, r).translate(u, gAt(u, v) + r * sq * 0.7, v), col);
-    const tree = (u, v, h, r) => { // a crape myrtle: reddish trunk, white blossom over green leaves
+    const tree = (u, v, h, r) => { // a crape myrtle in bloom: green skirt, one white crown instead of separate blobs
       const g = gAt(u, v);
-      push(new THREE.CylinderGeometry(0.1, 0.15, h, 6).translate(u, g + h / 2, v), C.bark);
-      push(new THREE.IcosahedronGeometry(1, 0).scale(r, r * 0.65, r).translate(u, g + h + r * 0.35, v), C.shrub);
-      for (let k = 0; k < 5; k++) { // small blossom clusters poking out of the leaves
-        const a = k * 1.3 + u, o = r * (0.7 + 0.12 * (k % 2));
-        push(new THREE.IcosahedronGeometry(1, 0).scale(r * 0.22, r * 0.18, r * 0.22).translate(u + Math.cos(a) * o, g + h + r * (0.25 + 0.11 * k), v + Math.sin(a) * o), C.bloom);
-      }
+      push(new THREE.CylinderGeometry(0.08, 0.14, h * 0.7, 6).translate(u, g + h * 0.35, v), C.bark);
+      push(new THREE.IcosahedronGeometry(1, 0).scale(r * 0.8, r * 0.32, r * 0.8).translate(u, g + h * 0.72, v), C.shrub);
+      push(new THREE.IcosahedronGeometry(1, 1).scale(r, r * 0.48, r).translate(u, g + h + r * 0.05, v), C.bloom);
     };
 
     // Key lines (local u, v). The porch fills the notch P19-P20 in front of the pink block's east face.
@@ -451,6 +448,10 @@ export default function scienceBuilding({ THREE, building, heightAt, paint, merg
     for (let k = 1; k < nS; k++) box(SU0, SU1, gS - 0.4, yD - k * rS, PV0 - k * runS, PV0 - (k - 1) * runS, C.concrete);
     const stepFoot = PV0 - (nS - 1) * runS;
     for (const u of [SU0 + 0.12, SU1 - 0.12]) railing([u, PV0 + 0.05], [u, stepFoot - 0.15], yD, gS, 0.9, 3);
+    // Brick apron. The ground painter still fills this lawn; the slab is the entrance paving from the photos.
+    // Step count follows the height change at the footprint. No surveyed stair photo was used for the run.
+    box(SU0 - 2.4, SU1 + 2.2, gS - 0.55, gS + 0.04, stepFoot - 8.5, stepFoot + 0.2, C.paver);
+    box(4.2, SU0 - 0.6, gS - 0.55, gS + 0.05, vFront - 11.5, PV0 + 0.15, C.paver);
 
     // Raised walkway from WSQ's door to the porch, side walls with pipe railings, ramp east along WSQ.
     box(PU1, uWsq, gAt(40, -33) - 0.4, yD, BV0, BV1, C.deck);
@@ -484,7 +485,8 @@ export default function scienceBuilding({ THREE, building, heightAt, paint, merg
     push(new THREE.DodecahedronGeometry(0.7).scale(1.3, 0.6, 1).translate(39.6, gAt(39.6, -42.6) + 0.2, -42.6), C.rock);
     tree(48.8, -45.5, 2.4, 2.0);
 
-    // Sculpture in a hedge planter in front of the ribbon window: two tall dark slabs on a concrete plinth.
+    // Two dark slabs in the hedge planter. Hommage à Archimède (Robert J. Knight, 1980) is the quad piece
+    // across from Tower Hall, not this entrance pair. This one stays unnamed: no photo identified it.
     const su = 8.6, sv = vFront - 8.2, gP = gAt(su, sv);
     box(su - 1.9, su + 1.9, gP - 0.3, gP + 0.42, sv - 1.15, sv + 1.0, C.plinth);
     box(su - 1.1, su + 1.1, gP + 0.42, gP + 0.9, sv - 0.45, sv + 0.45, C.plinth);
@@ -538,6 +540,7 @@ export default function scienceBuilding({ THREE, building, heightAt, paint, merg
     const sU0 = uN + 0.35, sU1 = uS - 0.35, N = 8, rise = FLOOR_Y / N, run = 0.38;
     for (let i = 1; i <= N; i++) box(sU0, sU1, -0.4, i * rise, vW - 0.2, vW + (N - i + 1) * run, C.concrete);
     const runOut = N * run;
+    box(uN - 1.2, uS + 1.4, -0.55, 0.05, vW - 0.4, vW + runOut + 1.4, C.paver);
     for (const f of [0.18, 0.5, 0.82]) { // handrails: posts and a sloped rail
       const u = sU0 + (sU1 - sU0) * f;
       for (const t of [0.15, 0.95]) { const v = vW + runOut * (1 - t), y = FLOOR_Y * t; box(u - 0.03, u + 0.03, y, y + 0.95, v - 0.03, v + 0.03, C.rail); }

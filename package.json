@@ -6,7 +6,8 @@
   "scripts": {
     "pack": "python3 tools/pack.py --verify",
     "build": "node tools/build.mjs",
-    "check": "node tools/boot_check.mjs"
+    "check": "node tools/boot_check.mjs",
+    "test": "node --test test/map.test.js"
   },
   "devDependencies": {
     "esbuild": "^0.25.0",

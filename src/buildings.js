@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { U, LIGHT, FOG, palette } from './look.js';
 import { toPts, hash, area, Grid } from './geom.js';
+import { CAMPUS_GARAGE, garageHeight } from './campus_garages.js';
 
 const CHUNK = 250;
 const SMALL = new Set(['house', 'detached', 'semidetached_house', 'terrace', 'bungalow', 'shed', 'garage', 'hut', 'cabin']);
@@ -143,10 +144,13 @@ export function buildBuildings(data, heightAt, skip = new Set()) {
       for (let k = 0; k < n; k++) g.push(heightAt(p[0] + (q[0] - p[0]) * k / n, p[1] + (q[1] - p[1]) * k / n));
     }
     g.sort((x, y) => x - y);
-    const base = g[g.length >> 1], foot = g[0] - 0.6, top = base + b.h;
+    const base = g[g.length >> 1], foot = g[0] - 0.6;
+    const campusGarage = CAMPUS_GARAGE.has(b.id);
+    const h = garageHeight(b);
+    const top = base + h;
     let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
     for (const [x, z] of outer) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
-    const rec = { id: b.id, name: b.name, rings, base, top, h: b.h, box: [x0, z0, x1, z1] };
+    const rec = { id: b.id, name: b.name, rings, base, top, h, box: [x0, z0, x1, z1] };
     records.push(rec);
     grid.add(rec, x0, z0, x1, z1);
     if (skip.has(b.id)) continue;
@@ -159,27 +163,28 @@ export function buildBuildings(data, heightAt, skip = new Set()) {
     new THREE.Color(arch.wall).getHSL(hsl);
     const wall = new THREE.Color().setHSL(hsl.h, hsl.s, Math.min(0.95, Math.max(0.18, hsl.l + (j - 0.5) * 2 * palette.wallJitter))).toArray();
     // facade grammar: floor height from levels, window size and rhythm varied per archetype
-    const fh = b.lv ? Math.min(5, Math.max(2.8, (b.h - 1.5) / b.lv)) : small ? 2.9 : 3.6;
+    const fh = campusGarage ? 3.15 : b.lv ? Math.min(5, Math.max(2.8, (h - 1.5) / b.lv)) : small ? 2.9 : 3.6;
     const ww = small ? 1.0 : arch.glassWide ? 1.8 + hash(b.id + 'w') * 0.9 : 1.2 + hash(b.id + 'w') * 0.7;
     const gap = small ? 1.8 : arch.glassWide ? 0.65 + hash(b.id + 'b') * 0.55 : 1.1 + hash(b.id + 'b') * 1.2;
     const style = [fh, ww, ww + gap, 0];
+    const wallKind = campusGarage ? 3 : 1; // 3 = open parking decks in the shared facade shader
 
     const box = b.roof ? obb(outer) : null;
     const pitched = box && rings.length === 1 && area(outer) / box[6] > 0.72;
     if (pitched) {
       const rise = Math.min(box[5] / 2 * Math.tan(THREE.MathUtils.degToRad(small ? 35 : 28)), b.h * 0.45), eave = top - rise;
-      for (const r of rings) walls(B, r, foot, eave, base, eave - base, wall, 1, style);
+      for (const r of rings) walls(B, r, foot, eave, base, eave - base, wall, wallKind, style);
       pitchedRoof(B, box, b.roof, eave, rise, wall, rgb(arch.roof, 0.92 + j * 0.16), base);
     } else if (area(outer) > 80) { // flat roof with a 0.7 m parapet
       const par = top + 0.7, trim = rgb(palette.trim), ins = rings.map(r => inset(r, 0.3));
-      for (const r of rings) walls(B, r, foot, par, base, par - base, wall, 1, style);
+      for (const r of rings) walls(B, r, foot, par, base, par - base, wall, wallKind, style);
       for (const r of ins) walls(B, [...r].reverse(), top, par, base, 0, trim, 2, NO_STYLE); // inner face, facing the roof
       rings.forEach((r, k) => { const s = ins[k]; // parapet top
         for (let i = 0; i < r.length; i++) { const n = (i + 1) % r.length;
           B.quad([[r[i][0], par, r[i][1]]], [[r[n][0], par, r[n][1]]], [[s[n][0], par, s[n][1]]], [[s[i][0], par, s[i][1]]], [0, 1, 0], trim); } });
       cap(B, ins, top, rgb(palette.roof, 0.94 + j * 0.12));
     } else {
-      for (const r of rings) walls(B, r, foot, top, base, top - base, wall, 1, style);
+      for (const r of rings) walls(B, r, foot, top, base, top - base, wall, wallKind, style);
       cap(B, rings, top, rgb(palette.roof));
     }
   }
@@ -214,7 +219,13 @@ function buildingMaterial() {
           float fw = max(fwidth(u), fwidth(v)) + 1e-4;
           float detail = 1.0 - smoothstep(0.12, 0.5, fw);                 // fade fine lines out with distance
           col = mix(col, uBase, 1.0 - smoothstep(0.55 - fw, 0.55 + fw, v)); // base course
-          if (kind < 1.5) {
+          if (kind > 2.5) { // open parking deck: a dark slit on each level, concrete band between
+            float fh = vStyle.x, fy = v - floor(v / fh) * fh;
+            float open = smoothstep(0.10, 0.18, fy) * (1.0 - smoothstep(fh * 0.62, fh * 0.74, fy));
+            col = mix(col, mix(uGlass, vec3(0.15, 0.17, 0.19), 0.55), open * detail);
+            float rail = 1.0 - smoothstep(fw, fw * 3.0, abs(fy - fh * 0.68));
+            col = mix(col, uTrim, rail * detail * 0.85);
+          } else if (kind < 1.5) {
             col = mix(col, uTrim, smoothstep(top - 0.5 - fw, top - 0.5 + fw, v)); // cornice band
             float fh = vStyle.x, ww = vStyle.y, bay = vStyle.z, span = vStyle.w;
             float fl = floor(v / fh), fy = v - fl * fh;
