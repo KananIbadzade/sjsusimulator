@@ -211,7 +211,7 @@ The world uses clean, stylized low-poly geometry with flat colors, soft vertical
 
 ### Milestone 5 — SJSU Campus Life & Signature Mechanics
 - [x] Add **Fearless Campus Squirrels** (six instanced squirrels near Student Union & Tower Lawn that approach, stare, and return home)
-- [ ] Add **Clipboard Petitioners** along 7th Street Plaza / Paseo with a lighthearted dodge interaction
+- [x] Add **Clipboard Petitioners** along 7th Street Plaza and Paseo de San Carlos with a session counter for clean passes
 - [ ] Add campus street props via `InstancedMesh` (benches, bike racks, e-scooter parking zones, lamps, Spartan blue/gold banners)
 
 ### Milestone 6 — Title Screen, Character Customizer & Mobile Support

@@ -12,7 +12,7 @@ import { buildTrees } from './trees.js';
 import { buildSky } from './sky.js';
 import { createPlayer } from './player.js';
 import { buildCampusDocks } from './vehicles.js';
-import { createSquirrels } from './campus_life.js';
+import { createPetitioners, createSquirrels } from './campus_life.js';
 import { createMinimap } from './minimap.js';
 import { installDebug } from './debug.js';
 import { LANDMARKS, buildLandmarks } from './landmarks/index.js';
@@ -70,7 +70,8 @@ async function main() {
   const docks = buildCampusDocks({ heightAt, material: solidMaterial() });
   scene.add(docks.mesh);
   const squirrels = name === 'sjsu' ? createSquirrels(heightAt) : null;
-  if (squirrels) scene.add(squirrels.mesh);
+  const petitioners = name === 'sjsu' ? createPetitioners(heightAt, $('dodges')) : null;
+  if (squirrels) scene.add(squirrels.mesh, petitioners.group);
 
   const modeBtns = [...document.querySelectorAll('#mode-bar button[data-mode]')];
   const syncModeUI = mode => modeBtns.forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
@@ -105,6 +106,7 @@ async function main() {
   const frame = dt => {
     player.update(dt);
     squirrels?.update(dt, player);
+    petitioners?.update(dt, player.pos);
     const fc = window.toolkit?.freeCam; // debug: a free camera { pos: [x, y, z], at: [x, y, z] }
     if (fc) { camera.position.set(...fc.pos); camera.lookAt(...fc.at); }
     sky.update(camera.position); trees.update(camera.position);
