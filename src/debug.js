@@ -16,6 +16,7 @@ export function installDebug({ renderer, frame, player, heightAt, info }) {
     info, renderer, player, heightAt, step, freeCam: null,
     go: (x, z) => { player.go(x, z); step(2); return [x, +heightAt(x, z).toFixed(2), z]; },
     look: (yaw, pitch) => { player.look(yaw, pitch); step(2); },
+    mode: m => { player.setMode(m); step(2); return player.getMode(); },
     async snap(name = 'snap', frames = 30) {
       step(frames);
       const blob = await new Promise(r => renderer.domElement.toBlob(r, 'image/png')); // copies the frame just drawn
