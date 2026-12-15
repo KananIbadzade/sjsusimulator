@@ -102,7 +102,7 @@ export async function main() {
   bar(0.6, 'Buildings'); await tick();
   if (lost) return;
   const buildings = buildBuildings(data, heightAt, new Set(Object.keys(LANDMARKS)));
-  const landmarks = buildLandmarks(buildings.records, heightAt);
+  const landmarks = buildLandmarks(buildings.records, heightAt, buildings.grid);
   scene.add(buildings.group, landmarks.group);
 
   bar(0.8, 'Trees and sky'); await tick();
