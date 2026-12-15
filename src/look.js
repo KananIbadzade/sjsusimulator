@@ -11,51 +11,101 @@
 import * as THREE from 'three';
 
 export const palette = {
-  // buildings (extruded OSM footprints)
-  wall: '#ece6dc',        // walls; each building jitters its value a little around this
-  wallJitter: 0.05,
-  roof: '#c8cbcf',        // flat roofs
-  roofPitched: '#b7bac0', // hipped and gabled roofs
-  trim: '#f7f4ee',        // parapet / cornice band
-  base: '#d6cfc3',        // base course along the ground
-  glass: '#7d8a96',       // window glass
-  // ground paint
-  ground: '#b8c6a0', grass: '#a7c487', park: '#a0c083', wood: '#86a56f', pitch: '#9cc47e',
-  water: '#8fb7cc', path: '#e6e2da', road: '#c2c2c0', steps: '#dcd8cf', paving: '#d9d5cd',
-  // trees: crowns pick one of these, then jitter hue and value per tree
-  crowns: ['#8aac6c', '#7ca266', '#97b477'], conifer: '#6f9463', trunk: '#8c7d6b',
-  // the player
-  body: '#f0ebe2', accent: '#5b7fa8',
-  // sky and light
-  skyTop: '#86b6e8', skyMid: '#b2d3f0', horizon: '#e2ebf2', horizonSun: '#f4efe4', sun: '#fff7e2',
-  sunElevation: 48, sunAzimuth: 215,     // degrees; azimuth from north, clockwise
-  sunTint: [1.0, 0.97, 0.92],             // lit = albedo * sunTint
-  shadeMul: [0.62, 0.68, 0.80],           // shade = albedo * shadeMul (cool, borrowed from the sky)
-  bounce: [0.08, 0.06, 0.04],             // warm light bounced off the ground onto walls
-  fog: [0.00022, 0.00008, 1 / 35, 0.9],   // distance density, height density, height falloff (1/m), max fog
-  fogDesat: 0.15,
+  // buildings (SJSU natural daylight archetypes; extruded OSM footprints)
+  wall: '#e6ded0',        // default warm California stucco
+  wallJitter: 0.045,
+  wallHeritage: '#eadfce', // Tower Hall, Washington Square, Dwight Bentel
+  wallBrick: '#b86c52',    // mid-century campus brick halls
+  wallModern: '#d8dbd8',   // MLK Library, Engineering, SU, ISB, SRAC
+  wallGarage: '#bfc3c6',   // North, South, West, South Campus parking garages
+  roof: '#b8b5ae',         // flat roofs
+  roofPitched: '#b85a3a',  // terracotta Spanish Revival & residential pitched roofs
+  roofSlate: '#68717a',    // residential / downtown alternate pitched roofs
+  trim: '#f4efe6',         // parapet / cornice band
+  base: '#c7beb0',         // base course along the ground
+  glass: '#3d5364',        // deep tinted architectural glass
+  // ground paint (natural Silicon Valley daylight)
+  ground: '#8fad6a', grass: '#639948', park: '#5b9044', wood: '#4a7a3b', pitch: '#559642',
+  water: '#5a9ec2', path: '#d9d3c7', road: '#6d7278', steps: '#ccc5b8', paving: '#cfc8bc',
+  // trees: natural oaks, redwoods & campus palms/broadleaf
+  crowns: ['#4c7e3b', '#5d8e44', '#3f7034'], conifer: '#355f32', trunk: '#755d47',
+  // the player (Spartan Blue accent)
+  body: '#f4f2ec', accent: '#0055a2',
+  // sky and light (clear San José afternoon daylight)
+  skyTop: '#5b9de0', skyMid: '#9dc9f0', horizon: '#d9ebfa', horizonSun: '#f5efe0', sun: '#fff9e6',
+  sunElevation: 52, sunAzimuth: 210,      // degrees; azimuth from north, clockwise
+  sunTint: [1.0, 0.98, 0.94],             // lit = albedo * sunTint
+  shadeMul: [0.54, 0.62, 0.76],           // shade = albedo * shadeMul (cool sky fill, keeps surface hue)
+  bounce: [0.09, 0.07, 0.04],             // warm ground bounce onto walls
+  fog: [0.00020, 0.00007, 1 / 35, 0.88],  // distance density, height density, height falloff (1/m), max fog
+  fogDesat: 0.16,
 };
 
 const v3 = a => new THREE.Vector3(...a);
 const lin = hex => new THREE.Color(hex);
-const sunDir = () => {
-  const e = THREE.MathUtils.degToRad(palette.sunElevation), a = THREE.MathUtils.degToRad(palette.sunAzimuth);
+const sunDir = (elevation, azimuth) => {
+  const e = THREE.MathUtils.degToRad(elevation), a = THREE.MathUtils.degToRad(azimuth);
   return new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)); // -z is north
 };
 
-// Shared uniforms: every material spreads these in, so changing one value here changes the whole world.
-export const U = {
-  uSunDir: { value: sunDir() }, uSunTint: { value: v3(palette.sunTint) }, uShadeMul: { value: v3(palette.shadeMul) },
-  uBounce: { value: v3(palette.bounce) }, uHorizon: { value: lin(palette.horizon) }, uHorizonSun: { value: lin(palette.horizonSun) },
-  uFog: { value: new THREE.Vector4(...palette.fog) }, uFogDesat: { value: palette.fogDesat },
-  uSkyTop: { value: lin(palette.skyTop) }, uSkyMid: { value: lin(palette.skyMid) }, uSunColor: { value: lin(palette.sun) },
-};
+export const TIMES = [
+  { hour: 8, label: 'Morning' }, { hour: 14, label: 'Afternoon' },
+  { hour: 18, label: 'Golden Hour' }, { hour: 21, label: 'Night' },
+];
+
+function lighting(p, night = 0) {
+  return {
+    uSunDir: sunDir(p.sunElevation, p.sunAzimuth), uSunTint: v3(p.sunTint),
+    uShadeMul: v3(p.shadeMul), uBounce: v3(p.bounce),
+    uHorizon: lin(p.horizon), uHorizonSun: lin(p.horizonSun),
+    uFog: new THREE.Vector4(...p.fog), uFogDesat: p.fogDesat,
+    uSkyTop: lin(p.skyTop), uSkyMid: lin(p.skyMid), uSunColor: lin(p.sun), uNight: night,
+  };
+}
+
+const keys = [
+  lighting({
+    skyTop: '#78afe1', skyMid: '#b6d7ec', horizon: '#e8eff2', horizonSun: '#ffe5c5', sun: '#ffe1af',
+    sunElevation: 22, sunAzimuth: 102, sunTint: [1.01, 0.90, 0.78],
+    shadeMul: [0.46, 0.58, 0.8], bounce: [0.07, 0.06, 0.055],
+    fog: [0.00034, 0.00011, 1 / 38, 0.91], fogDesat: 0.21,
+  }),
+  lighting(palette),
+  lighting({
+    skyTop: '#5e85c4', skyMid: '#efae93', horizon: '#ffd3af', horizonSun: '#ffae62', sun: '#ffbf6a',
+    sunElevation: 12, sunAzimuth: 262, sunTint: [1.19, 0.66, 0.31],
+    shadeMul: [0.55, 0.45, 0.58], bounce: [0.14, 0.058, 0.03],
+    fog: [0.00031, 0.00009, 1 / 36, 0.91], fogDesat: 0.1,
+  }),
+  lighting({
+    skyTop: '#102044', skyMid: '#203b71', horizon: '#465e89', horizonSun: '#52658b', sun: '#101a2d',
+    sunElevation: 43, sunAzimuth: 300, sunTint: [0.105, 0.165, 0.34],
+    shadeMul: [0.06, 0.105, 0.24], bounce: [0.014, 0.024, 0.062],
+    fog: [0.00054, 0.00016, 1 / 42, 0.95], fogDesat: 0.1,
+  }, 1),
+];
+
+// Keep the same uniform objects across every shader. Only update on a time change.
+export const U = Object.fromEntries(Object.entries(lighting(palette)).map(([key, value]) => [key, { value }]));
+export function setHour(hour) {
+  if (!Number.isFinite(hour)) return;
+  const h = THREE.MathUtils.clamp(hour, TIMES[0].hour, TIMES.at(-1).hour);
+  const i = Math.max(1, TIMES.findIndex(key => key.hour >= h));
+  const t = (h - TIMES[i - 1].hour) / (TIMES[i].hour - TIMES[i - 1].hour);
+  for (const key of Object.keys(U)) {
+    const a = keys[i - 1][key], b = keys[i][key];
+    if (typeof a === 'number') U[key].value = a + (b - a) * t;
+    else U[key].value.copy(a).lerp(b, t);
+  }
+  U.uSunDir.value.normalize();
+}
 
 // Two-tone lighting. One sun; each fragment is lit or in shade with a tight terminator. Shade multiplies the
 // surface's own colour (it keeps its hue: red stays red, grass stays green) and never gets brighter than ~60% of lit.
 // There are no shadow maps in the starter; `shadow` is there so you can plug one in (0 = in cast shadow, 1 = lit).
 export const LIGHT = /* glsl */`
 uniform vec3 uSunDir, uSunTint, uShadeMul, uBounce;
+uniform float uNight;
 float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 vec3 twoTone(vec3 albedo, vec3 n, float shadow) {
   float ndl = dot(n, uSunDir);
@@ -67,7 +117,7 @@ vec3 twoTone(vec3 albedo, vec3 n, float shadow) {
   vec3 shade = ndl < 0.0 ? form : castShade;
   shade *= min(1.0, 0.6 * luma(sun) / max(luma(shade), 1e-4));
   sun *= mix(1.0, mix(0.82, 1.0, clamp(ndl, 0.0, 1.0)), wall); // two sunlit faces of a box still differ
-  return mix(shade, sun, lit);
+  return mix(shade, sun, lit) + uNight * vec3(0.005, 0.009, 0.025);
 }`;
 
 // Fog to the horizon colour: exponential distance fog plus analytic height fog, capped so far silhouettes survive.
@@ -90,12 +140,17 @@ vec3 fog(vec3 col, vec3 wp) {
 // One shared material for anything coloured per vertex (trees, the player, hand-built landmarks). Instanced meshes
 // with instance colours multiply them in where the vertex attribute aTint says so. Share it: a new ShaderMaterial
 // per object costs a program switch.
-export function solidMaterial() {
+export function solidMaterial(emissive = false) {
   return new THREE.ShaderMaterial({
     uniforms: { ...U },
+    defines: emissive ? { NIGHT_LIGHTS: 1 } : {},
     vertexColors: true,
     vertexShader: /* glsl */`
       varying vec3 vCol, vN, vWorld;
+      #ifdef NIGHT_LIGHTS
+      attribute float aGlow;
+      varying float vGlow;
+      #endif
       #ifdef USE_INSTANCING_COLOR
       attribute float aTint; // how much the per-instance colour applies (trees: crown 1, trunk 0)
       #endif
@@ -105,6 +160,9 @@ export function solidMaterial() {
         m = m * instanceMatrix;
         #endif
         vCol = color;
+        #ifdef NIGHT_LIGHTS
+        vGlow = aGlow;
+        #endif
         #ifdef USE_INSTANCING_COLOR
         vCol *= mix(vec3(1.0), instanceColor, aTint);
         #endif
@@ -114,11 +172,25 @@ export function solidMaterial() {
       }`,
     fragmentShader: /* glsl */`${LIGHT}${FOG}
       varying vec3 vCol, vN, vWorld;
+      #ifdef NIGHT_LIGHTS
+      varying float vGlow;
+      #endif
       void main() {
-        gl_FragColor = vec4(fog(twoTone(vCol, normalize(vN), 1.0), vWorld), 1.0);
+        vec3 col = twoTone(vCol, normalize(vN), 1.0);
+        #ifdef NIGHT_LIGHTS
+        col += uNight * vGlow * vec3(1.0, 0.55, 0.19);
+        #endif
+        gl_FragColor = vec4(fog(col, vWorld), 1.0);
         #include <colorspace_fragment>
       }`,
   });
+}
+
+// Mark only intentional light sources before merging the parts.
+export function paintLit(geo, hex, glow = 0) {
+  const values = new Float32Array(geo.attributes.position.count).fill(glow);
+  geo.setAttribute('aGlow', new THREE.BufferAttribute(values, 1));
+  return paint(geo, hex);
 }
 
 // Paint a geometry with one colour as a vertex attribute (so differently coloured parts can be merged into one mesh).

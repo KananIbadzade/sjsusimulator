@@ -4,20 +4,34 @@
 // mesh stands in its place. See README.md in this folder for the workflow and the budget.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { palette, paint, solidMaterial } from '../look.js';
+import { palette, paintLit, solidMaterial } from '../look.js';
 import exampleTower from './example.js';
+import towerHall from './tower_hall.js';
+import washingtonSquare from './washington_square.js';
+import mlkLibrary from './mlk_library.js';
+import engineering from './engineering.js';
+import studentUnion from './student_union.js';
+import isb from './isb.js';
+import srac from './srac.js';
 
 export const LANDMARKS = {
-  s4: exampleTower, // "Tower" in data/sample.json. Add yours: w123456789: myLibrary,
+  s4: exampleTower,          // "Tower" in data/sample.json
+  w25774628: towerHall,      // Tower Hall (TH) & Morris Dailey Auditorium (MDA)
+  w25774768: washingtonSquare, // Washington Square Hall (WSQ)
+  w25774796: mlkLibrary,     // Dr. Martin Luther King, Jr. Library (KING)
+  r22601: engineering,       // Charles W. Davidson College of Engineering (ENG)
+  w25774831: studentUnion,   // Diaz Compean Student Union (SU)
+  w1078071070: isb,          // Interdisciplinary Science Building (ISB)
+  w1078136775: srac,         // Spartan Recreation and Aquatic Center (SRAC)
 };
 
 export function buildLandmarks(records, heightAt) {
-  const material = solidMaterial(), group = new THREE.Group(), built = [];
+  const material = solidMaterial(true), group = new THREE.Group(), built = [];
   for (const rec of records) {
     const build = LANDMARKS[rec.id];
     if (!build) continue;
     try {
-      const obj = build({ THREE, building: rec, heightAt, palette, paint, mergeGeometries, material });
+      const obj = build({ THREE, building: rec, heightAt, palette, paint: paintLit, mergeGeometries, material });
       obj.name = `landmark:${rec.id}`;
       group.add(obj);
       built.push(rec.id);

@@ -32,8 +32,9 @@ function paint(ctx, data, field, s, mask) {
   }
 }
 
-export function paintGround(data, field, renderer) {
-  const s = Math.min(2, 4096 / Math.max(field.W, field.D)); // pixels per metre
+export function paintGround(data, field, renderer, maxSide = 4096) {
+  // Budget the color texture before allocation; keep placement tests at 1 px/m.
+  const s = Math.min(2, maxSide / Math.max(field.W, field.D)); // pixels per metre
   const canvas = document.createElement('canvas');
   canvas.width = Math.ceil(field.W * s); canvas.height = Math.ceil(field.D * s);
   const ctx = canvas.getContext('2d');
