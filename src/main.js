@@ -20,15 +20,15 @@ import { LANDMARKS, buildLandmarks } from './landmarks/index.js';
 import { solidMaterial } from './look.js';
 import { inside } from './geom.js';
 import { createPlaceBanner } from './place_banner.js';
+import { createUI, playing } from './ui.js';
 
 const $ = id => document.getElementById(id);
 const bar = (p, text) => { $('bar').style.transform = `scaleX(${p})`; if (text) $('status').textContent = text; };
 const tick = () => new Promise(r => setTimeout(r, 0)); // let the bar paint between build stages
-const fail = msg => { $('status').textContent = msg; $('loading').classList.add('error'); throw new Error(msg); };
 
 async function load(name) { // streamed, so the bar moves while the file downloads
   const res = await fetch(`data/${encodeURIComponent(name)}.json`).catch(() => null);
-  if (!res || !res.ok) fail(`Could not load data/${name}.json. Run tools/fetch_campus.py first (see README).`);
+  if (!res || !res.ok) throw new Error('Campus data could not load. Check your connection and reload.');
   const total = +res.headers.get('Content-Length') || 0, reader = res.body.getReader(), parts = [];
   for (let got = 0; ;) {
     const { done, value } = await reader.read();
@@ -39,15 +39,14 @@ async function load(name) { // streamed, so the bar moves while the file downloa
   return JSON.parse(await new Blob(parts).text());
 }
 
-async function main() {
+export async function main() {
   const canvas = $('view');
-  if (!canvas.getContext('webgl2')) fail('This needs WebGL 2. Try a recent Chrome, Firefox or Safari.');
+  if (!canvas.getContext('webgl2')) throw new Error('WebGL 2 is unavailable. Enable hardware acceleration or try a recent browser.');
   const name = new URLSearchParams(location.search).get('data') || 'sjsu';
   bar(0.02, `Loading ${name}`);
   const data = await load(name);
   const credits = data.credits || [];
   $('credit').textContent = [...(credits.some(c => c.includes('OpenStreetMap')) ? [] : ['© OpenStreetMap contributors']), ...credits].join(' · ');
-  const slow = setTimeout(() => bar(0.6, 'Still building: big campuses take a while'), 12000);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -78,7 +77,7 @@ async function main() {
 
   const modeBtns = [...document.querySelectorAll('#mode-bar button[data-mode]')];
   const syncModeUI = mode => modeBtns.forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
-  const player = createPlayer({ camera, dom: canvas, heightAt, buildings, docks, onMode: syncModeUI });
+  const player = createPlayer({ camera, dom: canvas, heightAt, buildings, docks, onMode: syncModeUI, playing });
   scene.add(player.rig);
   modeBtns.forEach(b => b.addEventListener('click', () => player.setMode(b.dataset.mode)));
   syncModeUI('foot');
@@ -90,11 +89,11 @@ async function main() {
 
   // top sliding building info & campus history notification bar (<= 4 Hz)
   const banner = createPlaceBanner({ data, buildings, el: $('place') });
-  banner.update(player.pos, performance.now(), true);
+  const ui = createUI(camera, player, name === 'sjsu');
 
   // pre-painted minimap + full map overlay (M) with South Campus Shuttle fast-travel
   const minimap = createMinimap({
-    data, field, miniCanvas: $('minimap'), fullCanvas: $('fullmap'),
+    data, field, playing, miniCanvas: $('minimap'), fullCanvas: $('fullmap'),
     modalEl: $('map-modal'), stopsEl: $('shuttle-stops'),
     onTravel: (x, z) => { player.go(x, z); banner.update(player.pos, performance.now(), true); },
   });
@@ -107,26 +106,28 @@ async function main() {
   addEventListener('resize', resize); resize();
 
   const frame = dt => {
-    player.update(dt);
+    ui.update(dt);
+    if (petitioners) petitioners.group.visible = playing();
+    if (playing()) {
+      player.update(dt);
+      squirrels?.update(dt, player);
+      petitioners?.update(dt, player.pos);
+      banner.update(player.pos, performance.now());
+      minimap.update(player.pos, player.state.camYaw);
+    }
     props?.update();
-    squirrels?.update(dt, player);
-    petitioners?.update(dt, player.pos);
     const fc = window.toolkit?.freeCam; // debug: a free camera { pos: [x, y, z], at: [x, y, z] }
     if (fc) { camera.position.set(...fc.pos); camera.lookAt(...fc.at); }
     sky.update(camera.position); trees.update(camera.position);
-    banner.update(player.pos, performance.now());
-    minimap.update(player.pos, player.state.camYaw);
     renderer.render(scene, camera);
   };
   const info = { name, buildings: buildings.stats, landmarks: landmarks.stats, trees: trees.stats };
-  installDebug({ renderer, frame, player, heightAt, info, minimap });
+  frame(0);
+  installDebug({ renderer, frame, player, heightAt, info, minimap, play: ui.play });
   console.info('toolkit: built', info);
 
   let last = performance.now();
-  renderer.setAnimationLoop(t => { frame(Math.min(0.1, (t - last) / 1000)); last = t; });
-  clearTimeout(slow);
+  renderer.setAnimationLoop(t => { frame(Math.max(0, Math.min(0.1, (t - last) / 1000))); last = t; });
   bar(1, '');
   $('loading').classList.add('done');
 }
-
-main().catch(e => { console.error(e); if (!$('loading').classList.contains('error')) fail(`Something went wrong: ${e.message}`); });

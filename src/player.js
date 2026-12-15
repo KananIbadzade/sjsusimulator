@@ -12,7 +12,7 @@ const MODES = {
   scooter: { label: 'E-Scooter', walk: 13.5, boost: 20.0, accel: 22, turn: 8.5, jump: 5.2, dist: 5.4, fovBoost: 8, lean: 0.20 },
 };
 
-export function createPlayer({ camera, dom, heightAt, buildings, docks, onMode }) {
+export function createPlayer({ camera, dom, heightAt, buildings, docks, onMode, playing }) {
   const pos = new THREE.Vector3(0, heightAt(0, 0), 0);
   const st = {
     mode: 'foot', yaw: 0, camYaw: 0, camPitch: -0.18,
@@ -55,6 +55,7 @@ export function createPlayer({ camera, dom, heightAt, buildings, docks, onMode }
 
   // ---- input
   addEventListener('keydown', e => {
+    if (!playing()) return;
     if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
     keys.add(e.code);
     if (e.code === 'Space' && st.ground) { st.vy = MODES[st.mode].jump; st.ground = false; }
@@ -71,9 +72,9 @@ export function createPlayer({ camera, dom, heightAt, buildings, docks, onMode }
   });
   addEventListener('keyup', e => keys.delete(e.code));
   addEventListener('blur', () => keys.clear());
-  dom.addEventListener('click', () => dom.requestPointerLock?.());
+  dom.addEventListener('click', () => { if (playing()) dom.requestPointerLock?.(); });
   addEventListener('mousemove', e => {
-    if (document.pointerLockElement !== dom) return;
+    if (!playing() || document.pointerLockElement !== dom) return;
     st.camYaw -= e.movementX * 0.0025;
     st.camPitch = Math.min(0.85, Math.max(-1.15, st.camPitch - e.movementY * 0.0025));
   });
