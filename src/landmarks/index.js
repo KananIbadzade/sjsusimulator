@@ -10,6 +10,7 @@ import towerHall from './tower_hall.js';
 import washingtonSquare from './washington_square.js';
 import mlkLibrary from './mlk_library.js';
 import engineering from './engineering.js';
+import studentUnion from './student_union.js';
 
 export const LANDMARKS = {
   s4: exampleTower,          // "Tower" in data/sample.json
@@ -17,6 +18,7 @@ export const LANDMARKS = {
   w25774768: washingtonSquare, // Washington Square Hall (WSQ)
   w25774796: mlkLibrary,     // Dr. Martin Luther King, Jr. Library (KING)
   r22601: engineering,       // Charles W. Davidson College of Engineering (ENG)
+  w25774831: studentUnion,   // Diaz Compean Student Union (SU)
 };
 
 export function buildLandmarks(records, heightAt) {
