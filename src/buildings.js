@@ -15,6 +15,21 @@ import { toPts, hash, area, Grid } from './geom.js';
 const CHUNK = 250;
 const SMALL = new Set(['house', 'detached', 'semidetached_house', 'terrace', 'bungalow', 'shed', 'garage', 'hut', 'cabin']);
 
+const HERITAGE_RE = /tower hall|washington square|dwight bentel|spartan memorial|music|art building|administration/i;
+const BRICK_RE = /hugh gillis|dudley moorhead|sweeney|clark hall|duncan hall|macquarrie|science building|washburn|joe west|industrial studies|faculty offices|uchida|central classroom/i;
+const MODERN_RE = /king.*library|engineering|student union|interdisciplinary|recreation|business tower|boccardo|wellness|health center|event center|campus village|athletics center|hammer theatre|city hall|the grad|alquist/i;
+const GARAGE_RE = /garage/i;
+
+function archetype(b, small, j) {
+  const n = b.name || '';
+  if (GARAGE_RE.test(n) || b.kind === 'parking') return { wall: palette.wallGarage, roof: palette.roof, glassWide: true };
+  if (HERITAGE_RE.test(n)) return { wall: palette.wallHeritage, roof: palette.roofPitched, glassWide: false };
+  if (BRICK_RE.test(n)) return { wall: palette.wallBrick, roof: palette.roof, glassWide: false };
+  if (MODERN_RE.test(n) || b.h >= 24) return { wall: palette.wallModern, roof: palette.roof, glassWide: true };
+  if (small) return { wall: palette.wall, roof: j < 0.55 ? palette.roofPitched : palette.roofSlate, glassWide: false };
+  return { wall: j < 0.25 ? palette.wallModern : palette.wall, roof: palette.roofPitched, glassWide: false };
+}
+
 // Per vertex: position, normal, color, aFac (u along the wall, v above the pad, wall top above the pad, kind),
 // aStyle (floor height, window width, bay width, span of whole bays). kind 0 = roof, 1 = facade, 2 = plain wall.
 class Batch {
@@ -118,8 +133,7 @@ function pitchedRoof(B, box, shape, eave, rise, wallCol, roofCol, base) {
 export function buildBuildings(data, heightAt, skip = new Set()) {
   const chunks = new Map(), grid = new Grid(16), records = [];
   let extruded = 0;
-  const wallBase = new THREE.Color(palette.wall), hsl = {};
-  wallBase.getHSL(hsl);
+  const hsl = {};
   for (const b of data.buildings) {
     const rings = b.rings.map(toPts), outer = rings[0];
     // level pad: median ground along the outline (sampled every ~4 m)
@@ -140,18 +154,22 @@ export function buildBuildings(data, heightAt, skip = new Set()) {
 
     const key = `${Math.floor((x0 + x1) / 2 / CHUNK)},${Math.floor((z0 + z1) / 2 / CHUNK)}`;
     if (!chunks.has(key)) chunks.set(key, new Batch());
-    const B = chunks.get(key), j = hash(b.id);
-    const wall = new THREE.Color().setHSL(hsl.h, hsl.s, hsl.l + (j - 0.5) * 2 * palette.wallJitter).toArray();
-    // facade grammar: floor height from levels, window size and rhythm varied per building
-    const small = SMALL.has(b.kind), fh = b.lv ? Math.min(5, Math.max(2.8, (b.h - 1.5) / b.lv)) : small ? 2.9 : 3.6;
-    const ww = small ? 1.0 : 1.2 + hash(b.id + 'w') * 0.8, style = [fh, ww, ww + (small ? 1.8 : 1.1 + hash(b.id + 'b') * 1.4), 0];
+    const B = chunks.get(key), j = hash(b.id), small = SMALL.has(b.kind);
+    const arch = archetype(b, small, j);
+    new THREE.Color(arch.wall).getHSL(hsl);
+    const wall = new THREE.Color().setHSL(hsl.h, hsl.s, Math.min(0.95, Math.max(0.18, hsl.l + (j - 0.5) * 2 * palette.wallJitter))).toArray();
+    // facade grammar: floor height from levels, window size and rhythm varied per archetype
+    const fh = b.lv ? Math.min(5, Math.max(2.8, (b.h - 1.5) / b.lv)) : small ? 2.9 : 3.6;
+    const ww = small ? 1.0 : arch.glassWide ? 1.8 + hash(b.id + 'w') * 0.9 : 1.2 + hash(b.id + 'w') * 0.7;
+    const gap = small ? 1.8 : arch.glassWide ? 0.65 + hash(b.id + 'b') * 0.55 : 1.1 + hash(b.id + 'b') * 1.2;
+    const style = [fh, ww, ww + gap, 0];
 
     const box = b.roof ? obb(outer) : null;
     const pitched = box && rings.length === 1 && area(outer) / box[6] > 0.72;
     if (pitched) {
       const rise = Math.min(box[5] / 2 * Math.tan(THREE.MathUtils.degToRad(small ? 35 : 28)), b.h * 0.45), eave = top - rise;
       for (const r of rings) walls(B, r, foot, eave, base, eave - base, wall, 1, style);
-      pitchedRoof(B, box, b.roof, eave, rise, wall, rgb(palette.roofPitched, 0.92 + j * 0.16), base);
+      pitchedRoof(B, box, b.roof, eave, rise, wall, rgb(arch.roof, 0.92 + j * 0.16), base);
     } else if (area(outer) > 80) { // flat roof with a 0.7 m parapet
       const par = top + 0.7, trim = rgb(palette.trim), ins = rings.map(r => inset(r, 0.3));
       for (const r of rings) walls(B, r, foot, par, base, par - base, wall, 1, style);
@@ -191,7 +209,7 @@ function buildingMaterial() {
       varying vec3 vWorld, vN, vCol; varying vec4 vFac, vStyle;
       void main() {
         vec3 n = normalize(vN), col = vCol;
-        float u = vFac.x, v = vFac.y, top = vFac.z, kind = vFac.w;
+        float u = vFac.x, v = vFac.y, top = vFac.z, kind = vFac.w, light = 0.0;
         if (kind > 0.5) {
           float fw = max(fwidth(u), fwidth(v)) + 1e-4;
           float detail = 1.0 - smoothstep(0.12, 0.5, fw);                 // fade fine lines out with distance
@@ -209,9 +227,13 @@ function buildingMaterial() {
             vec3 near = mix(mix(col, uTrim, frame), g, glass);
             vec3 far = mix(col, uGlass, on * ww * wh / (bay * fh) * 0.8);  // the average a distant facade reads as
             col = mix(far, near, detail);
+            // Fixed floor/bay pattern: rooms don't flicker when the camera moves.
+            float room = fract(floor(u / bay) * 0.618 + fl * 0.381 + span * 0.17);
+            light = uNight * detail * glass * step(0.45, room) * room;
           }
         }
-        gl_FragColor = vec4(fog(twoTone(col, n, 1.0), vWorld), 1.0);
+        vec3 lit = twoTone(col, n, 1.0) + light * vec3(0.88, 0.46, 0.16);
+        gl_FragColor = vec4(fog(lit, vWorld), 1.0);
         #include <colorspace_fragment>
       }`,
   });

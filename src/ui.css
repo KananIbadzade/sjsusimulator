@@ -1,0 +1,69 @@
+button:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; }
+#title {
+  position: fixed; inset: 0; color: var(--paper); display: grid; align-content: center; justify-items: start;
+  padding: 6vw; background: linear-gradient(90deg, #032246f2, #043669b0 28%, transparent 68%),
+    linear-gradient(transparent 72%, #061d35b8);
+}
+body:not([data-screen="title"]) #title, body:not([data-screen="play"]) #game { display: none; }
+#title h1 { font: 900 clamp(64px, 10vw, 160px)/.88 'Avenir Next', system-ui, sans-serif; letter-spacing: -.065em; margin: 0 0 22px; }
+#title h1 span { display: block; font-size: .52em; letter-spacing: -.045em; margin-top: .16em; }
+#title p { font-size: clamp(14px, 1.24vw, 19px); margin: 0 0 36px; max-width: 27ch; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.action {
+  cursor: pointer; border: 1px solid #ffffff75; background: #082542ab; color: white; border-radius: 7px;
+  min-height: 48px; padding: 0 20px; font: 650 16px system-ui;
+}
+.primary { background: var(--gold); border-color: transparent; color: var(--ink); min-width: 128px; }
+.action:hover { background: var(--paper); color: var(--ink); }
+#sight { position: absolute; right: 5vw; bottom: 9vh; border-right: 4px solid var(--gold); padding-right: 14px; font: 650 17px system-ui; text-shadow: 0 1px 6px #082542; }
+#curtain { position: fixed; inset: 0; pointer-events: none; background: var(--ink); opacity: 0; z-index: 25; }
+@media (orientation: portrait), (max-width: 680px) {
+  #title { align-content: end; padding: 6vw 6vw max(12vh, 76px); background: linear-gradient(transparent 24%, #05284fbf 59%, #05284f); }
+  #title h1 { font-size: clamp(54px, 19vw, 102px); margin-bottom: 14px; }
+  #title p { margin-bottom: 20px; }
+  #sight { top: 6vh; bottom: auto; font-size: 14px; }
+  .action { padding: 0 14px; font-size: 15px; min-width: 0; }
+}
+@media (max-height: 480px) {
+  #title { align-content: center; padding-block: 15px; }
+  #title h1 { font-size: 48px; margin-bottom: 12px; }
+  #title p { margin-bottom: 14px; }
+}
+.panel {
+  position: fixed; top: 50%; left: 6vw; transform: translateY(-50%); box-sizing: border-box;
+  width: min(360px, 88vw); padding: 24px; color: var(--ink); background: var(--paper);
+  border-radius: 18px; box-shadow: 0 12px 64px #06244738; max-height: 82dvh; overflow: auto;
+}
+.panel h2 { margin: 0 0 16px; font-size: 27px; letter-spacing: -.045em; }
+.panel .actions { margin-top: 20px; }
+.panel .action { flex: 1; padding: 0 10px; }
+.panel .action:not(.primary) { color: var(--blue); background: #e2edf8; }
+.panel .action:hover { background: var(--blue); color: white; }
+body:not([data-screen="edit"]) #editor { display: none; }
+#colors fieldset { border: none; margin: 0 0 10px; padding: 0; display: flex; justify-content: space-between; }
+#colors legend { padding: 0; font-weight: 650; }
+#colors button { position: relative; width: 44px; height: 44px; background: transparent; border: none; cursor: pointer; }
+#colors button::before { content: ''; position: absolute; inset: 5px; border-radius: 50%; background: var(--color); box-shadow: inset 0 0 0 1px #08254224; }
+#colors [aria-pressed="true"]::before { outline: 2px solid var(--blue); outline-offset: 2px; }
+@media (orientation: portrait) {
+  #editor { top: auto; bottom: max(54px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); padding: 16px; max-height: 51dvh; }
+  #editor h2, #colors fieldset { margin-bottom: 4px; }
+  #editor .actions { margin-top: 8px; }
+}
+@media (orientation: landscape) and (max-width: 850px) {
+  #editor { left: 2vw; width: 46vw; padding: 12px; }
+}
+#game-settings {
+  top: 14px; right: 14px; border: 0; font: 650 14px system-ui; color: var(--ink);
+  padding: 10px 16px; pointer-events: auto; cursor: pointer;
+}
+#settings { margin: 0; border: none; }
+#settings::backdrop { background: #08254240; }
+#settings h3 { margin: 18px 0 8px; font-size: 16px; }
+#hours, #qualities { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#hours button, #qualities button { background: #e2edf8; color: var(--ink); cursor: pointer; border: none; border-radius: 6px; min-height: 44px; font: 600 14px system-ui; }
+#hours [aria-pressed=true], #qualities [aria-pressed=true] { color: white; background: var(--blue); box-shadow: inset 0 -3px var(--gold); }
+#sensitivity { width: 100%; margin: 8px 0; accent-color: var(--blue); }
+#speed { float: right; font-weight: 650; }
+#settings dl { display: grid; grid-template-columns: auto 1fr; gap: 8px; }
+#settings dd { margin: 0; text-align: right; color: #435c73; }

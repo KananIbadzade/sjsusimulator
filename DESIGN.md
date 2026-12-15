@@ -130,6 +130,7 @@ The world uses clean, stylized low-poly geometry with flat colors, soft vertical
     player.js        — walk, sprint, jump, 2D footprint collision, bike & e-scooter modes
     place_banner.js  — spatial grid lookup + top building notification bar + SJSU lore data
     campus_life.js   — fearless squirrels + 7th St clipboard petitioners
+    street_props.js  — instanced benches, lamps, and blue/gold banners
     minimap.js       — pre-rendered minimap + full map overlay + shuttle fast-travel
     mobile.js        — pointer-event virtual joystick, drag-look, portrait FOV
     ui.js            — title flyover, character customizer, settings panel
@@ -178,50 +179,57 @@ The world uses clean, stylized low-poly geometry with flat colors, soft vertical
 ### Milestone 0 — Project Foundation & GitHub Setup
 - [x] Reorganize workspace & initialize local Git repository (`main`)
 - [x] Finalize `DESIGN.md` (bounds, landmarks, palette, mechanics, architecture)
-- [ ] Connect GitHub repository and push initial baseline + `DESIGN.md`
+- [x] Connect GitHub repository (`KananIbadzade/sjsusimulator`, private), push `main` / `prod` / `initial_version`, and activate branch rulesets
 
 ### Milestone 1 — Playable Real SJSU Campus (Phase 1 MVP)
-- [ ] Update `tools/fetch_campus.py` to support an explicit `--origin` separate from bbox center (so `(0, 0, 0)` sits at 7th St Plaza while covering South Campus)
-- [ ] Bake `data/sjsu.json` from OpenStreetMap + elevation data for the 3.2 km × 3.2 km SJSU bounds
-- [ ] Load `sjsu` as the default dataset in `src/main.js` and verify spawn at 7th St Plaza / Tower Lawn
-- [ ] Snapshot & benchmark baseline real SJSU map
+- [x] Update `tools/fetch_campus.py` to support an explicit `--origin` separate from bbox center (so `(0, 0, 0)` sits at 7th St Plaza while covering South Campus)
+- [x] Bake `data/sjsu.json` from OpenStreetMap + elevation data for the 3.2 km × 3.2 km SJSU bounds
+- [x] Load `sjsu` as the default dataset in `src/main.js` and verify spawn at 7th St Plaza / Tower Lawn
+- [x] Snapshot & benchmark baseline real SJSU map (PR #1)
 
 ### Milestone 2 — SJSU Look, Natural Daylight & Top Building Info Bar
-- [ ] Apply SJSU natural daylight palette, sky dome, directional horizon fog, and time-of-day table (`src/look.js`, `src/sky.js`)
-- [ ] Style ordinary SJSU buildings by zone/archetype (historic stucco/terracotta, mid-century brick, modern glass/concrete, parking garages)
-- [ ] Build SJSU building directory & lore dataset (`data/sjsu_places.json` covering all PDF buildings + South Campus)
-- [ ] Build the top sliding **Building Info Notification Bar** (`src/place_banner.js`) with name, code, and short note/history
+- [x] Apply SJSU natural daylight palette, sky dome, and directional horizon fog (`src/look.js`, `src/sky.js`; time-of-day selector tracked in Milestone 6)
+- [x] Style ordinary SJSU buildings by zone/archetype (historic stucco/terracotta, mid-century brick, modern glass/concrete, parking garages) and add campus lawn trees
+- [x] Build SJSU building directory & lore dataset (`src/sjsu_places.js` covering all PDF buildings + South Campus)
+- [x] Build the top sliding **Building Info Notification Bar** (`src/place_banner.js`) with name, code, and short note/history (PR #2)
 
 ### Milestone 3 — Player Movement, Jump, Bicycle & E-Scooter
-- [ ] Upgrade player controller with walk, sprint, jump physics, and smooth third-person camera (`src/player.js`)
-- [ ] Add campus **Bicycle** and **E-Scooter** riding modes (mount/dismount near racks or toggle key, faster travel speed, lean physics, camera pull-back)
-- [ ] Add pre-painted **Minimap**, full-screen **Campus Map (`M`)**, and Main Campus ↔ South Campus shuttle fast-travel
+- [x] Upgrade player controller with walk, sprint, jump physics, and smooth third-person camera (`src/player.js`)
+- [x] Add campus **Bicycle** and **E-Scooter** riding modes plus 6 campus docks (`src/vehicles.js`, PR #3)
+- [x] Add pre-painted **Minimap**, full-screen **Campus Map (`M`)**, and Main Campus ↔ South Campus shuttle fast-travel (`src/minimap.js`, PR #4)
 
 ### Milestone 4 — Top 8 Hand-Built Signature Landmarks
-- [ ] Resolve exact OSM IDs, footprints, and heights for all 8 landmarks in `data/sjsu.json`
-- [ ] Model landmarks in parallel from real ground-level photos (under 20k tris / 3 draw calls each):
-  1. Tower Hall (`TH`) & Morris Dailey Auditorium (`MDA`)
-  2. Washington Square Hall (`WSQ`)
-  3. Dr. Martin Luther King, Jr. Library (`KING`)
-  4. Charles W. Davidson College of Engineering (`ENG`)
-  5. Diaz Compean Student Union (`SU`)
-  6. Interdisciplinary Science Building (`ISB`)
-  7. Spartan Recreation and Aquatic Center (`SRAC`)
-- [ ] Visual review pass across all 8 landmarks at morning, afternoon, golden hour, and night
+- [x] Resolve exact OSM IDs, footprints, and heights for all 8 landmarks in `data/sjsu.json`
+- [x] Model landmarks in parallel from real ground-level photos (under 20k tris / 1 draw call each; PRs #5–#11):
+  1. Tower Hall (`TH`) & Morris Dailey Auditorium (`MDA`) — `w25774628` (8,908 tris)
+  2. Washington Square Hall (`WSQ`) — `w25774768` (6,599 tris)
+  3. Dr. Martin Luther King, Jr. Library (`KING`) — `w25774796` (14,300 tris)
+  4. Charles W. Davidson College of Engineering (`ENG`) — `r22601` (14,396 tris)
+  5. Diaz Compean Student Union (`SU`) — `w25774831` (16,836 tris)
+  6. Interdisciplinary Science Building (`ISB`) — `w1078071070` (9,719 tris)
+  7. Spartan Recreation and Aquatic Center (`SRAC`) — `w1078136775` (8,136 tris)
+- [x] Daylight visual review pass across all 8 landmarks loaded together (`78,894` tris in `7` draw calls, `4.0 ms` spawn, `0` errors; multi-hour time-of-day check follows in Milestone 6)
 
 ### Milestone 5 — SJSU Campus Life & Signature Mechanics
-- [ ] Add **Fearless Campus Squirrels** (low-poly animated critters near Student Union & Tower Lawn that approach and stare down the player)
-- [ ] Add **Clipboard Petitioners** along 7th Street Plaza / Paseo with a lighthearted dodge interaction
-- [ ] Add campus street props via `InstancedMesh` (benches, bike racks, e-scooter parking zones, lamps, Spartan blue/gold banners)
+- [x] Add **Fearless Campus Squirrels** (six instanced squirrels near Student Union & Tower Lawn that approach, stare, and return home)
+- [x] Add **Clipboard Petitioners** along 7th Street Plaza and Paseo de San Carlos with a session counter for clean passes
+- [x] Instance six bike/e-scooter racks, clear building and path footprints, and keep the CEFCU shuttle landing 5 m from its rack
+- [x] Add 15 benches, 17 lamps, and 17 Spartan blue/gold banners via `InstancedMesh` (3 draw calls; 0.1 ms median paired cost at spawn)
 
-### Milestone 6 — Title Screen, Character Customizer & Mobile Support
-- [ ] Build live landmark flyover title screen, loading bar with error states, character customizer, and single Settings panel
-- [ ] Add phone/tablet touch controls (floating left thumbstick, right drag-look, Jump/Ride/Map buttons, portrait FOV, safe-area HUD, mobile memory presets)
-- [ ] Verify on mobile viewport emulation and real phone browser
+### Milestone 6 — Time of Day, Title Screen, Character Customizer & Mobile Support
+- [x] Keyframe Morning, Afternoon (default), Golden Hour and Night with shared sky, sunlight, shade and fog uniforms
+- [x] Light windows and lamps at night and review eight landmarks across all four presets (32 views)
+- [x] Build a four-stop flyover, loading progress and error states; `toolkit.play()` skips the title transition
+- [x] Preview both sides of the avatar and save skin, hair, top, and backpack colors locally
+- [x] Share one Settings panel between the title and gameplay, with saved time of day, look sensitivity, and a controls guide
+- [x] Cap touch rendering at 2 M pixels, halve the ground texture dimensions, adapt the HUD/map to safe areas and recover from graphics context loss
+- [x] Add phone/tablet touch controls (floating left thumbstick, right drag-look, Jump/Ride/Map buttons)
+- [x] Verify simultaneous move/look, cancellation, jumping, vehicle switching, shuttle travel and 75° portrait FOV in Chrome emulation (390 × 844, DPR 2)
+- [ ] Verify on a physical phone browser
 
 ### Milestone 7 — Data Packing, Performance Pass & Cloudflare Pages Deploy
-- [ ] Pack `data/sjsu.json` into gzipped packs + `manifest.json` (target ~2–5 MB wire size)
-- [ ] Implement Low / Medium / High / Auto quality presets and tree LOD impostors
-- [ ] Create production build script (`esbuild` minify + content-hash, vendor Three.js, strip `debug.js` and `labs/`)
-- [ ] Run automated headless boot check (`0` console errors, `glError === 0`)
-- [ ] Deploy to **Cloudflare Pages**, enable **Cloudflare Analytics**, and verify live site (then optionally submit to `stanfordsimulator.com/world` with user approval)
+- [x] Pack `data/sjsu.json` into gzipped packs + `manifest.json` (`data/pack/sjsu.json.gz`, 558 KB; streamed via `DecompressionStream('gzip')` with `?rawdata` fallback, PR #24)
+- [x] Implement Low / Medium / High / Auto quality presets, frame-time Auto resolution scaler, and two-tier distance tree LOD (`src/quality.js`, `src/trees.js`, PR #25)
+- [x] Create production build script (`tools/build.mjs`: `esbuild` minify + content-hash, vendored `three@0.170.0`, stripped `debug.js`, leak guard, Cloudflare `_headers`, PR #26)
+- [x] Run automated headless boot check (`tools/boot_check.mjs`: desktop `2433×1520` & mobile `780×1688`, `0` console errors, `0` external CDN requests, `window.toolkit === undefined`, PR #26)
+- [ ] Connect `prod` branch to **Cloudflare Pages**, enable **Cloudflare Analytics**, verify live site on desktop and a physical phone (then optionally submit to `stanfordsimulator.com/world` with user approval)

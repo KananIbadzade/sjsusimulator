@@ -10,12 +10,19 @@
 //   toolkit.info                          what was built: counts, triangles, draw calls, landmarks
 // Keep these out of the shipped build if you like, but keep them while you build: you cannot judge what you
 // cannot snapshot or measure.
-export function installDebug({ renderer, frame, player, heightAt, info }) {
+import { setHour } from './look.js';
+
+export function installDebug({ renderer, frame, player, heightAt, info, minimap, play, quality }) {
   const step = (n = 1) => { for (let i = 0; i < n; i++) frame(1 / 30); };
   window.toolkit = {
     info, renderer, player, heightAt, step, freeCam: null,
+    play: () => { play(); step(2); }, // skip the flyover and transition for deterministic gameplay captures
+    time: hour => { setHour(hour); step(); },
+    quality: mode => { if (mode) quality?.setMode(mode); step(2); return quality?.state(); },
     go: (x, z) => { player.go(x, z); step(2); return [x, +heightAt(x, z).toFixed(2), z]; },
     look: (yaw, pitch) => { player.look(yaw, pitch); step(2); },
+    mode: m => { player.setMode(m); step(2); return player.getMode(); },
+    map: open => { minimap?.setOpen(open); step(2); return minimap?.isOpen(); },
     async snap(name = 'snap', frames = 30) {
       step(frames);
       const blob = await new Promise(r => renderer.domElement.toBlob(r, 'image/png')); // copies the frame just drawn
@@ -41,4 +48,6 @@ export function installDebug({ renderer, frame, player, heightAt, info }) {
         px: [renderer.domElement.width, renderer.domElement.height], glError: gl.getError() };
     },
   };
+  console.info('toolkit: built', info);
+  return () => window.toolkit?.freeCam;
 }

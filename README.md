@@ -1,133 +1,79 @@
-# Campus toolkit
+# SJSU Campus 3D (Unofficial)
 
-A small, runnable starter that turns any bounding box into a walkable 3D campus in the browser: real building
-footprints and paths from OpenStreetMap, real terrain from open elevation data, batched and lit so it runs fast,
-with a third-person character and the debug handles a coding agent needs to check its own work.
+An unofficial, 1:1 scale, walkable 3D browser world of **San José State University (SJSU)** built with plain ES modules, Three.js, OpenStreetMap footprints, and open elevation data.
 
-It is the code behind the campus-simulator skill (https://stanfordsimulator.com/skill) and the campus-landmarks
-skill (https://stanfordsimulator.com/landmarks), distilled from Stanford Simulator. It carries the techniques, not
-a look: the defaults are a neutral clay model, and your campus should end up looking like itself.
+> **Unofficial Project:** This is an independent project and is not affiliated with or endorsed by San José State University. It does not use SJSU's official seal or trademarked logos.
 
-Plain ES modules and three.js from a pinned CDN. No build step, no dependencies beyond Python 3 and a browser.
+---
 
-## Quick start (5 minutes)
+## Highlights
+
+- **1:1 Campus + Downtown + South Campus:** Covers 3.15 km × 3.19 km from Downtown San José and Main Campus (9,960 buildings, 443 named) south across I-280 to CEFCU Stadium and South Campus Athletics.
+- **Top 8 Hand-Built SJSU Landmarks:** Tower Hall (`TH`) & Morris Dailey Auditorium (`MDA`), Washington Square Hall (`WSQ`), Dr. Martin Luther King, Jr. Library (`KING`), Charles W. Davidson College of Engineering (`ENG`), Diaz Compean Student Union (`SU`), Interdisciplinary Science Building (`ISB`), and Spartan Recreation & Aquatic Center (`SRAC`).
+- **Campus Travel & Navigation:** Walk, sprint, jump, ride campus bicycles and e-scooters (six campus share docks), check the rotating minimap, or open the full map (`M`) for Main Campus ↔ South Campus shuttle stops.
+- **SJSU Culture & Info Bar:** Sliding top building notification bar with SJSU building codes, history, and campus notes, plus fearless campus squirrels, 7th Street Plaza clipboard petitioners, benches, lamps, and Spartan banners.
+- **Day-to-Night & Mobile Ready:** Morning, Afternoon, Golden Hour, and Night presets, character customizer, Low/Medium/High/Auto quality scaling, and multitouch controls for phones and tablets.
+
+---
+
+## Controls
+
+| Action | Desktop | Touch / Phone |
+|---|---|---|
+| Move | `WASD` or Arrow keys | Drag left half (past ring to sprint/boost) |
+| Look | Click canvas, move mouse (`Esc` to release) | Drag right half |
+| Sprint / Boost | `Shift` | Push left joystick past outer ring |
+| Jump / Hop | `Space` | Tap **Jump** |
+| Walk / Bike / Scooter | `1` / `2` / `3`, or `E` near docks | Tap **Ride** / vehicle switcher |
+| Full Map & Shuttle | `M` or click minimap | Tap **Map** |
+
+---
+
+## Local Development
+
+No build step is needed for local development (Python 3 only):
 
 ```sh
-cd toolkit
-python3 tools/serve.py 5390            # serves this folder on http://127.0.0.1:5390 (no cache)
-# open http://127.0.0.1:5390/          -> the offline sample campus (data/sample.json)
+python3 tools/serve.py 5390
+# Open http://127.0.0.1:5390/
+# Use ?rawdata to load unpacked data/sjsu.json instead of data/pack/sjsu.json.gz
 ```
 
-Your own campus:
+Re-pack gzipped campus data after modifying `data/sjsu.json`:
 
 ```sh
-python3 tools/fetch_campus.py --name mycampus --center 40.3487,-74.6593 --radius 600
-#   or: --bbox south,west,north,east
-# open http://127.0.0.1:5390/?data=mycampus
+npm run pack
 ```
 
-`fetch_campus.py` sends one Overpass query and about a dozen elevation requests (it waits and retries politely if
-a free service is busy), then writes `data/mycampus.json`. Keep the area to about 1-2 km across. Add `--flat` to
-skip elevation. `python3 tools/fetch_campus.py --demo` regenerates the synthetic sample.
+---
 
-Controls: click the view (pointer lock) and move the mouse to look, WASD or arrows to walk, Shift to run, Space to
-jump.
+## Production Build & Verification
 
-## Folder map
+Requires Node.js 20+:
 
-```
-index.html              canvas, the HTML loading bar, credit line, import map for three.js
-tools/fetch_campus.py   bbox -> data/<name>.json (OSM + elevation, projected to local metres)
-tools/serve.py          no-cache local server; receives snapshots into .snaps/
-data/sample.json        a made-up campus so everything runs offline
-src/main.js             loads the data, builds the world in stages, runs the loop
-src/look.js             THE palette and the shared shader chunks (two-tone light, fog): make it yours here
-src/terrain.js          heightmap mesh + heightAt(x, z), CPU and GPU agree exactly
-src/ground.js           land cover painted into one canvas texture; tree-free mask
-src/buildings.js        extruded footprints on level pads, roofs, 250 m chunks, one shared facade shader
-src/trees.js            instanced trees: OSM points plus clustered scatter in woods and parks
-src/sky.js              gradient sky dome sharing the fog's horizon colour
-src/player.js           character, third-person camera, footprint collision, distance-driven step phase
-src/landmarks/          hand-built landmarks: one file each, registered in index.js (see its README)
-src/debug.js            window.toolkit: snap, step, bench, go, look, freeCam, info
-src/geom.js             small 2D helpers (point in polygon, grid index, hash)
+```sh
+npm install
+npm run build   # bundles & minifies src/ + vendored three@0.170.0 into dist/, strips debug tools
+npm run check   # boots dist/ on desktop + mobile in headless Chrome, fails on any error
 ```
 
-Coordinates everywhere are local metres: +x east, +z south, y up, origin at the centre of the bbox (y = 0 there).
-`fetch_campus.py` holds the projection (`Proj`) if you need to place a real-world point.
+`dist/` outputs content-hashed assets, packed gzipped data (`~558 KB` for SJSU), and a Cloudflare Pages `_headers` file (`1-year immutable` cache for `/assets/*` and `/data/pack/*.gz`, `no-cache` for `/index.html`).
 
-## Checking your work (for you and for coding agents)
+---
 
-The page exposes `window.toolkit` (see `src/debug.js`):
+## Deploying to Cloudflare Pages
 
-```js
-toolkit.go(40, -120); toolkit.look(Math.PI, -0.2);    // stand somewhere, face south
-await toolkit.snap('library-front', 30)                // -> .snaps/library-front.png (via tools/serve.py)
-toolkit.bench(60)                                      // { ms, p90, calls, triangles, px, glError }
-toolkit.freeCam = { pos: [300, 200, 300], at: [0, 0, 0] }; await toolkit.snap('overview', 5); toolkit.freeCam = null;
-toolkit.info                                           // buildings, chunks, trees, landmarks, triangle counts
-```
+1. Connect the `KananIbadzade/sjsusimulator` repository in **Cloudflare Pages**.
+2. Set **Production branch** to `prod`.
+3. Set **Build command** to `npm run build` and **Build output directory** to `dist`.
+4. Enable **Cloudflare Web Analytics** on the Pages project for free visitor and traffic metrics.
+5. **Rollback:** Redeploy any previous build in the Cloudflare Pages Deployments tab, or revert the merge commit on `prod` via pull request.
 
-A hidden or background tab throttles animation frames: `snap` and `step` render frames themselves. Compare every
-snapshot with real photos of the same spot, fix the biggest three differences, and snapshot again.
+---
 
-## Restyle it
+## Data, Licenses & Attribution
 
-Everything visual comes from `src/look.js`:
-
-- `palette`: wall, roof, trim, glass, ground cover, tree, sky and sun colours; sun angle; the shade multiplier;
-  fog densities. Derive them from photos of your campus, not from these defaults.
-- `LIGHT`: the two-tone lighting (lit = albedo x sun tint; shade = albedo x a cool multiplier, hue kept). Soften
-  the terminator for watercolour, harden it for cel shading, push the shade blue for winter.
-- `FOG`: distance and height fog toward the horizon colour. Every material ends with `fog()`.
-
-Facade grammar (window size, rhythm, bands) is in the shader at the bottom of `src/buildings.js`; add window types
-or per-building styles there through more vertex attributes, keeping one shared material. The page chrome in
-`index.html` is deliberately plain: choose your own font, colours and panels.
-
-## Add a landmark
-
-Read `src/landmarks/README.md`, copy `src/landmarks/example.js`, and register your builder by the building's OSM id
-in `src/landmarks/index.js`. For several landmarks at once, follow the campus-landmarks skill
-(https://stanfordsimulator.com/landmarks): one agent per building, real ground-level photos first, snapshot and
-iterate, review every result.
-
-## Budgets
-
-- Whole frame: about 10 ms at the spawn view on a recent laptop at device pixel ratio 2 (60 fps with headroom).
-  The sample measures ~5 ms and a 1 km real campus ~3-4 ms on an Apple-silicon laptop at 2048x1536.
-- Any single addition: at most ~0.5 ms. Measure with `toolkit.bench()` before and after.
-- One landmark: at most 20k triangles and 3 draw calls, merged geometry, shared materials.
-- Ordinary buildings: one draw call per 250 m chunk, never one per building. No new ShaderMaterial per object.
-- Trees: instanced; one draw call per prototype per 250 m cell.
-
-## Data, licences and attribution
-
-- Code: MIT (see `LICENSE`).
-- Map data: © OpenStreetMap contributors, under the Open Database License (ODbL),
-  https://www.openstreetmap.org/copyright. Keep the visible credit on the page. A `data/<name>.json` you publish is
-  a derived database and is also ODbL.
-- Elevation: Open-Meteo Elevation API (https://open-meteo.com, CC BY 4.0), based on the Copernicus DEM GLO-90
-  (© DLR e.V. / © Airbus Defence and Space GmbH, provided under COPERNICUS by the European Union and ESA). It is a
-  90 m surface model: roofs and big tree stands can raise the ground a few metres. `fetch_campus.py` filters out
-  small bumps; for real accuracy use a bare-earth DEM (USGS 3DEP in the US, national LiDAR elsewhere) and write it
-  into `terrain.h` in the same grid layout.
-- The sample (`data/sample.json`) is synthetic and depicts no real place.
-- three.js is MIT licensed and loaded from unpkg at a pinned version; vendor it locally before you ship.
-- Use photos and other people's 3D models only as visual reference. Do not import them.
-- University names and logos can be trademarks. Keep your project clearly unofficial unless the university says
-  otherwise.
-
-## Make it yours
-
-Do not ship this with the default look. The clay palette, the capsule character and the plain HTML are
-placeholders so the starter renders; a campus simulator people love looks like *their* campus and feels like it
-was made by its own students. Before you publish:
-
-- Ask the people who know the place how it should look and feel, and set `look.js` from their words and from
-  photos: wall and roof materials, the colour of the grass in the dry season, the light at golden hour.
-- Build the handful of landmarks people recognise first.
-- Give it its own name, title screen, font and UI, and one mechanic only your campus has.
-
-The campus-simulator skill (https://stanfordsimulator.com/skill) walks a coding agent through all of this, step by
-step. When it is live, add it to the world map of campus simulators at https://stanfordsimulator.com/world.
+- **Code:** MIT License (see `LICENSE`). Built using techniques from the MIT-licensed Campus Toolkit.
+- **Map Data:** `© OpenStreetMap contributors`, available under the Open Database License (ODbL): https://www.openstreetmap.org/copyright. Baked datasets (`data/sjsu.json` and `data/pack/sjsu.json.gz`) are derived databases under the ODbL.
+- **Elevation:** Open-Meteo Elevation API (https://open-meteo.com, CC BY 4.0) using Copernicus DEM GLO-90 (`© DLR e.V. / © Airbus Defence and Space GmbH`, provided under COPERNICUS by the European Union and ESA).
+- **3D Engine:** Three.js `0.170.0` (MIT License), vendored into the production bundle at build time.
