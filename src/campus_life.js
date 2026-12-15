@@ -95,3 +95,99 @@ export function createSquirrels(heightAt) {
   }
   return { mesh, update };
 }
+
+// Local walking axes along 7th Street and the perpendicular Paseo de San Carlos.
+const STATIONS = [
+  [-30, -44, 0.514, 0.857], [-9, -16, 0.514, 0.857], [19, 33, 0.514, 0.857],
+  [81, 52, 0.857, -0.514], [124, 26, 0.857, -0.514],
+];
+
+function petitionerParts() {
+  const skin = '#be825a', ink = '#302824', shirt = '#127b82', denim = '#263a51';
+  const box = (color, x, y, z, w, h, d) =>
+    paint(new THREE.BoxGeometry(w, h, d).toNonIndexed().translate(x, y, z), color);
+  const body = [
+    box(shirt, 0, 1.06, 0, 0.44, 0.62, 0.26),
+    box(shirt, -0.29, 1.18, 0, 0.13, 0.32, 0.2),
+    box(skin, -0.29, 0.88, 0, 0.12, 0.33, 0.14),
+    box(skin, 0, 1.53, 0, 0.32, 0.37, 0.31),
+    box(ink, 0, 1.69, -0.015, 0.36, 0.16, 0.35),
+    box(ink, 0, 1.56, -0.13, 0.35, 0.2, 0.11),
+    box('#e5a823', 0, 1.75, 0.055, 0.38, 0.07, 0.49),
+    box('#e5a823', 0, 1.81, 0, 0.35, 0.1, 0.35),
+    box(ink, 0, 1.465, 0.157, 0.07, 0.013, 0.012),
+    box('#fbf4de', 0, 1.19, 0.136, 0.105, 0.14, 0.015),
+  ];
+  for (const side of [-1, 1]) {
+    body.push(box(denim, side * 0.116, 0.44, 0, 0.18, 0.73, 0.22),
+      box('#f4eee2', side * 0.116, 0.06, 0.04, 0.19, 0.12, 0.32),
+      box(ink, side * 0.078, 1.555, 0.156, 0.032, 0.042, 0.012));
+  }
+  // A single moving part pivoted at the shoulder; the paper faces the player.
+  const arm = [
+    box(shirt, 0, 0.12, 0, 0.15, 0.28, 0.18),
+    box(skin, 0, 0.36, 0, 0.115, 0.29, 0.13),
+    box('#925730', 0, 0.635, 0.06, 0.36, 0.46, 0.04),
+    box('#fff9e8', 0, 0.635, 0.086, 0.31, 0.405, 0.014),
+    box(denim, 0, 0.835, 0.105, 0.145, 0.055, 0.025),
+  ];
+  for (let row = 0; row < 5; row++) arm.push(box(denim, 0, 0.75 - row * 0.06, 0.096, 0.24, 0.012, 0.01));
+  return [mergeGeometries(body), mergeGeometries(arm)];
+}
+
+export function createPetitioners(heightAt, counter) {
+  const material = solidMaterial(), group = new THREE.Group();
+  const [bodies, arms] = petitionerParts().map(g => new THREE.InstancedMesh(g, material, STATIONS.length));
+  group.add(bodies, arms);
+  const pose = new THREE.Object3D(), wave = new THREE.Object3D();
+  wave.position.set(0.29, 1.29, 0.06);
+  const encounters = STATIONS.map(() => ({ reach: 0, entry: 0, resolved: false, yaw: 0 }));
+  let time = 0, score = 0, lastX = 0, lastZ = 0;
+
+  function update(dt, { x, z }) {
+    time += dt;
+    const jumped = Math.hypot(x - lastX, z - lastZ) > 2;
+    lastX = x; lastZ = z;
+    let count = 0, nearby = false;
+    for (let i = 0; i < STATIONS.length; i++) {
+      const [hx, hz, ux, uz] = STATIONS[i], a = encounters[i];
+      const dx = x - hx, dz = z - hz, distance = Math.hypot(dx, dz);
+      if (distance > 9 || jumped) {
+        a.entry = 0; a.resolved = false; a.reach = 0;
+      }
+      if (distance > 65) continue;
+      const active = distance < 7;
+      nearby ||= distance < 10;
+      if (distance > 0.1) a.yaw = Math.atan2(dx, dz);
+      a.reach += ((active ? 1 : 0) - a.reach) * Math.min(1, dt * 5);
+      const px = hx + Math.sin(a.yaw) * a.reach, pz = hz + Math.cos(a.yaw) * a.reach;
+      // Only a continuous pass from one side to the other counts. Contact
+      // or crossing too wide consumes this attempt until the player leaves.
+      const along = dx * ux + dz * uz;
+      if (active && !a.resolved) {
+        if (!a.entry && Math.abs(along) > 2) a.entry = Math.sign(along);
+        if (distance < a.reach + 0.95 || (Math.abs(along) < 1 && distance > 5)) a.resolved = true;
+        else if (a.entry * along < -2) {
+          a.resolved = true;
+          counter.textContent = `Clipboards dodged: ${++score}`;
+        }
+      } else if (!active && a.entry) a.resolved = true;
+
+      pose.position.set(px, heightAt(px, pz) + 0.08 * Math.sin(a.reach * Math.PI), pz);
+      pose.rotation.y = a.yaw;
+      pose.updateMatrix();
+      bodies.setMatrixAt(count, pose.matrix);
+      wave.rotation.z = -2.55 + a.reach * (1.97 + 0.4 * Math.sin(time * 7 + i));
+      wave.updateMatrix();
+      arms.setMatrixAt(count++, wave.matrix.premultiply(pose.matrix));
+    }
+    counter.hidden = !nearby && !score;
+    group.visible = count > 0;
+    if (count) for (const mesh of group.children) {
+      mesh.count = count;
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.computeBoundingSphere();
+    }
+  }
+  return { group, update };
+}
