@@ -57,7 +57,7 @@ export default function mlkLibrary({ THREE, building, paint, mergeGeometries, ma
   };
 
   const parts = [];
-  const add = (geo, col) => parts.push(paint(geo, col));
+  const add = (geo, col) => parts.push(paint(geo, col, col === C.glassLobby ? 0.48 : col === C.glassDeep ? 0.28 : 0));
 
   // Extrude a 2D polygon in local (x, z) from yMin to yMax (guaranteed outward normals)
   function extrudePoly(pts, yMin, yMax, col) {

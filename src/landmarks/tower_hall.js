@@ -43,7 +43,7 @@ export default function towerHall({ THREE, building, palette, paint, mergeGeomet
   const FLAT_ROOF   = '#c6c0b4';                         // pale auditorium flat roof deck
 
   const parts = [];
-  const push = (g, col) => parts.push(paint(g, col));
+  const push = (g, col) => parts.push(paint(g, col, col === GLASS ? 0.58 : 0));
 
   // Axis-aligned box in local (u, y, v) where X = u, Y = y, Z = v; bottom sits at yBot.
   const box = (u0, u1, yBot, yTop, v0, v1, col) => {

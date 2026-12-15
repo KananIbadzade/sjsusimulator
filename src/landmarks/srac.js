@@ -62,7 +62,7 @@ export default function buildSRAC({ THREE, building, paint, mergeGeometries, mat
   };
 
   const parts = [];
-  const push = (g, col) => parts.push(paint(g, col));
+  const push = (g, col) => parts.push(paint(g, col, col === C.glassStore ? 0.5 : col === C.glass ? 0.18 : 0));
 
   // Axis-aligned box in local (u, v, y) using exact min/max bounds to avoid coplanar overlap.
   const span = (u0, u1, v0, v1, y0b, y1b, col) => {

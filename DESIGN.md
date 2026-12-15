@@ -218,7 +218,7 @@ The world uses clean, stylized low-poly geometry with flat colors, soft vertical
 
 ### Milestone 6 — Time of Day, Title Screen, Character Customizer & Mobile Support
 - [x] Keyframe Morning, Afternoon (default), Golden Hour and Night with shared sky, sunlight, shade and fog uniforms
-- [ ] Light windows and lamps at night and review eight landmarks across all four presets
+- [x] Light windows and lamps at night and review eight landmarks across all four presets (32 views)
 - [ ] Build live landmark flyover title screen, loading bar with error states, character customizer, and single Settings panel
 - [ ] Add phone/tablet touch controls (floating left thumbstick, right drag-look, Jump/Ride/Map buttons, portrait FOV, safe-area HUD, mobile memory presets)
 - [ ] Verify on mobile viewport emulation and real phone browser

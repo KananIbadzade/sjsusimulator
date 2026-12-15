@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { inside } from './geom.js';
-import { paint, palette, solidMaterial } from './look.js';
+import { paint, paintLit, palette, solidMaterial, U, LIGHT, FOG } from './look.js';
 
 // Surveyed against the SJSU bake. Local +Z faces out from the bench or banner.
 const BENCHES = [
@@ -28,8 +28,8 @@ const LAMPS = [
 const metal = '#293a43', gold = '#e5a823', wood = '#ab6235';
 const box = (color, x, y, z, w, h, d, tilt = 0) =>
   paint(new THREE.BoxGeometry(w, h, d).toNonIndexed().rotateX(tilt).translate(x, y, z), color);
-const post = (color, y, top, bottom, h) =>
-  paint(new THREE.CylinderGeometry(top, bottom, h, 8).toNonIndexed().translate(0, y, 0), color);
+const post = (color, y, top, bottom, h, glow = 0) =>
+  paintLit(new THREE.CylinderGeometry(top, bottom, h, 8).toNonIndexed().translate(0, y, 0), color, glow);
 
 function bench() {
   const parts = [];
@@ -57,7 +57,7 @@ function lamp() {
     post(metal, 2.45, 0.055, 0.093, 3.5),
     post(gold, 0.77, 0.108, 0.108, 0.065),
     post(metal, 4.18, 0.21, 0.09, 0.2),
-    post('#fff2ca', 4.5, 0.29, 0.19, 0.45),
+    post('#fff2ca', 4.5, 0.29, 0.19, 0.45, 1.2),
     post(metal, 4.78, 0.1, 0.35, 0.17),
     post(gold, 4.92, 0.03, 0.08, 0.12),
   ]);
@@ -76,6 +76,29 @@ function banner() {
   ]);
 }
 
+// Camera-facing quads at the lanterns avoid a fullscreen bloom pass.
+function haloMaterial() {
+  return new THREE.ShaderMaterial({
+    uniforms: { ...U }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `
+      varying vec2 vDisc; varying vec3 vWorld;
+      void main() {
+        vDisc = uv * 2.0 - 1.0;
+        vec4 center = modelMatrix * instanceMatrix * vec4(0.0, 4.5, 0.0, 1.0);
+        vWorld = center.xyz;
+        gl_Position = projectionMatrix * (viewMatrix * center + vec4(position.xy, 0.0, 0.0));
+      }`,
+    fragmentShader: `${LIGHT}${FOG}
+      varying vec2 vDisc; varying vec3 vWorld;
+      void main() {
+        float a = 1.0 - smoothstep(0.0, 1.0, length(vDisc));
+        float fade = 1.0 - smoothstep(50.0, 140.0, distance(cameraPosition, vWorld));
+        gl_FragColor = vec4(fog(vec3(1.0, 0.48, 0.13), vWorld), a * a * uNight * fade * 0.45);
+        #include <colorspace_fragment>
+      }`,
+  });
+}
+
 export function buildStreetProps(heightAt, ground, buildings) {
   const group = new THREE.Group(), material = solidMaterial(), matrix = new THREE.Matrix4();
   // Check the footprint, not just the anchor, if the map is rebaked.
@@ -86,18 +109,21 @@ export function buildStreetProps(heightAt, ground, buildings) {
     }
     return true;
   }
-  function add(name, geometry, sites) {
+  function add(name, geometry, sites, surface = material) {
     if (!sites.length) return;
-    const mesh = new THREE.InstancedMesh(geometry, material, sites.length);
+    const mesh = new THREE.InstancedMesh(geometry, surface, sites.length);
     mesh.name = name;
     sites.forEach(([x, z, yaw], i) => {
       mesh.setMatrixAt(i, matrix.makeRotationY(yaw).setPosition(x, heightAt(x, z), z));
     });
     group.add(mesh);
+    return mesh;
   }
   const poles = LAMPS.filter(clear);
   add('benches', bench(), BENCHES.filter(clear));
-  add('lamps', lamp(), poles);
+  add('lamps', lamp(), poles, solidMaterial(true));
   add('banners', banner(), poles);
-  return group;
+  const halos = add('lamp-halos', new THREE.PlaneGeometry(2.6, 2.6), poles, haloMaterial());
+  if (halos) halos.frustumCulled = false;
+  return { group, update() { if (halos) halos.visible = U.uNight.value > 0; } };
 }

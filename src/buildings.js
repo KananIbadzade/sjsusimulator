@@ -209,7 +209,7 @@ function buildingMaterial() {
       varying vec3 vWorld, vN, vCol; varying vec4 vFac, vStyle;
       void main() {
         vec3 n = normalize(vN), col = vCol;
-        float u = vFac.x, v = vFac.y, top = vFac.z, kind = vFac.w;
+        float u = vFac.x, v = vFac.y, top = vFac.z, kind = vFac.w, light = 0.0;
         if (kind > 0.5) {
           float fw = max(fwidth(u), fwidth(v)) + 1e-4;
           float detail = 1.0 - smoothstep(0.12, 0.5, fw);                 // fade fine lines out with distance
@@ -227,9 +227,13 @@ function buildingMaterial() {
             vec3 near = mix(mix(col, uTrim, frame), g, glass);
             vec3 far = mix(col, uGlass, on * ww * wh / (bay * fh) * 0.8);  // the average a distant facade reads as
             col = mix(far, near, detail);
+            // Fixed floor/bay pattern: rooms don't flicker when the camera moves.
+            float room = fract(floor(u / bay) * 0.618 + fl * 0.381 + span * 0.17);
+            light = uNight * detail * glass * step(0.45, room) * room;
           }
         }
-        gl_FragColor = vec4(fog(twoTone(col, n, 1.0), vWorld), 1.0);
+        vec3 lit = twoTone(col, n, 1.0) + light * vec3(0.88, 0.46, 0.16);
+        gl_FragColor = vec4(fog(lit, vWorld), 1.0);
         #include <colorspace_fragment>
       }`,
   });

@@ -51,7 +51,7 @@ export default function studentUnion({ THREE, building, palette, paint, mergeGeo
   };
 
   const parts = [];
-  const push = (g, col) => { parts.push(paint(g, col)); };
+  const push = (g, col) => parts.push(paint(g, col, col === C.glassDark ? 0.46 : col === C.glass ? 0.22 : 0));
 
   // Axis-aligned box in local (u, y, v)
   const box = (u0, u1, yb, yt, v0, v1, col) => {

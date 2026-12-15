@@ -57,7 +57,7 @@ export default function engineeringBuilding({ THREE, building, heightAt, palette
   };
 
   const parts = [];
-  const push = (geo, col) => { parts.push(paint(geo, col)); };
+  const push = (geo, col) => parts.push(paint(geo, col, col === C.glassDeep || col === C.glassDark ? 0.38 : 0));
 
   // Helper: axis-aligned box in local (u, y, v) coordinates, given exact bounds [u0,u1], [yA,yB], [v0,v1].
   const box = (u0, u1, yA, yB, v0, v1, col) => {

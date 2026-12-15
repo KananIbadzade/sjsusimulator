@@ -4,7 +4,7 @@
 // mesh stands in its place. See README.md in this folder for the workflow and the budget.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { palette, paint, solidMaterial } from '../look.js';
+import { palette, paintLit, solidMaterial } from '../look.js';
 import exampleTower from './example.js';
 import towerHall from './tower_hall.js';
 import washingtonSquare from './washington_square.js';
@@ -26,12 +26,12 @@ export const LANDMARKS = {
 };
 
 export function buildLandmarks(records, heightAt) {
-  const material = solidMaterial(), group = new THREE.Group(), built = [];
+  const material = solidMaterial(true), group = new THREE.Group(), built = [];
   for (const rec of records) {
     const build = LANDMARKS[rec.id];
     if (!build) continue;
     try {
-      const obj = build({ THREE, building: rec, heightAt, palette, paint, mergeGeometries, material });
+      const obj = build({ THREE, building: rec, heightAt, palette, paint: paintLit, mergeGeometries, material });
       obj.name = `landmark:${rec.id}`;
       group.add(obj);
       built.push(rec.id);
