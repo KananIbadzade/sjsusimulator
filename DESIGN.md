@@ -259,10 +259,11 @@ After V1 ships, accuracy and visual craft improve in four targeted waves—run l
   - [x] Add dev-only `F` hotkey (`toolkit.flag()`) in `src/debug.js` to copy exact coordinates, camera yaw/pitch, and nearby building ID to clipboard
   - [x] Add local-only `labs/look.html` tuner (gitignored) for live sky, fog, sun, grass, and palette iteration
 - **M10 — Next Wave of Hand-Built Landmarks & Campus Detail (Parallel Subagents):**
-  - [ ] CEFCU Stadium & Spartan Athletics Center (South Campus)
-  - [ ] Provident Credit Union Event Center (`PCUEC`)
-  - [ ] Tommie Smith & John Carlos Statue Plaza (central walkway landmark)
-  - [ ] Major Main Campus halls: Clark Hall (`CL`), MacQuarrie Hall (`MH`), Duncan Hall (`DH`), Sweeney Hall (`SH`), Campus Village (`CVA`/`CVB`/`CVC`/`CV2`), and Business Tower (`BT`)
+  - [x] CEFCU Stadium & Spartan Athletics Center (South Campus, PR #34)
+  - [x] Provident Credit Union Event Center (`PCUEC`, PR #35)
+  - [x] Tommie Smith & John Carlos Statue Plaza (central walkway landmark, PR #40)
+  - [x] Wave 2 Main Campus halls: Clark Hall (`CL`, PR #36), MacQuarrie Hall (`MH`, PR #37), Duncan Hall (`DH`, PR #38), and Business Tower (`BT`, PR #39)
+  - [ ] Wave 3 Main Campus halls: Sweeney Hall (`SH`), Campus Village (`CVA`/`CVB`/`CVC`/`CV2`), Boccardo Business Center (`BBC`)
   - [ ] Detailed plaza paving, crosswalks, court lines, and campus-wide per-building style table
 - **M11 — Optional Social / Live Features (P2):**
   - [ ] Live multiplayer students & petitioner-dodge leaderboard via Cloudflare Workers + Durable Objects + D1/KV
