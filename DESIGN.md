@@ -220,7 +220,8 @@ The world uses clean, stylized low-poly geometry with flat colors, soft vertical
 - [x] Keyframe Morning, Afternoon (default), Golden Hour and Night with shared sky, sunlight, shade and fog uniforms
 - [x] Light windows and lamps at night and review eight landmarks across all four presets (32 views)
 - [x] Build a four-stop flyover, loading progress and error states; `toolkit.play()` skips the title transition
-- [ ] Add a character customizer and single Settings panel
+- [x] Preview both sides of the avatar and save skin, hair, top, and backpack colors locally
+- [ ] Add one Settings panel with time of day and controls
 - [ ] Add phone/tablet touch controls (floating left thumbstick, right drag-look, Jump/Ride/Map buttons, portrait FOV, safe-area HUD, mobile memory presets)
 - [ ] Verify on mobile viewport emulation and real phone browser
 
