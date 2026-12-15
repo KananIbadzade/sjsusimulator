@@ -11,29 +11,34 @@
 import * as THREE from 'three';
 
 export const palette = {
-  // buildings (extruded OSM footprints)
-  wall: '#ece6dc',        // walls; each building jitters its value a little around this
-  wallJitter: 0.05,
-  roof: '#c8cbcf',        // flat roofs
-  roofPitched: '#b7bac0', // hipped and gabled roofs
-  trim: '#f7f4ee',        // parapet / cornice band
-  base: '#d6cfc3',        // base course along the ground
-  glass: '#7d8a96',       // window glass
-  // ground paint
-  ground: '#b8c6a0', grass: '#a7c487', park: '#a0c083', wood: '#86a56f', pitch: '#9cc47e',
-  water: '#8fb7cc', path: '#e6e2da', road: '#c2c2c0', steps: '#dcd8cf', paving: '#d9d5cd',
-  // trees: crowns pick one of these, then jitter hue and value per tree
-  crowns: ['#8aac6c', '#7ca266', '#97b477'], conifer: '#6f9463', trunk: '#8c7d6b',
-  // the player
-  body: '#f0ebe2', accent: '#5b7fa8',
-  // sky and light
-  skyTop: '#86b6e8', skyMid: '#b2d3f0', horizon: '#e2ebf2', horizonSun: '#f4efe4', sun: '#fff7e2',
-  sunElevation: 48, sunAzimuth: 215,     // degrees; azimuth from north, clockwise
-  sunTint: [1.0, 0.97, 0.92],             // lit = albedo * sunTint
-  shadeMul: [0.62, 0.68, 0.80],           // shade = albedo * shadeMul (cool, borrowed from the sky)
-  bounce: [0.08, 0.06, 0.04],             // warm light bounced off the ground onto walls
-  fog: [0.00022, 0.00008, 1 / 35, 0.9],   // distance density, height density, height falloff (1/m), max fog
-  fogDesat: 0.15,
+  // buildings (SJSU natural daylight archetypes; extruded OSM footprints)
+  wall: '#e6ded0',        // default warm California stucco
+  wallJitter: 0.045,
+  wallHeritage: '#eadfce', // Tower Hall, Washington Square, Dwight Bentel
+  wallBrick: '#b86c52',    // mid-century campus brick halls
+  wallModern: '#d8dbd8',   // MLK Library, Engineering, SU, ISB, SRAC
+  wallGarage: '#bfc3c6',   // North, South, West, South Campus parking garages
+  roof: '#b8b5ae',         // flat roofs
+  roofPitched: '#b85a3a',  // terracotta Spanish Revival & residential pitched roofs
+  roofSlate: '#68717a',    // residential / downtown alternate pitched roofs
+  trim: '#f4efe6',         // parapet / cornice band
+  base: '#c7beb0',         // base course along the ground
+  glass: '#3d5364',        // deep tinted architectural glass
+  // ground paint (natural Silicon Valley daylight)
+  ground: '#8fad6a', grass: '#639948', park: '#5b9044', wood: '#4a7a3b', pitch: '#559642',
+  water: '#5a9ec2', path: '#d9d3c7', road: '#6d7278', steps: '#ccc5b8', paving: '#cfc8bc',
+  // trees: natural oaks, redwoods & campus palms/broadleaf
+  crowns: ['#4c7e3b', '#5d8e44', '#3f7034'], conifer: '#355f32', trunk: '#755d47',
+  // the player (Spartan Blue accent)
+  body: '#f4f2ec', accent: '#0055a2',
+  // sky and light (clear San José afternoon daylight)
+  skyTop: '#5b9de0', skyMid: '#9dc9f0', horizon: '#d9ebfa', horizonSun: '#f5efe0', sun: '#fff9e6',
+  sunElevation: 52, sunAzimuth: 210,      // degrees; azimuth from north, clockwise
+  sunTint: [1.0, 0.98, 0.94],             // lit = albedo * sunTint
+  shadeMul: [0.54, 0.62, 0.76],           // shade = albedo * shadeMul (cool sky fill, keeps surface hue)
+  bounce: [0.09, 0.07, 0.04],             // warm ground bounce onto walls
+  fog: [0.00020, 0.00007, 1 / 35, 0.88],  // distance density, height density, height falloff (1/m), max fog
+  fogDesat: 0.16,
 };
 
 const v3 = a => new THREE.Vector3(...a);

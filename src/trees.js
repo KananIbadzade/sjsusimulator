@@ -63,7 +63,8 @@ export function buildTrees(data, heightAt, buildings, ground) {
   };
   for (const a of data.areas) {
     if (a.k === 'wood') scatter(a.rings.map(toPts), 6, -0.35, 0.35);
-    else if (a.k === 'park' || (a.k === 'grass' && data.trees.length === 0)) scatter(a.rings.map(toPts), 13, 0.25, 0.1);
+    else if (a.k === 'park') scatter(a.rings.map(toPts), 13, 0.2, 0.15);
+    else if (a.k === 'grass') scatter(a.rings.map(toPts), 15, 0.28, 0.12);
   }
 
   // one InstancedMesh per prototype per cell
