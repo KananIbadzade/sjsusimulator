@@ -20,6 +20,7 @@ import { LANDMARKS, buildLandmarks } from './landmarks/index.js';
 import { solidMaterial } from './look.js';
 import { inside } from './geom.js';
 import { createPlaceBanner } from './place_banner.js';
+import { createAmbience } from './ambience.js';
 import { createUI, playing } from './ui.js';
 import { installTouch } from './mobile.js';
 import { createQuality } from './quality.js';
@@ -96,7 +97,7 @@ export async function main() {
   bar(0.45, 'Terrain and ground'); await tick();
   const field = makeHeightField(data.terrain), { heightAt } = field;
   if (lost) return;
-  const ground = paintGround(data, field, renderer, recovering ? 1024 : touch ? 2048 : 4096);
+  const ground = paintGround(data, field, renderer, recovering ? 1024 : touch ? 2048 : 6144);
   scene.add(buildTerrain(field, ground.texture));
 
   bar(0.6, 'Buildings'); await tick();
@@ -139,6 +140,7 @@ export async function main() {
 
   // top sliding building info & campus history notification bar (<= 4 Hz)
   const banner = createPlaceBanner({ data, buildings, el: $('place') });
+  const ambience = createAmbience();
   const quality = createQuality({ renderer, camera, trees, touch, recovering });
   const ui = createUI(camera, player, name === 'sjsu', quality);
 
@@ -161,6 +163,7 @@ export async function main() {
       squirrels?.update(dt, player);
       petitioners?.update(dt, player.pos);
       banner.update(player.pos, performance.now());
+      ambience.update(player);
       minimap.update(player.pos, player.state.camYaw);
     }
     props?.update();

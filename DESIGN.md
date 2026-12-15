@@ -263,8 +263,46 @@ After V1 ships, accuracy and visual craft improve in four targeted waves—run l
   - [x] Provident Credit Union Event Center (`PCUEC`, PR #35)
   - [x] Tommie Smith & John Carlos Statue Plaza (central walkway landmark, PR #40)
   - [x] Wave 2 Main Campus halls: Clark Hall (`CL`, PR #36), MacQuarrie Hall (`MH`, PR #37), Duncan Hall (`DH`, PR #38), and Business Tower (`BT`, PR #39)
+  - [x] Accuracy pass on KING, SCI, and YUH: library name letters, bamboo culms, a wider pyramid pad, the Science Building brick apron and white blossom crowns, and Uchida Hall's west terrace. The amphitheater is an interior classroom. Hommage à Archimède stands in the quad by Tower Hall, not at the Science Building entrance.
   - [ ] Wave 3 Main Campus halls: Sweeney Hall (`SH`), Campus Village (`CVA`/`CVB`/`CVC`/`CV2`), Boccardo Business Center (`BBC`)
   - [ ] Detailed plaza paving, crosswalks, court lines, and campus-wide per-building style table
 - **M11 — Optional Social / Live Features (P2):**
   - [ ] Live multiplayer students & petitioner-dodge leaderboard via Cloudflare Workers + Durable Objects + D1/KV
   - [ ] Custom domain cutover and submission to `https://stanfordsimulator.com/world`
+
+---
+
+## 9. Map Accuracy — Two Phases
+
+Building shape comes first. Paths, grass, trees, and benches come after the footprints and the garage structures are right. Google and Apple imagery is reference only: never import their tiles or screenshots as textures.
+
+Checked against `data/sjsu.json` (OSM bake + USGS 3DEP `CA_SantaClaraCounty_2020` LiDAR already applied): **9,960** buildings (**443** named), **6,500** paths (4,039 foot paths, 2,404 roads, 57 steps), **390** land-cover areas. Heights in the file are already the LiDAR roof measurement where Class 6 returns existed (7,758 buildings updated when LiDAR was baked). OSM is a live map, so the outlines are whatever OSM held at bake time, not a single year. The LiDAR flight is 2020.
+
+### Phase A — Measure the map (automatic, no photos)
+
+- [x] **A1. Size audit.** Footprint area, width, depth, and height for every building. Named campus garages:
+
+  | OSM id | Name | Height | Levels tag | Footprint |
+  |---|---|---:|---:|---|
+  | `w25774762` | South Parking Garage | 13.4 m | — | 158 × 141 m |
+  | `r13509190` | North Parking Garage | 16.7 m | — | 135 × 155 m |
+  | `w25774765` | SJSU West Garage | 13.4 m | — | 113 × 156 m |
+  | `w956530357` | South Campus Garage | 6.8 m | 4 | 138 × 148 m |
+
+  South Campus Garage is the one that does not make sense yet: four levels at 6.8 m is about one floor. The roof is open, so 2020 LiDAR likely missed the upper decks. Downtown garages in the same file (3rd Street, 4th Street, Fourth & Saint John) are outside the campus set. **539** other features tagged `garage` are house garages in the city buffer. Do not turn those into parking structures.
+
+- [x] **A2. Path audit.** 35,846 samples along foot paths and steps: **188 (0.5%)** land inside a building. The campus hits are short overlaps at the Student Union, Spartan Complex, Hugh Gillis Hall, and the Colonnade, not paths paved through the middle of halls. On Main Campus the foot-path graph is one connected piece (788 cells) plus small spurs. **97.8%** of foot paths are the default **2.4 m** width, because OSM stored no width.
+- [x] **A3. Walk map.** The player is blocked by building footprints only. Benches, lamps, and trees do not stop walking. The walkable paint is the OSM paths, paving, and grass already in the bake.
+
+### Phase B — Make the measured map read correctly
+
+Do this in batches of about five buildings only when a footprint fails A1 or a walk shows a wrong entrance. One file per landmark. Shared fixes (every garage, every path) stay in one system, not one pull request per building.
+
+- [x] **B1. Campus garages.** The four campus garages use one shared deck style in `src/buildings.js` (horizontal slits, concrete bands, parapet). South Campus Garage is raised from the bad 6.8 m LiDAR reading to **12.6 m** (4 levels × 3.15 m). The 539 house garages stay small outbuildings. A ramp is not placed yet: the open face is not in the map data, so it waits for an `F` flag.
+- [x] **B2. Paths and grass.** Foot ways are stroked after the lawn variation, at least 3.2 m wide when OSM has no width, with a darker edge. Desktop ground texture is 6144 px on the long side. Paving stays clean. No new trees or benches.
+- [ ] **B3. Light props, last.** A few palms and benches only where a path audit or a later photo shows a real row. LiDAR places canopy height and width. It does not know palm from oak, and Google Maps is not a data feed for that.
+- [ ] **B4. Garage interiors, later.** Stairs, the open entrance face, and a few parked cars, once an `F` flag says which side is open. Not part of the shared deck style.
+
+### What to hand over, and when
+
+Nothing up front. After A2, B1, and B2, walk the campus and press `F` on anything that is still wrong. Attach one ground-level photo only for that spot. A full Google Maps dump is not needed, and those images cannot be copied into the game.

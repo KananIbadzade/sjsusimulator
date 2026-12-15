@@ -9,7 +9,7 @@ An unofficial, 1:1 scale, walkable 3D browser world of **San José State Univers
 ## Highlights
 
 - **1:1 Campus + Downtown + South Campus:** Covers 3.15 km × 3.19 km from Downtown San José and Main Campus (9,960 buildings, 443 named) south across I-280 to CEFCU Stadium and South Campus Athletics.
-- **Top 8 Hand-Built SJSU Landmarks:** Tower Hall (`TH`) & Morris Dailey Auditorium (`MDA`), Washington Square Hall (`WSQ`), Dr. Martin Luther King, Jr. Library (`KING`), Charles W. Davidson College of Engineering (`ENG`), Diaz Compean Student Union (`SU`), Interdisciplinary Science Building (`ISB`), and Spartan Recreation & Aquatic Center (`SRAC`).
+- **Hand-built landmarks:** Tower Hall and Morris Dailey, Washington Square Hall, MLK Library, Engineering, the Student Union, ISB, SRAC, CEFCU Stadium and the Spartan Athletics Center, the Event Center, Clark Hall, MacQuarrie Hall, Duncan Hall, the Business Tower, the Science Building, Uchida Hall and the Swenson Gate, and the Tommie Smith and John Carlos statue.
 - **Campus Travel & Navigation:** Walk, sprint, jump, ride campus bicycles and e-scooters (six campus share docks), check the rotating minimap, or open the full map (`M`) for Main Campus ↔ South Campus shuttle stops.
 - **SJSU Culture & Info Bar:** Sliding top building notification bar with SJSU building codes, history, and campus notes, plus fearless campus squirrels, 7th Street Plaza clipboard petitioners, benches, lamps, and Spartan banners.
 - **Day-to-Night & Mobile Ready:** Morning, Afternoon, Golden Hour, and Night presets, character customizer, Low/Medium/High/Auto quality scaling, and multitouch controls for phones and tablets.

@@ -10,6 +10,7 @@ const MODES = {
   foot:    { label: 'On Foot',   walk: 4.6,  boost: 9.5,  accel: 34, turn: 12, jump: 6.2, dist: 4.5, fovBoost: 4, lean: 0 },
   bike:    { label: 'Bicycle',   walk: 14.5, boost: 22.0, accel: 16, turn: 6.5, jump: 4.8, dist: 5.8, fovBoost: 9, lean: 0.24 },
   scooter: { label: 'E-Scooter', walk: 13.5, boost: 20.0, accel: 22, turn: 8.5, jump: 5.2, dist: 5.4, fovBoost: 8, lean: 0.20 },
+  fly:     { label: 'Fly',       walk: 22,   boost: 70,   accel: 90, turn: 8,   jump: 0,   dist: 7.2, fovBoost: 12, lean: 0.35 },
 };
 
 export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, docks, onMode, playing, floorAt, roofed }) {
@@ -26,18 +27,18 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
   const mat = solidMaterial();
   const norm = g => { const n = g.index ? g.toNonIndexed() : g; n.deleteAttribute('uv'); return n; };
   const parts = [
-    paint(norm(new THREE.CapsuleGeometry(0.25, 0.56, 4, 10)).translate(0, 1.02, 0), palette.accent), // Spartan Blue hoodie
-    paint(norm(new THREE.SphereGeometry(0.21, 12, 8)).translate(0, 1.64, 0), '#e7c6a5'),           // head
-    paint(norm(new THREE.SphereGeometry(0.215, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.55)).translate(0, 1.66, 0.01), '#2a2420'), // hair
-    paint(norm(new THREE.BoxGeometry(0.36, 0.42, 0.18)).translate(0, 1.08, 0.24), '#e5a823'),      // Spartan Gold backpack
+    paint(norm(new THREE.BoxGeometry(0.52, 0.62, 0.28)).translate(0, 1.05, 0), palette.accent),
+    paint(norm(new THREE.BoxGeometry(0.40, 0.40, 0.40)).translate(0, 1.62, 0), '#e7c6a5'),
+    paint(norm(new THREE.BoxGeometry(0.42, 0.16, 0.42)).translate(0, 1.84, 0), '#2a2420'),
+    paint(norm(new THREE.BoxGeometry(0.34, 0.40, 0.16)).translate(0, 1.08, 0.22), '#e5a823'),
   ];
   const counts = parts.map(g => g.attributes.position.count);
-  for (const x of [-0.073, 0.073]) {
-    parts.push(paint(norm(new THREE.SphereGeometry(0.021, 6, 4)).translate(x, 1.608, -0.19), '#201a18'));
+  for (const x of [-0.08, 0.08]) {
+    parts.push(paint(norm(new THREE.BoxGeometry(0.06, 0.06, 0.04)).translate(x, 1.64, -0.2), '#201a18'));
   }
   const torso = new THREE.Mesh(mergeGeometries(parts), mat);
   const limb = (w, h, d, col) => new THREE.Mesh(paint(norm(new THREE.BoxGeometry(w, h, d)), col), mat);
-  const arms = [limb(0.13, 0.46, 0.13, palette.accent), limb(0.13, 0.46, 0.13, palette.accent)];
+  const arms = [limb(0.16, 0.52, 0.16, palette.accent), limb(0.16, 0.52, 0.16, palette.accent)];
   // Repaint only the selected part's vertex range; keep the merged draw call.
   function setOutfit({ top, skin, hair, backpack }) {
     const colors = torso.geometry.attributes.color;
@@ -54,7 +55,7 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
       attr.needsUpdate = true;
     }
   }
-  const legs = [limb(0.15, 0.58, 0.17, '#2d3748'), limb(0.15, 0.58, 0.17, '#2d3748')];
+  const legs = [limb(0.18, 0.52, 0.18, '#2d3748'), limb(0.18, 0.52, 0.18, '#2d3748')];
   const rider = new THREE.Group();
   rider.add(torso, ...arms, ...legs);
 
@@ -103,6 +104,7 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
     if (e.code === 'Digit1') setMode('foot');
     if (e.code === 'Digit2') setMode('bike');
     if (e.code === 'Digit3') setMode('scooter');
+    if (e.code === 'Digit4') setMode('fly');
     if (e.code === 'KeyE' && !e.repeat) ride();
   });
   addEventListener('keyup', e => keys.delete(e.code));
@@ -144,7 +146,12 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
   function update(dt) {
     dt = Math.min(dt, 0.05);
     const cfg = MODES[st.mode];
-    fwd.set(-Math.sin(st.camYaw), 0, -Math.cos(st.camYaw)); right.set(-fwd.z, 0, fwd.x);
+    const flying = st.mode === 'fly';
+    if (flying) {
+      const cp = Math.cos(st.camPitch);
+      fwd.set(-Math.sin(st.camYaw) * cp, Math.sin(st.camPitch), -Math.cos(st.camYaw) * cp);
+    } else fwd.set(-Math.sin(st.camYaw), 0, -Math.cos(st.camYaw));
+    right.set(Math.cos(st.camYaw), 0, -Math.sin(st.camYaw));
     move.copy(fwd).multiplyScalar(stick.y).addScaledVector(right, stick.x);
     if (keys.has('KeyW') || keys.has('ArrowUp')) move.add(fwd);
     if (keys.has('KeyS') || keys.has('ArrowDown')) move.sub(fwd);
@@ -155,26 +162,36 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
     const topSpeed = st.boost ? cfg.boost : cfg.walk;
     if (move.lengthSq() > 1) move.normalize();
     const tx = move.x * topSpeed, tz = move.z * topSpeed;
+    const ty = flying ? move.y * topSpeed + (keys.has('Space') ? topSpeed : 0) : 0;
     const blend = Math.min(1, cfg.accel * dt / Math.max(topSpeed, 1));
     st.vx += (tx - st.vx) * blend;
     st.vz += (tz - st.vz) * blend;
+    if (flying) st.vy += (ty - st.vy) * blend;
 
     const x0 = pos.x, z0 = pos.z;
     pos.x += st.vx * dt;
     pos.z += st.vz * dt;
-    const speed = Math.hypot(st.vx, st.vz);
+    const speed = Math.hypot(st.vx, st.vz, flying ? st.vy : 0);
     let yawDelta = 0;
-    if (speed > 0.35) {
+    if (speed > 0.35 && !flying) {
       const want = Math.atan2(-st.vx, -st.vz);
       yawDelta = Math.atan2(Math.sin(want - st.yaw), Math.cos(want - st.yaw));
       st.yaw += yawDelta * Math.min(1, dt * cfg.turn);
     }
-    collide();
+    if (flying) st.yaw = st.camYaw;
+    if (!flying) collide();
 
     const g = heightAt(pos.x, pos.z);
-    st.vy -= 16 * dt; pos.y += st.vy * dt;
-    if (pos.y <= g) { pos.y = g; st.vy = 0; st.ground = true; }
-    else if (st.ground && pos.y - g < 0.45 && st.vy <= 0) pos.y = g;
+    if (flying) {
+      pos.y += st.vy * dt;
+      if (pos.y < g + 0.6) { pos.y = g + 0.6; if (st.vy < 0) st.vy = 0; }
+      if (pos.y > g + 80) { pos.y = g + 80; if (st.vy > 0) st.vy = 0; }
+      st.ground = false;
+    } else {
+      st.vy -= 16 * dt; pos.y += st.vy * dt;
+      if (pos.y <= g) { pos.y = g; st.vy = 0; st.ground = true; }
+      else if (st.ground && pos.y - g < 0.45 && st.vy <= 0) pos.y = g;
+    }
 
     const moved = Math.hypot(pos.x - x0, pos.z - z0);
     st.phase = (st.phase + moved / (STRIDE * (st.boost ? 1.5 : 1) * 2)) % 1;
@@ -191,7 +208,13 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
       const swing = Math.sin(st.phase * Math.PI * 2) * Math.min(1, moved / Math.max(dt, 1e-3) / cfg.walk);
       torso.position.y = st.ground ? Math.abs(swing) * 0.05 : 0.04;
       legs.forEach((l, i) => { const s = i ? swing : -swing; l.position.set(i ? 0.12 : -0.12, 0.30 + Math.max(0, s) * 0.06, -s * 0.22); l.rotation.x = s * 0.55; });
-      arms.forEach((a, i) => { const s = i ? -swing : swing; a.position.set(i ? 0.32 : -0.32, 1.02, -s * 0.14); a.rotation.x = s * 0.5; });
+      arms.forEach((a, i) => { const s = i ? -swing : swing; a.position.set(i ? 0.36 : -0.36, 1.02, -s * 0.14); a.rotation.x = s * 0.5; });
+    } else if (st.mode === 'fly') {
+      rider.position.set(0, 0, 0);
+      rider.rotation.x = -0.85;
+      torso.position.y = 0;
+      arms.forEach((a, i) => { a.position.set(i ? 0.36 : -0.36, 1.15, -0.28); a.rotation.x = -1.35; });
+      legs.forEach((l, i) => { l.position.set(i ? 0.12 : -0.12, 0.28, 0.16); l.rotation.x = 0.35; });
     } else if (st.mode === 'bike') {
       rider.position.set(0, 0.34, 0.24);
       rider.rotation.x = -0.22;

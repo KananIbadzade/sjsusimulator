@@ -251,6 +251,21 @@ export default function uchidaHall({ THREE, building, heightAt, paint, mergeGeom
   }
   for (const u of [4, 8.5, 13, 17.5]) onFace('S', 77.4, u - 0.6, u + 0.6, 3.0, 4.6, 0.06, C.glass, 0.5);
 
+  // ---------------------------------------------------------------- 7b. Terrace garden facing Tower Lawn
+  // The amphitheater is an interior classroom (SJSU College of Health and Human Sciences, 11 Sep 2014).
+  // What shows outside is the second-floor patio on its roof, looking west toward Tower Lawn.
+  {
+    const y = 7.15, uW = BG.u0;
+    box(uW - 3.8, uW + 0.08, y - 0.28, y, 32, 60, C.trim);
+    box(uW - 3.95, uW - 3.62, y, y + 0.85, 32, 60, C.stucco);
+    box(uW - 3.8, uW + 0.02, y, y + 0.7, 31.85, 32.12, C.stucco);
+    box(uW - 3.8, uW + 0.02, y, y + 0.7, 59.88, 60.15, C.stucco);
+    for (const v of [36.5, 44.5, 52.5]) {
+      box(uW - 3.15, uW - 1.15, y, y + 0.38, v - 1.25, v + 1.25, C.brick);
+      box(uW - 2.95, uW - 1.35, y + 0.32, y + 0.78, v - 1.0, v + 1.0, '#3f6a34');
+    }
+  }
+
   // ---------------------------------------------------------------- 8. Swenson Gate pylons (4th St mouth of the walk)
   // Square pylons ~1.45 m, ~6.8 m tall, flanking the walk between WSQ (v < -10) and YUH (v > 0) at the sidewalk edge.
   function pylon(u, v) {

@@ -62,7 +62,6 @@ export const DOCKS = [
   { name: 'Tower Lawn Dock', x: -158, z: 22, yaw: 1.5, kind: 'bike' },
   { name: 'MLK Library Dock', x: -283, z: -16, yaw: -0.4, kind: 'scooter' },
   { name: 'Engineering Dock', x: -61, z: -132, yaw: 0.0, kind: 'bike' },
-  { name: 'Duncan Hall / ISB Dock', x: -100, z: 245, yaw: 0.8, kind: 'scooter' },
   SOUTH_DOCK,
 ];
 
