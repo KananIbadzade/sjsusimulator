@@ -66,7 +66,7 @@ export default function mlkLibrary({ THREE, building, heightAt, paint, mergeGeom
   C.lampMetal = '#293a43';   // campus lamp posts (matches street_props.js)
   C.lampGold = '#e5a823';
   C.lampGlobe = '#fff2ca';
-  C.bamboo = '#5d8a3f';      // clumping bamboo in the brick planter
+  C.bamboo = '#5d8a3f';      // clumping bamboo in the walled plaza bed
 
   const parts = [];
   const add = (geo, col, glow) => parts.push(paint(geo, col, glow ?? (col === C.glassLobby ? 0.48 : col === C.glassDeep ? 0.28 : 0)));
@@ -510,17 +510,7 @@ export default function mlkLibrary({ THREE, building, heightAt, paint, mergeGeom
   edgeBox(P[12], P[13], 4.4, 15.8, 0.35, 3.3, 0.0, 0.24, C.brick);
   edgeBox(P[12], P[13], 0.5, 15.9, 3.3, 3.48, -0.02, 0.36, C.capstone);
   for (let u = 5.6; u < 15.5; u += 2.4) edgeBox(P[12], P[13], u - 0.09, u + 0.09, 2.55, 2.75, 0.2, 0.3, C.lampGlobe, 0.9); // wall sconces
-  // Low brick planter with clumping bamboo further along the SW bar base (Mlkjl.jpg far left)
-  edgeBox(P[12], P[13], 16.4, 22.6, -0.4, 1.0, 0.0, 1.9, C.brick);
-  edgeBox(P[12], P[13], 16.3, 22.7, 1.0, 1.14, -0.02, 2.0, C.capstone);
-  {
-    const ex = P[13][0] - P[12][0], ez = P[13][1] - P[12][1], el = Math.hypot(ex, ez);
-    const etx = ex / el, etz = ez / el, enx = etz, enz = -etx;
-    for (const [u, d, h, r] of [[17.0, 0.7, 4.3, 0.55], [18.2, 1.3, 3.6, 0.5], [19.3, 0.6, 4.7, 0.6], [20.4, 1.25, 3.9, 0.5], [21.6, 0.75, 4.4, 0.55]]) {
-      const bxw = P[12][0] + etx * u + enx * d, bzw = P[12][1] + etz * u + enz * d;
-      add(new THREE.CylinderGeometry(r, r * 0.45, h - 1.0, 6).translate(bxw, 1.0 + (h - 1.0) / 2, bzw), C.bamboo);
-    }
-  }
+  // (The bamboo stands in a walled bed out on the plaza, not against this wall: see section 10.)
 
   // Continuous dark-bronze cantilevered entrance fascia beam wrapping 9->10, bridging the V-courtyard, and wrapping 12->13
   edgeBox(P[9], P[10], -0.4, 24.2, 4.55, 5.75, -0.2, 2.2, C.bronze);
@@ -538,9 +528,13 @@ export default function mlkLibrary({ THREE, building, heightAt, paint, mergeGeom
     const u = 1.5 + ((entLen - 3.0) * i) / 4;
     edgeBox(entBridgeA, entBridgeB, u - 0.08, u + 0.08, 0.35, 4.45, -1.22, -1.10, C.mullion);
   }
-  // Bronze canopy continuation along 12->13
-  edgeBox(P[12], P[13], -0.8, 23.4, 4.55, 5.75, -0.2, 2.0, C.bronze);
-  edgeBox(P[12], P[13], -0.8, 23.4, 4.42, 4.56, -0.2, 1.95, C.bronzeDark);
+  // Bronze canopy continuation along 12->13, on past the south corner and round onto 13->14 toward 4th St. 2020 LiDAR
+  // has ~5 m building returns 2-3 m out from 12->13 and ~2 m out along 13->14; user photo 12 shows the fascia
+  // running far to the left. The 13->14 run sits 2 cm higher so the overlapping corner never z-fights.
+  edgeBox(P[12], P[13], -0.8, 25.2, 4.55, 5.75, -0.2, 2.8, C.bronze);
+  edgeBox(P[12], P[13], -0.8, 25.2, 4.42, 4.56, -0.2, 2.75, C.bronzeDark);
+  edgeBox(P[13], P[14], -0.6, 20.4, 4.57, 5.77, -0.2, 2.2, C.bronze);
+  edgeBox(P[13], P[14], -0.6, 20.4, 4.44, 4.58, -0.2, 2.15, C.bronzeDark);
 
   // Hipped glass entrance prism on the vestibule roof, resting on the fascia in front of the atrium (user photo 1,
   // Commons Mlkjl.jpg & "080 (2)"): two sloped side facets + a sloped triangular front hip, bright aluminium frames.
@@ -699,7 +693,7 @@ export default function mlkLibrary({ THREE, building, heightAt, paint, mergeGeom
   const gyPQ = (p, q) => { const [lx, lz] = fromPQ(p, q); return gy(lx, lz); };
 
   // Caret Plaza (SE campus entrance): low granite bench blocks and black campus globe lamps (user photo 1, Mlkjl.jpg).
-  for (const [p, q, len] of [[62.0, -1.5, 4.2], [59.6, 12.0, 3.4], [55.6, 23.6, 3.2]]) {
+  for (const [p, q, len] of [[62.0, -1.5, 4.2], [59.6, 12.0, 3.4]]) {
     const g = gyPQ(p, q);
     pqBox(p - 0.65, p + 0.65, q - len / 2, q + len / 2, g - 0.3, g + 0.4, C.benchStone);
     pqBox(p - 0.72, p + 0.72, q - len / 2 - 0.07, q + len / 2 + 0.07, g + 0.4, g + 0.5, C.benchTop);
@@ -716,7 +710,71 @@ export default function mlkLibrary({ THREE, building, heightAt, paint, mergeGeom
     post(4.5, 0.29, 0.19, 0.45, C.lampGlobe, 1.2);
     post(4.78, 0.1, 0.35, 0.17, C.lampMetal);
   };
-  for (const [p, q] of [[53.0, -12.0], [55.2, -5.0], [61.0, 6.0], [58.6, 18.6]]) lampAt(...fromPQ(p, q));
+  for (const [p, q] of [[53.0, -12.0], [55.2, -5.0], [61.0, 6.0]]) lampAt(...fromPQ(p, q));
+
+  // Bamboo grove in a low concrete-walled bed between the entrance and the Science Building passage (user photo 12:
+  // long low light concrete wall, tall bamboo behind it, a black campus lamp in front; 2020 LiDAR: 4-7 m vegetation
+  // about 5-12 m out from the 12->13 face, bare ground nearer the wall). Frame: u along 12->13 from P[12], d outward.
+  // The walk between the bed and the library (d 0..4.6) stays open all the way to the SCI passage steps.
+  const bed = { u0: 4.4, u1: 21.2, d0: 4.6, d1: 12.3 };
+  const e12 = (() => {
+    const dx = P[13][0] - P[12][0], dz = P[13][1] - P[12][1], L = Math.hypot(dx, dz);
+    const tx = dx / L, tz = dz / L, nx = tz, nz = -tx;
+    return (u, d) => [P[12][0] + tx * u + nx * d, P[12][1] + tz * u + nz * d];
+  })();
+  const gyE = (u, d) => gy(...e12(u, d));
+  const BC = { wall: '#d8d3c8', wallCap: '#e6e2d9', soil: '#5a4c3c', b2: '#7a9c45', b3: '#4c7536', pave: '#d6d0c4' };
+  // Pale concrete paving under the walk from the entrance to the passage (LiDAR bare ground there; the ground map has
+  // lawn). 3 m tiles, each just above its own ground, so the slope never leaves a gap or buries the slab.
+  for (let u = -1.0; u < 26.0 - 0.01; u += 3.0) {
+    for (const [d0, d1] of [[0.0, bed.d0]]) {
+      const u1 = Math.min(u + 3.0, 26.0);
+      let g = -Infinity;
+      for (const [uu, dd] of [[u, d0], [u1, d0], [u1, d1], [u, d1], [(u + u1) / 2, (d0 + d1) / 2]]) g = Math.max(g, gyE(uu, dd));
+      edgeBox(P[12], P[13], u, u1, g - 0.6, g + 0.06, d0, d1, BC.pave);
+    }
+  }
+  {
+    // Wall runs in ~4 m pieces, each on its own ground so slopes never show a gap
+    const run = (ua, ub, da, db, hTop, col, cap) => {
+      const n = Math.max(1, Math.round(Math.max(ub - ua, db - da) / 4));
+      for (let i = 0; i < n; i++) {
+        const a0 = ua + ((ub - ua) * i) / n, a1 = ua + ((ub - ua) * (i + 1)) / n;
+        const b0 = da + ((db - da) * i) / n, b1 = da + ((db - da) * (i + 1)) / n;
+        const g = Math.max(gyE(a0, b0), gyE(a1, b1)), gl = Math.min(gyE(a0, b0), gyE(a1, b1));
+        const U0 = Math.min(a0, a1) - (ua === ub ? 0.18 : 0), U1 = Math.max(a0, a1) + (ua === ub ? 0.18 : 0);
+        const D0 = Math.min(b0, b1) - (da === db ? 0.18 : 0), D1 = Math.max(b0, b1) + (da === db ? 0.18 : 0);
+        edgeBox(P[12], P[13], U0, U1, gl - 0.35, g + hTop, D0, D1, col);
+        if (cap) edgeBox(P[12], P[13], U0 - 0.04, U1 + 0.04, g + hTop, g + hTop + 0.08, D0 - 0.04, D1 + 0.04, cap);
+      }
+    };
+    run(bed.u0, bed.u1, bed.d1, bed.d1, 0.9, BC.wall, BC.wallCap);  // long plaza-side wall (photo 12)
+    run(bed.u0, bed.u0, bed.d0, bed.d1, 0.9, BC.wall, BC.wallCap);  // entrance end (photo 12, toward the doors)
+    run(bed.u0, bed.u1, bed.d0, bed.d0, 0.45, BC.wall, BC.wallCap); // low curb on the walk side (inferred)
+    run(bed.u1, bed.u1, bed.d0, bed.d1, 0.45, BC.wall, BC.wallCap); // low curb at the passage end (inferred)
+    // Mulch inside the bed
+    let gTop = -Infinity;
+    for (const [u, d] of [[bed.u0, bed.d0], [bed.u1, bed.d0], [bed.u1, bed.d1], [bed.u0, bed.d1]]) gTop = Math.max(gTop, gyE(u, d));
+    edgeBox(P[12], P[13], bed.u0 + 0.2, bed.u1 - 0.2, gTop - 0.6, gTop + 0.3, bed.d0 + 0.2, bed.d1 - 0.2, BC.soil);
+    // Clumping bamboo: many slim, tall leafy spires (stretched icosahedra) that splay outward a little, so the grove
+    // reads as a dense, vertically streaked wall with a ragged top rather than a few round bushes
+    let s = 7;
+    const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    const um = (bed.u0 + bed.u1) / 2, dm = (bed.d0 + bed.d1) / 2;
+    for (let u = bed.u0 + 0.75; u <= bed.u1 - 0.6; u += 1.2) {
+      for (let d = bed.d0 + 0.8; d <= bed.d1 - 0.6; d += 1.25) {
+        const uu = u + (rnd() - 0.5) * 0.7, dd = d + (rnd() - 0.5) * 0.6;
+        const h = 7.2 + rnd() * 2.6, r = 0.55 + rnd() * 0.3; // taller than the 5.75 m fascia (photo 12); LiDAR 2020: 4-7 m
+        const [lx, lz] = e12(uu, dd), g = gy(lx, lz);
+        const [ox, oz] = e12(um, dm); // lean away from the bed centre
+        const lean = 0.06 + rnd() * 0.1, ang = Math.atan2(lx - ox, lz - oz);
+        const col = [C.bamboo, BC.b2, BC.b3, BC.b2][Math.floor(rnd() * 4)];
+        add(new THREE.IcosahedronGeometry(1, 0).scale(r, h * 0.5, r).rotateY(rnd() * 3)
+          .translate(0, h * 0.5, 0).rotateX(lean).rotateY(ang).translate(lx, g + 0.2, lz), col);
+      }
+    }
+  }
+  lampAt(...e12(6.0, 14.0)); // black campus lamp in front of the bed's entrance end (photo 12)
 
   // South plaza toward 4th St: two small glass pyramid skylights over the lower level, set parallel to the 4th St
   // wing (user photo 6 Street View + illustrated campus map). Exact spots are inferred: no plan or survey seen.
@@ -759,5 +817,9 @@ export default function mlkLibrary({ THREE, building, heightAt, paint, mergeGeom
   geo.computeVertexNormals();
   const mesh = new THREE.Mesh(geo, material);
   mesh.position.set(cx, y0, cz);
+  // Player collision: the full footprint plus the walled bamboo bed (world metres; see index.js)
+  const bedRing = [[bed.u0 - 0.2, bed.d0 - 0.2], [bed.u1 + 0.2, bed.d0 - 0.2], [bed.u1 + 0.2, bed.d1 + 0.2], [bed.u0 - 0.2, bed.d1 + 0.2]]
+    .map(([u, d]) => { const [x, z] = e12(u, d); return [x + cx, z + cz]; });
+  mesh.userData.collide = [building.rings[0], bedRing];
   return mesh;
 }
