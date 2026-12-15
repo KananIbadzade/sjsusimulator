@@ -1,0 +1,15 @@
+{
+  "name": "sjsu-campus3d",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "pack": "python3 tools/pack.py --verify",
+    "build": "node tools/build.mjs",
+    "check": "node tools/boot_check.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "three": "0.170.0"
+  }
+}
