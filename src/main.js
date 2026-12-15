@@ -36,7 +36,7 @@ async function load(name) { // streamed, so the bar moves while the file downloa
 async function main() {
   const canvas = $('view');
   if (!canvas.getContext('webgl2')) fail('This needs WebGL 2. Try a recent Chrome, Firefox or Safari.');
-  const name = new URLSearchParams(location.search).get('data') || 'sample';
+  const name = new URLSearchParams(location.search).get('data') || 'sjsu';
   bar(0.02, `Loading ${name}`);
   const data = await load(name);
   const credits = data.credits || [];
