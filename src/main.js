@@ -174,7 +174,7 @@ export async function main() {
   };
   const info = { name, buildings: buildings.stats, landmarks: landmarks.stats, trees: trees.stats };
   frame(0);
-  getFreeCam = installDebug({ renderer, frame, player, heightAt, info, minimap, play: ui.play, quality }) || getFreeCam;
+  getFreeCam = installDebug({ renderer, scene, buildings, frame, player, heightAt, info, minimap, play: ui.play, quality }) || getFreeCam;
 
   let last = performance.now();
   renderer.setAnimationLoop(t => {
