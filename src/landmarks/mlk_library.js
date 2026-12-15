@@ -15,7 +15,7 @@
 // - Three 4-story street-grid podium volumes (NW open 2-story corner portal at 4th & San Fernando, San Fernando NE wing,
 //   and 4th St SW wing) with deeply recessed paired/single punched windows on levels 3-4.
 // - Stepped, light-capped rooftop mechanical penthouse and crisp parapet coping.
-export default function mlkLibrary({ THREE, building, paint, mergeGeometries, material }) {
+export default function mlkLibrary({ THREE, building, heightAt, paint, mergeGeometries, material }) {
   const [x0, z0, x1, z1] = building.box;
   const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
   const y0 = building.base;
@@ -56,8 +56,20 @@ export default function mlkLibrary({ THREE, building, paint, mergeGeometries, ma
     signBand: '#ece9e1',     // crisp subtle lettering frieze on campus bronze fascia
   };
 
+  // Caret Plaza / south plaza fixtures (photos: Commons Mlkjl.jpg, "080 (2)", user photos 1 & 6)
+  C.brick = '#a2523f';       // warm red-brown brick screen & planter walls left of the campus doors
+  C.brickDark = '#7f3c31';   // darker brick square panel at the entrance end of the screen wall
+  C.capstone = '#e4dfd4';    // pale cast-stone coping on brick walls
+  C.prismGlass = '#86a9be';  // sky-reflecting glass of the hipped entrance prism & plaza pyramids
+  C.benchStone = '#c9c4ba';  // pale granite plaza bench blocks
+  C.benchTop = '#77706a';    // darker honed granite bench tops
+  C.lampMetal = '#293a43';   // campus lamp posts (matches street_props.js)
+  C.lampGold = '#e5a823';
+  C.lampGlobe = '#fff2ca';
+  C.bamboo = '#5d8a3f';      // clumping bamboo in the brick planter
+
   const parts = [];
-  const add = (geo, col) => parts.push(paint(geo, col, col === C.glassLobby ? 0.48 : col === C.glassDeep ? 0.28 : 0));
+  const add = (geo, col, glow) => parts.push(paint(geo, col, glow ?? (col === C.glassLobby ? 0.48 : col === C.glassDeep ? 0.28 : 0)));
 
   // Extrude a 2D polygon in local (x, z) from yMin to yMax (guaranteed outward normals)
   function extrudePoly(pts, yMin, yMax, col) {
@@ -108,6 +120,32 @@ export default function mlkLibrary({ THREE, building, paint, mergeGeometries, ma
     );
     g.applyMatrix4(mat);
     g.translate(mx, ym, mz);
+    add(g, col);
+  }
+
+  // Thin square beam between two local 3D points [x, y, z]
+  function beam(A, B, w, col) {
+    const d = new THREE.Vector3(B[0] - A[0], B[1] - A[1], B[2] - A[2]);
+    const len = d.length();
+    if (len < 0.02) return;
+    const g = new THREE.BoxGeometry(w, w, len);
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), d.normalize()));
+    g.translate((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, (A[2] + B[2]) / 2);
+    add(g, col);
+  }
+
+  // Flat triangles [[a, b, c], ...] wound so each faces away from the interior point `inside`
+  function addFacets(tris, inside, col) {
+    const pos = [];
+    for (const [a, b, c] of tris) {
+      const n = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2])
+        .cross(new THREE.Vector3(c[0] - a[0], c[1] - a[1], c[2] - a[2]));
+      const out = n.x * (a[0] - inside[0]) + n.y * (a[1] - inside[1]) + n.z * (a[2] - inside[2]);
+      pos.push(...a, ...(out >= 0 ? b : c), ...(out >= 0 ? c : b));
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.computeVertexNormals();
     add(g, col);
   }
 
@@ -466,8 +504,23 @@ export default function mlkLibrary({ THREE, building, paint, mergeGeometries, ma
   edgeBox(P[9], P[10], 0.0, 3.0, 0.35, 4.7, -2.2, 0.12, C.precast);
   edgeBox(P[10], P[11], 0.2, 8.1, 0.35, 4.55, -0.05, 0.12, C.glassLobby);
   edgeBox(P[11], P[12], 0.2, 14.5, 0.35, 4.6, -0.05, 0.12, C.glassDeep);
-  // Warm terracotta-red masonry accent wall at the far left ground base (photo2_2008.jpg bottom-left!)
-  edgeBox(P[12], P[13], 0.2, 15.8, 0.35, 4.5, 0.0, 0.18, C.terracotta);
+  // Brick screen wall left of the campus doors (Commons Mlkjl.jpg, "080 (2)", user photo 1): ~3 m red brick with a
+  // pale cast-stone cap and a darker brick panel at the entrance end; cream precast shows above it up to the fascia.
+  edgeBox(P[12], P[13], 0.6, 4.4, 0.35, 3.3, 0.0, 0.30, C.brickDark);
+  edgeBox(P[12], P[13], 4.4, 15.8, 0.35, 3.3, 0.0, 0.24, C.brick);
+  edgeBox(P[12], P[13], 0.5, 15.9, 3.3, 3.48, -0.02, 0.36, C.capstone);
+  for (let u = 5.6; u < 15.5; u += 2.4) edgeBox(P[12], P[13], u - 0.09, u + 0.09, 2.55, 2.75, 0.2, 0.3, C.lampGlobe, 0.9); // wall sconces
+  // Low brick planter with clumping bamboo further along the SW bar base (Mlkjl.jpg far left)
+  edgeBox(P[12], P[13], 16.4, 22.6, -0.4, 1.0, 0.0, 1.9, C.brick);
+  edgeBox(P[12], P[13], 16.3, 22.7, 1.0, 1.14, -0.02, 2.0, C.capstone);
+  {
+    const ex = P[13][0] - P[12][0], ez = P[13][1] - P[12][1], el = Math.hypot(ex, ez);
+    const etx = ex / el, etz = ez / el, enx = etz, enz = -etx;
+    for (const [u, d, h, r] of [[17.0, 0.7, 4.3, 0.55], [18.2, 1.3, 3.6, 0.5], [19.3, 0.6, 4.7, 0.6], [20.4, 1.25, 3.9, 0.5], [21.6, 0.75, 4.4, 0.55]]) {
+      const bxw = P[12][0] + etx * u + enx * d, bzw = P[12][1] + etz * u + enz * d;
+      add(new THREE.CylinderGeometry(r, r * 0.45, h - 1.0, 6).translate(bxw, 1.0 + (h - 1.0) / 2, bzw), C.bamboo);
+    }
+  }
 
   // Continuous dark-bronze cantilevered entrance fascia beam wrapping 9->10, bridging the V-courtyard, and wrapping 12->13
   edgeBox(P[9], P[10], -0.4, 24.2, 4.55, 5.75, -0.2, 2.2, C.bronze);
@@ -489,38 +542,46 @@ export default function mlkLibrary({ THREE, building, paint, mergeGeometries, ma
   edgeBox(P[12], P[13], -0.8, 23.4, 4.55, 5.75, -0.2, 2.0, C.bronze);
   edgeBox(P[12], P[13], -0.8, 23.4, 4.42, 4.56, -0.2, 1.95, C.bronzeDark);
 
-  // Iconic Triangular Glass Entrance Skylight Prism rising boldly above the campus bronze fascia (photo2_2008.jpg!)
+  // Hipped glass entrance prism on the vestibule roof, resting on the fascia in front of the atrium (user photo 1,
+  // Commons Mlkjl.jpg & "080 (2)"): two sloped side facets + a sloped triangular front hip, bright aluminium frames.
   {
-    const skBaseY = 5.72, skPeakY = 13.8;
-    const skP0 = 39.7, skP1 = 48.2;
-    const skQ0 = PQ[10][1] + 0.2, skQ1 = PQ[11][1] - 0.1;
-    const triShape = new THREE.Shape();
-    triShape.moveTo(0, skBaseY);
-    triShape.lineTo(skP1 - skP0, skBaseY);
-    triShape.lineTo(0, skPeakY);
-    triShape.closePath();
-    const skGeo = new THREE.ExtrudeGeometry(triShape, { depth: skQ1 - skQ0, bevelEnabled: false, curveSegments: 1 });
-    const skMat = new THREE.Matrix4().makeBasis(
-      new THREE.Vector3(ax, 0, az),
-      new THREE.Vector3(0, 1, 0),
-      new THREE.Vector3(-bx, 0, -bz)
-    );
-    skGeo.applyMatrix4(skMat);
-    const [skx, skz] = fromPQ(skP0, skQ1);
-    skGeo.translate(skx, 0, skz);
-    add(skGeo, C.glassSky);
-
-    const slopeL = Math.hypot(skP1 - skP0, skPeakY - skBaseY);
-    const slopeAng = -Math.atan2(skPeakY - skBaseY, skP1 - skP0);
-    for (let i = 0; i <= 3; i++) {
-      const q = skQ0 + ((skQ1 - skQ0) * i) / 3;
-      const rib = new THREE.BoxGeometry(slopeL + 0.2, 0.20, 0.18);
-      rib.rotateZ(slopeAng);
-      rib.applyMatrix4(skMat);
-      const [rx, rz] = fromPQ((skP0 + skP1) * 0.5, q);
-      rib.translate(rx, (skBaseY + skPeakY) * 0.5 + 0.08, rz);
-      add(rib, C.mullion);
+    const yb = 5.74, yr = 11.0;
+    const pb = 40.12, pr = 43.3, pf = 46.7;
+    const q0 = 1.5, q1 = 9.72, qm = (q0 + q1) * 0.5;
+    const V = (p, q, y) => { const [x, z] = fromPQ(p, q); return [x, y, z]; };
+    const B0 = V(pb, q0, yb), B1 = V(pf, q0, yb), B2 = V(pf, q1, yb), B3 = V(pb, q1, yb);
+    const R0 = V(pb, qm, yr), R1 = V(pr, qm, yr);
+    const inside = V((pb + pf) * 0.5 - 1.0, qm, yb + 0.5);
+    addFacets([[B0, B1, R1], [B0, R1, R0], [B3, R0, R1], [B3, R1, B2], [B1, B2, R1], [B0, R0, B3]], inside, C.prismGlass);
+    // Vestibule roof slab between the atrium wall and the fascia bridge (closes the gap under the prism)
+    extrudePoly([fromPQ(40.0, 0.6), fromPQ(43.1, 0.6), fromPQ(54.4, 9.86), fromPQ(40.0, 9.86)], 5.42, 5.71, C.precastDark);
+    // Frames: ridge, hips, eaves and rafters
+    const fr = 0.16;
+    beam(R0, R1, fr, C.mullion);
+    beam(R1, B1, fr, C.mullion); beam(R1, B2, fr, C.mullion);
+    beam(B0, B1, fr, C.mullion); beam(B1, B2, fr, C.mullion); beam(B2, B3, fr, C.mullion);
+    for (const t of [0.25, 0.5, 0.75]) {
+      const p = pb + (pr - pb) * t;
+      beam(V(p, q0, yb), V(p, qm, yr), 0.1, C.mullion);
+      beam(V(p, q1, yb), V(p, qm, yr), 0.1, C.mullion);
     }
+    beam(V(pf, qm, yb), R1, 0.1, C.mullion);
+  }
+
+  // Lower-level stair well with glass balustrade at the left (SW) end of the doors (Commons Mlkjl.jpg)
+  {
+    // Under the fascia, in front of the SW-most doors (u near entLen); +d points out into the plaza
+    const lx0 = entLen - 6.2, lx1 = entLen - 1.0, ld0 = -1.05, ld1 = 1.2;
+    edgeBox(entBridgeA, entBridgeB, lx0, lx1, -0.25, 0.39, ld0, ld1, C.coping); // dark stair void read from the plaza
+    // Dark steel guard rails with a mid rail and posts (no glass panes: they read as a solid box at this scale)
+    for (const y of [0.75, 1.1]) {
+      edgeBox(entBridgeA, entBridgeB, lx0 - 0.05, lx1 + 0.05, y, y + 0.06, ld1, ld1 + 0.06, C.coping);
+      edgeBox(entBridgeA, entBridgeB, lx0 - 0.05, lx0 + 0.01, y, y + 0.06, ld0, ld1 + 0.06, C.coping);
+    }
+    for (let u = lx0; u <= lx1 + 0.01; u += (lx1 - lx0) / 4) {
+      edgeBox(entBridgeA, entBridgeB, u - 0.04, u + 0.04, 0.35, 1.16, ld1, ld1 + 0.06, C.coping);
+    }
+    edgeBox(entBridgeA, entBridgeB, lx0 - 0.05, lx0 + 0.03, 0.35, 1.16, (ld0 + ld1) / 2, (ld0 + ld1) / 2 + 0.06, C.coping);
   }
 
   // =========================================================================
@@ -630,6 +691,68 @@ export default function mlkLibrary({ THREE, building, paint, mergeGeometries, ma
   // SW wing lower mechanical bulkhead (cleanly recessed from 4th St parapet)
   pqBox(-12.0, 20.0, 12.5, 25.0, H - 0.5, H + 2.3, C.penthouse);
   pqBox(-11.6, 19.6, 12.9, 24.6, H + 2.25, H + 2.40, C.roof);
+
+  // =========================================================================
+  // 10. PLAZA FIXTURES THAT BELONG TO KING
+  // =========================================================================
+  const gy = (lx, lz) => (heightAt ? heightAt(lx + cx, lz + cz) : y0) - y0; // local ground height
+  const gyPQ = (p, q) => { const [lx, lz] = fromPQ(p, q); return gy(lx, lz); };
+
+  // Caret Plaza (SE campus entrance): low granite bench blocks and black campus globe lamps (user photo 1, Mlkjl.jpg).
+  for (const [p, q, len] of [[62.0, -1.5, 4.2], [59.6, 12.0, 3.4], [55.6, 23.6, 3.2]]) {
+    const g = gyPQ(p, q);
+    pqBox(p - 0.65, p + 0.65, q - len / 2, q + len / 2, g - 0.3, g + 0.4, C.benchStone);
+    pqBox(p - 0.72, p + 0.72, q - len / 2 - 0.07, q + len / 2 + 0.07, g + 0.4, g + 0.5, C.benchTop);
+  }
+  const lampAt = (lx, lz) => {
+    const g = gy(lx, lz);
+    const post = (y, top, bottom, h, col, glow = 0) =>
+      add(new THREE.CylinderGeometry(top, bottom, h, 8).translate(lx, g + y, lz), col, glow);
+    post(0.06, 0.2, 0.24, 0.32, C.lampMetal);
+    post(0.47, 0.1, 0.17, 0.55, C.lampMetal);
+    post(2.45, 0.055, 0.093, 3.5, C.lampMetal);
+    post(0.77, 0.108, 0.108, 0.065, C.lampGold);
+    post(4.18, 0.21, 0.09, 0.2, C.lampMetal);
+    post(4.5, 0.29, 0.19, 0.45, C.lampGlobe, 1.2);
+    post(4.78, 0.1, 0.35, 0.17, C.lampMetal);
+  };
+  for (const [p, q] of [[53.0, -12.0], [55.2, -5.0], [61.0, 6.0], [58.6, 18.6]]) lampAt(...fromPQ(p, q));
+
+  // South plaza toward 4th St: two small glass pyramid skylights over the lower level, set parallel to the 4th St
+  // wing (user photo 6 Street View + illustrated campus map). Exact spots are inferred: no plan or survey seen.
+  {
+    const tdx = P[16][0] - P[15][0], tdz = P[16][1] - P[15][1], tl = Math.hypot(tdx, tdz);
+    const tx = tdx / tl, tz = tdz / tl, nx = tz, nz = -tx; // along the 4th St wing / outward (WSW)
+    const theta = Math.atan2(-tz, tx);
+    // Pale concrete paving pad around both skylights (sunk so terrain slope never shows a gap)
+    {
+      const [u0, u1, d0, d1] = [-6.5, 8.5, 2.0, 9.4];
+      const um = (u0 + u1) / 2, dm = (d0 + d1) / 2;
+      const ox = P[15][0] + tx * um + nx * dm, oz = P[15][1] + tz * um + nz * dm;
+      let gTop = -Infinity;
+      for (const [uu, dd] of [[u0, d0], [u1, d0], [u1, d1], [u0, d1], [um, dm]]) {
+        gTop = Math.max(gTop, gy(P[15][0] + tx * uu + nx * dd, P[15][1] + tz * uu + nz * dd));
+      }
+      add(new THREE.BoxGeometry(u1 - u0, 0.9, d1 - d0).rotateY(theta).translate(ox, gTop + 0.07 - 0.45, oz), C.capstone);
+    }
+    for (const [u, d, s, h] of [[-3.0, 6.2, 5.0, 3.0], [5.2, 6.4, 4.2, 2.6]]) {
+      const ox = P[15][0] + tx * u + nx * d, oz = P[15][1] + tz * u + nz * d;
+      const g = gy(ox, oz);
+      const curb = new THREE.BoxGeometry(s + 0.7, 0.95, s + 0.7).rotateY(theta).translate(ox, g + 0.075, oz);
+      add(curb, C.benchStone);
+      const yb = g + 0.55, hs = s / 2;
+      const K = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [ox + tx * hs * i + nx * hs * j, yb, oz + tz * hs * i + nz * hs * j]);
+      const A = [ox, yb + h, oz];
+      addFacets([[K[0], K[1], A], [K[1], K[2], A], [K[2], K[3], A], [K[3], K[0], A]], [ox, yb + 0.3, oz], C.prismGlass);
+      for (let i = 0; i < 4; i++) {
+        const k0 = K[i], k1 = K[(i + 1) % 4];
+        beam(k0, A, 0.12, C.mullion);
+        beam(k0, k1, 0.14, C.mullion);
+        const m0 = k0.map((v, a) => (v + A[a]) / 2), m1 = k1.map((v, a) => (v + A[a]) / 2);
+        beam(m0, m1, 0.07, C.mullion);
+      }
+    }
+  }
 
   // Merge all colored parts into ONE draw call with crisp flat-shaded normals
   const geo = mergeGeometries(parts.map(g => (g.index ? g.toNonIndexed() : g).deleteAttribute('uv')));
