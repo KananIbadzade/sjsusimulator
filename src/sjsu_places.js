@@ -41,6 +41,7 @@ const ENTRIES = [
   ['south parking garage', 'SPG', 'South Parking Garage', 'High-demand 7th Street commuter garage—prime territory for the Parking Garage Hunger Games.'],
   ['west garage', 'WPG', 'West Parking Garage', '4th Street commuter garage right next to Duncan Hall and the Interdisciplinary Science Building.'],
   ['south campus garage', 'SCG', 'South Campus Parking Garage', '1,900+ spaces at South Campus with a free 10-minute shuttle to Duncan Hall—the commuter escape hatch.'],
+  ['south campus', 'SOUTH', 'SJSU South Campus Athletics Complex', '1.5 miles south of Main Campus—home to CEFCU Stadium, Spartan Athletics Center, sports fields, and the South Campus Garage shuttle.'],
   ['hammer theatre', 'HT', 'Hammer Theatre Center', 'Downtown SJSU performing arts venue on Paseo de San Antonio hosting theatre, music, and talks.'],
   ['alquist', 'ALQ', 'Alquist Building', 'Off-campus SJSU site on San Carlos Street slated for workforce housing.'],
   ['art foundry', 'AF', 'SJSU Art Foundry', 'Sculpture and metalworking facility on S 5th Street along the corridor toward South Campus.'],
