@@ -15,7 +15,8 @@
 //   columns inside, and a few steps down again on the campus side (the campus side is inferred: no photo seen).
 // - The block just south of the arm's east end (by the WSQ courtyard) is modelled two storeys lower (inferred from the
 //   illustrated maps).
-// The footprint still blocks the player in the passage (collision uses the 2D footprint).
+// The passage is walkable: the builder hands index.js a collision outline split at the passage, the floor and step
+// heights, and the ceiling over it (userData.collide / floorAt / roofed).
 // One merged vertex-coloured mesh with the shared material: 1 draw call.
 export default function scienceBuilding({ THREE, building, paint, mergeGeometries, material }) {
   const ring = building.rings[0];
@@ -56,6 +57,8 @@ export default function scienceBuilding({ THREE, building, paint, mergeGeometrie
   }
   const cT = Math.cos(T), sT = Math.sin(T);
   const toUV = ([x, z]) => { const dx = x - cx, dz = z - cz; return [dx * cT + dz * sT, -dx * sT + dz * cT]; };
+  const toXZ = ([u, v]) => [cx + u * cT - v * sT, cz + u * sT + v * cT];
+  let walk = null; // collision outline and walkable surfaces for the passage (set below when the footprint matches)
 
   const parts = [];
   const push = (g, col, glow = 0) => parts.push(paint(g.index ? g.toNonIndexed() : g, col, glow));
@@ -313,7 +316,8 @@ export default function scienceBuilding({ THREE, building, paint, mergeGeometrie
       for (const f of [0.3, 0.62]) { const v = vE + (vW - vE) * f; box(uw, uw + s * 0.07, FLOOR_Y, FLOOR_Y + 2.3, v - 0.9, v + 0.9, C.door, 0.4); }
     }
     // Columns: blue at the 4th St face, dark inside and at the campus face.
-    const col = (u, v, c) => push(new THREE.CylinderGeometry(0.27, 0.27, PASS_Y - FLOOR_Y, 12).translate(u, (PASS_Y + FLOOR_Y) / 2, v), c);
+    const cols = [];
+    const col = (u, v, c) => { cols.push([u, v]); push(new THREE.CylinderGeometry(0.27, 0.27, PASS_Y - FLOOR_Y, 12).translate(u, (PASS_Y + FLOOR_Y) / 2, v), c); };
     for (const f of [0.22, 0.78]) col(uN + w * f, vW - 0.45, C.colBlue);
     for (const f of [0.15, 0.5, 0.85]) col(uN + w * f, vW - 4.5, C.colDark);
     for (const f of [0.3, 0.7]) col(uN + w * f, (vW + vE) / 2 - 1.5, C.colDark);
@@ -337,6 +341,28 @@ export default function scienceBuilding({ THREE, building, paint, mergeGeometrie
     box(uN - 4.25, uN - 0.3, 1.9, 1.98, vW + 0.15, vW + 1.45, C.brickCap);
     box(sU1, uS + 1.7, -0.4, 1.05, vW - 0.1, vW + 1.5, C.brick);                // low brick planter, south
     box(sU1 - 0.05, uS + 1.75, 1.05, 1.12, vW - 0.12, vW + 1.55, C.brickCap);
+
+    // Walkable passage: collide with the two pieces on either side of it (the blue block goes back on the south
+    // piece) and with each column, stand on the steps and the raised floor, and keep the camera under the passage ceiling.
+    const south = southPiece.slice();
+    south.splice(south.indexOf(P[6]), 0, P[3], P[4], P[5]);
+    const stepsOut = vW + N * run, campusRun = 0.34, campusFoot = vE + 2.0 - 6 * campusRun;
+    walk = {
+      collide: [northPiece, south, ...cols.map(([u, v]) => Array.from({ length: 8 }, (_, k) =>
+        [u + 0.32 * Math.cos(k * Math.PI / 4), v + 0.32 * Math.sin(k * Math.PI / 4)]))].map(r => r.map(toXZ)),
+      floorAt(x, z) {
+        const [u, v] = toUV([x, z]);
+        if (u < uN || u > uS || v > stepsOut || v < campusFoot) return -Infinity;
+        if (v > vW) return u < sU0 || u > sU1 ? -Infinity : y0 + Math.min(N, N - Math.floor((v - vW) / run)) * rise;
+        if (v >= vE + 2.0) return y0 + FLOOR_Y;
+        return y0 + FLOOR_Y * (6 - Math.min(5, Math.floor((vE + 2.0 - v) / campusRun))) / 7;
+      },
+      roofed(x, y, z) {
+        if (y < y0 + PASS_Y - 0.2 || y > y0 + H + 0.7) return false;
+        const [u, v] = toUV([x, z]);
+        return u > uN && u < uS && v > vE && v < vW;
+      },
+    };
   }
 
   return finish();
@@ -347,6 +373,7 @@ export default function scienceBuilding({ THREE, building, paint, mergeGeometrie
     const mesh = new THREE.Mesh(geo, material);
     mesh.rotation.y = -T;
     mesh.position.set(cx, y0, cz);
+    if (walk) Object.assign(mesh.userData, walk);
     return mesh;
   }
 }
