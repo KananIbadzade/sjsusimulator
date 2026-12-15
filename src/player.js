@@ -70,7 +70,8 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
   rig.add(tilt);
 
   function setMode(next) {
-    if (!MODES[next]) return;
+    if (!MODES[next] || next === st.mode) return;
+    if (st.mode === 'fly' || next === 'fly') st.vx = st.vz = st.vy = 0;
     st.mode = next;
     bike.group.visible = next === 'bike';
     scooter.group.visible = next === 'scooter';
