@@ -41,6 +41,25 @@ async function load(name) { // streamed, so the bar moves while the file downloa
 
 export async function main() {
   const canvas = $('view');
+  const touch = matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 0;
+  document.body.classList.toggle('touch', touch);
+  let recovering = false, lost = false, renderer;
+  try {
+    recovering = sessionStorage.getItem('sjsu.lowMemory') === '1';
+    sessionStorage.removeItem('sjsu.lowMemory');
+  } catch { /* Private browsing may disable storage. */ }
+  canvas.addEventListener('webglcontextlost', e => {
+    e.preventDefault();
+    lost = true;
+    renderer?.setAnimationLoop(null);
+    $('settings').close();
+    document.exitPointerLock?.();
+    try { sessionStorage.setItem('sjsu.lowMemory', '1'); } catch { /* Reload still works. */ }
+    $('loading').className = 'error';
+    $('status').textContent = 'The browser lost its graphics context. Reload to continue with reduced memory use.';
+    $('retry').hidden = false;
+    $('retry').focus();
+  });
   if (!canvas.getContext('webgl2')) throw new Error('WebGL 2 is unavailable. Enable hardware acceleration or try a recent browser.');
   const name = new URLSearchParams(location.search).get('data') || 'sjsu';
   bar(0.02, `Loading ${name}`);
@@ -48,21 +67,24 @@ export async function main() {
   const credits = data.credits || [];
   $('credit').textContent = [...(credits.some(c => c.includes('OpenStreetMap')) ? [] : ['© OpenStreetMap contributors']), ...credits].join(' · ');
 
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  if (lost) return;
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, 1, 0.3, 9000);
 
   bar(0.45, 'Terrain and ground'); await tick();
   const field = makeHeightField(data.terrain), { heightAt } = field;
-  const ground = paintGround(data, field, renderer);
+  if (lost) return;
+  const ground = paintGround(data, field, renderer, recovering ? 1024 : touch ? 2048 : 4096);
   scene.add(buildTerrain(field, ground.texture));
 
   bar(0.6, 'Buildings'); await tick();
+  if (lost) return;
   const buildings = buildBuildings(data, heightAt, new Set(Object.keys(LANDMARKS)));
   const landmarks = buildLandmarks(buildings.records, heightAt);
   scene.add(buildings.group, landmarks.group);
 
   bar(0.8, 'Trees and sky'); await tick();
+  if (lost) return;
   const trees = buildTrees(data, heightAt, buildings, ground);
   const sky = buildSky();
   scene.add(trees.group, sky.mesh);
@@ -101,7 +123,11 @@ export async function main() {
 
   const resize = () => {
     const w = innerWidth || 1280, h = innerHeight || 800; // a hidden pane can report 0x0
-    renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+    const cap = recovering ? 1e6 : touch ? 2e6 : Infinity;
+    const ratio = Math.min(devicePixelRatio, 2, Math.sqrt(cap / (w * h)));
+    renderer.setDrawingBufferSize(w, h, ratio);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
   };
   addEventListener('resize', resize); resize();
 
