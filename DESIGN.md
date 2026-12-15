@@ -233,3 +233,37 @@ The world uses clean, stylized low-poly geometry with flat colors, soft vertical
 - [x] Create production build script (`tools/build.mjs`: `esbuild` minify + content-hash, vendored `three@0.170.0`, stripped `debug.js`, leak guard, Cloudflare `_headers`, PR #26)
 - [x] Run automated headless boot check (`tools/boot_check.mjs`: desktop `2433×1520` & mobile `780×1688`, `0` console errors, `0` external CDN requests, `window.toolkit === undefined`, PR #26)
 - [ ] Connect `prod` branch to **Cloudflare Pages**, enable **Cloudflare Analytics**, verify live site on desktop and a physical phone (then optionally submit to `stanfordsimulator.com/world` with user approval)
+
+---
+
+## 8. V1.1 Realism & Studio Polish Plan
+
+After V1 ships, accuracy and visual craft improve in four targeted waves—run like a small studio where the art director walks the map, flags spots by exact position, tunes visuals in local `labs/`, and dispatches parallel agents (each owning its own file) verified through `npm run check`.
+
+### Tools & Open Data Stack (V1.1)
+| Source / Tool | Role | License / Rule |
+|---|---|---|
+| **USGS 3DEP LiDAR (`CA_SantaClaraCounty_2020` EPT)** | Bare-earth terrain (Class 2), real measured heights for ~9,960 buildings (Class 6, preserving taller post-2020 OSM buildings like ISB), and exact campus tree positions/heights/crowns (Class 4–5 Canopy Height Model) | Public domain; credit USGS 3DEP in-game and in `README.md` |
+| **USGS NAIP Aerial & Ground Photos** | Visual reference only for plaza paving, crosswalks, sports field lines, roof colors, and per-building facade style table | Never import map tiles or photo textures into the build |
+| **Local Studio Tools (`labs/` + Flag-Spot `F`)** | Gitignored visual tuners (`labs/look.html`) and dev-only `F` hotkey copying `{ x, y, z, yaw, pitch, nearbyBuilding }` for exact art-direction briefs | Strictly dev-only; stripped from `dist/` by `tools/build.mjs` |
+| **Parallel Landmark Agents** | Expand custom hand-built 3D architecture from photos, one file per landmark (`<= 20k` tris, `<= 3` draw calls each) | Verified side-by-side against viewed photos + `toolkit.bench(60)` |
+
+### V1.1 Milestones (Post-V1 Polish)
+- **M8 — USGS 3DEP LiDAR Realism Upgrade (`tools/lidar_enrich.py`):**
+  - [x] Stream `CA_SantaClaraCounty_2020` EPT LAZ tiles covering SJSU's 3.2 km × 3.2 km bbox (98 tiles, 1.66 M points)
+  - [x] Replace 90 m Copernicus terrain with LiDAR bare-earth DTM (`96×96` Class 2, despiked and hole-filled)
+  - [x] Update ordinary building heights from LiDAR roof returns (`7,758 / 9,960` buildings measured, preserving taller post-2020 buildings like ISB)
+  - [x] Extract real canopy-height tree positions, heights, and crown widths (`8,316` rendered LiDAR trees in `src/trees.js` with measured sizes, skipping roads/buildings)
+  - [x] Re-pack `data/pack/sjsu.json.gz` (662 KB) and verify `4.6 ms` spawn frame time + `npm run check` (`PASS desktop` & `PASS mobile`, `0` errors)
+- **M9 — Studio Art-Direction Workflow (`F` Flag-Spot + `labs/`):**
+  - [x] Add dev-only `F` hotkey (`toolkit.flag()`) in `src/debug.js` to copy exact coordinates, camera yaw/pitch, and nearby building ID to clipboard
+  - [x] Add local-only `labs/look.html` tuner (gitignored) for live sky, fog, sun, grass, and palette iteration
+- **M10 — Next Wave of Hand-Built Landmarks & Campus Detail (Parallel Subagents):**
+  - [ ] CEFCU Stadium & Spartan Athletics Center (South Campus)
+  - [ ] Provident Credit Union Event Center (`PCUEC`)
+  - [ ] Tommie Smith & John Carlos Statue Plaza (central walkway landmark)
+  - [ ] Major Main Campus halls: Clark Hall (`CL`), MacQuarrie Hall (`MH`), Duncan Hall (`DH`), Sweeney Hall (`SH`), Campus Village (`CVA`/`CVB`/`CVC`/`CV2`), and Business Tower (`BT`)
+  - [ ] Detailed plaza paving, crosswalks, court lines, and campus-wide per-building style table
+- **M11 — Optional Social / Live Features (P2):**
+  - [ ] Live multiplayer students & petitioner-dodge leaderboard via Cloudflare Workers + Durable Objects + D1/KV
+  - [ ] Custom domain cutover and submission to `https://stanfordsimulator.com/world`
