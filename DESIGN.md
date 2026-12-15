@@ -223,8 +223,8 @@ The world uses clean, stylized low-poly geometry with flat colors, soft vertical
 - [x] Preview both sides of the avatar and save skin, hair, top, and backpack colors locally
 - [x] Share one Settings panel between the title and gameplay, with saved time of day, look sensitivity, and a controls guide
 - [x] Cap touch rendering at 2 M pixels, halve the ground texture dimensions, adapt the HUD/map to safe areas and recover from graphics context loss
-- [ ] Add phone/tablet touch controls (floating left thumbstick, right drag-look, Jump/Ride/Map buttons)
-- [ ] Verify touch controls and portrait FOV in mobile emulation
+- [x] Add phone/tablet touch controls (floating left thumbstick, right drag-look, Jump/Ride/Map buttons)
+- [x] Verify simultaneous move/look, cancellation, jumping, vehicle switching, shuttle travel and 75° portrait FOV in Chrome emulation (390 × 844, DPR 2)
 - [ ] Verify on a physical phone browser
 
 ### Milestone 7 — Data Packing, Performance Pass & Cloudflare Pages Deploy
