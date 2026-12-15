@@ -27,17 +27,37 @@ const $ = id => document.getElementById(id);
 const bar = (p, text) => { $('bar').style.transform = `scaleX(${p})`; if (text) $('status').textContent = text; };
 const tick = () => new Promise(r => setTimeout(r, 0)); // let the bar paint between build stages
 
-async function load(name) { // streamed, so the bar moves while the file downloads
-  const res = await fetch(`data/${encodeURIComponent(name)}.json`).catch(() => null);
-  if (!res || !res.ok) throw new Error('Campus data could not load. Check your connection and reload.');
-  const total = +res.headers.get('Content-Length') || 0, reader = res.body.getReader(), parts = [];
+async function readStream(res, total) {
+  const reader = res.body.getReader(), parts = [];
   for (let got = 0; ;) {
     const { done, value } = await reader.read();
     if (done) break;
     parts.push(value); got += value.length;
-    if (total) bar(0.4 * got / total);
+    if (total) bar(Math.min(0.4, 0.4 * got / total));
   }
-  return JSON.parse(await new Blob(parts).text());
+  return new Blob(parts);
+}
+
+async function load(name) { // prefers gzip pack + manifest.json; ?rawdata loads unpacked JSON
+  const params = new URLSearchParams(location.search);
+  const usePack = !params.has('rawdata') && typeof DecompressionStream === 'function';
+  if (usePack) {
+    const mRes = await fetch('data/pack/manifest.json').catch(() => null);
+    const manifest = mRes && mRes.ok ? await mRes.json().catch(() => null) : null;
+    const entry = manifest?.datasets?.[name];
+    if (entry?.file) {
+      const res = await fetch(`data/pack/${encodeURIComponent(entry.file)}`).catch(() => null);
+      if (res && res.ok) {
+        const blob = await readStream(res, entry.bytes || +res.headers.get('Content-Length') || 0);
+        const text = await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).text();
+        return JSON.parse(text);
+      }
+    }
+  }
+  const res = await fetch(`data/${encodeURIComponent(name)}.json`).catch(() => null);
+  if (!res || !res.ok) throw new Error('Campus data could not load. Check your connection and reload.');
+  const blob = await readStream(res, +res.headers.get('Content-Length') || 0);
+  return JSON.parse(await blob.text());
 }
 
 export async function main() {
