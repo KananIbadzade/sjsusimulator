@@ -178,36 +178,36 @@ The world uses clean, stylized low-poly geometry with flat colors, soft vertical
 ### Milestone 0 — Project Foundation & GitHub Setup
 - [x] Reorganize workspace & initialize local Git repository (`main`)
 - [x] Finalize `DESIGN.md` (bounds, landmarks, palette, mechanics, architecture)
-- [ ] Connect GitHub repository and push initial baseline + `DESIGN.md`
+- [x] Connect GitHub repository (`KananIbadzade/sjsusimulator`, private), push `main` / `prod` / `initial_version`, and activate branch rulesets
 
 ### Milestone 1 — Playable Real SJSU Campus (Phase 1 MVP)
-- [ ] Update `tools/fetch_campus.py` to support an explicit `--origin` separate from bbox center (so `(0, 0, 0)` sits at 7th St Plaza while covering South Campus)
-- [ ] Bake `data/sjsu.json` from OpenStreetMap + elevation data for the 3.2 km × 3.2 km SJSU bounds
-- [ ] Load `sjsu` as the default dataset in `src/main.js` and verify spawn at 7th St Plaza / Tower Lawn
-- [ ] Snapshot & benchmark baseline real SJSU map
+- [x] Update `tools/fetch_campus.py` to support an explicit `--origin` separate from bbox center (so `(0, 0, 0)` sits at 7th St Plaza while covering South Campus)
+- [x] Bake `data/sjsu.json` from OpenStreetMap + elevation data for the 3.2 km × 3.2 km SJSU bounds
+- [x] Load `sjsu` as the default dataset in `src/main.js` and verify spawn at 7th St Plaza / Tower Lawn
+- [x] Snapshot & benchmark baseline real SJSU map (PR #1)
 
 ### Milestone 2 — SJSU Look, Natural Daylight & Top Building Info Bar
-- [ ] Apply SJSU natural daylight palette, sky dome, directional horizon fog, and time-of-day table (`src/look.js`, `src/sky.js`)
-- [ ] Style ordinary SJSU buildings by zone/archetype (historic stucco/terracotta, mid-century brick, modern glass/concrete, parking garages)
-- [ ] Build SJSU building directory & lore dataset (`data/sjsu_places.json` covering all PDF buildings + South Campus)
-- [ ] Build the top sliding **Building Info Notification Bar** (`src/place_banner.js`) with name, code, and short note/history
+- [x] Apply SJSU natural daylight palette, sky dome, and directional horizon fog (`src/look.js`, `src/sky.js`; time-of-day selector tracked in Milestone 6)
+- [x] Style ordinary SJSU buildings by zone/archetype (historic stucco/terracotta, mid-century brick, modern glass/concrete, parking garages) and add campus lawn trees
+- [x] Build SJSU building directory & lore dataset (`src/sjsu_places.js` covering all PDF buildings + South Campus)
+- [x] Build the top sliding **Building Info Notification Bar** (`src/place_banner.js`) with name, code, and short note/history (PR #2)
 
 ### Milestone 3 — Player Movement, Jump, Bicycle & E-Scooter
-- [ ] Upgrade player controller with walk, sprint, jump physics, and smooth third-person camera (`src/player.js`)
-- [ ] Add campus **Bicycle** and **E-Scooter** riding modes (mount/dismount near racks or toggle key, faster travel speed, lean physics, camera pull-back)
-- [ ] Add pre-painted **Minimap**, full-screen **Campus Map (`M`)**, and Main Campus ↔ South Campus shuttle fast-travel
+- [x] Upgrade player controller with walk, sprint, jump physics, and smooth third-person camera (`src/player.js`)
+- [x] Add campus **Bicycle** and **E-Scooter** riding modes plus 6 campus docks (`src/vehicles.js`, PR #3)
+- [x] Add pre-painted **Minimap**, full-screen **Campus Map (`M`)**, and Main Campus ↔ South Campus shuttle fast-travel (`src/minimap.js`, PR #4)
 
 ### Milestone 4 — Top 8 Hand-Built Signature Landmarks
-- [ ] Resolve exact OSM IDs, footprints, and heights for all 8 landmarks in `data/sjsu.json`
-- [ ] Model landmarks in parallel from real ground-level photos (under 20k tris / 3 draw calls each):
-  1. Tower Hall (`TH`) & Morris Dailey Auditorium (`MDA`)
-  2. Washington Square Hall (`WSQ`)
-  3. Dr. Martin Luther King, Jr. Library (`KING`)
-  4. Charles W. Davidson College of Engineering (`ENG`)
-  5. Diaz Compean Student Union (`SU`)
-  6. Interdisciplinary Science Building (`ISB`)
-  7. Spartan Recreation and Aquatic Center (`SRAC`)
-- [ ] Visual review pass across all 8 landmarks at morning, afternoon, golden hour, and night
+- [x] Resolve exact OSM IDs, footprints, and heights for all 8 landmarks in `data/sjsu.json`
+- [x] Model landmarks in parallel from real ground-level photos (under 20k tris / 1 draw call each; PRs #5–#11):
+  1. Tower Hall (`TH`) & Morris Dailey Auditorium (`MDA`) — `w25774628` (8,908 tris)
+  2. Washington Square Hall (`WSQ`) — `w25774768` (6,599 tris)
+  3. Dr. Martin Luther King, Jr. Library (`KING`) — `w25774796` (14,300 tris)
+  4. Charles W. Davidson College of Engineering (`ENG`) — `r22601` (14,396 tris)
+  5. Diaz Compean Student Union (`SU`) — `w25774831` (16,836 tris)
+  6. Interdisciplinary Science Building (`ISB`) — `w1078071070` (9,719 tris)
+  7. Spartan Recreation and Aquatic Center (`SRAC`) — `w1078136775` (8,136 tris)
+- [x] Daylight visual review pass across all 8 landmarks loaded together (`78,894` tris in `7` draw calls, `4.0 ms` spawn, `0` errors; multi-hour time-of-day check follows in Milestone 6)
 
 ### Milestone 5 — SJSU Campus Life & Signature Mechanics
 - [ ] Add **Fearless Campus Squirrels** (low-poly animated critters near Student Union & Tower Lawn that approach and stare down the player)
