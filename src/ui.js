@@ -1,3 +1,5 @@
+import { createCustomizer } from './customizer.js';
+
 // Camera tracks are anchored to the SJSU bake. Drift across the facade, then
 // dissolve through blue instead of flying through intervening buildings.
 const tour = [
@@ -16,8 +18,24 @@ export function createUI(camera, player, campus) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let elapsed = 0, transition = 0;
   state.screen = campus ? 'title' : 'play';
+  const editor = createCustomizer(camera, player);
+  $('customize').onclick = () => {
+    if (transition) return;
+    curtain.style.opacity = '0';
+    state.screen = 'edit';
+    editor.open();
+  };
+  $('done').onclick = () => {
+    editor.close();
+    state.screen = 'title';
+    $('customize').focus();
+  };
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape' && state.screen === 'edit') $('done').click();
+  });
 
   function play() {
+    if (state.screen === 'edit') editor.close();
     transition = 0;
     curtain.style.opacity = '0';
     state.screen = 'play';
@@ -64,6 +82,7 @@ export function createUI(camera, player, campus) {
       if (transition >= 0.32) transition = 0;
     }
     if (state.screen === 'title') fly(dt);
+    if (state.screen === 'edit') editor.update(dt);
   }
   return { update, play };
 }

@@ -23,14 +23,35 @@ export function createPlayer({ camera, dom, heightAt, buildings, docks, onMode, 
   // stylized student character (shared solidMaterial)
   const mat = solidMaterial();
   const norm = g => { const n = g.index ? g.toNonIndexed() : g; n.deleteAttribute('uv'); return n; };
-  const torso = new THREE.Mesh(mergeGeometries([
+  const parts = [
     paint(norm(new THREE.CapsuleGeometry(0.25, 0.56, 4, 10)).translate(0, 1.02, 0), palette.accent), // Spartan Blue hoodie
     paint(norm(new THREE.SphereGeometry(0.21, 12, 8)).translate(0, 1.64, 0), '#e7c6a5'),           // head
     paint(norm(new THREE.SphereGeometry(0.215, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.55)).translate(0, 1.66, 0.01), '#2a2420'), // hair
     paint(norm(new THREE.BoxGeometry(0.36, 0.42, 0.18)).translate(0, 1.08, 0.24), '#e5a823'),      // Spartan Gold backpack
-  ]), mat);
+  ];
+  const counts = parts.map(g => g.attributes.position.count);
+  for (const x of [-0.073, 0.073]) {
+    parts.push(paint(norm(new THREE.SphereGeometry(0.021, 6, 4)).translate(x, 1.608, -0.19), '#201a18'));
+  }
+  const torso = new THREE.Mesh(mergeGeometries(parts), mat);
   const limb = (w, h, d, col) => new THREE.Mesh(paint(norm(new THREE.BoxGeometry(w, h, d)), col), mat);
   const arms = [limb(0.13, 0.46, 0.13, palette.accent), limb(0.13, 0.46, 0.13, palette.accent)];
+  // Repaint only the selected part's vertex range; keep the merged draw call.
+  function setOutfit({ top, skin, hair, backpack }) {
+    const colors = torso.geometry.attributes.color;
+    let start = 0;
+    [top, skin, hair, backpack].forEach((hex, i) => {
+      const c = new THREE.Color(hex), end = start + counts[i];
+      for (; start < end; start++) colors.setXYZ(start, c.r, c.g, c.b);
+    });
+    colors.needsUpdate = true;
+    const c = new THREE.Color(top);
+    for (const arm of arms) {
+      const attr = arm.geometry.attributes.color;
+      for (let j = 0; j < attr.count; j++) attr.setXYZ(j, c.r, c.g, c.b);
+      attr.needsUpdate = true;
+    }
+  }
   const legs = [limb(0.15, 0.58, 0.17, '#2d3748'), limb(0.15, 0.58, 0.17, '#2d3748')];
   const rider = new THREE.Group();
   rider.add(torso, ...arms, ...legs);
@@ -192,7 +213,7 @@ export function createPlayer({ camera, dom, heightAt, buildings, docks, onMode, 
   }
 
   return {
-    rig, pos, state: st, update, setMode, getMode: () => st.mode,
+    rig, pos, state: st, update, setMode, setOutfit, getMode: () => st.mode,
     go(x, z) { pos.set(x, heightAt(x, z), z); st.vx = st.vz = st.vy = 0; st.ground = true; },
     look(yaw, pitch = st.camPitch) { st.camYaw = yaw; st.camPitch = pitch; },
   };
