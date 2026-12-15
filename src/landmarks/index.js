@@ -8,11 +8,13 @@ import { palette, paint, solidMaterial } from '../look.js';
 import exampleTower from './example.js';
 import towerHall from './tower_hall.js';
 import washingtonSquare from './washington_square.js';
+import mlkLibrary from './mlk_library.js';
 
 export const LANDMARKS = {
   s4: exampleTower,          // "Tower" in data/sample.json
   w25774628: towerHall,      // Tower Hall (TH) & Morris Dailey Auditorium (MDA)
   w25774768: washingtonSquare, // Washington Square Hall (WSQ)
+  w25774796: mlkLibrary,     // Dr. Martin Luther King, Jr. Library (KING)
 };
 
 export function buildLandmarks(records, heightAt) {
