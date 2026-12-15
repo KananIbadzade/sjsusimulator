@@ -75,29 +75,40 @@ export function createPlayer({ camera, dom, heightAt, buildings, docks, onMode, 
   }
 
   // ---- input
+  const stick = { x: 0, y: 0, boost: false };
+  function jump() {
+    if (!st.ground) return;
+    st.vy = MODES[st.mode].jump;
+    st.ground = false;
+  }
+  function ride() {
+    setMode(st.mode === 'foot' ? (docks?.nearest(pos.x, pos.z)?.kind ?? 'scooter') : 'foot');
+  }
+  function turn(dx, dy) {
+    st.camYaw -= dx * st.sensitivity;
+    st.camPitch = Math.min(0.85, Math.max(-1.15, st.camPitch - dy * st.sensitivity));
+  }
+  function clearInput() {
+    keys.clear();
+    stick.x = stick.y = 0;
+    stick.boost = false;
+  }
   addEventListener('keydown', e => {
     if (!playing()) return;
     if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
     keys.add(e.code);
-    if (e.code === 'Space' && st.ground) { st.vy = MODES[st.mode].jump; st.ground = false; }
+    if (e.code === 'Space') jump();
     if (e.code === 'Digit1') setMode('foot');
     if (e.code === 'Digit2') setMode('bike');
     if (e.code === 'Digit3') setMode('scooter');
-    if (e.code === 'KeyE') {
-      if (st.mode !== 'foot') setMode('foot');
-      else {
-        const d = docks?.nearest(pos.x, pos.z);
-        setMode(d ? d.kind : 'scooter');
-      }
-    }
+    if (e.code === 'KeyE' && !e.repeat) ride();
   });
   addEventListener('keyup', e => keys.delete(e.code));
-  addEventListener('blur', () => keys.clear());
-  dom.addEventListener('click', () => { if (playing()) dom.requestPointerLock?.(); });
+  addEventListener('blur', clearInput);
+  dom.addEventListener('click', e => { if (playing() && e.pointerType !== 'touch' && !document.body.classList.contains('touch')) dom.requestPointerLock?.(); });
   addEventListener('mousemove', e => {
     if (!playing() || document.pointerLockElement !== dom) return;
-    st.camYaw -= e.movementX * 0.0025 * st.sensitivity;
-    st.camPitch = Math.min(0.85, Math.max(-1.15, st.camPitch - e.movementY * 0.0025 * st.sensitivity));
+    turn(e.movementX * 0.0025, e.movementY * 0.0025);
   });
 
   // ---- 2D building footprint collision
@@ -130,16 +141,16 @@ export function createPlayer({ camera, dom, heightAt, buildings, docks, onMode, 
     dt = Math.min(dt, 0.05);
     const cfg = MODES[st.mode];
     fwd.set(-Math.sin(st.camYaw), 0, -Math.cos(st.camYaw)); right.set(-fwd.z, 0, fwd.x);
-    move.set(0, 0, 0);
+    move.copy(fwd).multiplyScalar(stick.y).addScaledVector(right, stick.x);
     if (keys.has('KeyW') || keys.has('ArrowUp')) move.add(fwd);
     if (keys.has('KeyS') || keys.has('ArrowDown')) move.sub(fwd);
     if (keys.has('KeyD') || keys.has('ArrowRight')) move.add(right);
     if (keys.has('KeyA') || keys.has('ArrowLeft')) move.sub(right);
-    st.boost = keys.has('ShiftLeft') || keys.has('ShiftRight');
+    st.boost = stick.boost || keys.has('ShiftLeft') || keys.has('ShiftRight');
 
     const topSpeed = st.boost ? cfg.boost : cfg.walk;
-    let tx = 0, tz = 0;
-    if (move.lengthSq() > 0) { move.normalize(); tx = move.x * topSpeed; tz = move.z * topSpeed; }
+    if (move.lengthSq() > 1) move.normalize();
+    const tx = move.x * topSpeed, tz = move.z * topSpeed;
     const blend = Math.min(1, cfg.accel * dt / Math.max(topSpeed, 1));
     st.vx += (tx - st.vx) * blend;
     st.vz += (tz - st.vz) * blend;
@@ -214,7 +225,7 @@ export function createPlayer({ camera, dom, heightAt, buildings, docks, onMode, 
 
   return {
     rig, pos, state: st, update, setMode, setOutfit, getMode: () => st.mode,
-    clearInput: () => keys.clear(),
+    clearInput, stick, jump, ride, turn,
     go(x, z) { pos.set(x, heightAt(x, z), z); st.vx = st.vz = st.vy = 0; st.ground = true; },
     look(yaw, pitch = st.camPitch) { st.camYaw = yaw; st.camPitch = pitch; },
   };

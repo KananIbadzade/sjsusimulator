@@ -21,6 +21,7 @@ import { solidMaterial } from './look.js';
 import { inside } from './geom.js';
 import { createPlaceBanner } from './place_banner.js';
 import { createUI, playing } from './ui.js';
+import { installTouch } from './mobile.js';
 
 const $ = id => document.getElementById(id);
 const bar = (p, text) => { $('bar').style.transform = `scaleX(${p})`; if (text) $('status').textContent = text; };
@@ -98,7 +99,12 @@ export async function main() {
   if (squirrels) scene.add(squirrels.mesh, petitioners.group);
 
   const modeBtns = [...document.querySelectorAll('#mode-bar button[data-mode]')];
-  const syncModeUI = mode => modeBtns.forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+  const syncModeUI = mode => {
+    modeBtns.forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+    $('ride').textContent = mode === 'foot' ? 'Ride' : 'Walk';
+    $('switch-ride').hidden = mode === 'foot';
+    $('switch-ride').textContent = mode === 'bike' ? 'Scooter' : 'Bike';
+  };
   const player = createPlayer({ camera, dom: canvas, heightAt, buildings, docks, onMode: syncModeUI, playing });
   scene.add(player.rig);
   modeBtns.forEach(b => b.addEventListener('click', () => player.setMode(b.dataset.mode)));
@@ -117,8 +123,10 @@ export async function main() {
   const minimap = createMinimap({
     data, field, playing, miniCanvas: $('minimap'), fullCanvas: $('fullmap'),
     modalEl: $('map-modal'), stopsEl: $('shuttle-stops'),
+    onOpen: () => { resetTouch?.(); player.clearInput(); },
     onTravel: (x, z) => { player.go(x, z); banner.update(player.pos, performance.now(), true); },
   });
+  const resetTouch = touch ? installTouch(canvas, player, minimap, playing) : null;
   $('map-btn').addEventListener('click', () => minimap.setOpen(!minimap.isOpen()));
 
   const resize = () => {
@@ -135,7 +143,7 @@ export async function main() {
     ui.update(dt);
     if (petitioners) petitioners.group.visible = playing();
     if (playing()) {
-      player.update(dt);
+      if (!minimap.isOpen()) player.update(dt);
       squirrels?.update(dt, player);
       petitioners?.update(dt, player.pos);
       banner.update(player.pos, performance.now());
