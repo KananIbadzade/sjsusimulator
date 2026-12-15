@@ -1,0 +1,51 @@
+.touch {
+  --top: calc(env(safe-area-inset-top, 0px) + 10px);
+  --left: calc(env(safe-area-inset-left, 0px) + 10px);
+  --right: calc(env(safe-area-inset-right, 0px) + 10px);
+  --bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
+}
+.touch #title { padding-left: max(6vw, var(--left)); padding-right: max(6vw, var(--right)); }
+.touch #sight { right: var(--right); }
+.touch #game-settings { top: var(--top); right: var(--right); height: 44px; padding: 0 12px; }
+.touch #place {
+  box-sizing: border-box; top: var(--top); left: var(--left); right: calc(var(--right) + 90px);
+  transform: translateY(-12px); width: auto; padding: 8px; gap: 7px;
+}
+.touch #place.show { transform: none; }
+.touch #place .title { font-size: 13px; }
+.touch #place .note { font-size: 11px; }
+.touch #hint { display: none; }
+.touch #mode-bar { left: var(--left); bottom: calc(var(--bottom) + 42px); }
+.touch #dodges { left: var(--left); bottom: calc(var(--bottom) + 94px); }
+.touch #minimap-wrap { right: var(--right); top: calc(var(--top) + 52px); bottom: auto; padding: 2px; }
+.touch #minimap { width: 76px; height: 76px; }
+.touch #credit {
+  box-sizing: border-box; max-width: 100vw; font-size: 10px; line-height: 1.2;
+  padding: 4px var(--right) calc(var(--bottom) - 6px) var(--left);
+}
+.touch #map-modal { padding: var(--top) var(--right) var(--bottom) var(--left); }
+.touch .map-card {
+  box-sizing: border-box; width: min(680px, 100%); height: min(720px, 100%);
+  max-height: calc(100dvh - var(--top) - var(--bottom)); max-width: 100%;
+  align-items: center; gap: 12px; padding: 12px;
+}
+.touch #fullmap { flex: none; width: min(39vw, 100dvh - var(--top) - var(--bottom) - 28px); height: auto; }
+.touch .map-side { width: auto; min-height: 0; flex: 1; max-height: 100%; }
+.touch #shuttle-stops { overflow-y: auto; overscroll-behavior: contain; }
+.touch .stop-btn, .touch .close-map { min-height: 44px; }
+.touch .panel { max-height: calc(100dvh - 2 * max(var(--top), var(--bottom)) - 40px); }
+.touch #settings { left: max(6vw, var(--left)); }
+@media (orientation: portrait) {
+  .touch #title { padding-bottom: max(12vh, var(--bottom) + 44px); }
+  .touch #sight { top: max(6vh, var(--top)); }
+  .touch #editor { bottom: calc(var(--bottom) + 40px); max-height: calc(56dvh - var(--bottom) - 40px); }
+  .touch .map-card { flex-direction: column; }
+  .touch #fullmap { width: min(100% - 2px, 40dvh); }
+  .touch .map-side { width: 100%; }
+}
+@media (orientation: landscape) {
+  .touch #place { max-width: min(460px, 65vw); }
+  .touch #editor { left: var(--left); }
+  .touch #sight { bottom: calc(var(--bottom) + 32px); }
+  .touch #title { padding-block: var(--top) calc(var(--bottom) + 20px); }
+}
