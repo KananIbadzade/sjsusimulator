@@ -21,6 +21,7 @@ import duncanHall from './duncan_hall.js';
 import businessTower from './business_tower.js';
 import scienceBuilding from './science_building.js';
 import smithCarlosStatue from './smith_carlos_statue.js';
+import uchidaHall from './uchida_hall.js';
 
 export const LANDMARKS = {
   s4: exampleTower,          // "Tower" in data/sample.json
@@ -38,6 +39,7 @@ export const LANDMARKS = {
   w411542659: clarkHall,     // Robert D. Clark Hall (CL)
   w25774678: macquarrieHall, // MacQuarrie Hall (MH)
   w25774763: duncanHall,     // Duncan Hall (DH)
+  w649334874: uchidaHall,     // Yoshihiro Uchida Hall (YUH) + Swenson Gate pylons
   w25774833: businessTower,  // Business Tower (BT)
   w467837309: scienceBuilding, // Science Building (SCI)
 };
