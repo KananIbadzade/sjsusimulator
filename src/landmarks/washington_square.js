@@ -42,7 +42,7 @@ export default function washingtonSquare({ THREE, building, palette, paint, merg
   };
 
   const parts = [];
-  const push = (geo, col) => { parts.push(paint(geo, col)); };
+  const push = (geo, col) => parts.push(paint(geo, col, col === C.glass || col === C.lobbyGlass ? 0.5 : 0));
 
   // Safe axis-aligned box in local (u, y, v) space (auto-orders min/max so signed offsets never drop faces)
   const box = (u0, u1, yb, yt, v0, v1, col) => {

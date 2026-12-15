@@ -70,7 +70,8 @@ async function main() {
 
   const docks = buildCampusDocks({ heightAt, material: solidMaterial() });
   scene.add(docks.mesh);
-  if (name === 'sjsu') scene.add(buildStreetProps(heightAt, ground, buildings));
+  const props = name === 'sjsu' ? buildStreetProps(heightAt, ground, buildings) : null;
+  if (props) scene.add(props.group);
   const squirrels = name === 'sjsu' ? createSquirrels(heightAt) : null;
   const petitioners = name === 'sjsu' ? createPetitioners(heightAt, $('dodges')) : null;
   if (squirrels) scene.add(squirrels.mesh, petitioners.group);
@@ -107,6 +108,7 @@ async function main() {
 
   const frame = dt => {
     player.update(dt);
+    props?.update();
     squirrels?.update(dt, player);
     petitioners?.update(dt, player.pos);
     const fc = window.toolkit?.freeCam; // debug: a free camera { pos: [x, y, z], at: [x, y, z] }

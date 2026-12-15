@@ -140,12 +140,17 @@ vec3 fog(vec3 col, vec3 wp) {
 // One shared material for anything coloured per vertex (trees, the player, hand-built landmarks). Instanced meshes
 // with instance colours multiply them in where the vertex attribute aTint says so. Share it: a new ShaderMaterial
 // per object costs a program switch.
-export function solidMaterial() {
+export function solidMaterial(emissive = false) {
   return new THREE.ShaderMaterial({
     uniforms: { ...U },
+    defines: emissive ? { NIGHT_LIGHTS: 1 } : {},
     vertexColors: true,
     vertexShader: /* glsl */`
       varying vec3 vCol, vN, vWorld;
+      #ifdef NIGHT_LIGHTS
+      attribute float aGlow;
+      varying float vGlow;
+      #endif
       #ifdef USE_INSTANCING_COLOR
       attribute float aTint; // how much the per-instance colour applies (trees: crown 1, trunk 0)
       #endif
@@ -155,6 +160,9 @@ export function solidMaterial() {
         m = m * instanceMatrix;
         #endif
         vCol = color;
+        #ifdef NIGHT_LIGHTS
+        vGlow = aGlow;
+        #endif
         #ifdef USE_INSTANCING_COLOR
         vCol *= mix(vec3(1.0), instanceColor, aTint);
         #endif
@@ -164,11 +172,25 @@ export function solidMaterial() {
       }`,
     fragmentShader: /* glsl */`${LIGHT}${FOG}
       varying vec3 vCol, vN, vWorld;
+      #ifdef NIGHT_LIGHTS
+      varying float vGlow;
+      #endif
       void main() {
-        gl_FragColor = vec4(fog(twoTone(vCol, normalize(vN), 1.0), vWorld), 1.0);
+        vec3 col = twoTone(vCol, normalize(vN), 1.0);
+        #ifdef NIGHT_LIGHTS
+        col += uNight * vGlow * vec3(1.0, 0.55, 0.19);
+        #endif
+        gl_FragColor = vec4(fog(col, vWorld), 1.0);
         #include <colorspace_fragment>
       }`,
   });
+}
+
+// Mark only intentional light sources before merging the parts.
+export function paintLit(geo, hex, glow = 0) {
+  const values = new Float32Array(geo.attributes.position.count).fill(glow);
+  geo.setAttribute('aGlow', new THREE.BufferAttribute(values, 1));
+  return paint(geo, hex);
 }
 
 // Paint a geometry with one colour as a vertex attribute (so differently coloured parts can be merged into one mesh).

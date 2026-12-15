@@ -70,7 +70,7 @@ export default function interdisciplinaryScienceBuilding({ THREE, building, pale
   };
 
   const parts = [];
-  const push = (geo, col) => { parts.push(paint(geo, col)); };
+  const push = (geo, col) => parts.push(paint(geo, col, col === C.glassMain ? 0.26 : 0));
 
   // --- Geometry Helpers ---
   // Outward 2D normal for CCW ring in XZ plane (+x east, +z south): outward = (dz/L, -dx/L)
