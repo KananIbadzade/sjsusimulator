@@ -202,10 +202,9 @@ def ground_filter(h, nx, nz):
         return [f([at(i + a, j + b) for a in (-1, 0, 1) for b in (-1, 0, 1)]) for j in range(nz) for i in range(nx)]
     return win(win(win(h, min), max), lambda v: sum(v) / 9)
 
-def make_terrain(proj, half_w, half_d, grid, heights_fn):
+def make_terrain(proj, x0, z0, x1, z1, grid, heights_fn):
     nx = nz = grid
-    x0, z0 = -half_w, -half_d
-    dx, dz = 2 * half_w / (nx - 1), 2 * half_d / (nz - 1)
+    dx, dz = (x1 - x0) / (nx - 1), (z1 - z0) / (nz - 1)
     h = heights_fn(proj, x0, z0, dx, dz, nx, nz) or [0.0] * (nx * nz)
     h = ground_filter(h, nx, nz)
     t = {'x0': round(x0, 1), 'z0': round(z0, 1), 'dx': round(dx, 3), 'dz': round(dz, 3), 'nx': nx, 'nz': nz, 'h': h}
@@ -224,8 +223,9 @@ def bake(osm, proj, bbox, name, grid, heights_fn=elevation_grid):
     xy = lambda ids: [nodes[i] for i in ids if i in nodes]
     s, w, n, e = bbox
     (xa, za), (xb, zb) = proj(s, w), proj(n, e)
-    half_w, half_d = abs(xb - xa) / 2, abs(zb - za) / 2
-    inside = lambda p: abs(p[0]) <= half_w and abs(p[1]) <= half_d
+    x0, x1 = min(xa, xb), max(xa, xb)
+    z0, z1 = min(za, zb), max(za, zb)
+    inside = lambda p: x0 <= p[0] <= x1 and z0 <= p[1] <= z1
 
     def clean(rings, tol, min_area):
         """Simplify, orient (outer positive, holes negative) and drop slivers. Returns [] if the outer ring is dropped."""
@@ -296,7 +296,7 @@ def bake(osm, proj, bbox, name, grid, heights_fn=elevation_grid):
         for k, o in enumerate(orings):  # holes go with the first outer ring; good enough for campus data
             add_feature(f'r{el["id"]}' + (f'_{k}' if k else ''), t, [xy(o)] + ([xy(r) for r in irings] if k == 0 else []))
 
-    terrain = make_terrain(proj, half_w, half_d, grid, heights_fn)
+    terrain = make_terrain(proj, x0, z0, x1, z1, grid, heights_fn)
     return {'v': 1, 'name': name, 'center': [round(proj.lat0, 6), round(proj.lon0, 6)], 'bbox': bbox, 'credits': CREDITS,
             'terrain': terrain, 'buildings': buildings, 'paths': paths, 'areas': areas,
             'trees': [round(v, 1) for p in trees for v in p]}
@@ -348,7 +348,7 @@ def demo():
     T += [(rnd.uniform(190, 310), rnd.uniform(200, 300)) for _ in range(40)]
     proj = Proj(0.0, 0.0)
     out = {'v': 1, 'name': 'sample', 'center': [0.0, 0.0], 'bbox': None, 'credits': ['Synthetic sample data (no real place)'],
-           'terrain': make_terrain(proj, 360, 360, 40, hills), 'buildings': B, 'paths': P, 'areas': A,
+           'terrain': make_terrain(proj, -360, -360, 360, 360, 40, hills), 'buildings': B, 'paths': P, 'areas': A,
            'trees': [round(v, 1) for p in T for v in p]}
     return out
 
@@ -357,6 +357,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--name', help='output name: data/<name>.json')
     ap.add_argument('--bbox', help='south,west,north,east in degrees')
+    ap.add_argument('--origin', help='lat,lon for local (0, 0, 0) (default: bbox center)')
     ap.add_argument('--center', help='lat,lon (with --radius)')
     ap.add_argument('--radius', type=float, default=600, help='metres around --center (default 600)')
     ap.add_argument('--grid', type=int, default=48, help='elevation samples per side (30-64, default 48)')
@@ -375,7 +376,8 @@ def main():
             dlat, dlon = a.radius / 110574.0, a.radius / (111320.0 * math.cos(math.radians(lat)))
             s, w, n, e = lat - dlat, lon - dlon, lat + dlat, lon + dlon
         if (n - s) * (e - w) > 0.003: print('WARNING: large bbox; Overpass may time out. Try a radius of 1-2 km.', file=sys.stderr)
-        proj = Proj((s + n) / 2, (w + e) / 2)
+        olat, olon = (float(v) for v in a.origin.split(',')) if a.origin else ((s + n) / 2, (w + e) / 2)
+        proj = Proj(olat, olon)
         osm = overpass(s, w, n, e)
         grid = max(8, min(a.grid, 64))
         data = bake(osm, proj, [round(v, 6) for v in (s, w, n, e)], a.name, grid,
