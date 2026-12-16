@@ -29,6 +29,7 @@ import smithCarlosStatue from './smith_carlos_statue.js';
 import uchidaHall from './uchida_hall.js';
 import boccardoGate from './boccardo_gate.js';
 import paseoFountain from './paseo_fountain.js';
+import studentWellness from './student_wellness.js';
 
 export const LANDMARKS = {
   s4: exampleTower,          // "Tower" in data/sample.json
@@ -49,6 +50,7 @@ export const LANDMARKS = {
   w649334874: uchidaHall,     // Yoshihiro Uchida Hall (YUH) + Swenson Gate pylons
   w25774833: businessTower,  // Business Tower (BT)
   w467837309: scienceBuilding, // Science Building (SCI)
+  w411545037: studentWellness, // Student Wellness Center (SWC)
 };
 
 export function buildLandmarks(records, heightAt, grid) {
