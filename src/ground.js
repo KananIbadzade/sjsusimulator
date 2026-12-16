@@ -141,6 +141,11 @@ function paintSjsuPlazas(ctx, field, s) {
   ctx.fill();
   poly(rect(-242.7, 30.9, ux, uz, vx, vz, -7.5, 7.5, -12.0, 11.5));
   ctx.fill();
+
+  // 7. MLK Library SE front plaza & east breezeway concrete
+  ctx.fillStyle = '#dcd7cc';
+  poly(rect(-289.0, -10.0, ux, uz, vx, vz, -14.0, 13.0, -15.0, 12.0));
+  ctx.fill();
 }
 
 export function paintGround(data, field, renderer, maxSide = 4096) {

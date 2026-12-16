@@ -61,12 +61,13 @@ export default function mlkLibrary({ THREE, building, heightAt, paint, mergeGeom
   C.brickDark = '#7f3c31';   // darker brick square panel at the entrance end of the screen wall
   C.capstone = '#e4dfd4';    // pale cast-stone coping on brick walls
   C.prismGlass = '#86a9be';  // sky-reflecting glass of the hipped entrance prism & plaza pyramids
-  C.benchStone = '#c9c4ba';  // pale granite plaza bench blocks
-  C.benchTop = '#77706a';    // darker honed granite bench tops
-  C.lampMetal = '#293a43';   // campus lamp posts (matches street_props.js)
-  C.lampGold = '#e5a823';
-  C.lampGlobe = '#fff2ca';
-  C.bamboo = '#5d8a3f';      // clumping bamboo in the walled plaza bed
+  C.benchStone = '#c9c4ba';  // pale granite skylight curbs
+  C.lampGlobe = '#fff2ca';   // warm sconces & underpass soffit lights
+  C.pierConcrete = '#b8b6af'; // smooth grey concrete monumental overhang support pier
+  C.bikeSilver = '#c8cfd6';  // silver tubular bike rack hoops
+  C.bamboo = '#5d8e3f';      // lush clumping bamboo foliage in the slim concrete planter
+
+  const gy = (lx, lz) => (heightAt ? heightAt(lx + cx, lz + cz) : y0) - y0; // local ground height
 
   const parts = [];
   const add = (geo, col, glow) => parts.push(paint(geo, col, glow ?? (col === C.glassLobby ? 0.48 : col === C.glassDeep ? 0.28 : 0)));
@@ -106,6 +107,51 @@ export default function mlkLibrary({ THREE, building, heightAt, paint, mergeGeom
     add(g, col);
   }
 
+  // Outward-facing quad aligned to edge A->B at offset `d` along outward normal n=(dz/L, -dx/L)
+  function edgeQuad(A, B, u0, u1, yMin, yMax, d, col) {
+    const dx = B[0] - A[0], dz = B[1] - A[1], L = Math.hypot(dx, dz);
+    if (L < 0.05 || u1 <= u0 || yMax <= yMin) return;
+    const tx = dx / L, tz = dz / L;
+    const nx = tz, nz = -tx;
+    const w = u1 - u0, h = yMax - yMin;
+    const um = (u0 + u1) * 0.5, ym = (yMin + yMax) * 0.5;
+    const mx = A[0] + tx * um + nx * d;
+    const mz = A[1] + tz * um + nz * d;
+    const g = new THREE.PlaneGeometry(w, h);
+    g.rotateY(Math.PI); // +Z -> -Z so basis maps front normal to +n (outward)
+    const mat = new THREE.Matrix4().makeBasis(
+      new THREE.Vector3(tx, 0, tz),
+      new THREE.Vector3(0, 1, 0),
+      new THREE.Vector3(-nx, 0, -nz)
+    );
+    g.applyMatrix4(mat);
+    g.translate(mx, ym, mz);
+    add(g, col);
+  }
+
+  // Slightly-tapered 4-sided prism from bottom ring `bot` at `yMin` to top ring `top` at `yMax`
+  function addTaperedPrism(bot, top, yMin, yMax, col) {
+    const n = bot.length;
+    if (n < 3 || top.length !== n || yMax <= yMin) return;
+    let ix = 0, iz = 0;
+    for (let i = 0; i < n; i++) { ix += bot[i][0] + top[i][0]; iz += bot[i][1] + top[i][1]; }
+    const inside = [ix / (2 * n), (yMin + yMax) * 0.5, iz / (2 * n)];
+    const tris = [];
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const b0 = [bot[i][0], yMin, bot[i][1]], b1 = [bot[j][0], yMin, bot[j][1]];
+      const t0 = [top[i][0], yMax, top[i][1]], t1 = [top[j][0], yMax, top[j][1]];
+      tris.push([b0, b1, t1], [b0, t1, t0]);
+    }
+    for (let i = 1; i < n - 1; i++) {
+      tris.push(
+        [[top[0][0], yMax, top[0][1]], [top[i][0], yMax, top[i][1]], [top[i + 1][0], yMax, top[i + 1][1]]],
+        [[bot[0][0], yMin, bot[0][1]], [bot[i + 1][0], yMin, bot[i + 1][1]], [bot[i][0], yMin, bot[i][1]]]
+      );
+    }
+    addFacets(tris, inside, col);
+  }
+
   // Axis-aligned box in rotated atrium (p, q) space
   function pqBox(p0, p1, q0, q1, yMin, yMax, col) {
     if (p1 <= p0 || q1 <= q0 || yMax <= yMin) return;
@@ -121,6 +167,51 @@ export default function mlkLibrary({ THREE, building, heightAt, paint, mergeGeom
     g.applyMatrix4(mat);
     g.translate(mx, ym, mz);
     add(g, col);
+  }
+
+  // Outward-facing quad aligned to edge A->B at offset `d` along outward normal n=(dz/L, -dx/L)
+  function edgeQuad(A, B, u0, u1, yMin, yMax, d, col) {
+    const dx = B[0] - A[0], dz = B[1] - A[1], L = Math.hypot(dx, dz);
+    if (L < 0.05 || u1 <= u0 || yMax <= yMin) return;
+    const tx = dx / L, tz = dz / L;
+    const nx = tz, nz = -tx;
+    const w = u1 - u0, h = yMax - yMin;
+    const um = (u0 + u1) * 0.5, ym = (yMin + yMax) * 0.5;
+    const mx = A[0] + tx * um + nx * d;
+    const mz = A[1] + tz * um + nz * d;
+    const g = new THREE.PlaneGeometry(w, h);
+    g.rotateY(Math.PI); // +Z -> -Z so basis maps front normal to +n (outward)
+    const mat = new THREE.Matrix4().makeBasis(
+      new THREE.Vector3(tx, 0, tz),
+      new THREE.Vector3(0, 1, 0),
+      new THREE.Vector3(-nx, 0, -nz)
+    );
+    g.applyMatrix4(mat);
+    g.translate(mx, ym, mz);
+    add(g, col);
+  }
+
+  // Slightly-tapered 4-sided prism from bottom ring `bot` at `yMin` to top ring `top` at `yMax`
+  function addTaperedPrism(bot, top, yMin, yMax, col) {
+    const n = bot.length;
+    if (n < 3 || top.length !== n || yMax <= yMin) return;
+    let ix = 0, iz = 0;
+    for (let i = 0; i < n; i++) { ix += bot[i][0] + top[i][0]; iz += bot[i][1] + top[i][1]; }
+    const inside = [ix / (2 * n), (yMin + yMax) * 0.5, iz / (2 * n)];
+    const tris = [];
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const b0 = [bot[i][0], yMin, bot[i][1]], b1 = [bot[j][0], yMin, bot[j][1]];
+      const t0 = [top[i][0], yMax, top[i][1]], t1 = [top[j][0], yMax, top[j][1]];
+      tris.push([b0, b1, t1], [b0, t1, t0]);
+    }
+    for (let i = 1; i < n - 1; i++) {
+      tris.push(
+        [[top[0][0], yMax, top[0][1]], [top[i][0], yMax, top[i][1]], [top[i + 1][0], yMax, top[i + 1][1]]],
+        [[bot[0][0], yMin, bot[0][1]], [bot[i + 1][0], yMin, bot[i + 1][1]], [bot[i][0], yMin, bot[i][1]]]
+      );
+    }
+    addFacets(tris, inside, col);
   }
 
   // Thin square beam between two local 3D points [x, y, z]
@@ -274,9 +365,35 @@ export default function mlkLibrary({ THREE, building, heightAt, paint, mergeGeom
   }
 
   // =========================================================================
-  // 1. EXACT 19-VERTEX CIVIC PLINTH (sunk -0.8 m below building.base)
+  // 1. CIVIC PLINTH + EAST OVERHANG COVERED BREEZEWAY GEOMETRY (around P[9])
   // =========================================================================
-  extrudePoly(P, -0.8, 0.35, C.plinth);
+  // At the NE-Bar east corner P[9], the upper 7 stories (y = 4.65..H) cantilever out to P[9],
+  // while the ground floor sets back to create a ~5.0 m wide walkable covered breezeway/tunnel
+  // between the recessed lobby glass wall and the detached monumental grey concrete support pier.
+  const e910Dx = P[10][0] - P[9][0], e910Dz = P[10][1] - P[9][1], e910Len = Math.hypot(e910Dx, e910Dz) || 1;
+  const u910x = e910Dx / e910Len, u910z = e910Dz / e910Len;
+  const n910x = u910z, n910z = -u910x; // outward SE normal of edge 9->10
+  const recessAlong89 = 9.45; // back from P[9] along 8->9 -> leaves ~5.05 m clear NE tunnel mouth beside the 4.2 m pier
+  const recessAlong910 = 8.0; // back from P[9] along 9->10 -> leaves ~4.91 m clear SE tunnel mouth beside the pier
+  const pRecess = PQ[9][0] - recessAlong89;
+  const R8 = fromPQ(pRecess, PQ[9][1]);
+  const R10 = [P[9][0] + u910x * recessAlong910, P[9][1] + u910z * recessAlong910];
+  const qRecess = toPQ(R10)[1];
+  const Rin = fromPQ(pRecess, qRecess);
+  const gTunnel = Math.max(gy(...R8), gy(...Rin), gy(...R10), gy(...P[9]));
+
+  // Civic plinth cut back at P[9] so the breezeway floor stays completely flat and walkable
+  const plinthPoly = [...P.slice(0, 9), R8, Rin, R10, ...P.slice(10)];
+  extrudePoly(plinthPoly, -0.8, 0.35, C.plinth);
+
+  // Flush concrete breezeway floor (4 cm above ground, sunk -0.6 m so slopes never show a gap)
+  const tunnelFloorPoly = [
+    fromPQ(pRecess - 0.1, PQ[9][1] - 0.7),
+    fromPQ(PQ[9][0] + 0.7, PQ[9][1] - 0.7),
+    [R10[0] + n910x * 0.9, R10[1] + n910z * 0.9],
+    fromPQ(pRecess - 0.1, qRecess + 0.1),
+  ];
+  extrudePoly(tunnelFloorPoly, gTunnel - 0.6, gTunnel + 0.04, '#d6d0c4');
 
   // =========================================================================
   // 2. NE 8-STORY TOWER BAR (North/East Campus Wing + North Slab behind San Fernando)
@@ -286,8 +403,69 @@ export default function mlkLibrary({ THREE, building, heightAt, paint, mergeGeom
     P[5], P[6], P[7], P[8], P[9], P[10], // exact OSM NE + mid-notch + SE campus slice
     fromPQ(-39.5, PQ[10][1]), // NW-SW corner (meets central glass atrium)
   ];
-  extrudePoly(neBarPoly, 0.35, H, C.precast);
+  const neBarGroundPoly = [
+    fromPQ(-39.5, -18.95),
+    P[5], P[6], P[7], P[8], R8, Rin, R10, P[10],
+    fromPQ(-39.5, PQ[10][1]),
+  ];
+  // Upper 7 stories cantilever out to P[9]; ground floor steps back to R8 -> Rin -> R10
+  extrudePoly(neBarPoly, 4.65, H, C.precast);
+  extrudePoly(neBarGroundPoly, 0.35, 4.65, C.precast);
   extrudePoly(neBarPoly.map(([x, z]) => [x * 0.992, z * 0.992]), H - 0.55, H - 0.45, C.roof);
+
+  // Crisp dark soffit slab under the cantilevered east corner wedge (y = 4.45..4.65)
+  const overhangSoffitPoly = [
+    fromPQ(pRecess - 0.05, PQ[9][1] + 0.05),
+    fromPQ(PQ[9][0] - 0.12, PQ[9][1] + 0.05),
+    [R10[0] - n910x * 0.05, R10[1] - n910z * 0.05],
+    fromPQ(pRecess - 0.05, qRecess + 0.05),
+  ];
+  extrudePoly(overhangSoffitPoly, 4.45, 4.65, C.bronzeDark);
+  // Subtle recessed soffit ceiling light strips along the breezeway walk line
+  pqBox(pRecess + 1.6, pRecess + 4.0, PQ[9][1] + 2.4, PQ[9][1] + 2.75, 4.43, 4.46, C.lampGlobe);
+  pqBox(pRecess + 2.1, pRecess + 4.5, qRecess - 2.4, qRecess - 2.05, 4.43, 4.46, C.lampGlobe);
+
+  // Recessed ground-floor lobby glass storefront walls inside the covered breezeway (R8 -> Rin & Rin -> R10)
+  for (const [A, B, bays] of [[R8, Rin, 4], [Rin, R10, 3]]) {
+    const L = Math.hypot(B[0] - A[0], B[1] - A[1]);
+    edgeBox(A, B, 0.0, L, gTunnel - 0.15, gTunnel + 0.35, 0.0, 0.14, C.bronzeDark); // low base kickplate
+    edgeBox(A, B, 0.08, L - 0.08, gTunnel + 0.35, 4.35, 0.0, 0.10, C.glassLobby);  // dark lobby glass
+    edgeBox(A, B, 0.0, L, 3.20, 3.32, 0.08, 0.17, C.bronzeDark);                    // bronze transom bar
+    edgeBox(A, B, 0.0, L, 4.32, 4.48, 0.0, 0.18, C.bronze);                         // bronze head beam
+    for (let i = 0; i <= bays; i++) {
+      const u = (L * i) / bays;
+      edgeBox(A, B, Math.max(0, u - 0.08), Math.min(L, u + 0.08), gTunnel + 0.32, 4.38, 0.08, 0.18, C.bronzeDark);
+    }
+  }
+  // Clean corner bronze mullion post where the two recessed storefront walls meet at Rin
+  pqBox(pRecess - 0.04, pRecess + 0.20, qRecess - 0.20, qRecess + 0.04, gTunnel - 0.1, 4.48, C.bronzeDark);
+
+  // Detached monumental slightly-tapered smooth grey concrete structural support pier at P[9] (y = -0.5..4.65)
+  // ~4.2 m along P[8]->P[9] x ~2.2 m perpendicular, angled cleanly parallel to P[9]->P[10] under the corner.
+  const pierBasePQ = [
+    [PQ[9][0] - 4.40, PQ[9][1] + 0.04],
+    [PQ[9][0] - 0.20, PQ[9][1] + 0.04],
+    [PQ[9][0] - 1.30, PQ[9][1] + 2.24],
+    [PQ[9][0] - 4.40, PQ[9][1] + 2.24],
+  ];
+  const pierTopPQ = [
+    [PQ[9][0] - 4.30, PQ[9][1] + 0.14],
+    [PQ[9][0] - 0.36, PQ[9][1] + 0.14],
+    [PQ[9][0] - 1.36, PQ[9][1] + 2.14],
+    [PQ[9][0] - 4.30, PQ[9][1] + 2.14],
+  ];
+  const pierNeckPQ = [
+    [PQ[9][0] - 4.24, PQ[9][1] + 0.20],
+    [PQ[9][0] - 0.44, PQ[9][1] + 0.20],
+    [PQ[9][0] - 1.40, PQ[9][1] + 2.08],
+    [PQ[9][0] - 4.24, PQ[9][1] + 2.08],
+  ];
+  const pierBasePts = pierBasePQ.map(([p, q]) => fromPQ(p, q));
+  const pierTopPts = pierTopPQ.map(([p, q]) => fromPQ(p, q));
+  const pierNeckPts = pierNeckPQ.map(([p, q]) => fromPQ(p, q));
+  extrudePoly(pierBasePts, -0.5, gTunnel + 0.06, C.precastDark);
+  addTaperedPrism(pierBasePts, pierTopPts, gTunnel + 0.06, 4.46, C.pierConcrete);
+  extrudePoly(pierNeckPts, 4.44, 4.65, C.bronzeDark);
 
   // Parapet coping on all outer NE Bar edges
   addCoping(P[5], P[6], H);
@@ -309,11 +487,11 @@ export default function mlkLibrary({ THREE, building, heightAt, paint, mergeGeom
     u0: 15.2, u1: 37.5, louvers: false,
     flush4: true, flush4U0: 15.0, flush4U1: 37.6,
   });
-  // Ground-floor recessed campus storefront & dark-bronze band along 8->9 (eliminates blank lower wall at eye level!)
-  edgeBox(P[8], P[9], 0.04, 37.56, 4.35, 4.95, 0.0, 0.12, C.bronze);
-  edgeBox(P[8], P[9], 16.0, 35.0, 0.65, 4.35, 0.0, 0.09, C.glassDeep);
-  for (const u of [20.5, 25.5, 30.5]) {
-    edgeBox(P[8], P[9], u - 0.35, u + 0.35, 0.35, 4.4, 0.05, 0.22, C.precast);
+  // Ground-floor recessed campus storefront & dark-bronze band along 8->9 (stops cleanly before the R8 breezeway mouth)
+  edgeBox(P[8], P[9], 0.04, 37.56, 4.55, 5.15, 0.0, 0.12, C.bronze);
+  edgeBox(P[8], P[9], 16.0, 27.6, 0.65, 4.45, 0.0, 0.09, C.glassDeep);
+  for (const u of [20.0, 24.0, 27.8]) {
+    edgeBox(P[8], P[9], u - 0.35, u + 0.35, 0.35, 4.5, 0.05, 0.22, C.precast);
   }
   // Subtle warm terracotta base plinth strip on the solid service end of 8->9
   edgeBox(P[8], P[9], 1.5, 14.5, 0.35, 3.8, 0.0, 0.10, C.precastAlt);
@@ -499,9 +677,9 @@ export default function mlkLibrary({ THREE, building, heightAt, paint, mergeGeom
   // 5. SE CAMPUS ENTRANCE: DARK BRONZE CANTILEVERED FASCIA + TRIANGULAR GLASS SKYLIGHT PRISM
   //    (The iconic campus-side entrance seen in photo2_2008.jpg & photo5_sjsulibrary.jpg!)
   // =========================================================================
-  // Ground-floor dark storefront glazing & square precast corner pier under Vertex 9
-  edgeBox(P[9], P[10], 3.2, 22.8, 0.35, 4.6, -0.1, 0.08, C.glassDeep);
-  edgeBox(P[9], P[10], 0.0, 3.0, 0.35, 4.7, -2.2, 0.12, C.precast);
+  // Ground-floor dark storefront glazing along 9->10 (starts cleanly after R10 so the SE breezeway mouth stays open)
+  edgeBox(P[9], P[10], 8.2, 22.8, 0.35, 4.55, -0.05, 0.09, C.glassDeep);
+  edgeBox(P[9], P[10], 7.95, 8.35, 0.35, 4.55, -0.05, 0.16, C.precast);
   edgeBox(P[10], P[11], 0.2, 8.1, 0.35, 4.55, -0.05, 0.12, C.glassLobby);
   edgeBox(P[11], P[12], 0.2, 14.5, 0.35, 4.6, -0.05, 0.12, C.glassDeep);
   // Brick screen wall left of the campus doors (Commons Mlkjl.jpg, "080 (2)", user photo 1): ~3 m red brick with a
@@ -543,11 +721,18 @@ export default function mlkLibrary({ THREE, building, heightAt, paint, mergeGeom
     if (cell > 0.012) [...text].forEach((ch, i) => {
       const g = FONT[ch];
       if (!g) return;
-      g.forEach((bits, r) => [...bits].forEach((bit, c) => {
-        if (bit !== '1') return;
-        const u = u0 + (i * 6 + c) * cell;
-        edgeBox(entBridgeA, entBridgeB, u, u + cell * 0.82, y1 - (r + 1) * row, y1 - r * row + 0.004, d, d + 0.035, C.bronzeDark);
-      }));
+      g.forEach((bits, r) => {
+        let s = -1;
+        for (let c = 0; c <= bits.length; c++) {
+          if (bits[c] === '1' && s < 0) s = c;
+          if (bits[c] !== '1' && s >= 0) {
+            const ua = u1 - (i * 6 + c) * cell + cell * 0.18;
+            const ub = u1 - (i * 6 + s) * cell;
+            edgeQuad(entBridgeA, entBridgeB, ua, ub, y1 - (r + 1) * row, y1 - r * row + 0.004, d, C.bronzeDark);
+            s = -1;
+          }
+        }
+      });
     });
   }
   // Recessed entrance doors + aluminum frames right under the campus bronze fascia bridge
@@ -717,92 +902,124 @@ export default function mlkLibrary({ THREE, building, heightAt, paint, mergeGeom
   // =========================================================================
   // 10. PLAZA FIXTURES THAT BELONG TO KING
   // =========================================================================
-  const gy = (lx, lz) => (heightAt ? heightAt(lx + cx, lz + cz) : y0) - y0; // local ground height
-  const gyPQ = (p, q) => { const [lx, lz] = fromPQ(p, q); return gy(lx, lz); };
-
-  // Caret Plaza (SE campus entrance): low granite bench blocks and black campus globe lamps (user photo 1, Mlkjl.jpg).
-  for (const [p, q, len] of [[62.0, -1.5, 4.2], [59.6, 12.0, 3.4]]) {
-    const g = gyPQ(p, q);
-    pqBox(p - 0.65, p + 0.65, q - len / 2, q + len / 2, g - 0.3, g + 0.4, C.benchStone);
-    pqBox(p - 0.72, p + 0.72, q - len / 2 - 0.07, q + len / 2 + 0.07, g + 0.4, g + 0.5, C.benchTop);
-  }
-  const lampAt = (lx, lz) => {
-    const g = gy(lx, lz);
-    const post = (y, top, bottom, h, col, glow = 0) =>
-      add(new THREE.CylinderGeometry(top, bottom, h, 8).translate(lx, g + y, lz), col, glow);
-    post(0.06, 0.2, 0.24, 0.32, C.lampMetal);
-    post(0.47, 0.1, 0.17, 0.55, C.lampMetal);
-    post(2.45, 0.055, 0.093, 3.5, C.lampMetal);
-    post(0.77, 0.108, 0.108, 0.065, C.lampGold);
-    post(4.18, 0.21, 0.09, 0.2, C.lampMetal);
-    post(4.5, 0.29, 0.19, 0.45, C.lampGlobe, 1.2);
-    post(4.78, 0.1, 0.35, 0.17, C.lampMetal);
-  };
-  for (const [p, q] of [[53.0, -12.0], [55.2, -5.0], [61.0, 6.0]]) lampAt(...fromPQ(p, q));
-
-  // Bamboo grove in a low concrete-walled bed between the entrance and the Science Building passage (user photo 12:
-  // long low light concrete wall, tall bamboo behind it, a black campus lamp in front; 2020 LiDAR: 4-7 m vegetation
-  // about 5-12 m out from the 12->13 face, bare ground nearer the wall). Frame: u along 12->13 from P[12], d outward.
-  // The walk between the bed and the library (d 0..4.6) stays open all the way to the SCI passage steps.
-  const bed = { u0: 4.4, u1: 21.2, d0: 4.6, d1: 12.3 };
+  // Front campus entrance plaza stays wide open concrete (no bench blocks or extra globe lamps).
+  // South walkway (full 7.4 m width matching the Science Building tunnel) + slim single-line concrete-walled bamboo
+  // planter hugging its outer (south) edge + compact 4-hoop silver tubular bike rack outside the entrance end.
+  const bed = { u0: 4.2, u1: 22.0, d0: 7.4, d1: 9.4 };
   const e12 = (() => {
     const dx = P[13][0] - P[12][0], dz = P[13][1] - P[12][1], L = Math.hypot(dx, dz);
     const tx = dx / L, tz = dz / L, nx = tz, nz = -tx;
-    return (u, d) => [P[12][0] + tx * u + nx * d, P[12][1] + tz * u + nz * d];
+    return {
+      at: (u, d) => [P[12][0] + tx * u + nx * d, P[12][1] + tz * u + nz * d],
+      theta: Math.atan2(-tz, tx),
+    };
   })();
-  const gyE = (u, d) => gy(...e12(u, d));
-  const BC = { wall: '#d8d3c8', wallCap: '#e6e2d9', soil: '#5a4c3c', b2: '#7a9c45', b3: '#4c7536', pave: '#d6d0c4' };
-  // Pale concrete paving under the walk from the entrance to the passage (LiDAR bare ground there; the ground map has
-  // lawn). 3 m tiles, each just above its own ground, so the slope never leaves a gap or buries the slab.
-  for (let u = -1.0; u < 26.0 - 0.01; u += 3.0) {
-    for (const [d0, d1] of [[0.0, bed.d0], [bed.d1, bed.d1 + 3.4]]) {
-      const u1 = Math.min(u + 3.0, 26.0);
+  const gyE = (u, d) => gy(...e12.at(u, d));
+  const BC = {
+    wall: '#d8d3c8', wallCap: '#e6e2d9', soil: '#5a4c3c', pave: '#d6d0c4',
+    culm1: '#6c8c42', culm2: '#557935',
+    leaf1: '#4c7c34', leaf2: '#5d8e3f', leaf3: '#3f6b2c',
+  };
+  // Pale concrete paving across the full 7.4 m walkway (u = -1..26, d = 0..7.4), the bike rack apron (u = -1..4.2,
+  // d = 7.4..10.6), and a clean outer concrete border along the planter (u = 4.2..26, d = 9.4..10.6).
+  const paveStrip = (uStart, uEnd, d0, d1, tile = 4.5) => {
+    for (let u = uStart; u < uEnd - 0.01; u += tile) {
+      const u1 = Math.min(u + tile, uEnd);
       let g = -Infinity;
       for (const [uu, dd] of [[u, d0], [u1, d0], [u1, d1], [u, d1], [(u + u1) / 2, (d0 + d1) / 2]]) g = Math.max(g, gyE(uu, dd));
       edgeBox(P[12], P[13], u, u1, g - 0.6, g + 0.06, d0, d1, BC.pave);
     }
-  }
+  };
+  paveStrip(-1.0, 26.0, 0.0, bed.d0);
+  paveStrip(-1.0, bed.u0, bed.d0, bed.d1 + 1.2, 5.5);
+  paveStrip(bed.u0, 26.0, bed.d1, bed.d1 + 1.2, 5.5);
   {
-    // Wall runs in ~4 m pieces, each on its own ground so slopes never show a gap
-    const run = (ua, ub, da, db, hTop, col, cap) => {
-      const n = Math.max(1, Math.round(Math.max(ub - ua, db - da) / 4));
+    // Slim single-line concrete-walled planter strictly inside d = 7.4..9.4 (zero intrusion into the 7.4 m walk)
+    const wallT = 0.28;
+    const wallRun = (ua, ub, dMin, dMax, hTop) => {
+      const n = Math.max(1, Math.round((ub - ua) / 4.5));
       for (let i = 0; i < n; i++) {
         const a0 = ua + ((ub - ua) * i) / n, a1 = ua + ((ub - ua) * (i + 1)) / n;
-        const b0 = da + ((db - da) * i) / n, b1 = da + ((db - da) * (i + 1)) / n;
-        const g = Math.max(gyE(a0, b0), gyE(a1, b1)), gl = Math.min(gyE(a0, b0), gyE(a1, b1));
-        const U0 = Math.min(a0, a1) - (ua === ub ? 0.18 : 0), U1 = Math.max(a0, a1) + (ua === ub ? 0.18 : 0);
-        const D0 = Math.min(b0, b1) - (da === db ? 0.18 : 0), D1 = Math.max(b0, b1) + (da === db ? 0.18 : 0);
-        edgeBox(P[12], P[13], U0, U1, gl - 0.35, g + hTop, D0, D1, col);
-        if (cap) edgeBox(P[12], P[13], U0 - 0.04, U1 + 0.04, g + hTop, g + hTop + 0.08, D0 - 0.04, D1 + 0.04, cap);
+        const dm = (dMin + dMax) * 0.5;
+        const g = Math.max(gyE(a0, dm), gyE(a1, dm)), gl = Math.min(gyE(a0, dm), gyE(a1, dm));
+        edgeBox(P[12], P[13], a0, a1, gl - 0.35, g + hTop, dMin, dMax, BC.wall);
+        edgeBox(P[12], P[13], a0 - 0.03, a1 + 0.03, g + hTop, g + hTop + 0.08, dMin - 0.03, dMax + 0.03, BC.wallCap);
       }
     };
-    run(bed.u0, bed.u1, bed.d1, bed.d1, 0.9, BC.wall, BC.wallCap);  // long plaza-side wall (photo 12)
-    run(bed.u0, bed.u0, bed.d0, bed.d1, 0.9, BC.wall, BC.wallCap);  // entrance end (photo 12, toward the doors)
-    run(bed.u0, bed.u1, bed.d0, bed.d0, 0.45, BC.wall, BC.wallCap); // low curb on the walk side (inferred)
-    run(bed.u1, bed.u1, bed.d0, bed.d1, 0.45, BC.wall, BC.wallCap); // low curb at the passage end (inferred)
-    // Mulch inside the bed
+    const endWall = (uMin, uMax, hTop) => {
+      const um = (uMin + uMax) * 0.5;
+      const g = Math.max(gyE(um, bed.d0), gyE(um, bed.d1)), gl = Math.min(gyE(um, bed.d0), gyE(um, bed.d1));
+      edgeBox(P[12], P[13], uMin, uMax, gl - 0.35, g + hTop, bed.d0, bed.d1, BC.wall);
+      edgeBox(P[12], P[13], uMin - 0.03, uMax + 0.03, g + hTop, g + hTop + 0.08, bed.d0 - 0.03, bed.d1 + 0.03, BC.wallCap);
+    };
+    wallRun(bed.u0, bed.u1, bed.d1 - wallT, bed.d1, 0.85);       // outer plaza-side wall
+    wallRun(bed.u0, bed.u1, bed.d0, bed.d0 + wallT, 0.65);       // walkway-side wall (flush at d = 7.4)
+    endWall(bed.u0, bed.u0 + wallT, 0.85);                       // entrance-end wall
+    endWall(bed.u1 - wallT, bed.u1, 0.65);                       // passage-end wall
+
+    // Mulch bed inside the narrow planter
     let gTop = -Infinity;
     for (const [u, d] of [[bed.u0, bed.d0], [bed.u1, bed.d0], [bed.u1, bed.d1], [bed.u0, bed.d1]]) gTop = Math.max(gTop, gyE(u, d));
-    edgeBox(P[12], P[13], bed.u0 + 0.2, bed.u1 - 0.2, gTop - 0.6, gTop + 0.3, bed.d0 + 0.2, bed.d1 - 0.2, BC.soil);
-    // Clumping bamboo: a few tan culms per clump, with a short leaf crown. LiDAR 2020 puts this grove at 4-7 m,
-    // taller than the 5.75 m fascia (photo 12). Open 4-side culms keep the grove under the triangle budget.
-    let s = 7;
+    edgeBox(P[12], P[13], bed.u0 + wallT, bed.u1 - wallT, gTop - 0.6, gTop + 0.32, bed.d0 + wallT, bed.d1 - wallT, BC.soil);
+
+    // Lush continuous single line of green bamboo (slender green-olive culms + dense overlapping leafy clusters to 5.2-6.8 m)
+    let s = 17;
     const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-    for (let u = bed.u0 + 0.9; u <= bed.u1 - 0.7; u += 2.15) {
-      for (let d = bed.d0 + 0.9; d <= bed.d1 - 0.7; d += 2.05) {
-        const [lx, lz] = e12(u + (rnd() - 0.5) * 0.4, d + (rnd() - 0.5) * 0.4), g = gy(lx, lz);
-        const h = 5.2 + rnd() * 1.8;
-        const leaf = [C.bamboo, BC.b2, BC.b3][Math.floor(rnd() * 3)];
-        for (let k = 0; k < 3; k++) {
-          const culm = new THREE.CylinderGeometry(0.03, 0.045, h * (0.82 + rnd() * 0.18), 4, 1, true);
-          culm.translate(lx + (k - 1) * 0.12, g + 0.15 + h * 0.45, lz + ((k % 2) - 0.5) * 0.1);
-          add(culm, '#c2b089');
-        }
-        add(new THREE.IcosahedronGeometry(1, 0).scale(0.42, 0.22, 0.42).translate(lx, g + 0.2 + h, lz), leaf);
+    const leaves = [BC.leaf1, BC.leaf2, BC.leaf3];
+    const culms = [BC.culm1, BC.culm2];
+    const dMid = (bed.d0 + bed.d1) * 0.5;
+    for (let u = bed.u0 + 0.65; u <= bed.u1 - 0.60; u += 1.05) {
+      const uc = u + (rnd() - 0.5) * 0.18;
+      const dc = dMid + (rnd() - 0.5) * 0.24;
+      const [lx, lz] = e12.at(uc, dc), g = gy(lx, lz);
+      const h = 5.2 + rnd() * 1.6;
+      // 3 slender green-olive culms per clump (strictly within the planter walls)
+      for (let k = 0; k < 3; k++) {
+        const [cx2, cz2] = e12.at(uc + (k - 1) * 0.18, dc + ((k % 2) - 0.5) * 0.22);
+        const ch = h * (0.82 + rnd() * 0.18);
+        const culm = new THREE.CylinderGeometry(0.03, 0.048, ch, 3, 1, true);
+        culm.translate(cx2, g + 0.25 + ch * 0.48, cz2);
+        add(culm, culms[(k + Math.floor(rnd() * 2)) % 2]);
       }
+      // 3 overlapping leafy bamboo foliage tiers aligned to the planter (wider along u, strictly inside d = 7.4..9.4)
+      const [l1x, l1z] = e12.at(uc + (rnd() - 0.5) * 0.2, dc + (rnd() - 0.5) * 0.12);
+      add(
+        new THREE.OctahedronGeometry(1, 0)
+          .scale(0.92, 1.15, 0.62)
+          .rotateY(e12.theta)
+          .translate(l1x, g + h * 0.44, l1z),
+        leaves[Math.floor(rnd() * 3)]
+      );
+      const [l2x, l2z] = e12.at(uc + (rnd() - 0.5) * 0.2, dc + (rnd() - 0.5) * 0.12);
+      add(
+        new THREE.IcosahedronGeometry(1, 0)
+          .scale(0.96, 1.10, 0.66)
+          .rotateY(e12.theta)
+          .translate(l2x, g + h * 0.72, l2z),
+        leaves[Math.floor(rnd() * 3)]
+      );
+      const [l3x, l3z] = e12.at(uc + (rnd() - 0.5) * 0.18, dc + (rnd() - 0.5) * 0.10);
+      add(
+        new THREE.IcosahedronGeometry(1, 0)
+          .scale(0.86, 0.82, 0.60)
+          .rotateY(e12.theta)
+          .translate(l3x, g + h * 0.95, l3z),
+        leaves[Math.floor(rnd() * 3)]
+      );
+    }
+
+    // Compact silver tubular bike rack (4 inverted-U hoops) cleanly outside the entrance end of the bamboo planter
+    const rackD0 = 8.35, rackD1 = 9.45;
+    const gRack = Math.max(gyE(1.6, rackD0), gyE(3.9, rackD0), gyE(1.6, rackD1), gyE(3.9, rackD1));
+    edgeBox(P[12], P[13], 1.60, 3.92, gRack + 0.03, gRack + 0.08, rackD0, rackD0 + 0.09, C.bikeSilver);
+    edgeBox(P[12], P[13], 1.60, 3.92, gRack + 0.03, gRack + 0.08, rackD1 - 0.09, rackD1, C.bikeSilver);
+    for (const u of [1.80, 2.45, 3.10, 3.75]) {
+      const gH = gyE(u, (rackD0 + rackD1) * 0.5);
+      edgeBox(P[12], P[13], u - 0.035, u + 0.035, gH + 0.05, gH + 0.80, rackD0 + 0.01, rackD0 + 0.08, C.bikeSilver);
+      edgeBox(P[12], P[13], u - 0.035, u + 0.035, gH + 0.05, gH + 0.80, rackD1 - 0.08, rackD1 - 0.01, C.bikeSilver);
+      edgeBox(P[12], P[13], u - 0.035, u + 0.035, gH + 0.76, gH + 0.83, rackD0 + 0.01, rackD1 - 0.01, C.bikeSilver);
     }
   }
-  lampAt(...e12(6.0, 14.0)); // black campus lamp in front of the bed's entrance end (photo 12)
 
   // South plaza toward 4th St: two small glass pyramid skylights over the lower level, set parallel to the 4th St
   // wing (user photo 6 Street View + illustrated campus map). Exact spots are inferred: no plan or survey seen.
@@ -845,9 +1062,29 @@ export default function mlkLibrary({ THREE, building, heightAt, paint, mergeGeom
   geo.computeVertexNormals();
   const mesh = new THREE.Mesh(geo, material);
   mesh.position.set(cx, y0, cz);
-  // Player collision: the full footprint plus the walled bamboo bed (world metres; see index.js)
-  const bedRing = [[bed.u0 - 0.2, bed.d0 - 0.2], [bed.u1 + 0.2, bed.d0 - 0.2], [bed.u1 + 0.2, bed.d1 + 0.2], [bed.u0 - 0.2, bed.d1 + 0.2]]
-    .map(([u, d]) => { const [x, z] = e12(u, d); return [x + cx, z + cz]; });
-  mesh.userData.collide = [building.rings[0], bedRing];
+  // Player collision (world metres; see index.js):
+  // 1) Recessed building footprint (cut back at P[9] to open the walkable covered breezeway/tunnel)
+  // 2) Detached monumental grey support pier at P[9]
+  // 3) Slim walled bamboo planter (d = 7.4..9.4, keeping the 7.4 m south walkway clear)
+  const toWorld = ([x, z]) => [x + cx, z + cz];
+  const buildingRing = plinthPoly.map(toWorld);
+  const pierRing = pierBasePts.map(toWorld);
+  const bedRing = [
+    [bed.u0 - 0.05, bed.d0],
+    [bed.u1 + 0.05, bed.d0],
+    [bed.u1 + 0.05, bed.d1 + 0.05],
+    [bed.u0 - 0.05, bed.d1 + 0.05],
+  ].map(([u, d]) => toWorld(e12.at(u, d)));
+  mesh.userData.collide = [buildingRing, pierRing, bedRing];
+
+  // Camera roof under the cantilevered east overhang around P[9]: keeps the third-person camera cleanly below the soffit
+  mesh.userData.roofed = (x, y, z) => {
+    if (y <= y0 + 4.0 || y >= y0 + H + 0.5) return false;
+    const lx = x - cx, lz = z - cz;
+    const [p, q] = toPQ([lx, lz]);
+    if (p < pRecess - 0.1 || q < PQ[9][1] - 0.15 || q > qRecess + 0.1) return false;
+    const dOut910 = (lx - P[9][0]) * n910x + (lz - P[9][1]) * n910z;
+    return dOut910 <= (y < y0 + 5.9 ? 2.25 : 0.2);
+  };
   return mesh;
 }
