@@ -28,6 +28,7 @@ import scienceBuilding from './science_building.js';
 import smithCarlosStatue from './smith_carlos_statue.js';
 import uchidaHall from './uchida_hall.js';
 import boccardoGate from './boccardo_gate.js';
+import paseoFountain from './paseo_fountain.js';
 
 export const LANDMARKS = {
   s4: exampleTower,          // "Tower" in data/sample.json
@@ -70,6 +71,7 @@ export function buildLandmarks(records, heightAt, grid) {
     const extras = [
       ['smith-carlos-statue', smithCarlosStatue],
       ['boccardo-gate', boccardoGate],
+      ['paseo-fountain', paseoFountain],
     ];
     for (const [id, build] of extras) {
       try {
