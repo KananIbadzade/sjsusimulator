@@ -17,7 +17,7 @@ import { buildStreetProps } from './street_props.js';
 import { createMinimap } from './minimap.js';
 import { installDebug } from './debug.js';
 import { LANDMARKS, buildLandmarks } from './landmarks/index.js';
-import { solidMaterial } from './look.js';
+import { U, solidMaterial } from './look.js';
 import { inside } from './geom.js';
 import { createPlaceBanner } from './place_banner.js';
 import { createAmbience } from './ambience.js';
@@ -156,6 +156,7 @@ export async function main() {
 
   let getFreeCam = () => null;
   const frame = dt => {
+    U.uTime.value += dt;
     ui.update(dt);
     if (petitioners) petitioners.group.visible = playing();
     if (playing()) {
