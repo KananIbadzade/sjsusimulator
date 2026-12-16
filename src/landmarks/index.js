@@ -34,6 +34,8 @@ import sweeneyHall from './sweeney_hall.js';
 import spartanComplex from './spartan_complex.js';
 import spartanMemorial from './spartan_memorial.js';
 import facultyOffices from './faculty_offices.js';
+import itBuilding from './it_building.js';
+import spartanRoseGarden from './spartan_rose_garden.js';
 import { towerLawnFountain, uchidaBikeCage, towerAxisPlaza } from './tower_lawn_details.js';
 
 export const LANDMARKS = {
@@ -60,6 +62,8 @@ export const LANDMARKS = {
   r7974256: spartanComplex,    // Spartan Complex (SPXC + SPXE) + walkable SPXC tunnel
   w25780815: spartanMemorial,  // Spartan Memorial Chapel (SPM)
   w25774806: facultyOffices,   // Faculty Offices Building (FOB)
+  w25775903: itBuilding,       // Information Technology (IT / University Technology Services)
+  w791962171: null,            // IT Building SW mechanical screen enclosure (modeled inside itBuilding)
 };
 
 export function buildLandmarks(records, heightAt, grid) {
@@ -86,6 +90,7 @@ export function buildLandmarks(records, heightAt, grid) {
       ['tower-lawn-fountain', towerLawnFountain],
       ['uchida-bike-cage', uchidaBikeCage],
       ['tower-axis-plaza', towerAxisPlaza],
+      ['spartan-rose-garden', spartanRoseGarden],
     ];
     for (const [id, build] of extras) {
       try {
