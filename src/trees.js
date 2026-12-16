@@ -33,31 +33,131 @@ function part(geo, color, tint, smoothFrom = null) {
   return geo;
 }
 
+function palmFrond(len, width, lift, droop, seg = 2) {
+  // Arched low-poly palm blade along +Z from origin, folded slightly down the spine for crisp two-tone shading.
+  const pts = [], n = seg + 1;
+  for (let i = 0; i < n; i++) {
+    const t = i / seg;
+    const z = len * t;
+    const y = lift * t - droop * t * t;
+    const w = width * Math.sin(Math.min(1, t * 1.12) * Math.PI) + (i === 0 ? 0.08 : 0);
+    pts.push([z, y, w]);
+  }
+  const pos = [];
+  const tri = (a, b, c) => { pos.push(...a, ...b, ...c); };
+  for (let i = 0; i < seg; i++) {
+    const [z0, y0, w0] = pts[i], [z1, y1, w1] = pts[i + 1];
+    const c0 = [0, y0 + 0.08, z0], l0 = [-w0, y0 - 0.12, z0], r0 = [w0, y0 - 0.12, z0];
+    const c1 = [0, y1 + 0.06, z1], l1 = [-w1, y1 - 0.14, z1], r1 = [w1, y1 - 0.14, z1];
+    if (i === seg - 1) {
+      const tip = [0, y1 - 0.08, z1];
+      tri(c0, l0, tip); tri(c0, tip, r0);
+      tri(c0, tip, l0); tri(c0, r0, tip); // double-sided so underside is visible from ground level
+    } else {
+      tri(c0, l0, l1); tri(c0, l1, c1);
+      tri(c0, c1, r1); tri(c0, r1, r0);
+      tri(c0, l1, l0); tri(c0, c1, l1);
+      tri(c0, r1, c1); tri(c0, r0, r1);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
 function prototypes() {
   const trunk = new THREE.Color(palette.trunk), white = new THREE.Color(1, 1, 1);
+  const palmBark = new THREE.Color('#806d59'), palmSkirt = new THREE.Color('#b69567'), dateBark = new THREE.Color('#825f3f');
   const stem = (h, seg = 6) => part(new THREE.CylinderGeometry(0.14, 0.22, h, seg).translate(0, h / 2, 0), trunk, 0);
   const blob = (r, x, y, z, detail = 1) => part(new THREE.IcosahedronGeometry(r, detail).scale(1, 0.85, 1).translate(x, y, z), white, 1, new THREE.Vector3(0, 4.0, 0));
   const broad = mergeGeometries([stem(3.2), blob(2.5, 0, 4.4, 0), blob(1.7, 1.3, 3.6, 0.6), blob(1.6, -1.1, 3.8, -0.7)]);
   const cone = (r, h, y, seg = 7) => part(new THREE.ConeGeometry(r, h, seg).translate(0, y, 0), white, 1);
   const conifer = mergeGeometries([stem(2), cone(2.2, 3.6, 3.2), cone(1.7, 3.0, 5.0), cone(1.1, 2.4, 6.7)]);
+
+  // California Fan Palm (tall ringed trunk, dry golden-tan frond skirt, radiating fan crown).
+  const fanParts = [
+    part(new THREE.CylinderGeometry(0.20, 0.34, 10.2, 7).translate(0, 5.1, 0), palmBark, 0),
+    part(new THREE.CylinderGeometry(0.42, 0.56, 2.3, 7).translate(0, 8.9, 0), palmSkirt, 0),
+    part(new THREE.IcosahedronGeometry(0.55, 0).scale(1, 0.75, 1).translate(0, 10.25, 0), white, 1),
+  ];
+  for (let i = 0; i < 6; i++) fanParts.push(part(palmFrond(2.5, 0.68, 0.45, 1.25).rotateY(i * Math.PI / 3).translate(0, 10.15, 0), white, 1));
+  for (let i = 0; i < 5; i++) fanParts.push(part(palmFrond(2.2, 0.60, 1.35, 1.05).rotateY(i * Math.PI * 2 / 5 + 0.35).translate(0, 10.35, 0), white, 1));
+  const fanPalm = mergeGeometries(fanParts);
+
+  // Canary Island Date Palm (thick pineapple trunk, wide arching feather crown — 7th St Plaza Fountain).
+  const dateParts = [
+    part(new THREE.CylinderGeometry(0.38, 0.50, 5.6, 8).translate(0, 2.8, 0), dateBark, 0),
+    part(new THREE.CylinderGeometry(0.64, 0.44, 1.1, 8).translate(0, 5.9, 0), palmSkirt, 0),
+    part(new THREE.IcosahedronGeometry(0.75, 0).scale(1, 0.7, 1).translate(0, 6.5, 0), white, 1),
+  ];
+  for (let i = 0; i < 7; i++) dateParts.push(part(palmFrond(3.7, 0.72, 0.55, 1.75).rotateY(i * Math.PI * 2 / 7).translate(0, 6.35, 0), white, 1));
+  for (let i = 0; i < 7; i++) dateParts.push(part(palmFrond(3.2, 0.64, 1.75, 1.45).rotateY(i * Math.PI * 2 / 7 + 0.45).translate(0, 6.6, 0), white, 1));
+  const datePalm = mergeGeometries(dateParts);
+
   // Low-poly far LOD prototypes (~70-85% fewer triangles, identical silhouettes & lighting).
   const broadFar = mergeGeometries([stem(3.0, 4), blob(2.7, 0, 4.2, 0, 0)]);
   const coniferFar = mergeGeometries([stem(2.0, 4), cone(2.3, 6.4, 4.8, 5)]);
-  return { near: [broad, conifer], far: [broadFar, coniferFar] };
+  const fanFar = mergeGeometries([
+    part(new THREE.CylinderGeometry(0.20, 0.32, 10.2, 5).translate(0, 5.1, 0), palmBark, 0),
+    part(new THREE.CylinderGeometry(0.45, 0.55, 2.2, 5).translate(0, 8.9, 0), palmSkirt, 0),
+    part(new THREE.IcosahedronGeometry(2.1, 0).scale(1, 0.55, 1).translate(0, 10.4, 0), white, 1),
+  ]);
+  const dateFar = mergeGeometries([
+    part(new THREE.CylinderGeometry(0.38, 0.48, 5.8, 5).translate(0, 2.9, 0), dateBark, 0),
+    part(new THREE.IcosahedronGeometry(3.1, 0).scale(1, 0.55, 1).translate(0, 6.9, 0), white, 1),
+  ]);
+  return { near: [broad, conifer, fanPalm, datePalm], far: [broadFar, coniferFar, fanFar, dateFar] };
+}
+
+// Surveyed SJSU palm rows (Paseo de San Carlos west colonnade, 7th St Plaza Fountain, and 7th St Paseo).
+function campusPalms() {
+  const out = []; // [x, z, kind (2=fan, 3=date), height_m, rad_m]
+  // 1. Paseo de San Carlos twin California Fan Palm rows (from Boccardo Gate ENE past Uchida/West Garage/ISB)
+  const ux = 0.8585, uz = -0.5128, vx = 0.5128, vz = 0.8585;
+  for (let s = 13; s <= 93; s += 10) {
+    const cx = -226.0 + ux * s, cz = 232.6 + uz * s;
+    out.push([cx + vx * -10.5, cz + vz * -10.5, 2, 12.2, 2.5]);
+    out.push([cx + vx * 10.5, cz + vz * 10.5, 2, 12.4, 2.5]);
+  }
+  // 2. 7th Street Plaza Fountain — 4 Canary Island Date Palms framing the fountain corners
+  for (const [lu, lv] of [[-5.4, -5.2], [5.4, -5.2], [-5.4, 5.2], [5.4, 5.2]]) {
+    out.push([39.0 + ux * lu + vx * lv, 74.3 + uz * lu + vz * lv, 3, 8.6, 3.6]);
+  }
+  // 3. 7th Street Paseo twin California Fan Palm rows (from Fountain NNW past SWC, Event Center, CCB, Music, SU)
+  const u7x = -0.5023, u7z = -0.8647, v7x = 0.8647, v7z = -0.5023;
+  for (let s = 4; s <= 174; s += 10.6) {
+    const cx = 31.7 + u7x * s, cz = 57.6 + u7z * s;
+    const eastOff = s >= 145 ? 6.6 : 8.6; // clear Student Union west edge
+    out.push([cx + v7x * -8.6, cz + v7z * -8.6, 2, 12.6, 2.5]);
+    out.push([cx + v7x * eastOff, cz + v7z * eastOff, 2, 12.6, 2.5]);
+  }
+  return out;
 }
 
 export function buildTrees(data, heightAt, buildings, ground) {
   const r = rng(42), pts = [];
   const inBuilding = (x, z) => buildings.grid.at(x, z).some(b => inside(b.rings, x, z));
   const free = (x, z) => !ground.blocked(x, z) && ![[0, 0], [2.2, 0], [-2.2, 0], [0, 2.2], [0, -2.2]].some(([a, b]) => inBuilding(x + a, z + b));
+  const palms = data.treeSpecs && data.treeSpecs.length ? campusPalms().filter(([x, z]) => !inBuilding(x, z)) : [];
+  const clearZone = (x, z) => {
+    if ((x + 226.0) ** 2 + (z - 232.6) ** 2 < 144) return false; // Boccardo Gate
+    if ((x - 39.0) ** 2 + (z - 74.3) ** 2 < 100) return false;   // 7th St Plaza Fountain
+    if ((x - 5.0) ** 2 + (z - 113.0) ** 2 < 36) return false;    // Sweeney North tunnel mouth
+    if ((x + 12.0) ** 2 + (z - 164.0) ** 2 < 81) return false;   // Sweeney West tunnel mouth
+    if ((x + 22.0) ** 2 + (z - 170.0) ** 2 < 81) return false;   // Sweeney -> MacQuarrie walkway
+    for (const [px, pz] of palms) if ((x - px) ** 2 + (z - pz) ** 2 < 25) return false;
+    return true;
+  };
   if (data.treeSpecs && data.treeSpecs.length) {
     // Real LiDAR trees: [x, z, height_m, crownRadius_m, ...]
     for (let i = 0; i < data.treeSpecs.length; i += 4) {
       const x = data.treeSpecs[i], z = data.treeSpecs[i + 1], h = data.treeSpecs[i + 2], rad = data.treeSpecs[i + 3];
-      if (!free(x, z)) continue;
+      if (!free(x, z) || !clearZone(x, z)) continue;
       const conifer = h >= 13 && h / Math.max(rad, 1.5) > 4.2 ? 1 : (r() < 0.08 ? 1 : 0);
       pts.push([x, z, conifer, h, rad]);
     }
+    for (const p of palms) pts.push(p);
   } else {
     for (let i = 0; i < data.trees.length; i += 2) if (!inBuilding(data.trees[i], data.trees[i + 1])) pts.push([data.trees[i], data.trees[i + 1], r() < 0.15 ? 1 : 0, 0, 0]);
     // clustered scatter fallback when no LiDAR canopy data exists
@@ -83,23 +183,34 @@ export function buildTrees(data, heightAt, buildings, ground) {
   const protos = prototypes(), material = solidMaterial(), cells = new Map();
   for (const p of pts) {
     const k = `${Math.floor(p[0] / CELL)},${Math.floor(p[1] / CELL)}`;
-    if (!cells.has(k)) cells.set(k, [[], []]);
+    if (!cells.has(k)) cells.set(k, [[], [], [], []]);
     cells.get(k)[p[2]].push(p);
   }
   const group = new THREE.Group(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), col = new THREE.Color(), up = new THREE.Vector3(0, 1, 0);
   const crowns = palette.crowns.map(c => new THREE.Color(c)), conifer = new THREE.Color(palette.conifer);
+  const fanGreen = new THREE.Color('#5a8642'), dateGreen = new THREE.Color('#477836');
   const entries = [];
   let triangles = 0;
   for (const lists of cells.values()) lists.forEach((list, kind) => {
     if (!list.length) return;
     const nearMesh = new THREE.InstancedMesh(protos.near[kind], material, list.length);
     list.forEach(([x, z, , h, rad], i) => {
-      const sy = h ? Math.min(3.0, Math.max(0.65, h / (kind ? 7.8 : 6.6))) : (0.75 + r() * 0.55) * (0.9 + r() * 0.25);
-      const sx = rad ? Math.min(2.3, Math.max(0.65, rad / (kind ? 2.4 : 2.8))) : (0.75 + r() * 0.55);
+      let sx, sy;
+      if (kind === 2) {
+        sy = (h ? h / 11.4 : 1) * (0.94 + r() * 0.14);
+        sx = (rad ? rad / 2.5 : 1) * (0.94 + r() * 0.12);
+      } else if (kind === 3) {
+        sy = (h ? h / 8.0 : 1) * (0.95 + r() * 0.10);
+        sx = (rad ? rad / 3.6 : 1) * (0.95 + r() * 0.10);
+      } else {
+        sy = h ? Math.min(3.0, Math.max(0.65, h / (kind ? 7.8 : 6.6))) : (0.75 + r() * 0.55) * (0.9 + r() * 0.25);
+        sx = rad ? Math.min(2.3, Math.max(0.65, rad / (kind ? 2.4 : 2.8))) : (0.75 + r() * 0.55);
+      }
       q.setFromAxisAngle(up, r() * Math.PI * 2);
       m4.compose(new THREE.Vector3(x, heightAt(x, z) - 0.15, z), q, new THREE.Vector3(sx, sy, sx));
       nearMesh.setMatrixAt(i, m4);
-      col.copy(kind ? conifer : crowns[Math.floor(r() * crowns.length)]).offsetHSL((r() - 0.5) * 0.04, (r() - 0.5) * 0.08, (r() - 0.5) * 0.06);
+      const base = kind === 2 ? fanGreen : kind === 3 ? dateGreen : kind ? conifer : crowns[Math.floor(r() * crowns.length)];
+      col.copy(base).offsetHSL((r() - 0.5) * 0.04, (r() - 0.5) * 0.08, (r() - 0.5) * 0.06);
       nearMesh.setColorAt(i, col);
     });
     nearMesh.computeBoundingSphere();

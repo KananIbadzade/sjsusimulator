@@ -49,6 +49,82 @@ function paintWays(ctx, data, field, s, mask) {
   }
 }
 
+// SJSU plaza paving accents painted directly onto the ground canvas (zero extra draw calls):
+// Boccardo Gate brick apron, ISB/Duncan plaza concrete, 7th St Paseo stone paver grid & tan palm borders.
+function paintSjsuPlazas(ctx, field, s) {
+  const { x0, z0 } = field, X = x => (x - x0) * s, Z = z => (z - z0) * s;
+  const poly = pts => {
+    ctx.beginPath();
+    pts.forEach(([x, z], i) => (i ? ctx.lineTo(X(x), Z(z)) : ctx.moveTo(X(x), Z(z))));
+    ctx.closePath();
+  };
+  const rect = (cx, cz, ux, uz, vx, vz, u0, u1, v0, v1) => [
+    [cx + ux * u0 + vx * v0, cz + uz * u0 + vz * v0],
+    [cx + ux * u1 + vx * v0, cz + uz * u1 + vz * v0],
+    [cx + ux * u1 + vx * v1, cz + uz * u1 + vz * v1],
+    [cx + ux * u0 + vx * v1, cz + uz * u0 + vz * v1],
+  ];
+  const ux = 0.8585, uz = -0.5128, vx = 0.5128, vz = 0.8585; // ENE Paseo de San Carlos, SSE perpendicular
+  const u7x = -0.5023, u7z = -0.8647, v7x = 0.8647, v7z = -0.5023; // NNW 7th St Paseo, ENE perpendicular
+
+  // 1. Boccardo Gate red-terracotta brick entry apron on the 4th St side
+  ctx.fillStyle = '#a8533b';
+  poly(rect(-226.0, 232.6, ux, uz, vx, vz, -5.2, 1.4, -10.2, 10.2));
+  ctx.fill();
+
+  // 2. ISB & Duncan Hall light-concrete forecourt plaza (Photo #5)
+  ctx.fillStyle = '#ddd7ca';
+  poly(rect(-226.0, 232.6, ux, uz, vx, vz, 95, 132, 8, 46));
+  ctx.fill();
+
+  // 3. 7th Street Paseo & Fountain plaza concrete slab grid + tan decomposed-granite palm borders
+  ctx.fillStyle = '#dcd7cc';
+  poly(rect(39.0, 74.3, ux, uz, vx, vz, -14, 15, -13, 13));
+  ctx.fill();
+  poly(rect(31.7, 57.6, u7x, u7z, v7x, v7z, -4, 178, -10.4, 10.4));
+  ctx.fill();
+
+  // Subtle architectural stone-slab joint lines on 7th Street Paseo & Fountain Plaza
+  ctx.strokeStyle = 'rgba(92, 86, 76, 0.22)';
+  ctx.lineWidth = Math.max(1, 0.22 * s);
+  for (let d = -2; d <= 176; d += 4.5) {
+    ctx.beginPath();
+    ctx.moveTo(X(31.7 + u7x * d - v7x * 10.2), Z(57.6 + u7z * d - v7z * 10.2));
+    ctx.lineTo(X(31.7 + u7x * d + v7x * 10.2), Z(57.6 + u7z * d + v7z * 10.2));
+    ctx.stroke();
+  }
+  for (const off of [-6.4, -2.1, 2.1, 6.4]) {
+    ctx.beginPath();
+    ctx.moveTo(X(31.7 + v7x * off), Z(57.6 + v7z * off));
+    ctx.lineTo(X(31.7 + u7x * 176 + v7x * off), Z(57.6 + u7z * 176 + v7z * off));
+    ctx.stroke();
+  }
+
+  // Tan decomposed-granite palm tree wells around the Fountain and along 7th St Paseo palm rows
+  ctx.fillStyle = '#c8b392';
+  for (const [lu, lv] of [[-5.4, -5.2], [5.4, -5.2], [-5.4, 5.2], [5.4, 5.2]]) {
+    poly(rect(39.0 + ux * lu + vx * lv, 74.3 + uz * lu + vz * lv, ux, uz, vx, vz, -1.7, 1.7, -1.7, 1.7));
+    ctx.fill();
+  }
+  for (let d = 4; d <= 174; d += 10.6) {
+    const cx = 31.7 + u7x * d, cz = 57.6 + u7z * d;
+    const eastOff = d >= 145 ? 6.6 : 8.6;
+    for (const off of [-8.6, eastOff]) {
+      poly(rect(cx + v7x * off, cz + v7z * off, u7x, u7z, v7x, v7z, -1.5, 1.5, -1.4, 1.4));
+      ctx.fill();
+    }
+  }
+
+  // 4. Concrete walkway linking Sweeney Hall West tunnel (-4.5, 159.8) directly to MacQuarrie Hall plaza (-35, 178)
+  ctx.lineCap = ctx.lineJoin = 'round';
+  ctx.strokeStyle = palette.pathEdge;
+  ctx.lineWidth = 5.4 * s;
+  ctx.beginPath(); ctx.moveTo(X(-3.0), Z(158.9)); ctx.lineTo(X(-35.5), Z(178.0)); ctx.stroke();
+  ctx.strokeStyle = palette.path;
+  ctx.lineWidth = 4.5 * s;
+  ctx.beginPath(); ctx.moveTo(X(-3.0), Z(158.9)); ctx.lineTo(X(-35.5), Z(178.0)); ctx.stroke();
+}
+
 export function paintGround(data, field, renderer, maxSide = 4096) {
   // Budget the color texture before allocation; keep placement tests at 1 px/m.
   const s = Math.min(2, maxSide / Math.max(field.W, field.D)); // pixels per metre
@@ -71,6 +147,7 @@ export function paintGround(data, field, renderer, maxSide = 4096) {
   }
   paintAreas(ctx, data, field, s, ['paving', 'water'], false);
   paintWays(ctx, data, field, s, false);
+  if (data.treeSpecs && data.treeSpecs.length) paintSjsuPlazas(ctx, field, s);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
