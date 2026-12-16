@@ -27,6 +27,7 @@ import businessTower from './business_tower.js';
 import scienceBuilding from './science_building.js';
 import smithCarlosStatue from './smith_carlos_statue.js';
 import uchidaHall from './uchida_hall.js';
+import boccardoGate from './boccardo_gate.js';
 
 export const LANDMARKS = {
   s4: exampleTower,          // "Tower" in data/sample.json
@@ -66,12 +67,26 @@ export function buildLandmarks(records, heightAt, grid) {
     } catch (e) { console.warn(`landmark ${rec.id} failed to build:`, e); } // a silent failure is easy to miss: check toolkit.info.landmarks
   }
   if (records.some(r => r.id === 'w25774628')) {
-    try {
-      const statue = smithCarlosStatue({ THREE, heightAt, palette, paint: paintLit, mergeGeometries, material });
-      statue.name = 'landmark:smith-carlos-statue';
-      group.add(statue);
-      built.push('smith-carlos-statue');
-    } catch (e) { console.warn('landmark smith-carlos-statue failed to build:', e); }
+    const extras = [
+      ['smith-carlos-statue', smithCarlosStatue],
+      ['boccardo-gate', boccardoGate],
+    ];
+    for (const [id, build] of extras) {
+      try {
+        const obj = build({ THREE, heightAt, palette, paint: paintLit, mergeGeometries, material });
+        obj.name = `landmark:${id}`;
+        const { collide, floorAt, roofed } = obj.userData || {};
+        if (collide && grid) {
+          const base = obj.position.y - 1;
+          const rec = { id, base, top: base + 12, rings: collide, collide };
+          widen(grid, rec, collide);
+        }
+        if (floorAt) floors.push(floorAt);
+        if (roofed) roofs.push(roofed);
+        group.add(obj);
+        built.push(id);
+      } catch (e) { console.warn(`landmark ${id} failed to build:`, e); }
+    }
   }
   let triangles = 0, drawCalls = 0;
   group.traverse(o => { if (o.isMesh) { drawCalls++; const g = o.geometry; triangles += (g.index ? g.index.count : g.attributes.position.count) / 3; } });
