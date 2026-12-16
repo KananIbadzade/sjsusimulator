@@ -30,6 +30,7 @@ import uchidaHall from './uchida_hall.js';
 import boccardoGate from './boccardo_gate.js';
 import paseoFountain from './paseo_fountain.js';
 import studentWellness from './student_wellness.js';
+import sweeneyHall from './sweeney_hall.js';
 
 export const LANDMARKS = {
   s4: exampleTower,          // "Tower" in data/sample.json
@@ -51,6 +52,7 @@ export const LANDMARKS = {
   w25774833: businessTower,  // Business Tower (BT)
   w467837309: scienceBuilding, // Science Building (SCI)
   w411545037: studentWellness, // Student Wellness Center (SWC)
+  r22496: sweeneyHall,         // Sweeney Hall (SH) + open courtyard & tunnels
 };
 
 export function buildLandmarks(records, heightAt, grid) {
