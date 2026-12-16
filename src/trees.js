@@ -163,6 +163,8 @@ export function buildTrees(data, heightAt, buildings, ground) {
     if ((x + 300.0) ** 2 + (z - 10.0) ** 2 < 49) return false;     // MLK Library south bamboo walkway
     if ((x + 175.0) ** 2 + (z + 60.0) ** 2 < 144) return false;    // Spartan Rose Garden beds & bell
     if ((x + 183.3) ** 2 + (z + 32.8) ** 2 < 25) return false;     // MDA north square magnolia planter
+    if ((x + 120.7) ** 2 + (z + 52.5) ** 2 < 56.25) return false;  // Smith & Carlos terracotta seating circle
+    if ((x + 120.0) ** 2 + (z + 33.2) ** 2 < 25) return false;     // Smith & Carlos statue podium
     for (const [px, pz] of palms) if ((x - px) ** 2 + (z - pz) ** 2 < 25) return false;
     return true;
   };
