@@ -49,6 +49,20 @@ export default function uchidaHall({ THREE, building, heightAt, paint, mergeGeom
     pTile: '#e0d6bf',       // pylon diamond tile
     pTileIn: '#3d6d5c',     // pylon diamond tile centre
     niche: '#4b5762',       // pylon arched window glass
+    silver: '#d4d8dc',      // raised metallic Y. U. H. signage & pulls
+    glassWarm: '#5c503f',   // warm-lit recessed vestibule lobby glass
+    glassTint: '#3a4c56',   // tinted box-framed east alley window glass
+    soffitLight: '#f5efe2', // recessed vestibule ceiling light
+    shell: '#e6e8ea',       // NE courtyard curved silver-white concrete shell
+    shellSeam: '#b8bdc2',   // curved shell panel seams, ribs & coping
+    concrete: '#c6c3bc',    // planter curbs & alcove threshold
+    blueDoor: '#29415c',    // north barrel wall dark slate-blue service door
+    trunk: '#6e5745',       // dracaena / yucca palm stems
+    yucca: '#3c6632',       // spiky yucca fronds (shaded / lower ring)
+    yuccaLight: '#568242',  // spiky yucca fronds (upper starburst)
+    shrubDark: '#36612a',   // lush deep-green plaza shrubs
+    shrubYellow: '#9eb537', // chartreuse / yellow-green plaza shrubs
+    benchWood: '#7a5136',   // courtyard park bench slats
   };
 
   const parts = [];
@@ -134,6 +148,25 @@ export default function uchidaHall({ THREE, building, heightAt, paint, mergeGeom
   }
   for (const v of [4.5, 9.5, 14.5, 19.5]) onFace('W', NW.u0, v - 0.6, v + 0.6, 3.0, 4.6, 0.06, C.glass, 0.5); // 4th St side
   for (const v of [5, 11]) onFace('E', NW.u1, v - 0.6, v + 0.6, 3.0, 4.4, 0.06, C.glass, 0.5);              // courtyard side
+  // North barrel service doors (dark slate-blue, Photo #10) & red vertical accent stripes on the west end of the north arch.
+  function blueServiceDoor(face, p, a0, a1) {
+    const mid = (a0 + a1) / 2;
+    onFace(face, p, a0 - 0.08, a1 + 0.08, -0.1, 2.52, 0.10, C.trim);
+    onFace(face, p, a0, a1, -0.05, 2.44, 0.07, C.blueDoor);
+    onFace(face, p, mid - 0.025, mid + 0.025, -0.05, 2.44, 0.085, C.dark);
+    onFace(face, p, mid - 0.16, mid - 0.12, 0.96, 1.18, 0.10, C.silver);
+    onFace(face, p, mid + 0.12, mid + 0.16, 0.96, 1.18, 0.10, C.silver);
+  }
+  blueServiceDoor('N', NW.v0 - 0.18, 14.8, 17.0);                                          // Paseo de San Antonio face
+  blueServiceDoor('W', NW.u0 - 0.06, 1.6, 3.8);                                            // 4th St face near NW corner
+  {
+    const half = (NW.u1 - NW.u0) / 2, uc = (NW.u0 + NW.u1) / 2;
+    const R = (half * half + NW.rise * NW.rise) / (2 * NW.rise), cy = NW.eave + NW.rise - R;
+    for (const u0 of [0.85, 1.48, 2.11]) {
+      const yTop = cy + Math.sqrt(Math.max(0, R * R - (u0 - uc) * (u0 - uc))) - 0.35;
+      onFace('N', NW.v0 - 0.12, u0, u0 + 0.33, 2.55, yTop, 0.06, C.fin);
+    }
+  }
 
   // ---------------------------------------------------------------- 2. Large barrel gym hall along 4th St
   // Footprint u -7.4..27, v 24..67.5; LiDAR eave ~9.5 m, crown ~15 m.
@@ -174,7 +207,104 @@ export default function uchidaHall({ THREE, building, heightAt, paint, mergeGeom
   mass(64.6, 69.5, 35.8, 63, 9.0);
   mass(27, 38.2, 63, 68.6, 5.4);
   mass(38.2, 69.4, 63, 70.8, 5.4);
-  mass(69.4, 72, 62.3, 69.4, 5.4);
+  // East alley projecting entrance wing (u 69.4..72.0, v 62.3..69.4, smooth cream stucco, NO brick skirt, Photos #1 & #2):
+  // Split cleanly around the 0.9 m deep recessed vestibule (v 63.0..66.2, y 0..3.15) with Y. U. H. signage & box window.
+  {
+    box(69.4, 71.1, -0.9, 5.4, 62.3, 69.4, C.stucco);                                      // core behind alcove
+    box(71.1, 72.0, -0.9, 5.4, 62.3, 63.0, C.stucco);                                      // north jamb pier
+    box(71.1, 72.0, -0.9, 5.4, 66.2, 69.4, C.stucco);                                      // south wall (box window)
+    box(71.1, 72.0, 3.15, 5.4, 63.0, 66.2, C.stucco);                                      // fascia above alcove
+    box(69.3, 72.1, 5.4, 5.58, 62.2, 69.5, C.trim);                                        // roof coping
+    box(69.7, 71.7, 5.58, 5.60, 62.6, 69.1, C.roof);                                       // roof membrane
+    box(71.1, 72.02, -0.3, 0.02, 63.0, 66.2, C.concrete);                                  // alcove threshold
+    box(71.38, 71.76, 3.11, 3.15, 64.35, 64.85, C.soffitLight, 0.85);                      // recessed ceiling light
+    // Storefront glazing, sidelights, transom & aluminum double doors inside the alcove (u = 71.1).
+    box(71.09, 71.15, 0.04, 3.12, 63.05, 66.15, C.glassWarm, 0.70);                        // warm-lit lobby glazing
+    box(71.12, 71.22, 0.02, 3.15, 63.01, 63.08, C.mullion);                                // north outer jamb
+    box(71.12, 71.22, 0.02, 3.15, 66.12, 66.19, C.mullion);                                // south outer jamb
+    box(71.12, 71.22, 3.07, 3.15, 63.01, 66.19, C.mullion);                                // head rail
+    box(71.12, 71.22, 0.02, 0.06, 63.01, 66.19, C.mullion);                                // sill bar
+    box(71.12, 71.22, 0.02, 3.15, 63.44, 63.52, C.mullion);                                // north sidelight mullion
+    box(71.12, 71.22, 0.02, 3.15, 65.68, 65.76, C.mullion);                                // south sidelight mullion
+    box(71.12, 71.22, 2.34, 2.42, 63.05, 66.15, C.mullion);                                // transom crossbar
+    box(71.14, 71.20, 2.42, 2.66, 64.32, 64.88, C.stuccoShade);                            // interior transom plaque
+    for (const [vA, vB] of [[63.54, 64.58], [64.62, 65.66]]) {                             // double aluminum door leaves
+      box(71.14, 71.22, 0.05, 2.34, vA, vA + 0.11, C.mullion);
+      box(71.14, 71.22, 0.05, 2.34, vB - 0.11, vB, C.mullion);
+      box(71.14, 71.22, 2.22, 2.34, vA, vB, C.mullion);
+      box(71.14, 71.22, 0.05, 0.28, vA, vB, C.mullion);                                    // kickplate bottom rail
+      box(71.15, 71.23, 1.05, 1.13, vA, vB, C.mullion);                                    // mid push-bar
+    }
+    box(71.15, 71.21, 0.05, 2.34, 64.58, 64.62, C.dark);                                   // center door seam
+    box(71.22, 71.28, 0.88, 1.26, 64.48, 64.53, C.silver);                                 // north door pull
+    box(71.22, 71.28, 0.88, 1.26, 64.67, 64.72, C.silver);                                 // south door pull
+    box(71.98, 72.04, 0.96, 1.12, 66.24, 66.34, C.dark);                                   // ADA push button
+    // Raised silver-metallic block letters "Y. U. H." centered on the fascia (reading left-to-right = +v to -v).
+    const yL = 3.55, uL0 = 71.99, uL1 = 72.07;
+    box(uL0, uL1, yL, yL + 0.21, 65.265, 65.335, C.silver);                                // Y stem
+    for (const dir of [1, -1]) {                                                           // Y diagonal arms
+      const arm = new THREE.BoxGeometry(uL1 - uL0, 0.27, 0.065).rotateX(dir * 0.52);
+      push(arm.translate((uL0 + uL1) / 2, yL + 0.305, 65.30 + dir * 0.068), C.silver);
+    }
+    box(uL0, uL1, yL, yL + 0.065, 64.99, 65.055, C.silver);                                // .
+    box(uL0, uL1, yL + 0.06, yL + 0.42, 64.75, 64.815, C.silver);                          // U left
+    box(uL0, uL1, yL + 0.06, yL + 0.42, 64.505, 64.57, C.silver);                          // U right
+    box(uL0, uL1, yL, yL + 0.065, 64.505, 64.815, C.silver);                               // U bottom
+    box(uL0, uL1, yL, yL + 0.065, 64.35, 64.415, C.silver);                                // .
+    box(uL0, uL1, yL, yL + 0.42, 64.11, 64.175, C.silver);                                 // H left
+    box(uL0, uL1, yL, yL + 0.42, 63.865, 63.93, C.silver);                                 // H right
+    box(uL0, uL1, yL + 0.18, yL + 0.24, 63.93, 64.11, C.silver);                           // H crossbar
+    box(uL0, uL1, yL, yL + 0.065, 63.71, 63.775, C.silver);                                // .
+    // Projecting stucco box-framed 4-pane window (v 66.8..68.8, y 1.05..3.05, proud 0.28 m, Photo #2).
+    box(71.98, 72.28, 2.93, 3.05, 66.80, 68.80, C.stucco);                                 // top hood
+    box(71.98, 72.28, 1.05, 1.17, 66.80, 68.80, C.stucco);                                 // bottom sill
+    box(71.98, 72.28, 1.17, 2.93, 66.80, 66.92, C.stucco);                                 // north jamb
+    box(71.98, 72.28, 1.17, 2.93, 68.68, 68.80, C.stucco);                                 // south jamb
+    box(72.20, 72.29, 1.14, 1.18, 66.92, 68.68, C.mullion);                                // sill drip edge
+    box(72.00, 72.06, 1.17, 2.93, 66.92, 68.68, C.glassTint, 0.60);                        // tinted glass
+    box(72.06, 72.14, 1.17, 2.93, 66.92, 66.97, C.mullion);                                // inner perimeter frame
+    box(72.06, 72.14, 1.17, 2.93, 68.63, 68.68, C.mullion);
+    box(72.06, 72.14, 2.88, 2.93, 66.92, 68.68, C.mullion);
+    box(72.06, 72.14, 1.17, 1.22, 66.92, 68.68, C.mullion);
+    box(72.06, 72.14, 1.17, 2.93, 67.77, 67.83, C.mullion);                                // vertical center mullion
+    box(72.06, 72.14, 2.34, 2.40, 66.92, 68.68, C.mullion);                                // horizontal transom
+    box(72.06, 72.12, 1.44, 1.48, 66.92, 68.68, C.mullion);                                // lower sash bar
+  }
+  // Narrow east-alley planting bed with 5 stylized multi-stem spiky dracaena/yucca palm shrubs (u 69.5..71.2, v 51.5..62.2, Photo #1).
+  {
+    box(69.52, 71.20, -0.35, 0.06, 51.5, 62.2, '#4a3c2e');                                 // mulch bed
+    for (let i = 0; i < 10; i++) {                                                         // low grassy ground cover
+      const vc = 52.0 + i * 1.05, h = 0.24 + (i % 3) * 0.06;
+      box(69.58, 71.12, 0.04, h, vc - 0.50, vc + 0.50, i % 2 ? C.yucca : C.shrubDark);
+    }
+    const yuccaStem = (u0, v0, h, leanU, leanV, rCrown) => {
+      const du = leanU, dv = leanV, len = Math.hypot(du, h, dv);
+      const st = new THREE.CylinderGeometry(0.048, 0.075, len, 6, 1);
+      const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(du / len, h / len, dv / len));
+      st.applyQuaternion(q).translate(u0 + du / 2, 0.05 + h / 2, v0 + dv / 2);
+      push(st, C.trunk);
+      const cu = u0 + du, cy = 0.05 + h, cv = v0 + dv;
+      for (const [count, pitch, col, scale] of [[5, 0.62, C.yuccaLight, 0.92], [6, 1.32, C.yucca, 1.05]]) {
+        for (let k = 0; k < count; k++) {
+          const az = (k / count) * Math.PI * 2 + (pitch > 1 ? 0.3 : 0);
+          const blLen = rCrown * scale;
+          const dir = new THREE.Vector3(Math.sin(pitch) * Math.cos(az), Math.cos(pitch), Math.sin(pitch) * Math.sin(az));
+          const bl = new THREE.CylinderGeometry(0.0, 0.09, blLen, 4, 1);
+          const bq = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+          bl.applyQuaternion(bq).translate(cu + dir.x * blLen * 0.45, cy + dir.y * blLen * 0.45, cv + dir.z * blLen * 0.45);
+          push(bl, col);
+        }
+      }
+    };
+    const shrubs = [
+      [[70.15, 52.7, 1.85, 0.38, -0.15, 0.72], [70.35, 53.1, 2.40, 0.50, 0.14, 0.80]],
+      [[70.10, 54.9, 1.65, 0.32, 0.12, 0.68], [70.30, 55.3, 2.55, 0.55, -0.16, 0.82], [70.05, 55.6, 1.35, 0.25, 0.20, 0.60]],
+      [[70.20, 57.0, 2.15, 0.45, -0.10, 0.78], [70.38, 57.4, 2.75, 0.56, 0.18, 0.85]],
+      [[70.12, 59.1, 1.75, 0.36, -0.14, 0.70], [70.32, 59.5, 2.45, 0.52, 0.12, 0.82], [70.05, 59.8, 1.40, 0.28, 0.22, 0.62]],
+      [[70.18, 61.0, 2.00, 0.42, -0.18, 0.74], [70.36, 61.4, 2.65, 0.54, -0.05, 0.82]],
+    ];
+    for (const group of shrubs) for (const s of group) yuccaStem(...s);
+  }
   // Ribbon windows with red mullions and a slim metal canopy (DSC03947) on the east wing's three faces.
   function ribbon(face, p, a0, a1, rows) {
     for (const [yA, yB] of rows) {
@@ -216,6 +346,129 @@ export default function uchidaHall({ THREE, building, heightAt, paint, mergeGeom
     g.translate((u0 + u1) / 2, 0, (vF + vB) / 2);
     push(g, C.canopy);
     box(u0 + 0.2, u1 - 0.2, 9.4, 9.75, EV - 0.25, EV + 0.2, C.mullion);                      // fascia over the glass
+  }
+
+  // ---------------------------------------------------------------- 4b. NE courtyard curved white architectural shell & west plaza planting (Photos #6 & #9)
+  {
+    const bench = (u0, u1, v0, v1, facing) => {
+      // Compact park bench with dark iron legs and warm wooden slats.
+      const alongU = facing === 'N' || facing === 'S';
+      if (alongU) {
+        for (const u of [u0 + 0.18, u1 - 0.18]) box(u - 0.04, u + 0.04, -0.1, 0.46, v0 + 0.06, v1 - 0.06, C.dark);
+        box(u0, u1, 0.42, 0.48, v0, v1, C.benchWood);
+        const vb = facing === 'N' ? v1 - 0.08 : v0 + 0.02;
+        box(u0, u1, 0.48, 0.84, vb, vb + 0.07, C.benchWood);
+      } else {
+        for (const v of [v0 + 0.18, v1 - 0.18]) box(u0 + 0.06, u1 - 0.06, -0.1, 0.46, v - 0.04, v + 0.04, C.dark);
+        box(u0, u1, 0.42, 0.48, v0, v1, C.benchWood);
+        const ub = facing === 'E' ? u0 + 0.02 : u1 - 0.09;
+        box(ub, ub + 0.07, 0.48, 0.84, v0, v1, C.benchWood);
+      }
+    };
+
+    // Curved silver-white architectural concrete shell hugging the NE courtyard (u 36.1..56.0, v 24.8..31.25, h = 5.7 m).
+    const arcPts = [
+      [35.95, 25.40], [38.80, 25.10], [41.70, 24.92], [44.60, 24.85], [47.50, 24.92],
+      [49.80, 25.15], [51.60, 25.72], [53.15, 26.62], [54.45, 27.85], [55.40, 29.45], [55.95, 31.28],
+    ];
+    const normals = arcPts.map((_, i) => {
+      const a = arcPts[Math.max(0, i - 1)], b = arcPts[Math.min(arcPts.length - 1, i + 1)];
+      const du = b[0] - a[0], dv = b[1] - a[1], L = Math.hypot(du, dv) || 1;
+      // Curve goes +u (east) then +v (south), so outward (north / northeast) normal is (dv, -du).
+      return [dv / L, -du / L];
+    });
+    const shellBand = (off, yA, yB, col) => {
+      const sh = new THREE.Shape();
+      const first = [arcPts[0][0], arcPts[0][1] + normals[0][1] * off];
+      sh.moveTo(first[0], -first[1]);
+      for (let i = 1; i < arcPts.length; i++) {
+        const pu = arcPts[i][0] + (i === arcPts.length - 1 ? off : normals[i][0] * off);
+        const pv = arcPts[i][1] + (i === arcPts.length - 1 ? 0 : normals[i][1] * off);
+        sh.lineTo(pu, -pv);
+      }
+      sh.lineTo(arcPts[arcPts.length - 1][0] + off, -31.35);
+      sh.lineTo(35.95, -31.35);
+      sh.closePath();
+      const g = new THREE.ExtrudeGeometry(sh, { depth: yB - yA, bevelEnabled: false, curveSegments: 1 });
+      g.rotateX(-Math.PI / 2).translate(0, yA, 0);
+      push(g, col);
+    };
+    shellBand(0.0, 1.15, 5.70, C.shell);                                                   // main silver-white shell
+    shellBand(0.05, -0.9, 1.15, C.brick);                                                  // red-brick plinth base
+    shellBand(0.08, 1.10, 1.18, C.brickDark);                                              // brick cap course
+    shellBand(0.07, 5.70, 5.84, C.shellSeam);                                              // top coping rim
+    shellBand(-0.22, 5.82, 5.86, C.roof);                                                  // roof membrane
+    shellBand(0.025, 2.66, 2.72, C.shellSeam);                                             // horizontal panel seam 1
+    shellBand(0.025, 4.22, 4.28, C.shellSeam);                                             // horizontal panel seam 2
+
+    // Vertical panel seam lines along the curve + bold twin vertical ribs at the NE inflection (Photo #6).
+    for (let i = 1; i < arcPts.length - 1; i++) {
+      const [pu, pv] = arcPts[i], [nu, nv] = normals[i];
+      const ang = Math.atan2(nu, nv);
+      if (i === 5) {
+        for (const shift of [-0.26, 0.26]) {
+          const tu = -nv, tv = nu;
+          const rib = new THREE.BoxGeometry(0.26, 6.32, 0.28).rotateY(ang);
+          push(rib.translate(pu + nu * 0.12 + tu * shift, 2.66, pv + nv * 0.12 + tv * shift), C.shell);
+        }
+      } else {
+        const seam = new THREE.BoxGeometry(0.05, 4.55, 0.05).rotateY(ang);
+        push(seam.translate(pu + nu * 0.02, 3.43, pv + nv * 0.02), C.shellSeam);
+      }
+    }
+    // Recessed dark NE entry doorway right beside the twin ribs (Photo #6).
+    {
+      const [pu, pv] = arcPts[6], [nu, nv] = normals[6];
+      const ang = Math.atan2(nu, nv), tu = -nv, tv = nu;
+      const door = new THREE.BoxGeometry(1.68, 2.50, 0.14).rotateY(ang);
+      push(door.translate(pu + nu * 0.10, 1.25, pv + nv * 0.10), C.dark, 0.25);
+      for (const sgn of [-1, 1]) {                                                         // projecting door jamb cheeks
+        const jamb = new THREE.BoxGeometry(0.18, 2.62, 0.26).rotateY(ang);
+        push(jamb.translate(pu + nu * 0.11 + tu * sgn * 0.92, 1.31, pv + nv * 0.11 + tv * sgn * 0.92), C.shellSeam);
+      }
+      const lintel = new THREE.BoxGeometry(2.10, 0.18, 0.40).rotateY(ang);
+      push(lintel.translate(pu + nu * 0.18, 2.66, pv + nv * 0.18), C.shell);
+    }
+    // Low curved concrete planter wall & shrubs hugging the east flank of the shell past the doorway (Photo #6).
+    for (let i = 7; i < arcPts.length - 1; i++) {
+      const a = arcPts[i], b = arcPts[i + 1], na = normals[i], nb = normals[i + 1];
+      const d = 1.65;
+      const p1 = [a[0] + na[0] * d, a[1] + na[1] * d], p2 = [b[0] + nb[0] * d, b[1] + nb[1] * d];
+      const segL = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+      const ang = Math.atan2(p2[0] - p1[0], p2[1] - p1[1]);
+      const wall = new THREE.BoxGeometry(0.24, 0.80, segL + 0.08).rotateY(ang);
+      push(wall.translate((p1[0] + p2[0]) / 2, 0.14, (p1[1] + p2[1]) / 2), C.concrete);
+      const m1 = [(a[0] + p1[0]) / 2, (a[1] + p1[1]) / 2], m2 = [(b[0] + p2[0]) / 2, (b[1] + p2[1]) / 2];
+      const bed = new THREE.BoxGeometry(1.30, 0.44, segL).rotateY(ang);
+      push(bed.translate((m1[0] + m2[0]) / 2, 0.22, (m1[1] + m2[1]) / 2), i % 2 ? C.shrubDark : C.yucca);
+    }
+    // Small ornamental courtyard tree tucked inside the curved planter (Photo #6).
+    cyl(55.2, 27.4, 0.07, 0.10, 0.2, 1.35, 6, C.trunk);
+    push(new THREE.IcosahedronGeometry(0.95, 1).scale(1.15, 0.85, 1.15).translate(55.2, 1.95, 27.4), C.shrubDark);
+    // Plaza bench resting against the shell's red-brick plinth (Photo #9).
+    bench(40.2, 42.1, 24.05, 24.65, 'N');
+
+    // Lush green/yellow shrub bed + conical evergreen + bench along the west side of the 2014 plaza (Photo #9).
+    box(21.75, 25.95, -0.35, 0.22, 6.4, 16.9, C.concrete);                                 // raised planter curb
+    box(21.90, 25.80, -0.20, 0.26, 6.55, 16.75, '#4a3c2e');                                // dark mulch interior
+    for (const [u, v, rx, ry, rz, col] of [
+      [22.8, 7.6, 1.05, 0.55, 1.05, C.shrubYellow],
+      [24.4, 8.2, 1.10, 0.58, 1.05, C.shrubYellow],
+      [22.9, 9.7, 1.15, 0.65, 1.15, C.yuccaLight],
+      [24.6, 10.3, 1.15, 0.68, 1.15, C.shrubYellow],
+      [22.9, 11.9, 1.10, 0.72, 1.10, C.shrubDark],
+      [24.6, 12.6, 1.25, 1.05, 1.25, C.shrubDark],                                         // large rounded bush
+      [24.5, 14.7, 1.05, 0.78, 1.10, C.yucca],
+    ]) {
+      push(new THREE.IcosahedronGeometry(1, 1).scale(rx, ry, rz).translate(u, 0.24 + ry * 0.65, v), col);
+    }
+    // Narrow conical evergreen framing the terracotta "UCHIDA" panel wall (Photo #9).
+    cyl(23.3, 15.5, 0.14, 0.20, 0.15, 1.3, 6, C.trunk);
+    cyl(23.3, 15.5, 0.35, 1.55, 1.0, 3.3, 8, C.shrubDark);
+    cyl(23.3, 15.5, 0.22, 1.20, 2.7, 4.9, 8, C.yucca);
+    cyl(23.3, 15.5, 0.0, 0.80, 4.4, 6.4, 8, C.shrubDark);
+    // Plaza bench facing east right beside the shrub bed (Photo #9).
+    bench(26.05, 26.65, 12.0, 13.8, 'E');
   }
 
   // ---------------------------------------------------------------- 5. Fin stack (red vertical fins above the roofline)
