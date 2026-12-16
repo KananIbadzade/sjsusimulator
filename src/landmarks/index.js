@@ -31,6 +31,7 @@ import boccardoGate from './boccardo_gate.js';
 import paseoFountain from './paseo_fountain.js';
 import studentWellness from './student_wellness.js';
 import sweeneyHall from './sweeney_hall.js';
+import spartanComplex from './spartan_complex.js';
 
 export const LANDMARKS = {
   s4: exampleTower,          // "Tower" in data/sample.json
@@ -53,6 +54,7 @@ export const LANDMARKS = {
   w467837309: scienceBuilding, // Science Building (SCI)
   w411545037: studentWellness, // Student Wellness Center (SWC)
   r22496: sweeneyHall,         // Sweeney Hall (SH) + open courtyard & tunnels
+  r7974256: spartanComplex,    // Spartan Complex (SPXC + SPXE) + walkable SPXC tunnel
 };
 
 export function buildLandmarks(records, heightAt, grid) {

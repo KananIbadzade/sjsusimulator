@@ -146,6 +146,9 @@ export function buildTrees(data, heightAt, buildings, ground) {
     if ((x - 5.0) ** 2 + (z - 113.0) ** 2 < 36) return false;    // Sweeney North tunnel mouth
     if ((x + 12.0) ** 2 + (z - 164.0) ** 2 < 81) return false;   // Sweeney West tunnel mouth
     if ((x + 22.0) ** 2 + (z - 170.0) ** 2 < 81) return false;   // Sweeney -> MacQuarrie walkway
+    if ((x + 151.9) ** 2 + (z - 164.4) ** 2 < 49) return false;  // SPXC South tunnel mouth
+    if ((x + 166.7) ** 2 + (z - 138.9) ** 2 < 49) return false;  // SPXC North tunnel mouth
+    if ((x + 170.4) ** 2 + (z - 158.8) ** 2 < 25) return false;  // YUH / SPXC alley passage
     for (const [px, pz] of palms) if ((x - px) ** 2 + (z - pz) ** 2 < 25) return false;
     return true;
   };

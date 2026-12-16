@@ -28,7 +28,7 @@ function paseoProps() {
   const u7x = -0.5023, u7z = -0.8647, v7x = 0.8647, v7z = -0.5023; // NNW 7th St Paseo, ENE perpendicular
 
   // Paseo de San Carlos lamps tucked cleanly in the palm & lawn borders
-  for (const s of [18, 38, 58, 78, 98, 138, 168, 198, 228, 255]) {
+  for (const s of [18, 38, 58, 78, 106, 138, 168, 198, 228, 255]) {
     const cx = -226.0 + ux * s, cz = 232.6 + uz * s;
     lamps.push([cx + vx * -10.5, cz + vz * -10.5, 0.54]);
     lamps.push([cx + vx * 10.5, cz + vz * 10.5, -2.60]);

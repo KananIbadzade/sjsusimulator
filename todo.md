@@ -35,7 +35,6 @@ Benches, lamps, and the bike rack by Duncan Hall / ISB were removed. That remova
 
 ## Earlier list, not flagged yet
 
-- Tunnel through Spartan Complex (SPXC / SPXE) from Spartan Memorial. Half tunnel on SPXC, like the Science Building passage by the library. The map has one Spartan Complex footprint, `r7974256`, not separate Central and East outlines.
 - Rose Garden in front of Tower Hall and Morris Dailey. The park polygon is already named Spartan Rose Garden.
 - No cars past this point, between Engineering (`r22601`) and Clark Hall (`w411542659`).
 - Plain blocks to rebuild in batches: Central Classroom (`w25774674`), Dwight Bentel (`w25774647`), Music (`w25774728`), Art (`w25774609`), Industrial Studies (`w25774737`), Campus Village A/B/C/CV2 (`w25774741`, `w25774742`, `w25774740`, `w594034896`), then Hugh Gillis, Dudley Moorhead, Joe West, Washburn.
