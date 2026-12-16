@@ -9,7 +9,7 @@
 //   userData.roofed(x, y, z)            true inside the mass over the passage (keeps the camera under its ceiling)
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { palette, paintLit, solidMaterial } from '../look.js';
+import { palette, paintLit, solidMaterial, waterMaterial } from '../look.js';
 import exampleTower from './example.js';
 import towerHall from './tower_hall.js';
 import washingtonSquare from './washington_square.js';
@@ -34,7 +34,7 @@ import sweeneyHall from './sweeney_hall.js';
 import spartanComplex from './spartan_complex.js';
 import spartanMemorial from './spartan_memorial.js';
 import facultyOffices from './faculty_offices.js';
-import { towerLawnFountain, uchidaBikeCage } from './tower_lawn_details.js';
+import { towerLawnFountain, uchidaBikeCage, towerAxisPlaza } from './tower_lawn_details.js';
 
 export const LANDMARKS = {
   s4: exampleTower,          // "Tower" in data/sample.json
@@ -63,7 +63,7 @@ export const LANDMARKS = {
 };
 
 export function buildLandmarks(records, heightAt, grid) {
-  const material = solidMaterial(true), group = new THREE.Group(), built = [], floors = [], roofs = [];
+  const material = solidMaterial(true), waterMat = waterMaterial(), group = new THREE.Group(), built = [], floors = [], roofs = [];
   for (const rec of records) {
     const build = LANDMARKS[rec.id];
     if (!build) continue;
@@ -85,10 +85,11 @@ export function buildLandmarks(records, heightAt, grid) {
       ['paseo-fountain', paseoFountain],
       ['tower-lawn-fountain', towerLawnFountain],
       ['uchida-bike-cage', uchidaBikeCage],
+      ['tower-axis-plaza', towerAxisPlaza],
     ];
     for (const [id, build] of extras) {
       try {
-        const obj = build({ THREE, heightAt, palette, paint: paintLit, mergeGeometries, material });
+        const obj = build({ THREE, heightAt, palette, paint: paintLit, mergeGeometries, material, waterMat });
         obj.name = `landmark:${id}`;
         const { collide, floorAt, roofed } = obj.userData || {};
         if (collide && grid) {

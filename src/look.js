@@ -87,12 +87,13 @@ const keys = [
 
 // Keep the same uniform objects across every shader. Only update on a time change.
 export const U = Object.fromEntries(Object.entries(lighting(palette)).map(([key, value]) => [key, { value }]));
+U.uTime = { value: 0 };
 export function setHour(hour) {
   if (!Number.isFinite(hour)) return;
   const h = THREE.MathUtils.clamp(hour, TIMES[0].hour, TIMES.at(-1).hour);
   const i = Math.max(1, TIMES.findIndex(key => key.hour >= h));
   const t = (h - TIMES[i - 1].hour) / (TIMES[i].hour - TIMES[i - 1].hour);
-  for (const key of Object.keys(U)) {
+  for (const key of Object.keys(keys[0])) {
     const a = keys[i - 1][key], b = keys[i][key];
     if (typeof a === 'number') U[key].value = a + (b - a) * t;
     else U[key].value.copy(a).lerp(b, t);
@@ -180,6 +181,63 @@ export function solidMaterial(emissive = false) {
         #ifdef NIGHT_LIGHTS
         col += uNight * vGlow * vec3(1.0, 0.55, 0.19);
         #endif
+        gl_FragColor = vec4(fog(col, vWorld), 1.0);
+        #include <colorspace_fragment>
+      }`,
+  });
+}
+
+// Shared animated water & fountain spray material: sky-tinted reflection, concentric ripples, gentle spray pulse.
+// Vertex attribute aGlow encodes 0 = basin water surface, >0.5 = rising aerated white fountain plume/foam.
+export function waterMaterial() {
+  return new THREE.ShaderMaterial({
+    uniforms: { ...U },
+    vertexColors: true,
+    vertexShader: /* glsl */`
+      uniform float uTime;
+      attribute float aGlow;
+      varying vec3 vCol, vN, vWorld, vLocal;
+      varying float vFoam;
+      void main() {
+        vec3 p = position;
+        vFoam = aGlow;
+        if (aGlow > 0.5) {
+          float pulse = 1.0 + 0.08 * sin(uTime * 5.2 + p.y * 4.5 + p.x * 3.0);
+          p.y *= 0.94 + 0.07 * sin(uTime * 4.1 + length(p.xz) * 4.0);
+          p.xz *= pulse;
+        } else {
+          float r = length(p.xz);
+          p.y += 0.012 * sin(r * 5.5 - uTime * 3.8);
+        }
+        vLocal = position;
+        vCol = color;
+        vec4 wp = modelMatrix * vec4(p, 1.0);
+        vWorld = wp.xyz;
+        vN = normalize(mat3(modelMatrix) * normal);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }`,
+    fragmentShader: /* glsl */`${LIGHT}${FOG}
+      uniform float uTime;
+      uniform vec3 uSkyMid;
+      varying vec3 vCol, vN, vWorld, vLocal;
+      varying float vFoam;
+      void main() {
+        float r = length(vLocal.xz);
+        vec3 n = normalize(vN);
+        vec3 col;
+        if (vFoam > 0.5) {
+          float shimmer = 0.88 + 0.12 * sin(vLocal.y * 9.0 - uTime * 9.5 + r * 6.0);
+          vec3 spray = mix(vCol, vec3(0.95, 0.98, 1.0), shimmer * 0.65);
+          col = twoTone(spray, n, 1.0) + uNight * vec3(0.14, 0.16, 0.22);
+        } else {
+          float wave = 0.5 + 0.5 * sin(r * 6.0 - uTime * 3.8);
+          float fres = pow(1.0 - max(dot(normalize(cameraPosition - vWorld), vec3(0.0, 1.0, 0.0)), 0.0), 2.5);
+          vec3 base = mix(vCol, uSkyMid * 0.85, clamp(0.18 + 0.42 * fres + 0.08 * wave, 0.0, 0.72));
+          float ringFoam = smoothstep(0.75, 0.98, wave) * smoothstep(2.2, 0.4, r) * 0.45;
+          base = mix(base, vec3(0.92, 0.96, 1.0), ringFoam);
+          col = twoTone(base, normalize(vec3(sin(r * 6.0 - uTime * 3.8) * 0.12, 1.0, cos(r * 6.0 - uTime * 3.8) * 0.12)), 1.0);
+          col += uNight * vec3(0.04, 0.08, 0.12);
+        }
         gl_FragColor = vec4(fog(col, vWorld), 1.0);
         #include <colorspace_fragment>
       }`,

@@ -124,13 +124,23 @@ function paintSjsuPlazas(ctx, field, s) {
   ctx.lineWidth = 4.5 * s;
   ctx.beginPath(); ctx.moveTo(X(-3.0), Z(158.9)); ctx.lineTo(X(-35.5), Z(178.0)); ctx.stroke();
 
-  // 5. Paseo de San Antonio concrete courtyard around YUH entrance & Bike Cage + YUH/SPXC alley
+  // 5. Paseo de San Antonio concrete courtyard around YUH glass entrance & relocated Bike Cage + YUH/SPXC alley
   ctx.fillStyle = '#ddd7ca';
-  poly(rect(-212.0, 127.0, ux, uz, vx, vz, -18, 22, -6, 16));
+  poly(rect(-228.0, 127.0, ux, uz, vx, vz, -16, 15, -10, 14));
   ctx.fill();
   ctx.strokeStyle = palette.path;
   ctx.lineWidth = 4.2 * s;
   ctx.beginPath(); ctx.moveTo(X(-166.0), Z(167.0)); ctx.lineTo(X(-176.0), Z(149.0)); ctx.stroke();
+
+  // 6. Tower Hall Entry Axis warm brick-paver plaza & walkway (-242.7, 30.9 -> -197.4, 5.5) + Science concrete court
+  ctx.fillStyle = '#cfc9be';
+  poly(rect(-242.5, 53.5, ux, uz, vx, vz, -7.5, 6.5, -7.0, 8.0));
+  ctx.fill();
+  ctx.fillStyle = '#9c6352';
+  poly(rect(-242.7, 30.9, ux, uz, vx, vz, -6.5, 50.0, -4.4, 4.4));
+  ctx.fill();
+  poly(rect(-242.7, 30.9, ux, uz, vx, vz, -7.5, 7.5, -12.0, 11.5));
+  ctx.fill();
 }
 
 export function paintGround(data, field, renderer, maxSide = 4096) {

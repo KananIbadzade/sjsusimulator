@@ -448,10 +448,8 @@ export default function scienceBuilding({ THREE, building, heightAt, paint, merg
     for (let k = 1; k < nS; k++) box(SU0, SU1, gS - 0.4, yD - k * rS, PV0 - k * runS, PV0 - (k - 1) * runS, C.concrete);
     const stepFoot = PV0 - (nS - 1) * runS;
     for (const u of [SU0 + 0.12, SU1 - 0.12]) railing([u, PV0 + 0.05], [u, stepFoot - 0.15], yD, gS, 0.9, 3);
-    // Brick apron. The ground painter still fills this lawn; the slab is the entrance paving from the photos.
-    // Step count follows the height change at the footprint. No surveyed stair photo was used for the run.
-    box(SU0 - 2.4, SU1 + 2.2, gS - 0.55, gS + 0.04, stepFoot - 8.5, stepFoot + 0.2, C.paver);
-    box(4.2, SU0 - 0.6, gS - 0.55, gS + 0.05, vFront - 11.5, PV0 + 0.15, C.paver);
+    // Tight grey concrete entry landing pad directly at the porch steps (stays clear of the sculpture & hedges).
+    box(SU0 - 1.4, SU1 + 1.4, gS - 0.55, gS + 0.04, stepFoot - 4.2, stepFoot + 0.2, C.concrete);
 
     // Raised walkway from WSQ's door to the porch, side walls with pipe railings, ramp east along WSQ.
     box(PU1, uWsq, gAt(40, -33) - 0.4, yD, BV0, BV1, C.deck);

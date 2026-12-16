@@ -132,6 +132,11 @@ function campusPalms() {
     out.push([cx + v7x * -8.6, cz + v7z * -8.6, 2, 12.6, 2.5]);
     out.push([cx + v7x * eastOff, cz + v7z * eastOff, 2, 12.6, 2.5]);
   }
+  // 4. Tower Hall Entry Axis — twin towering California Fan Palms flanking the brick walk (exact LiDAR heights)
+  out.push([-231.7, 18.8, 2, 19.2, 2.8]);
+  out.push([-221.7, 28.8, 2, 19.0, 2.8]);
+  out.push([-225.2, 15.0, 2, 8.6, 2.1]);
+  out.push([-215.5, 25.0, 2, 8.4, 2.1]);
   return out;
 }
 
@@ -149,8 +154,11 @@ export function buildTrees(data, heightAt, buildings, ground) {
     if ((x + 151.9) ** 2 + (z - 164.4) ** 2 < 49) return false;  // SPXC South tunnel mouth
     if ((x + 166.7) ** 2 + (z - 138.9) ** 2 < 49) return false;  // SPXC North tunnel mouth
     if ((x + 170.4) ** 2 + (z - 158.8) ** 2 < 25) return false;  // YUH / SPXC alley passage
-    if ((x + 200.5) ** 2 + (z - 125.6) ** 2 < 64) return false;  // Uchida Bike Cage enclosure
-    if ((x + 198.8) ** 2 + (z - 68.3) ** 2 < 64) return false;   // Tower Lawn circular fountain
+    if ((x + 218.5) ** 2 + (z - 121.0) ** 2 < 56.25) return false; // Uchida Bike Cage enclosure
+    if ((x + 191.0) ** 2 + (z - 60.2) ** 2 < 81) return false;     // Tower Lawn circular fountain
+    if ((x + 241.5) ** 2 + (z - 54.0) ** 2 < 16) return false;     // Science shaded bench planter
+    if ((x + 238.5) ** 2 + (z - 22.8) ** 2 < 12.25) return false;  // Tower Axis north bench planter
+    if ((x + 229.5) ** 2 + (z - 35.5) ** 2 < 12.25) return false;  // Tower Axis south bench planter
     for (const [px, pz] of palms) if ((x - px) ** 2 + (z - pz) ** 2 < 25) return false;
     return true;
   };

@@ -306,3 +306,22 @@ Do this in batches of about five buildings only when a footprint fails A1 or a w
 ### What to hand over, and when
 
 Nothing up front. After A2, B1, and B2, walk the campus and press `F` on anything that is still wrong. Attach one ground-level photo only for that spot. A full Google Maps dump is not needed, and those images cannot be copied into the game.
+
+---
+
+## 10. Visual Realism Upgrade Plan (Scheduled After Placement & Pathway Fixes)
+
+Planned from `.agents/skills/campus-simulator/references/look.md` and `performance.md`. Keeps SJSU's stylized, non-PBR, hue-keeping art direction while lifting material depth, atmosphere, and close-up ground quality within the **10 ms** frame budget (current baseline: **~6.4 ms** at `2433×1520` High DPR 2; ~3.6 ms headroom). Ship as five sequential `kibadzade/` PRs once remaining building/pathway accuracy fixes are settled.
+
+| Order | Branch (`kibadzade/`) | Scope & Techniques | Target Files | Budget / Mobile Rule |
+|---|---|---|---|---|
+| **V1** | `sun-cast-shadows` | One orthographic sun shadow map following the camera, texel-snapped (zero edge shimmer), softly faded at rim, wired into `twoTone(albedo, n, shadow)` so buildings, trees, and plazas cast hue-keeping shadows. Add crisp player grounding shadow and subtle base contact darkening around building pads/corners. | `src/look.js`, `src/terrain.js`, `src/buildings.js`, `src/main.js`, `src/quality.js` | Desktop: 2048–4096 map; Mobile: max 2048 (Low 1024, every 3rd frame). Refresh only when camera moves or time changes. |
+| **V2** | `branching-trees-lod` | Upgrade broadleaf & conifer prototypes from sphere/cone primitives to branching trunks/limbs with layered leaf-cluster crowns (darker crown core, backlit sunlit rim, subtle wind sway via `uTime`). Add SJSU species variety (Coast Live Oak, Sycamore, Redwood, Fan/Date Palms) and 3-tier dithered LOD crossfade (near mesh → mid baked impostor → far blob). | `src/trees.js`, `src/look.js` | <= 0.5 ms incremental cost; zero hard LOD popping; shared `InstancedMesh` per 250 m cell. |
+| **V3** | `grass-and-ground-detail` | Add near-player instanced 3D grass tufts in natural clumps on lawns (roots matched to ground color, slow gust + flutter wind via `uTime`, scaled by quality preset). Add a `512×512` value-noise texture (`texelFetch`, no `sin()` hashes) in the terrain shader for crisp close-up concrete/asphalt/lawn grain, sharper curb/walkway borders, sidewalk joints, and crosswalks. | `src/ground.js`, `src/terrain.js`, `src/grass.js` (new), `src/quality.js` | Grass radius scales `0.45 / 0.7 / 1.0` by preset; zero `sin()` fragment hashes. |
+| **V4** | `clouds-weather-post` | Bake one painted cloud panorama into `src/sky.js` (sky-tinted shade, golden-hour warm rims) plus subtle night stars. Add weather mood presets in `src/look.js` & Settings (*Clear Sun*, *Partly Cloudy*, *Morning Marine Fog*, *Golden Haze*). Add lightweight HDR soft-shoulder tone curve + low-res 1/8 & 1/16 glow + light vignette. | `src/sky.js`, `src/look.js`, `src/ui.js`, `src/main.js`, `src/quality.js` | Post-processing disabled on Low preset; <= 2 full-res passes; glow at 1/8 & 1/16 res. |
+| **V5** | `animated-water-all` | Extend the shared animated `waterMaterial()` in `src/look.js` (already live on Tower Lawn Fountain) to 7th Street Plaza Fountain, SRAC lap/recreation pools, and any campus ponds/reflecting pools with sky-reflection Fresnel, animated ripples, and soft edge foam. | `src/look.js`, `src/landmarks/paseo_fountain.js`, `src/landmarks/srac.js` | 1 shared shader program; <= 0.1 ms total cost. |
+
+### Verification Gate (Every Visual PR)
+- Before/after snapshots at Morning (8 AM), Afternoon (2 PM), Golden Hour (6 PM), and Night (9 PM), inspected by eye.
+- `toolkit.bench(60)` <= **10 ms** total (`<= 0.5 ms` delta per PR unless approved), `glError === 0`, `0` console errors.
+- `npm test && npm run build && npm run check` (`PASS desktop` and `PASS mobile`).
