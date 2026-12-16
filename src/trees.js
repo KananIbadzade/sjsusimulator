@@ -149,6 +149,8 @@ export function buildTrees(data, heightAt, buildings, ground) {
     if ((x + 151.9) ** 2 + (z - 164.4) ** 2 < 49) return false;  // SPXC South tunnel mouth
     if ((x + 166.7) ** 2 + (z - 138.9) ** 2 < 49) return false;  // SPXC North tunnel mouth
     if ((x + 170.4) ** 2 + (z - 158.8) ** 2 < 25) return false;  // YUH / SPXC alley passage
+    if ((x + 200.5) ** 2 + (z - 125.6) ** 2 < 64) return false;  // Uchida Bike Cage enclosure
+    if ((x + 198.8) ** 2 + (z - 68.3) ** 2 < 64) return false;   // Tower Lawn circular fountain
     for (const [px, pz] of palms) if ((x - px) ** 2 + (z - pz) ** 2 < 25) return false;
     return true;
   };

@@ -34,6 +34,7 @@ import sweeneyHall from './sweeney_hall.js';
 import spartanComplex from './spartan_complex.js';
 import spartanMemorial from './spartan_memorial.js';
 import facultyOffices from './faculty_offices.js';
+import { towerLawnFountain, uchidaBikeCage } from './tower_lawn_details.js';
 
 export const LANDMARKS = {
   s4: exampleTower,          // "Tower" in data/sample.json
@@ -82,6 +83,8 @@ export function buildLandmarks(records, heightAt, grid) {
       ['smith-carlos-statue', smithCarlosStatue],
       ['boccardo-gate', boccardoGate],
       ['paseo-fountain', paseoFountain],
+      ['tower-lawn-fountain', towerLawnFountain],
+      ['uchida-bike-cage', uchidaBikeCage],
     ];
     for (const [id, build] of extras) {
       try {
