@@ -142,9 +142,11 @@ function paintSjsuPlazas(ctx, field, s) {
   poly(rect(-242.7, 30.9, ux, uz, vx, vz, -7.5, 7.5, -12.0, 11.5));
   ctx.fill();
 
-  // 7. MLK Library SE front plaza & east breezeway concrete
+  // 7. MLK Library SE front plaza & east breezeway concrete + MDA north plaza concrete
   ctx.fillStyle = '#dcd7cc';
   poly(rect(-289.0, -10.0, ux, uz, vx, vz, -14.0, 13.0, -15.0, 12.0));
+  ctx.fill();
+  poly(rect(-182.0, -32.0, ux, uz, vx, vz, -14.0, 14.0, -8.5, 9.5));
   ctx.fill();
 }
 

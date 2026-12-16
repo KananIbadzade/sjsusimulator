@@ -161,6 +161,8 @@ export function buildTrees(data, heightAt, buildings, ground) {
     if ((x + 229.5) ** 2 + (z - 35.5) ** 2 < 12.25) return false;  // Tower Axis south bench planter
     if ((x + 289.0) ** 2 + (z + 20.0) ** 2 < 49) return false;     // MLK Library east breezeway tunnel
     if ((x + 300.0) ** 2 + (z - 10.0) ** 2 < 49) return false;     // MLK Library south bamboo walkway
+    if ((x + 175.0) ** 2 + (z + 60.0) ** 2 < 144) return false;    // Spartan Rose Garden beds & bell
+    if ((x + 183.3) ** 2 + (z + 32.8) ** 2 < 25) return false;     // MDA north square magnolia planter
     for (const [px, pz] of palms) if ((x - px) ** 2 + (z - pz) ** 2 < 25) return false;
     return true;
   };
