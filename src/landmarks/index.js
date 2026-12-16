@@ -33,6 +33,7 @@ import studentWellness from './student_wellness.js';
 import sweeneyHall from './sweeney_hall.js';
 import spartanComplex from './spartan_complex.js';
 import spartanMemorial from './spartan_memorial.js';
+import facultyOffices from './faculty_offices.js';
 
 export const LANDMARKS = {
   s4: exampleTower,          // "Tower" in data/sample.json
@@ -57,6 +58,7 @@ export const LANDMARKS = {
   r22496: sweeneyHall,         // Sweeney Hall (SH) + open courtyard & tunnels
   r7974256: spartanComplex,    // Spartan Complex (SPXC + SPXE) + walkable SPXC tunnel
   w25780815: spartanMemorial,  // Spartan Memorial Chapel (SPM)
+  w25774806: facultyOffices,   // Faculty Offices Building (FOB)
 };
 
 export function buildLandmarks(records, heightAt, grid) {
