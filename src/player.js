@@ -139,7 +139,7 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
     }
     resolveCollision?.(pos, R);
   }
-  const solid = (x, y, z) => y < heightAt(x, z, pos.y) + 0.25 || roofed?.(x, y, z) ||
+  const solid = (x, y, z) => y < heightAt(x, z, y) + 0.25 || roofed?.(x, y, z) || // the floor under the probe, not under the player
     [...buildings.grid.at(x, z)].some(b => y < b.top + 0.7 && y > b.base - 3 && inside(b.collide || b.rings, x, z));
 
   const fwd = new THREE.Vector3(), right = new THREE.Vector3(), move = new THREE.Vector3();
@@ -194,8 +194,12 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
       if (pos.y <= g) { pos.y = g; st.vy = 0; st.ground = true; }
       else if (st.ground && pos.y - g < 0.45 && st.vy <= 0) pos.y = g;
       if (ceilAt) {
-        const c = ceilAt(pos.x, pos.z, pos.y);
-        if (pos.y + 1.85 > c) { pos.y = Math.max(g, c - 1.85); if (st.vy > 0) st.vy = 0; }
+        const c = ceilAt(pos.x, pos.z, pos.y), room = c - g;
+        if (room < 1.85 && room < ceilAt(x0, z0, pos.y) - heightAt(x0, z0, pos.y)) {
+          // no headroom here (under a ramp or a stair flight): undo the step, unless it gains headroom
+          pos.x = x0; pos.z = z0; st.vx = st.vz = 0;
+          pos.y = Math.max(pos.y, heightAt(x0, z0, pos.y));
+        } else if (pos.y + 1.85 > c) { pos.y = Math.max(g, c - 1.85); if (st.vy > 0) st.vy = 0; }
       }
     }
 

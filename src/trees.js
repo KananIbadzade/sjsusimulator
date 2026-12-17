@@ -233,7 +233,8 @@ export function buildTrees(data, heightAt, buildings, ground) {
     }
     for (const p of palms) pts.push(p);
   } else {
-    for (let i = 0; i < data.trees.length; i += 2) if (!inBuilding(data.trees[i], data.trees[i + 1])) pts.push([data.trees[i], data.trees[i + 1], r() < 0.15 ? 1 : 0, 0, 0]);
+    // the landmark clear zones apply here too, so a campus without LiDAR canopy data keeps the same plazas and steps open
+    for (let i = 0; i < data.trees.length; i += 2) if (!inBuilding(data.trees[i], data.trees[i + 1]) && clearZone(data.trees[i], data.trees[i + 1])) pts.push([data.trees[i], data.trees[i + 1], r() < 0.15 ? 1 : 0, 0, 0]);
     // clustered scatter fallback when no LiDAR canopy data exists
     const ph = [r() * 6.3, r() * 6.3, r() * 6.3];
     const grove = (x, z) => (Math.sin(x / 37 + ph[0]) + Math.sin(z / 29 + ph[1]) + Math.sin((x + z) / 53 + ph[2])) / 3;
@@ -242,7 +243,7 @@ export function buildTrees(data, heightAt, buildings, ground) {
       for (const [x, z] of ring[0]) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
       for (let x = x0; x < x1; x += step) for (let z = z0; z < z1; z += step) {
         const px = x + r() * step, pz = z + r() * step;
-        if (grove(px, pz) + r() * 0.5 < keep || !inside(ring, px, pz) || !free(px, pz)) continue;
+        if (grove(px, pz) + r() * 0.5 < keep || !inside(ring, px, pz) || !free(px, pz) || !clearZone(px, pz)) continue;
         pts.push([px, pz, r() < conifers ? 1 : 0, 0, 0]);
       }
     };
