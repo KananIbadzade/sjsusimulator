@@ -307,6 +307,21 @@ function paintSjsuPlazas(ctx, field, s) {
     poly(rect(-160.25, 311.65, ux, uz, vx, vz, u, u + 1.5, 81.2, 84.0)); // stop at the road edge
     ctx.fill();
   }
+  // Duncan Hall South entry plaza, North ISB connector plaza, East dock apron & West courtyard granite walk
+  ctx.fillStyle = '#d4cfc4';
+  poly(rect(-64.8, 331.8, ux, uz, vx, vz, -34.0, 34.0, -5.8, 4.5));
+  ctx.fill();
+  poly(rect(-105.0, 260.5, ux, uz, vx, vz, -28.0, 38.0, -5.5, 5.5));
+  ctx.fill();
+  poly(rect(-52.5, 275.5, ux, uz, vx, vz, -6.5, 14.0, -14.0, 14.0));
+  ctx.fill();
+  ctx.fillStyle = '#cfc0a5';
+  poly(rect(-105.1, 307.2, ux, uz, vx, vz, -18.0, 22.0, -8.0, 8.0));
+  ctx.fill();
+  // North-South concrete tunnel connector stripe through Duncan Hall Central Courtyard
+  ctx.fillStyle = '#d4cfc4';
+  poly(rect(-93.1, 299.2, ux, uz, vx, vz, -4.2, 4.2, -13.0, 13.0));
+  ctx.fill();
 }
 
 // A 2D context stand-in for the tree mask: paintSjsuPlazas draws through it at 1 px per metre. Hard paving and solid

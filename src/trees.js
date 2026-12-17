@@ -210,6 +210,14 @@ export function buildTrees(data, heightAt, buildings, ground) {
     if ((x + 178.8) ** 2 + (z - 324.5) ** 2 < 100) return false;   // West Garage 4th St entrance portal
     if ((x + 105.4) ** 2 + (z - 367.2) ** 2 < 81) return false;    // West Garage SE stair tower & wall sign
     if ((x + 193.5) ** 2 + (z - 229.8) ** 2 < 81) return false;    // West Garage NE stair entry steps
+    if ((x + 64.8) ** 2 + (z - 331.8) ** 2 < 144) return false;    // Duncan Hall South San Salvador plaza & globe lamps
+    if ((x + 81.3) ** 2 + (z - 341.2) ** 2 < 49) return false;     // Duncan Hall South blue shuttle shelter
+    if ((x + 73.1) ** 2 + (z - 332.7) ** 2 < 64) return false;     // Duncan Hall South tunnel mouth
+    if ((x + 93.1) ** 2 + (z - 299.2) ** 2 < 121) return false;    // Duncan Hall Central Courtyard walk
+    if ((x + 107.2) ** 2 + (z - 307.7) ** 2 < 100) return false;   // Duncan Hall Central Courtyard west lawn
+    if ((x + 113.1) ** 2 + (z - 265.8) ** 2 < 81) return false;    // Duncan Hall North tunnel mouth (ISB side)
+    if ((x + 73.9) ** 2 + (z - 242.4) ** 2 < 64) return false;     // Duncan Hall NE corner wrap-around steps
+    if ((x + 61.6) ** 2 + (z - 251.3) ** 2 < 49) return false;     // Duncan Hall East switchback ADA ramp
     for (const [px, pz] of palms) if ((x - px) ** 2 + (z - pz) ** 2 < 25) return false;
     return true;
   };
@@ -223,7 +231,8 @@ export function buildTrees(data, heightAt, buildings, ground) {
     }
     for (const p of palms) pts.push(p);
   } else {
-    for (let i = 0; i < data.trees.length; i += 2) if (!inBuilding(data.trees[i], data.trees[i + 1])) pts.push([data.trees[i], data.trees[i + 1], r() < 0.15 ? 1 : 0, 0, 0]);
+    // the landmark clear zones apply here too, so a campus without LiDAR canopy data keeps the same plazas and steps open
+    for (let i = 0; i < data.trees.length; i += 2) if (!inBuilding(data.trees[i], data.trees[i + 1]) && clearZone(data.trees[i], data.trees[i + 1])) pts.push([data.trees[i], data.trees[i + 1], r() < 0.15 ? 1 : 0, 0, 0]);
     // clustered scatter fallback when no LiDAR canopy data exists
     const ph = [r() * 6.3, r() * 6.3, r() * 6.3];
     const grove = (x, z) => (Math.sin(x / 37 + ph[0]) + Math.sin(z / 29 + ph[1]) + Math.sin((x + z) / 53 + ph[2])) / 3;
@@ -232,7 +241,7 @@ export function buildTrees(data, heightAt, buildings, ground) {
       for (const [x, z] of ring[0]) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
       for (let x = x0; x < x1; x += step) for (let z = z0; z < z1; z += step) {
         const px = x + r() * step, pz = z + r() * step;
-        if (grove(px, pz) + r() * 0.5 < keep || !inside(ring, px, pz) || !free(px, pz)) continue;
+        if (grove(px, pz) + r() * 0.5 < keep || !inside(ring, px, pz) || !free(px, pz) || !clearZone(px, pz)) continue;
         pts.push([px, pz, r() < conifers ? 1 : 0, 0, 0]);
       }
     };
