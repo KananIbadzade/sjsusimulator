@@ -113,11 +113,13 @@ function prototypes() {
 // Surveyed SJSU palm rows (Paseo de San Carlos west colonnade, 7th St Plaza Fountain, and 7th St Paseo).
 function campusPalms() {
   const out = []; // [x, z, kind (2=fan, 3=date), height_m, rad_m]
-  // 1. Paseo de San Carlos twin California Fan Palm rows (from Boccardo Gate ENE past Uchida/West Garage/ISB)
+  // 1. Paseo de San Carlos California Fan Palm row on the south side (from Boccardo Gate ENE past Uchida/West Garage/
+  //    ISB). Wikimedia Commons "Paseo San Carlos.JPG" (looking west to the gate) shows palms on the south side only and
+  //    broadleaf trees along the north walk, and "San José State University - DSC03954.JPG" one long palm row, so the
+  //    north row is left to the LiDAR trees.
   const ux = 0.8585, uz = -0.5128, vx = 0.5128, vz = 0.8585;
   for (let s = 13; s <= 93; s += 10) {
     const cx = -226.0 + ux * s, cz = 232.6 + uz * s;
-    out.push([cx + vx * -10.5, cz + vz * -10.5, 2, 12.2, 2.5]);
     out.push([cx + vx * 10.5, cz + vz * 10.5, 2, 12.4, 2.5]);
   }
   // 2. 7th Street Plaza Fountain — 4 Canary Island Date Palms framing the fountain corners
@@ -168,9 +170,11 @@ export function buildTrees(data, heightAt, buildings, ground) {
   const inBuilding = (x, z) => buildings.grid.at(x, z).some(b => inside(b.rings, x, z));
   const free = (x, z) => !ground.blocked(x, z) && ![[0, 0], [2.2, 0], [-2.2, 0], [0, 2.2], [0, -2.2]].some(([a, b]) => inBuilding(x + a, z + b));
   const palms = data.treeSpecs && data.treeSpecs.length ? campusPalms().filter(([x, z]) => !inBuilding(x, z)) : [];
+  // Places where a landmark stands on open ground that ground.blocked() does not know about. Zones that the painted
+  // plazas now block completely (7th St Plaza Fountain, Science bench planter, MLK east breezeway, MDA magnolia
+  // planter, the two SRAC pool decks, CVC courtyard) were dropped: blocked() already keeps trees out of them.
   const clearZone = (x, z) => {
     if ((x + 226.0) ** 2 + (z - 232.6) ** 2 < 144) return false; // Boccardo Gate
-    if ((x - 39.0) ** 2 + (z - 74.3) ** 2 < 100) return false;   // 7th St Plaza Fountain
     if ((x - 5.0) ** 2 + (z - 113.0) ** 2 < 36) return false;    // Sweeney North tunnel mouth
     if ((x + 12.0) ** 2 + (z - 164.0) ** 2 < 81) return false;   // Sweeney West tunnel mouth
     if ((x + 22.0) ** 2 + (z - 170.0) ** 2 < 81) return false;   // Sweeney -> MacQuarrie walkway
@@ -179,28 +183,22 @@ export function buildTrees(data, heightAt, buildings, ground) {
     if ((x + 170.4) ** 2 + (z - 158.8) ** 2 < 25) return false;  // YUH / SPXC alley passage
     if ((x + 218.5) ** 2 + (z - 121.0) ** 2 < 56.25) return false; // Uchida Bike Cage enclosure
     if ((x + 191.0) ** 2 + (z - 60.2) ** 2 < 81) return false;     // Tower Lawn circular fountain
-    if ((x + 241.5) ** 2 + (z - 54.0) ** 2 < 16) return false;     // Science shaded bench planter
     if ((x + 238.5) ** 2 + (z - 22.8) ** 2 < 12.25) return false;  // Tower Axis north bench planter
     if ((x + 229.5) ** 2 + (z - 35.5) ** 2 < 12.25) return false;  // Tower Axis south bench planter
-    if ((x + 289.0) ** 2 + (z + 20.0) ** 2 < 49) return false;     // MLK Library east breezeway tunnel
     if ((x + 300.0) ** 2 + (z - 10.0) ** 2 < 49) return false;     // MLK Library south bamboo walkway
     if ((x + 175.0) ** 2 + (z + 60.0) ** 2 < 144) return false;    // Spartan Rose Garden beds & bell
-    if ((x + 183.3) ** 2 + (z + 32.8) ** 2 < 25) return false;     // MDA north square magnolia planter
     if ((x + 120.7) ** 2 + (z + 52.5) ** 2 < 56.25) return false;  // Smith & Carlos terracotta seating circle
     if ((x + 120.0) ** 2 + (z + 33.2) ** 2 < 25) return false;     // Smith & Carlos statue podium
-    // SRAC connected Aquatics Complex (small pools + big 50m Olympic pool + CV2 concrete walk + south promenade)
+    // SRAC connected Aquatics Complex (CV2 concrete walk + south promenade)
     const srx = x - 124.15, srz = z - 87.0;
     const su = srx * 0.8585 - srz * 0.5128, sv = srx * 0.5128 + srz * 0.8585;
-    if (su > -18.5 && su < 95.2 && sv > 13.0 && sv < 43.2) return false;    // small pools courtyard
-    if (su > 56.5 && su < 95.2 && sv > -40.5 && sv < 43.2) return false;    // big 50m competition pool & pavilions
     if (su > 97.6 && su < 104.4 && sv > -46.5 && sv < 48.0) return false;   // CV2 <-> Big Pool concrete walk
     if (su > -56.5 && su < 96.0 && sv > 42.5 && sv < 50.8) return false;    // south SRAC paver promenade
-    // Campus Village central quad axial promenade, uphill ramp corridor, CV2 SW corner terrace & CVC courtyard hill
+    // Campus Village uphill ramp corridor, central quad axial promenade and CV2 SW corner terrace
     const qrx = x - 285.0, qrz = z - 38.0;
     const qu = qrx * 0.8585 - qrz * 0.5128, qv = qrx * 0.5128 + qrz * 0.8585;
     if (qu > -102.0 && qu < -20.0 && qv > -4.5 && qv < 18.5) return false;
     if (qu > -24.5 && qu < 34.5 && qv > -17.5 && qv < 22.5) return false;
-    if (qu > 14.0 && qu < 54.0 && qv > -55.0 && qv < -22.0) return false;
     if (qu > -23.0 && qu < -2.0 && qv > -76.0 && qv < -16.0) return false;
     for (const [px, pz] of palms) if ((x - px) ** 2 + (z - pz) ** 2 < 25) return false;
     return true;
