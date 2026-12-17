@@ -137,6 +137,21 @@ function campusPalms() {
   out.push([-221.7, 28.8, 2, 19.0, 2.8]);
   out.push([-225.2, 15.0, 2, 8.6, 2.1]);
   out.push([-215.5, 25.0, 2, 8.4, 2.1]);
+  // 5. Campus Village Quad, CVB Front Portico, Paseo de San Carlos (CVC north) & Joe West Hall Palm Rows
+  const qOx = 285.0, qOz = 38.0;
+  for (const qu of [-9.5, -1.5, 6.5, 14.5, 22.0]) {
+    out.push([qOx + ux * qu + vx * -16.0, qOz + uz * qu + vz * -16.0, 2, 13.8, 2.5]);
+    out.push([qOx + ux * qu + vx * 20.6, qOz + uz * qu + vz * 20.6, 2, 13.8, 2.5]);
+  }
+  for (const qv of [-11.5, -5.8, 0.0, 5.8, 11.5]) {
+    out.push([qOx + ux * 28.2 + vx * qv, qOz + uz * 28.2 + vz * qv, 2, 11.8, 2.3]);
+  }
+  for (const qu of [-16.0, -6.5, 3.0, 12.5, 22.0, 31.5, 41.0, 50.5]) {
+    out.push([qOx + ux * qu + vx * -81.8, qOz + uz * qu + vz * -81.8, 2, 15.2, 2.6]);
+  }
+  for (const [qu, qv, ph] of [[-14.5, -49.0, 13.5], [-14.5, -35.0, 12.8], [-15.5, 29.0, 13.2], [-15.5, 73.0, 13.4]]) {
+    out.push([qOx + ux * qu + vx * qv, qOz + uz * qu + vz * qv, 2, ph, 2.5]);
+  }
   return out;
 }
 
@@ -165,6 +180,13 @@ export function buildTrees(data, heightAt, buildings, ground) {
     if ((x + 183.3) ** 2 + (z + 32.8) ** 2 < 25) return false;     // MDA north square magnolia planter
     if ((x + 120.7) ** 2 + (z + 52.5) ** 2 < 56.25) return false;  // Smith & Carlos terracotta seating circle
     if ((x + 120.0) ** 2 + (z + 33.2) ** 2 < 25) return false;     // Smith & Carlos statue podium
+    // Campus Village central quad axial promenade, uphill ramp corridor, CV2 SW corner terrace & CVC courtyard hill
+    const qrx = x - 285.0, qrz = z - 38.0;
+    const qu = qrx * 0.8585 - qrz * 0.5128, qv = qrx * 0.5128 + qrz * 0.8585;
+    if (qu > -102.0 && qu < -20.0 && qv > -4.5 && qv < 18.5) return false;
+    if (qu > -24.5 && qu < 34.5 && qv > -17.5 && qv < 22.5) return false;
+    if (qu > 14.0 && qu < 54.0 && qv > -55.0 && qv < -22.0) return false;
+    if (qu > -23.0 && qu < -2.0 && qv > -76.0 && qv < -16.0) return false;
     for (const [px, pz] of palms) if ((x - px) ** 2 + (z - pz) ** 2 < 25) return false;
     return true;
   };
