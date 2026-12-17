@@ -27,6 +27,7 @@ export const palette = {
   // ground paint (natural Silicon Valley daylight)
   ground: '#8fad6a', grass: '#639948', park: '#5b9044', wood: '#4a7a3b', pitch: '#559642',
   water: '#5a9ec2', path: '#e4dfd4', pathEdge: '#b3ab9c', road: '#5e6368', steps: '#ccc5b8', paving: '#d4cfc2',
+  curb: '#cdc7bb',          // raised concrete curb along campus streets (paths_geom.js)
   // trees: natural oaks, redwoods & campus palms/broadleaf
   crowns: ['#4c7e3b', '#5d8e44', '#3f7034'], conifer: '#355f32', trunk: '#755d47',
   // the player (Spartan Blue accent)

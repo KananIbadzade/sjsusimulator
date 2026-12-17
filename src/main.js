@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { makeHeightField, buildTerrain } from './terrain.js';
 import { paintGround } from './ground.js';
+import { buildPathGeometry } from './paths_geom.js';
 import { buildBuildings } from './buildings.js';
 import { buildTrees } from './trees.js';
 import { buildSky } from './sky.js';
@@ -105,6 +106,9 @@ export async function main() {
   const buildings = buildBuildings(data, heightAt, new Set(Object.keys(LANDMARKS)));
   const landmarks = buildLandmarks(buildings.records, heightAt, buildings.grid);
   scene.add(buildings.group, landmarks.group);
+  // crisp walk, road, curb and plaza-edge strips over the painted ground, drawn near the camera only
+  const paths = name === 'sjsu' ? buildPathGeometry({ data, heightAt, buildings, ground, floorAt: landmarks.floorAt, range: touch ? 220 : 360 }) : null;
+  if (paths) scene.add(paths.group);
 
   bar(0.8, 'Trees and sky'); await tick();
   if (lost) return;
@@ -170,10 +174,10 @@ export async function main() {
     props?.update();
     const fc = getFreeCam();
     if (fc) { camera.position.set(...fc.pos); camera.lookAt(...fc.at); }
-    sky.update(camera.position); trees.update(camera.position);
+    sky.update(camera.position); trees.update(camera.position); paths?.update(camera.position);
     renderer.render(scene, camera);
   };
-  const info = { name, buildings: buildings.stats, landmarks: landmarks.stats, trees: trees.stats };
+  const info = { name, buildings: buildings.stats, landmarks: landmarks.stats, trees: trees.stats, paths: paths?.stats };
   frame(0);
   getFreeCam = installDebug({ renderer, scene, buildings, frame, player, heightAt, info, minimap, play: ui.play, quality }) || getFreeCam;
 
