@@ -304,7 +304,7 @@ function paintSjsuPlazas(ctx, field, s) {
   poly(rect(-160.25, 311.65, ux, uz, vx, vz, -28.0, -25.8, 4.5, 8.0));
   ctx.fill();
   for (let u = 19.5; u <= 26.5; u += 2.6) {
-    poly(rect(-160.25, 311.65, ux, uz, vx, vz, u, u + 1.5, 81.2, 84.2));
+    poly(rect(-160.25, 311.65, ux, uz, vx, vz, u, u + 1.5, 81.2, 84.0)); // stop at the road edge
     ctx.fill();
   }
   // Duncan Hall South entry plaza, North ISB connector plaza, East dock apron & West courtyard granite walk
