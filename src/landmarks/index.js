@@ -38,6 +38,7 @@ import itBuilding from './it_building.js';
 import spartanRoseGarden from './spartan_rose_garden.js';
 import { campusVillage2, campusVillageC, campusVillageB, campusVillageA } from './campus_village.js';
 import joeWestHall, { joeWestSkybridge } from './joe_west_hall.js';
+import campusVillagePlaza from './dorm_plaza.js';
 import { towerLawnFountain, uchidaBikeCage, towerAxisPlaza } from './tower_lawn_details.js';
 
 export const LANDMARKS = {
@@ -99,6 +100,7 @@ export function buildLandmarks(records, heightAt, grid) {
       ['uchida-bike-cage', uchidaBikeCage],
       ['tower-axis-plaza', towerAxisPlaza],
       ['spartan-rose-garden', spartanRoseGarden],
+      ['campus-village-plaza', campusVillagePlaza],
     ];
     for (const [id, build] of extras) {
       try {
