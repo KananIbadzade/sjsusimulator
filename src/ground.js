@@ -185,7 +185,7 @@ function paintSjsuPlazas(ctx, field, s) {
   // Subtle paver joints along the south SRAC promenade
   ctx.strokeStyle = 'rgba(92, 86, 76, 0.22)';
   ctx.lineWidth = Math.max(1, 0.20 * s);
-  for (let u = -54; u <= 94; u += 4.0) {
+  for (let u = -52.5; u < 98.5; u += 4.0) {
     ctx.beginPath();
     ctx.moveTo(X(sOx + ux * u + vx * 43.2), Z(sOz + uz * u + vz * 43.2));
     ctx.lineTo(X(sOx + ux * u + vx * 49.8), Z(sOz + uz * u + vz * 49.8));

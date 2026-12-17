@@ -190,7 +190,7 @@ export function buildTrees(data, heightAt, buildings, ground) {
     if ((x + 120.0) ** 2 + (z + 33.2) ** 2 < 25) return false;     // Smith & Carlos statue podium
     // SRAC connected Aquatics Complex (small pools + big 50m Olympic pool + CV2 concrete walk + south promenade)
     const srx = x - 124.15, srz = z - 87.0;
-    const su = srx * 0.8578 - srz * 0.5139, sv = srx * 0.5139 + srz * 0.8578;
+    const su = srx * 0.8585 - srz * 0.5128, sv = srx * 0.5128 + srz * 0.8585;
     if (su > -18.5 && su < 95.2 && sv > 13.0 && sv < 43.2) return false;    // small pools courtyard
     if (su > 56.5 && su < 95.2 && sv > -40.5 && sv < 43.2) return false;    // big 50m competition pool & pavilions
     if (su > 97.6 && su < 104.4 && sv > -46.5 && sv < 48.0) return false;   // CV2 <-> Big Pool concrete walk
