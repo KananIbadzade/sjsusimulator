@@ -2,13 +2,19 @@
 //
 // Order: lawns first, faint grass variation, then paving and water, then roads and paths on top so the
 // variation does not speckle a walk. Foot ways with no OSM width are stroked at least 3.2 m, with a darker edge.
-// A coarse mask (1 px per metre) records where trees must not grow. trees.js asks it through blocked(x, z).
+// A coarse mask (1 px per metre) records where trees must not grow: pitches, paving, water, every road and path, and
+// the hard plaza paving painted by paintSjsuPlazas (its lawn patches and planting beds stay open). trees.js asks it
+// through blocked(x, z).
+// paintGround also returns those plaza polygons in paint order, so paths_geom.js can stop walk strips at plaza edges
+// and give each plaza a crisp border.
 import * as THREE from 'three';
 import { palette } from './look.js';
 import { toPts, rng } from './geom.js';
 
 const NO_TREES = new Set(['pitch', 'paving', 'water']);
 const PATH_MIN = 3.2; // metres. Most OSM foot ways have no width and arrive as 2.4, which vanishes at this map scale.
+// paintSjsuPlazas colours that are mulch or planting, not paving: trees may stand there.
+const PLANTING = new Set(['#c2a47c', '#a99679', '#b4a183', '#c8b392']);
 
 function paintAreas(ctx, data, field, s, kinds, mask) {
   const { x0, z0 } = field, X = x => (x - x0) * s, Z = z => (z - z0) * s;
@@ -279,6 +285,38 @@ function paintSjsuPlazas(ctx, field, s) {
   ctx.stroke();
 }
 
+// A 2D context stand-in for the tree mask: paintSjsuPlazas draws through it at 1 px per metre. Hard paving and solid
+// walk strokes become blocked (white), lawn patches clear the plaza paint under them (black), planting beds and faint
+// joint lines leave the mask as it was. Roads and paths are drawn into the mask after this, so a lawn patch never
+// reopens a walk. Every filled polygon is recorded in world metres, in paint order, with its colour and whether it is
+// hard paving.
+function plazaRecorder(ctx, field) {
+  const polys = [];
+  let path = [], fill = '', stroke = '';
+  const solid = c => typeof c === 'string' && !c.startsWith('rgba');
+  const recorder = new Proxy(ctx, {
+    set(target, key, value) {
+      if (key === 'fillStyle') {
+        fill = value;
+        target.fillStyle = value === palette.grass ? '#000' : PLANTING.has(value) ? 'rgba(0,0,0,0)' : '#fff';
+        return true;
+      }
+      if (key === 'strokeStyle') { stroke = value; target.strokeStyle = '#fff'; return true; }
+      target[key] = value;
+      return true;
+    },
+    get(target, key) {
+      if (key === 'beginPath') return () => { path = []; target.beginPath(); };
+      if (key === 'moveTo' || key === 'lineTo') return (x, y) => { path.push([x + field.x0, y + field.z0]); target[key](x, y); };
+      if (key === 'fill') return () => { polys.push({ ring: path.slice(), color: fill, hard: fill !== palette.grass && !PLANTING.has(fill) }); target.fill(); };
+      if (key === 'stroke') return () => { if (solid(stroke)) target.stroke(); };
+      const v = target[key];
+      return typeof v === 'function' ? v.bind(target) : v;
+    },
+  });
+  return { recorder, polys };
+}
+
 export function paintGround(data, field, renderer, maxSide = 4096) {
   // Budget the color texture before allocation; keep placement tests at 1 px/m.
   const s = Math.min(2, maxSide / Math.max(field.W, field.D)); // pixels per metre
@@ -311,11 +349,17 @@ export function paintGround(data, field, renderer, maxSide = 4096) {
   m.width = Math.ceil(field.W); m.height = Math.ceil(field.D);
   const mc = m.getContext('2d', { willReadFrequently: true });
   paintAreas(mc, data, field, 1, ['pitch', 'paving', 'water'], true);
-  paintWays(mc, data, field, 1, true);
+  let plazas = [];
+  if (data.treeSpecs && data.treeSpecs.length) {
+    const { recorder, polys } = plazaRecorder(mc, field);
+    paintSjsuPlazas(recorder, field, 1);
+    plazas = polys;
+  }
+  paintWays(mc, data, field, 1, true); // last, so a plaza lawn patch never reopens a road or path
   const px = mc.getImageData(0, 0, m.width, m.height).data;
   const blocked = (x, z) => {
     const i = Math.floor(x - field.x0), j = Math.floor(z - field.z0);
     return i < 0 || j < 0 || i >= m.width || j >= m.height || px[(j * m.width + i) * 4] > 127;
   };
-  return { texture: tex, blocked };
+  return { texture: tex, blocked, plazas };
 }
