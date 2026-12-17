@@ -140,7 +140,7 @@ export function installDebug({ renderer, scene, buildings, frame, player, height
     play: () => { play(); step(2); }, // skip the flyover and transition for deterministic gameplay captures
     time: hour => { setHour(hour); step(); },
     quality: mode => { if (mode) quality?.setMode(mode); step(2); return quality?.state(); },
-    go: (x, z) => { player.go(x, z); step(2); return [x, +heightAt(x, z).toFixed(2), z]; },
+    go: (x, z, y) => { player.go(x, z, y); step(2); return [x, +player.pos.y.toFixed(2), z]; },
     look: (yaw, pitch) => { player.look(yaw, pitch); step(2); },
     mode: m => { player.setMode(m); step(2); return player.getMode(); },
     map: open => { minimap?.setOpen(open); step(2); return minimap?.isOpen(); },

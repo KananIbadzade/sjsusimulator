@@ -13,9 +13,9 @@ const MODES = {
   fly:     { label: 'Fly',       walk: 22,   boost: 70,   accel: 90, turn: 8,   jump: 0,   dist: 7.2, fovBoost: 12, lean: 0.35 },
 };
 
-export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, docks, onMode, playing, floorAt, roofed }) {
-  // Walkable ground: the terrain, raised by landmark floors (a passage floor, its steps) where they exist.
-  const heightAt = floorAt ? (x, z) => Math.max(terrainAt(x, z), floorAt(x, z)) : terrainAt;
+export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, docks, onMode, playing, floorAt, ceilAt, roofed, resolveCollision }) {
+  // Walkable ground: the terrain, raised by landmark floors (a passage floor, its steps, or multi-level decks) where they exist.
+  const heightAt = floorAt ? (x, z, y) => Math.max(terrainAt(x, z), floorAt(x, z, y)) : terrainAt;
   const pos = new THREE.Vector3(0, heightAt(0, 0), 0);
   const st = {
     mode: 'foot', yaw: 0, camYaw: 0, camPitch: -0.18, sensitivity: 1,
@@ -137,8 +137,9 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
       const nx = (pos.x - best[0]) / (d || 1), nz = (pos.z - best[1]) / (d || 1), s = into ? -1 : 1;
       pos.x = best[0] + nx * s * R; pos.z = best[1] + nz * s * R;
     }
+    resolveCollision?.(pos, R);
   }
-  const solid = (x, y, z) => y < heightAt(x, z) + 0.25 || roofed?.(x, y, z) ||
+  const solid = (x, y, z) => y < heightAt(x, z, y) + 0.25 || roofed?.(x, y, z) || // the floor under the probe, not under the player
     [...buildings.grid.at(x, z)].some(b => y < b.top + 0.7 && y > b.base - 3 && inside(b.collide || b.rings, x, z));
 
   const fwd = new THREE.Vector3(), right = new THREE.Vector3(), move = new THREE.Vector3();
@@ -182,7 +183,7 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
     if (flying) st.yaw = st.camYaw;
     if (!flying) collide();
 
-    const g = heightAt(pos.x, pos.z);
+    const g = heightAt(pos.x, pos.z, pos.y);
     if (flying) {
       pos.y += st.vy * dt;
       if (pos.y < g + 0.6) { pos.y = g + 0.6; if (st.vy < 0) st.vy = 0; }
@@ -192,6 +193,14 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
       st.vy -= 16 * dt; pos.y += st.vy * dt;
       if (pos.y <= g) { pos.y = g; st.vy = 0; st.ground = true; }
       else if (st.ground && pos.y - g < 0.45 && st.vy <= 0) pos.y = g;
+      if (ceilAt) {
+        const c = ceilAt(pos.x, pos.z, pos.y), room = c - g;
+        if (room < 1.85 && room < ceilAt(x0, z0, pos.y) - heightAt(x0, z0, pos.y)) {
+          // no headroom here (under a ramp or a stair flight): undo the step, unless it gains headroom
+          pos.x = x0; pos.z = z0; st.vx = st.vz = 0;
+          pos.y = Math.max(pos.y, heightAt(x0, z0, pos.y));
+        } else if (pos.y + 1.85 > c) { pos.y = Math.max(g, c - 1.85); if (st.vy > 0) st.vy = 0; }
+      }
     }
 
     const moved = Math.hypot(pos.x - x0, pos.z - z0);
@@ -254,7 +263,7 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
   return {
     rig, pos, state: st, update, setMode, setOutfit, getMode: () => st.mode,
     clearInput, stick, jump, ride, turn,
-    go(x, z) { pos.set(x, heightAt(x, z), z); st.vx = st.vz = st.vy = 0; st.ground = true; },
+    go(x, z, y) { pos.set(x, heightAt(x, z, y), z); st.vx = st.vz = st.vy = 0; st.ground = true; },
     look(yaw, pitch = st.camPitch) { st.camYaw = yaw; st.camPitch = pitch; },
   };
 }

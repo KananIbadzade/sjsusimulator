@@ -162,6 +162,13 @@ function campusPalms() {
   for (const [qu, qv, ph] of [[-14.5, -49.0, 13.5], [-14.5, -35.0, 12.8], [-15.5, 29.0, 13.2], [-15.5, 73.0, 13.4]]) {
     out.push([qOx + ux * qu + vx * qv, qOz + uz * qu + vz * qv, 2, ph, 2.5]);
   }
+  // 7. West Garage 4th St palm row south of central stair tower + NE shear-wall palms (New Images 1, 3, 4)
+  for (const [px, pz] of [[-169.1, 342.6], [-164.0, 351.2], [-158.9, 359.8], [-153.7, 368.3], [-148.6, 376.9], [-143.5, 385.5]]) {
+    out.push([px, pz, 2, 16.5, 2.6]);
+  }
+  for (const [px, pz] of [[-206.0, 237.1], [-199.6, 233.2], [-188.0, 226.3]]) {
+    out.push([px, pz, 2, 15.5, 2.6]);
+  }
   return out;
 }
 
@@ -200,6 +207,9 @@ export function buildTrees(data, heightAt, buildings, ground) {
     if (qu > -102.0 && qu < -20.0 && qv > -4.5 && qv < 18.5) return false;
     if (qu > -24.5 && qu < 34.5 && qv > -17.5 && qv < 22.5) return false;
     if (qu > -23.0 && qu < -2.0 && qv > -76.0 && qv < -16.0) return false;
+    if ((x + 178.8) ** 2 + (z - 324.5) ** 2 < 100) return false;   // West Garage 4th St entrance portal
+    if ((x + 105.4) ** 2 + (z - 367.2) ** 2 < 81) return false;    // West Garage SE stair tower & wall sign
+    if ((x + 193.5) ** 2 + (z - 229.8) ** 2 < 81) return false;    // West Garage NE stair entry steps
     for (const [px, pz] of palms) if ((x - px) ** 2 + (z - pz) ** 2 < 25) return false;
     return true;
   };
