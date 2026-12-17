@@ -3,26 +3,30 @@
 // 1. Spartan Rose Garden & Historic 1881 SJSU Normal School / Tower Bell Monument inside the exact
 //    OSM polygon [[-158.0,-58.0],[-181.9,-44.5],[-191.9,-62.1],[-168.0,-75.6]] centered at
 //    (-174.95, -60.05) and aligned to the SJSU campus grid angle (-0.515 rad):
-//    - Central flush circular stone plaza pad (r = 4.2 m) + radial cross concrete walkways to all 4 sides.
-//    - Stepped brick-and-limestone pedestal (2.2 x 2.2 m, h = 0.85 m), twin dark-bronze/timber A-frame
-//      yoke supports (h = 2.5 m) with top beam, sculpted cast dark-bronze 1881 bell (#5a4a3a with warm
-//      patina rim #7a6449 and clapper), commemorative bronze plaque, and subtle warm night uplights.
-//    - Four symmetrical formal rose garden beds framing the 4 quadrants: trimmed boxwood hedges
-//      (#3c6b2f, h = 0.55 m), rich dark mulch (#5a4636), and lush leafy rose bushes (#487836) topped
-//      with red (#c83442), rose-pink (#e37591), soft cream (#f2e2c4), and golden yellow (#e8b83a) blooms.
-//    - 4 campus wood-and-metal benches along the central plaza perimeter + 4 warm-lit bollard lamps.
+//    - Continuous perimeter trimmed green boxwood hedge wall (#4a6e37 / #557a3f, h = 1.05 m,
+//      thickness = 0.72 m) framing all 4 outer sides (u = ±11.6 m, v = ±7.8 m) with clean 3.0 m
+//      open walking entrances on the SE, SW, and NE sides.
+//    - Off-white square Peace Pole (0.15 x 0.15 x 2.35 m, #ecebe4) with subtle dark vertical
+//      inscription bands and a tiny circular mulch ring standing on the lawn just outside the
+//      south/SE hedge opening (u = 1.8, v = 9.6).
+//    - Generous open light-concrete walking courtyard (u = -10.8..10.8, v = -7.0..7.0) with flush
+//      entrance aprons, central stone accent rings, and scored concrete walkway inlay bands.
+//    - Perimeter rose beds (~1.2 m deep) tucked neatly inside along the inner NW, NE, SW, and SE
+//      hedge walls (stopping cleanly at the entrance gaps) planted with leafy rose bushes topped
+//      with red (#c83442), rose-pink (#e37591), cream (#f2e2c4), and golden-yellow (#e8b83a) blooms.
+//    - Historic 1881 SJSU Normal School / Tower Bell Monument at (0, 0): stepped brick-and-limestone
+//      pedestal, twin dark-bronze/timber A-frame yoke, cast dark-bronze bell, clapper, plaque, and
+//      warm night uplights (glow = 0.85).
+//    - 2 mature spreading leafy shade trees inside the garden courtyard ((-5.5, -3.8) & (5.2, -3.2)),
+//      4 classic dark-wood & wrought-iron park benches tucked in the 4 inner corners facing inward,
+//      and 4 low warm-lit garden bollards.
 //
 // 2. Morris Dailey Auditorium (MDA) North Square Magnolia Tree Planter at (-183.3, -32.8) &
-//    North Plaza Boxwood Hedge Bed at (-189.5, -40.5):
-//    - 4.2 x 4.2 m square raised light-concrete seat planter (h = 0.52 m, walls #d8d3c8, beveled
-//      seat cap #e4dfd4, dark mulch #5c493a) aligned to -0.515 rad.
-//    - Mature spreading Southern Magnolia tree (h ~ 7.2 m): multi-forked greyish-brown trunk &
-//      limbs (#6e5b4b), layered rich dark-green foliage clusters (#345c2a/#3f6b32/#4a7739), and
-//      creamy white magnolia blossoms (#f5f0e2).
-//    - Low trimmed green boxwood hedge bed (~10 m long) bordering the north edge of the MDA plaza.
+//    North Plaza Boxwood Hedge Bed at (-189.5, -40.5) (preserved intact).
 //
-// Merged into ONE non-indexed BufferGeometry Mesh (1 draw call, <= 9,000 tris, 0 NaNs).
-// Collision covers ONLY the central Bell pedestal (2.4 x 2.4 m) and MDA magnolia planter (4.3 x 4.3 m).
+// Merged into ONE non-indexed BufferGeometry Mesh (1 draw call, <= 10,000 tris, 0 NaNs).
+// Collision covers the perimeter hedge segments (with clear 3 m openings at SE, SW, and NE),
+// central Bell pedestal (2.4 x 2.4 m), and MDA magnolia planter (4.3 x 4.3 m).
 
 const ROSE_CX = -174.95;
 const ROSE_CZ = -60.05;
@@ -37,7 +41,8 @@ export default function spartanRoseGarden({ THREE, heightAt, palette, paint, mer
   // With mesh.rotation.y = rotY = -GRID_T (+0.515 rad):
   //   world_x = ROSE_CX + u * cosR + v * sinR
   //   world_z = ROSE_CZ - u * sinR + v * cosR
-  // Local +u runs ENE along [-191.9,-62.1] -> [-168.0,-75.6]; local +v runs SSE toward MDA / Tower Hall.
+  // Local +u runs ENE (NE side); local -u runs WSW (SW side);
+  // Local +v runs SSE (SE side toward MDA / Tower Hall); local -v runs NNW (NW side).
   const rotY = -GRID_T;
   const cosR = Math.cos(rotY);
   const sinR = Math.sin(rotY);
@@ -49,7 +54,7 @@ export default function spartanRoseGarden({ THREE, heightAt, palette, paint, mer
     return [dx * cosR - dz * sinR, dx * sinR + dz * cosR];
   };
 
-  // Local ground elevation relative to y0 so every element sits cleanly on real terrain slope
+  // Local ground elevation relative to y0 so elements sit cleanly on real terrain slope
   const gy = (u, v) => {
     if (!heightAt) return 0;
     const [wx, wz] = toXZ(u, v);
@@ -57,12 +62,23 @@ export default function spartanRoseGarden({ THREE, heightAt, palette, paint, mer
     return Number.isFinite(h) ? h - y0 : 0;
   };
 
+  // Level courtyard terrace height slightly proud of the highest terrain corner (~+0.07 m at SW)
+  // so grass never bleeds through the open concrete plaza, with sunk skirts on all outer edges.
+  const yPlaza = 0.095;
+
   const C = {
-    // Plaza & walkways
+    // Open courtyard plaza & walkways
     plaza: '#dbd5c9',
     plazaTrim: '#c5beb0',
     walk: '#e0dad0',
     walkCurb: '#c7c0b3',
+    // Perimeter trimmed boxwood hedge wall
+    hedgeBody: '#4a6e37',
+    hedgeTop: '#557a3f',
+    // White Peace Pole
+    peaceWhite: '#ecebe4',
+    peaceCap: '#dfded6',
+    peaceInk: '#3d4247',
     // 1881 Historic Bell Monument
     brick: '#9c4f3c',
     brickDark: '#854030',
@@ -75,9 +91,7 @@ export default function spartanRoseGarden({ THREE, heightAt, palette, paint, mer
     plaqueBronze: '#68543f',
     plaqueRim: '#ba9563',
     uplight: '#ffe2a6',
-    // Rose beds & hedges
-    boxwood: '#3c6b2f',
-    boxwoodTop: '#4b7c3c',
+    // Perimeter rose beds & blooms
     mulch: '#5a4636',
     roseLeaf: '#487836',
     roseLeafDark: '#3b662c',
@@ -85,13 +99,21 @@ export default function spartanRoseGarden({ THREE, heightAt, palette, paint, mer
     rosePink: '#e37591',
     roseCream: '#f2e2c4',
     roseGold: '#e8b83a',
-    // Campus benches & garden bollards
-    benchWood: '#9e5d36',
-    benchWoodAlt: '#8e512e',
-    benchMetal: '#272f36',
+    // Courtyard shade trees
+    treeBark: '#634f3f',
+    treeBarkDark: '#504033',
+    treeLeafDeep: '#365f29',
+    treeLeafMid: '#457334',
+    treeLeafBright: '#588941',
+    // Classic dark-wood & wrought-iron park benches + garden bollards
+    benchWood: '#6b3f24',
+    benchWoodAlt: '#5c351e',
+    benchIron: '#23272c',
     bollardBody: '#2b3036',
     bollardGlow: '#ffe5a8',
-    // MDA Square Magnolia Planter & Southern Magnolia Tree
+    // MDA Square Magnolia Planter, Southern Magnolia Tree & North Plaza Hedge
+    boxwood: '#3c6b2f',
+    boxwoodTop: '#4b7c3c',
     planterWall: '#d8d3c8',
     planterCap: '#e4dfd4',
     planterFoot: '#c4beb2',
@@ -147,19 +169,7 @@ export default function spartanRoseGarden({ THREE, heightAt, palette, paint, mer
     push(g, col, glow);
   }
 
-  function prismUV(pts, yA, yB, col, glow = 0) {
-    const h = yB - yA;
-    if (h < 0.004) return;
-    const shape = new THREE.Shape();
-    pts.forEach(([u, v], i) => { if (i === 0) shape.moveTo(u, -v); else shape.lineTo(u, -v); });
-    shape.closePath();
-    const g = new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false, curveSegments: 1 });
-    g.rotateX(-Math.PI / 2);
-    g.translate(0, yA, 0);
-    push(g, col, glow);
-  }
-
-  function ringBand(rIn, rOut, yBot, yTop, segs, col, glow = 0) {
+  function ringBandAt(cu, cv, rIn, rOut, yBot, yTop, segs, col, glow = 0) {
     const pos = [];
     const quad = (p0, p1, p2, p3) => { pos.push(...p0, ...p1, ...p2, ...p0, ...p2, ...p3); };
     for (let i = 0; i < segs; i++) {
@@ -167,10 +177,10 @@ export default function spartanRoseGarden({ THREE, heightAt, palette, paint, mer
       const a1 = ((i + 1) / segs) * Math.PI * 2;
       const c0 = Math.cos(a0), s0 = Math.sin(a0);
       const c1 = Math.cos(a1), s1 = Math.sin(a1);
-      const ib0 = [rIn * c0, yBot, rIn * s0], ib1 = [rIn * c1, yBot, rIn * s1];
-      const it0 = [rIn * c0, yTop, rIn * s0], it1 = [rIn * c1, yTop, rIn * s1];
-      const ob0 = [rOut * c0, yBot, rOut * s0], ob1 = [rOut * c1, yBot, rOut * s1];
-      const ot0 = [rOut * c0, yTop, rOut * s0], ot1 = [rOut * c1, yTop, rOut * s1];
+      const ib0 = [cu + rIn * c0, yBot, cv + rIn * s0], ib1 = [cu + rIn * c1, yBot, cv + rIn * s1];
+      const it0 = [cu + rIn * c0, yTop, cv + rIn * s0], it1 = [cu + rIn * c1, yTop, cv + rIn * s1];
+      const ob0 = [cu + rOut * c0, yBot, cv + rOut * s0], ob1 = [cu + rOut * c1, yBot, cv + rOut * s1];
+      const ot0 = [cu + rOut * c0, yTop, cv + rOut * s0], ot1 = [cu + rOut * c1, yTop, cv + rOut * s1];
       quad(ob1, ob0, ot0, ot1);
       quad(ib0, ib1, it1, it0);
       quad(ot0, it0, it1, ot1);
@@ -180,32 +190,50 @@ export default function spartanRoseGarden({ THREE, heightAt, palette, paint, mer
     push(g, col, glow);
   }
 
-  // ============================================================================
-  // 1. CENTRAL CIRCULAR STONE PLAZA PAD (r = 4.2 m) & RADIAL CROSS WALKWAYS
-  // ============================================================================
-  // Flush central circular stone plaza pad sunk -0.35 m below grade
-  cyl(0, 0, -0.35, 0.055, 4.18, 4.24, 28, C.plaza);
-  ringBand(3.92, 4.26, -0.32, 0.068, 28, C.plazaTrim);
-  ringBand(1.78, 1.98, 0.04, 0.066, 24, C.plazaTrim);
+  // Garden perimeter layout constants (centered at (0, 0), exact fit inside OSM polygon ±13.7 x ±10.1)
+  const HEDGE_U = 11.60;
+  const HEDGE_V = 7.80;
+  const HEDGE_HT = 0.36; // half thickness -> 0.72 m thick hedge wall
+  const U_OUT = HEDGE_U + HEDGE_HT; // 11.96
+  const U_IN  = HEDGE_U - HEDGE_HT; // 11.24
+  const V_OUT = HEDGE_V + HEDGE_HT; // 8.16
+  const V_IN  = HEDGE_V - HEDGE_HT; // 7.44
+  const GAP_H = 1.50;               // 3.0 m wide clear walking entrances on SE, SW, and NE sides
 
-  // Radial cross concrete walkways extending toward all 4 sides of the garden (width = 2.4 m)
-  const walkHW = 1.20;
-  // East (+u) & West (-u) arms
-  for (const sgn of [-1, 1]) {
-    const uA = sgn * 4.05, uB = sgn * 13.35;
-    const gW = gy(sgn * 8.5, 0);
-    box(uA, uB, gW - 0.30, gW + 0.048, -walkHW, walkHW, C.walk);
-    box(uA, uB, gW - 0.30, gW + 0.062, -walkHW - 0.14, -walkHW, C.walkCurb);
-    box(uA, uB, gW - 0.30, gW + 0.062, walkHW, walkHW + 0.14, C.walkCurb);
-  }
-  // North (-v) & South (+v) arms
-  for (const sgn of [-1, 1]) {
-    const vA = sgn * 4.05, vB = sgn * 9.85;
-    const gW = gy(0, sgn * 7.0);
-    box(-walkHW, walkHW, gW - 0.30, gW + 0.048, vA, vB, C.walk);
-    box(-walkHW - 0.14, -walkHW, gW - 0.30, gW + 0.062, vA, vB, C.walkCurb);
-    box(walkHW, walkHW + 0.14, gW - 0.30, gW + 0.062, vA, vB, C.walkCurb);
-  }
+  const BED_D = 1.20;               // ~1.2 m deep perimeter rose mulch beds inside the hedge wall
+  const U_BED = U_IN - BED_D;       // 10.04
+  const V_BED = V_IN - BED_D;       // 6.24
+  const CURB_W = 0.10;
+
+  // ============================================================================
+  // 1. OPEN SHADED PAVED COURTYARD PLAZA (u = -10.8..10.8, v = -7.0..7.0)
+  //    & 3 OPEN WALKING ENTRANCE APRONS (SE, SW, NE)
+  // ============================================================================
+  // Generous light-concrete walking plaza inside the hedge wall, sunk -0.35 m below grade
+  box(-10.80, 10.80, -0.35, yPlaza, -7.00, 7.00, C.plaza);
+
+  // Subtle decorative stone inlay rings around the central 1881 Bell Monument
+  ringBandAt(0, 0, 2.55, 2.86, yPlaza - 0.02, yPlaza + 0.014, 24, C.plazaTrim);
+  ringBandAt(0, 0, 1.62, 1.84, yPlaza - 0.02, yPlaza + 0.014, 20, C.plazaTrim);
+
+  // Subtle architectural scored concrete bands leading from central ring to the 3 open entrances
+  box(-0.07, 0.07, yPlaza - 0.01, yPlaza + 0.010, 2.86, 6.98, C.plazaTrim);
+  box(-10.78, -2.86, yPlaza - 0.01, yPlaza + 0.010, -0.07, 0.07, C.plazaTrim);
+  box(2.86, 10.78, yPlaza - 0.01, yPlaza + 0.010, -0.07, 0.07, C.plazaTrim);
+
+  // Flush concrete entrance aprons extending cleanly through the 3.0 m hedge openings
+  // SE entrance apron (+v)
+  box(-GAP_H, GAP_H, -0.35, yPlaza, 7.00, 9.25, C.walk);
+  box(-GAP_H - 0.12, -GAP_H, -0.35, yPlaza + 0.014, V_OUT, 9.25, C.walkCurb);
+  box(GAP_H, GAP_H + 0.12, -0.35, yPlaza + 0.014, V_OUT, 9.25, C.walkCurb);
+  // SW entrance apron (-u)
+  box(-12.90, -10.80, -0.35, yPlaza, -GAP_H, GAP_H, C.walk);
+  box(-12.90, -U_OUT, -0.35, yPlaza + 0.014, -GAP_H - 0.12, -GAP_H, C.walkCurb);
+  box(-12.90, -U_OUT, -0.35, yPlaza + 0.014, GAP_H, GAP_H + 0.12, C.walkCurb);
+  // NE entrance apron (+u)
+  box(10.80, 12.90, -0.35, yPlaza, -GAP_H, GAP_H, C.walk);
+  box(U_OUT, 12.90, -0.35, yPlaza + 0.014, -GAP_H - 0.12, -GAP_H, C.walkCurb);
+  box(U_OUT, 12.90, -0.35, yPlaza + 0.014, GAP_H, GAP_H + 0.12, C.walkCurb);
 
   // ============================================================================
   // 2. HISTORIC 1881 SJSU NORMAL SCHOOL / TOWER BELL MONUMENT AT (0, 0)
@@ -214,24 +242,24 @@ export default function spartanRoseGarden({ THREE, heightAt, palette, paint, mer
   //    clapper, commemorative plaque, and warm night uplights (glow = 0.85).
   // ============================================================================
   {
-    const yP = 0.05; // plaza top
+    const yP = yPlaza; // plaza top
     // Stepped limestone base plinth (sunk below plaza)
     box(-1.18, 1.18, -0.35, yP + 0.16, -1.18, 1.18, C.limestone);
-    // Heritage brick pedestal body (2.06 x 2.06 m, y = 0.21..0.72 m)
+    // Heritage brick pedestal body (2.06 x 2.06 m)
     box(-1.03, 1.03, yP + 0.16, yP + 0.68, -1.03, 1.03, C.brick);
     // Subtle recessed brick course accents around pedestal
     box(-1.05, 1.05, yP + 0.32, yP + 0.37, -1.05, 1.05, C.brickDark);
     box(-1.05, 1.05, yP + 0.52, yP + 0.57, -1.05, 1.05, C.brickDark);
-    // Dressed overhanging limestone pedestal cap (2.22 x 2.22 m, top at h = 0.85 m)
-    const yCapTop = 0.85;
+    // Dressed overhanging limestone pedestal cap (2.22 x 2.22 m, h = 0.80 m above plaza)
+    const yCapTop = yP + 0.80;
     box(-1.11, 1.11, yP + 0.68, yCapTop, -1.11, 1.11, C.limestoneCap);
     // Upper mounting plinth block for the A-frame yoke
     box(-0.92, 0.92, yCapTop, yCapTop + 0.08, -0.62, 0.62, C.limestone);
 
-    // Sturdy twin dark-bronze/timber A-frame yoke supports (rising h = 2.5 m -> y = 3.38 m)
+    // Sturdy twin dark-bronze/timber A-frame yoke supports (rising h = 2.5 m above pedestal)
     const yYokeBase = yCapTop + 0.06;
-    const yBeam     = yCapTop + 2.48; // 3.33 m (frame height ~2.5 m above pedestal)
-    const yokeU     = 0.76;           // left/right A-frame spacing
+    const yBeam     = yCapTop + 2.48;
+    const yokeU     = 0.76;
 
     for (const sgn of [-1, 1]) {
       const xu = sgn * yokeU;
@@ -261,9 +289,7 @@ export default function spartanRoseGarden({ THREE, heightAt, palette, paint, mer
     push(wheel, C.ironDark);
 
     // Sculpted cast dark-bronze historic 1881 bell (#5a4a3a) using smooth LatheGeometry profile
-    // Hanging cleanly from y = 2.92 down to lip at y = 1.72 m (height = 1.20 m, mouth diameter = 1.04 m)
-    const yBellLip = 1.72;
-    // Ordered bottom-to-top along the exterior so LatheGeometry normals point radially outward (+r)
+    const yBellLip = yP + 1.67;
     const bellProfile = [
       new THREE.Vector2(0.01, 0.98), // inner crown
       new THREE.Vector2(0.24, 0.55), // inner bell cavity
@@ -315,115 +341,227 @@ export default function spartanRoseGarden({ THREE, heightAt, palette, paint, mer
   }
 
   // ============================================================================
-  // 3. FOUR SYMMETRICAL FORMAL ROSE GARDEN BEDS (4 QUADRANTS AROUND CROSS WALKS)
-  //    Each quadrant clipped cleanly clear of the r = 4.2 m central circular plaza
-  //    (chamfer outside r ~ 4.9 m), framed by neat trimmed green boxwood hedges
-  //    (#3c6b2f, h = 0.55 m), dark mulch (#5a4636), and blooming rose bushes.
+  // 3. CONTINUOUS PERIMETER TRIMMED GREEN BOXWOOD HEDGE WALL (h = 1.05 m, t = 0.72 m)
+  //    & WHITE PEACE POLE OUTSIDE SOUTH/SE HEDGE OPENING (u = 1.8, v = 9.6)
+  // ============================================================================
+  {
+    const yHBodyTop = yPlaza + 0.96;
+    const yHCapTop  = yPlaza + 1.05; // crisp 1.05 m height above courtyard plaza
+    const capInset  = 0.05;
+
+    // Helper for clean non-overlapping hedge wall runs (body #4a6e37 + trimmed crown #557a3f)
+    // capU0/U1/V0/V1 allow flush corner miters with zero overlapping faces
+    const hedgeRun = (u0, u1, v0, v1, cu0, cu1, cv0, cv1) => {
+      box(u0, u1, -0.32, yHBodyTop, v0, v1, C.hedgeBody);
+      box(cu0, cu1, yHBodyTop, yHCapTop, cv0, cv1, C.hedgeTop);
+    };
+
+    // NW continuous closed hedge wall (full corner-to-corner span)
+    hedgeRun(-U_OUT, U_OUT, -V_OUT, -V_IN,
+      -U_OUT + capInset, U_OUT - capInset, -V_OUT + capInset, -V_IN - capInset);
+
+    // SE hedge wall (3.0 m open walking entrance at u = -1.50..+1.50)
+    hedgeRun(-U_OUT, -GAP_H, V_IN, V_OUT,
+      -U_OUT + capInset, -GAP_H - capInset, V_IN + capInset, V_OUT - capInset);
+    hedgeRun(GAP_H, U_OUT, V_IN, V_OUT,
+      GAP_H + capInset, U_OUT - capInset, V_IN + capInset, V_OUT - capInset);
+
+    // SW hedge wall (3.0 m open walking entrance at v = -1.50..+1.50, butts cleanly to NW & SE)
+    hedgeRun(-U_OUT, -U_IN, -V_IN, -GAP_H,
+      -U_OUT + capInset, -U_IN - capInset, -V_IN - capInset, -GAP_H - capInset);
+    hedgeRun(-U_OUT, -U_IN, GAP_H, V_IN,
+      -U_OUT + capInset, -U_IN - capInset, GAP_H + capInset, V_IN + capInset);
+
+    // NE hedge wall (3.0 m open walking entrance at v = -1.50..+1.50, butts cleanly to NW & SE)
+    hedgeRun(U_IN, U_OUT, -V_IN, -GAP_H,
+      U_IN + capInset, U_OUT - capInset, -V_IN - capInset, -GAP_H - capInset);
+    hedgeRun(U_IN, U_OUT, GAP_H, V_IN,
+      U_IN + capInset, U_OUT - capInset, GAP_H + capInset, V_IN + capInset);
+
+    // --- White Peace Pole standing on the grassy lawn outside the south/SE hedge opening ---
+    const pu = 1.80, pv = 9.60;
+    const gPP = gy(pu, pv);
+    // Tiny circular mulch ring & low border collar at base
+    cyl(pu, pv, gPP - 0.14, gPP + 0.042, 0.41, 0.42, 12, C.mulch);
+    ringBandAt(pu, pv, 0.39, 0.46, gPP - 0.14, gPP + 0.056, 12, C.plazaTrim);
+    // Off-white painted square post (0.15 x 0.15 x 2.35 m, #ecebe4)
+    const ph = 0.075;
+    box(pu - ph, pu + ph, gPP - 0.20, gPP + 2.35, pv - ph, pv + ph, C.peaceWhite);
+    // Subtle stepped pyramidal cap on top of Peace Pole
+    box(pu - 0.086, pu + 0.086, gPP + 2.35, gPP + 2.395, pv - 0.086, pv + 0.086, C.peaceCap);
+    box(pu - 0.052, pu + 0.052, gPP + 2.395, gPP + 2.425, pv - 0.052, pv + 0.052, C.peaceWhite);
+    // Subtle dark vertical inscription bands on all 4 vertical faces (proud by 6 mm)
+    const bw = 0.018; // half-width of vertical text strip (3.6 cm wide)
+    const bd = 0.006; // proud relief depth
+    for (const [y0b, y1b] of [[gPP + 0.68, gPP + 1.32], [gPP + 1.44, gPP + 2.12]]) {
+      box(pu - bw, pu + bw, y0b, y1b, pv + ph, pv + ph + bd, C.peaceInk); // south/SE face
+      box(pu - bw, pu + bw, y0b, y1b, pv - ph - bd, pv - ph, C.peaceInk); // north/NW face
+      box(pu + ph, pu + ph + bd, y0b, y1b, pv - bw, pv + bw, C.peaceInk); // east/NE face
+      box(pu - ph - bd, pu - ph, y0b, y1b, pv - bw, pv + bw, C.peaceInk); // west/SW face
+    }
+  }
+
+  // ============================================================================
+  // 4. PERIMETER ROSE BEDS INSIDE THE HEDGE WALL (~1.2 m DEEP) + ROSE BUSHES
+  //    Tucked neatly along the inner NW, NE, SW, and SE hedge walls, stopping
+  //    cleanly at the 3.0 m entrance gaps.
   // ============================================================================
   const bloomCols = [C.roseRed, C.rosePink, C.roseCream, C.roseGold];
 
-  // Oriented boxwood hedge segment from (u0, v0) to (u1, v1)
-  function hedgeSegment(u0, v0, u1, v1, width = 0.44, height = 0.55) {
-    const du = u1 - u0, dv = v1 - v0, len = Math.hypot(du, dv);
-    if (len < 0.05) return;
-    const ang = Math.atan2(-dv, du);
-    const mu = (u0 + u1) / 2, mv = (v0 + v1) / 2;
-    const g = gy(mu, mv);
-    const body = new THREE.BoxGeometry(len + width * 0.35, height + 0.14, width);
-    body.rotateY(ang);
-    body.translate(mu, g + (height - 0.14) / 2, mv);
-    push(body, C.boxwood);
-    const cap = new THREE.BoxGeometry(len + width * 0.25, 0.07, width - 0.06);
-    cap.rotateY(ang);
-    cap.translate(mu, g + height + 0.025, mv);
-    push(cap, C.boxwoodTop);
-  }
-
-  // Lush leafy rose bush (#487836) topped with clustered vibrant rose blooms
+  // Lush leafy rose bush (#487836 / #3b662c) topped with vibrant clustered rose blooms
   function roseBush(u, v, seed, scale = 1.0) {
-    const g = gy(u, v);
-    const r = 0.52 * scale;
-    const bush = new THREE.IcosahedronGeometry(r, 0).scale(1.18, 0.86, 1.15);
+    const yMulch = yPlaza + 0.085;
+    const r = 0.46 * scale;
+    const bush = new THREE.IcosahedronGeometry(r, 0).scale(1.16, 0.90, 1.12);
     bush.rotateY(seed * 1.9);
-    bush.translate(u, g + r * 0.72, v);
+    bush.translate(u, yMulch + r * 0.76, v);
     push(bush, seed % 2 === 0 ? C.roseLeaf : C.roseLeafDark);
 
     const primary = bloomCols[seed % bloomCols.length];
     const accent  = bloomCols[(seed + 1) % bloomCols.length];
-    // 4 clustered rose bloom puffs proud atop the bush foliage
-    for (let k = 0; k < 4; k++) {
-      const ang = seed * 1.3 + (k / 4) * Math.PI * 2;
-      const rad = k === 0 ? 0.06 : 0.36 * scale;
-      const by  = g + (k === 0 ? r * 1.48 : r * 1.16);
-      const fl  = new THREE.IcosahedronGeometry(0.175 * scale, 0);
+    // 3 bold clustered rose bloom puffs proud atop the bush foliage
+    for (let k = 0; k < 3; k++) {
+      const ang = seed * 1.4 + (k / 3) * Math.PI * 2;
+      const rad = k === 0 ? 0.06 : 0.30 * scale;
+      const by  = yMulch + (k === 0 ? r * 1.50 : r * 1.18);
+      const fl  = new THREE.IcosahedronGeometry(0.18 * scale, 0);
       fl.rotateY(ang);
       fl.translate(u + Math.cos(ang) * rad, by, v + Math.sin(ang) * rad);
-      push(fl, k === 3 ? accent : primary);
+      push(fl, k === 2 ? accent : primary);
     }
   }
 
-  // Quadrant layout constants (exact fit inside Rose Garden u: ±13.7, v: ±10.1)
-  const U_IN = 1.85, U_OUT = 11.95;
-  const V_IN = 1.85, V_OUT = 8.45;
-  const U_CH = 4.95, V_CH  = 4.95; // inner chamfer points (4.95, 1.85) & (1.85, 4.95) clear of r = 4.2 plaza!
+  {
+    const yMulchTop = yPlaza + 0.085;
+    const yCurbTop  = yPlaza + 0.115;
 
-  let bushIdx = 0;
-  for (const su of [-1, 1]) {
-    for (const sv of [-1, 1]) {
-      const gQ = gy(su * 6.8, sv * 5.2);
+    // 7 non-overlapping perimeter mulch beds tucked tightly against the inner hedge walls
+    // NW continuous mulch bed (owns NW & NE corner squares)
+    box(-U_IN, U_IN, -0.22, yMulchTop, -V_IN, -V_BED, C.mulch);
+    // SE-West & SE-East mulch beds (own SW & SE corner squares, stop cleanly at ±GAP_H)
+    box(-U_IN, -GAP_H, -0.22, yMulchTop, V_BED, V_IN, C.mulch);
+    box(GAP_H, U_IN, -0.22, yMulchTop, V_BED, V_IN, C.mulch);
+    // SW-North & SW-South mulch beds (butt cleanly between NW/SE corner squares and SW gap)
+    box(-U_IN, -U_BED, -0.22, yMulchTop, -V_BED, -GAP_H, C.mulch);
+    box(-U_IN, -U_BED, -0.22, yMulchTop, GAP_H, V_BED, C.mulch);
+    // NE-North & NE-South mulch beds
+    box(U_BED, U_IN, -0.22, yMulchTop, -V_BED, -GAP_H, C.mulch);
+    box(U_BED, U_IN, -0.22, yMulchTop, GAP_H, V_BED, C.mulch);
 
-      // 5-vertex chamfered pentagon bed polygon (CCW in u,v)
-      const qPts = [
-        [su * U_CH, sv * V_IN],
-        [su * U_OUT, sv * V_IN],
-        [su * U_OUT, sv * V_OUT],
-        [su * U_IN, sv * V_OUT],
-        [su * U_IN, sv * V_CH],
-      ];
-      // Ensure CCW winding for prismUV
-      let area2 = 0;
-      for (let i = 0; i < qPts.length; i++) {
-        const a = qPts[i], b = qPts[(i + 1) % qPts.length];
-        area2 += a[0] * b[1] - b[0] * a[1];
-      }
-      const bedRing = area2 >= 0 ? qPts : [...qPts].reverse();
+    // Clean low concrete garden edging curbs separating mulch beds from the open plaza & entrances
+    // Inner NW curb (continuous between SW and NE inner curbs)
+    box(-U_BED + CURB_W, U_BED - CURB_W, yPlaza - 0.02, yCurbTop, -V_BED, -V_BED + CURB_W, C.walkCurb);
+    // Inner SE curbs + entrance return curbs at u = ±GAP_H
+    box(-U_BED + CURB_W, -GAP_H, yPlaza - 0.02, yCurbTop, V_BED - CURB_W, V_BED, C.walkCurb);
+    box(GAP_H, U_BED - CURB_W, yPlaza - 0.02, yCurbTop, V_BED - CURB_W, V_BED, C.walkCurb);
+    box(-GAP_H - CURB_W, -GAP_H, yPlaza - 0.02, yCurbTop, V_BED, V_IN, C.walkCurb);
+    box(GAP_H, GAP_H + CURB_W, yPlaza - 0.02, yCurbTop, V_BED, V_IN, C.walkCurb);
+    // Inner SW curbs + entrance return curbs at v = ±GAP_H
+    box(-U_BED, -U_BED + CURB_W, yPlaza - 0.02, yCurbTop, -V_BED, -GAP_H, C.walkCurb);
+    box(-U_BED, -U_BED + CURB_W, yPlaza - 0.02, yCurbTop, GAP_H, V_BED, C.walkCurb);
+    box(-U_IN, -U_BED, yPlaza - 0.02, yCurbTop, -GAP_H - CURB_W, -GAP_H, C.walkCurb);
+    box(-U_IN, -U_BED, yPlaza - 0.02, yCurbTop, GAP_H, GAP_H + CURB_W, C.walkCurb);
+    // Inner NE curbs + entrance return curbs at v = ±GAP_H
+    box(U_BED - CURB_W, U_BED, yPlaza - 0.02, yCurbTop, -V_BED, -GAP_H, C.walkCurb);
+    box(U_BED - CURB_W, U_BED, yPlaza - 0.02, yCurbTop, GAP_H, V_BED, C.walkCurb);
+    box(U_BED, U_IN, yPlaza - 0.02, yCurbTop, -GAP_H - CURB_W, -GAP_H, C.walkCurb);
+    box(U_BED, U_IN, yPlaza - 0.02, yCurbTop, GAP_H, GAP_H + CURB_W, C.walkCurb);
 
-      // Dark mulch bed inside boxwood border
-      prismUV(bedRing, gQ - 0.18, gQ + 0.08, C.mulch);
-
-      // Neat trimmed green boxwood low hedge framing all 5 edges of the bed (h = 0.55 m)
-      for (let i = 0; i < qPts.length; i++) {
-        const a = qPts[i], b = qPts[(i + 1) % qPts.length];
-        hedgeSegment(a[0], a[1], b[0], b[1], 0.44, 0.55);
-      }
-
-      // 8 lush rose bushes arranged neatly in 2 formal rows inside each quadrant (32 total)
-      const bushPositions = [
-        [5.6, 3.3, 0.96],
-        [7.7, 3.3, 1.04],
-        [9.9, 3.3, 0.98],
-        [3.3, 6.2, 0.98],
-        [5.4, 6.3, 1.05],
-        [7.5, 6.3, 0.96],
-        [9.7, 6.3, 1.04],
-        [10.8, 4.8, 0.92],
-      ];
-      for (const [bu, bv, sc] of bushPositions) {
-        roseBush(su * bu, sv * bv, bushIdx++, sc);
-      }
-    }
+    // 27 vibrant leafy rose bushes planted neatly along all inner perimeter beds
+    const bushSpecs = [
+      // NW inner bed (11 bushes)
+      [-10.30, -6.82, 0.96], [-8.25, -6.82, 1.04], [-6.20, -6.82, 0.98], [-4.15, -6.82, 1.02],
+      [ -2.10, -6.82, 0.96], [ 0.00, -6.82, 1.05], [ 2.10, -6.82, 0.98], [ 4.15, -6.82, 1.03],
+      [  6.20, -6.82, 0.97], [ 8.25, -6.82, 1.04], [10.30, -6.82, 0.96],
+      // SE-West inner bed (4 bushes)
+      [-10.20,  6.82, 0.96], [-7.75,  6.82, 1.03], [-5.25,  6.82, 0.98], [-2.75,  6.82, 1.02],
+      // SE-East inner bed (4 bushes)
+      [  2.75,  6.82, 1.00], [ 5.25,  6.82, 0.97], [ 7.75,  6.82, 1.04], [10.20,  6.82, 0.96],
+      // SW inner beds (4 bushes)
+      [-10.62, -4.90, 0.98], [-10.62, -2.75, 1.02], [-10.62,  2.75, 0.98], [-10.62,  4.90, 1.02],
+      // NE inner beds (4 bushes)
+      [ 10.62, -4.90, 1.00], [ 10.62, -2.75, 0.96], [ 10.62,  2.75, 1.03], [ 10.62,  4.90, 0.98],
+    ];
+    bushSpecs.forEach(([bu, bv, sc], idx) => {
+      roseBush(bu, bv, idx, sc);
+    });
   }
 
   // ============================================================================
-  // 4. 4 CAMPUS WOOD-AND-METAL BENCHES ON CENTRAL PLAZA & 4 BOLLARD LAMPS
+  // 5. TWO MATURE SPREADING LEAFY SHADE TREES INSIDE THE GARDEN COURTYARD
+  //    Placed at (-5.5, -3.8) and (5.2, -3.2) with sturdy trunks, high walk-under
+  //    branching clearance, and wide rich green canopies creating a cozy shaded garden.
   // ============================================================================
-  // 4 benches tucked cleanly along the outer edge of the r = 4.2 m circular plaza
-  // at the 4 diagonal 45° bays facing inward toward the 1881 Bell Monument.
-  function buildPlazaBench(angle) {
-    const r = 3.55;
-    const bx = Math.cos(angle) * r;
-    const bz = Math.sin(angle) * r;
-    const bRot = -angle; // local +x = radial outward, local +z = tangential along bench
+  function buildCourtyardShadeTree(tu, tv, scale, rotSeed) {
+    const yBase = yPlaza;
+    const cs = Math.cos(rotSeed), sn = Math.sin(rotSeed);
+    const rx = (du, dv) => tu + (du * cs - dv * sn) * scale;
+    const rz = (du, dv) => tv + (du * sn + dv * cs) * scale;
+
+    // Grounded circular mulch tree well & low stone edging collar in the courtyard plaza
+    cyl(tu, tv, yBase - 0.08, yBase + 0.05, 0.90, 0.92, 12, C.mulch);
+    ringBandAt(tu, tv, 0.88, 1.00, yBase - 0.05, yBase + 0.085, 12, C.walkCurb);
+
+    // Sturdy flared lower trunk & upper main trunk (clean head clearance > 2.4 m)
+    cyl(tu, tv, yBase, yBase + 0.75 * scale, 0.27 * scale, 0.36 * scale, 8, C.treeBarkDark);
+    cyl(tu, tv, yBase + 0.70 * scale, yBase + 2.35 * scale, 0.21 * scale, 0.28 * scale, 8, C.treeBark);
+
+    // 5 wide-spreading primary limbs + 5 outward secondary forks
+    const limbs = [
+      [ 1.95, 4.35,  1.25, 0.14, 0.07],
+      [-1.85, 4.45,  1.35, 0.14, 0.07],
+      [-1.65, 4.30, -1.75, 0.13, 0.07],
+      [ 1.75, 4.50, -1.55, 0.13, 0.07],
+      [ 0.10, 5.05,  0.15, 0.14, 0.08],
+    ];
+    for (const [du, dy, dv, r0, r1] of limbs) {
+      const x1 = rx(du, dv), z1 = rz(du, dv), y1 = yBase + dy * scale;
+      limb(tu, yBase + 2.05 * scale, tv, x1, y1, z1, r0 * scale, r1 * scale, 6, C.treeBark);
+      const xm = rx(du * 0.62, dv * 0.62), zm = rz(du * 0.62, dv * 0.62);
+      const ym = yBase + (2.05 + (dy - 2.05) * 0.62) * scale;
+      const x2 = rx(du * 1.42, dv * 1.36), z2 = rz(du * 1.42, dv * 1.36), y2 = yBase + (dy + 0.68) * scale;
+      limb(xm, ym, zm, x2, y2, z2, r1 * 0.85 * scale, r1 * 0.42 * scale, 5, C.treeBarkDark);
+    }
+
+    // Broad layered lush green spreading shade canopy (y ~ 3.4..7.0 m, spread r ~ 3.8..4.1 m)
+    const canopy = [
+      // Deep shaded lower broad core
+      [ 0.00, 4.40,  0.00, 2.45, 1.20, 2.35, 1, C.treeLeafDeep],
+      [ 2.10, 4.15,  1.20, 1.75, 1.00, 1.65, 0, C.treeLeafDeep],
+      [-2.05, 4.25,  1.25, 1.75, 1.00, 1.70, 0, C.treeLeafDeep],
+      [-1.80, 4.20, -1.80, 1.70, 0.98, 1.65, 0, C.treeLeafDeep],
+      [ 1.90, 4.30, -1.55, 1.72, 1.00, 1.62, 0, C.treeLeafDeep],
+      // Mid lush spreading leafy lobes
+      [ 2.55, 4.80, -0.10, 1.60, 1.02, 1.55, 1, C.treeLeafMid],
+      [-2.45, 4.85, -0.20, 1.62, 1.02, 1.55, 1, C.treeLeafMid],
+      [ 0.15, 4.85,  2.40, 1.60, 1.00, 1.50, 0, C.treeLeafMid],
+      [-0.20, 4.80, -2.35, 1.58, 1.00, 1.50, 0, C.treeLeafMid],
+      // Sunlit rounded upper crown dome
+      [ 0.10, 5.75,  0.05, 2.25, 1.18, 2.15, 1, C.treeLeafBright],
+      [ 1.20, 6.05,  0.75, 1.35, 0.85, 1.30, 0, C.treeLeafBright],
+      [-1.15, 6.10, -0.70, 1.35, 0.85, 1.28, 0, C.treeLeafBright],
+    ];
+    canopy.forEach(([du, dy, dv, sx, sy, sz, det, col], idx) => {
+      const g = new THREE.IcosahedronGeometry(1, det);
+      g.scale(sx * scale, sy * scale, sz * scale);
+      g.rotateY(rotSeed + idx * 1.12);
+      g.rotateX(idx * 0.35);
+      g.translate(rx(du, dv), yBase + dy * scale, rz(du, dv));
+      push(g, col);
+    });
+  }
+
+  buildCourtyardShadeTree(-5.50, -3.80, 1.00, 0.35);
+  buildCourtyardShadeTree( 5.20, -3.20, 0.94, 2.10);
+
+  // ============================================================================
+  // 6. 4 CLASSIC DARK-WOOD & WROUGHT-IRON PARK BENCHES & 4 LOW GARDEN BOLLARDS
+  //    Benches tucked neatly in the 4 inner courtyard corners facing inward
+  //    toward the open plaza & 1881 Bell Monument.
+  // ============================================================================
+  function buildCornerBench(bx, bz, angle) {
+    // local +x = radial outward (backrest at +x, facing inward along -x); local +z = along bench
+    const bRot = -angle;
     const cb = Math.cos(bRot), sb = Math.sin(bRot);
     const place = (lx, ly, lz, w, h, d, col) => {
       const pu = bx + lx * cb + lz * sb;
@@ -431,45 +569,46 @@ export default function spartanRoseGarden({ THREE, heightAt, palette, paint, mer
       obox(pu, ly, pv, w, h, d, bRot, col);
     };
 
-    const yDeck = 0.055;
-    const len = 1.76;
-    // Seat wooden slats (3 slats)
-    for (const [sx, idx] of [[-0.16, 0], [0.0, 1], [0.16, 2]]) {
-      place(sx, yDeck + 0.43, 0, 0.11, 0.036, len, idx % 2 === 0 ? C.benchWood : C.benchWoodAlt);
+    const yDeck = yPlaza;
+    const len = 1.80;
+    // Classic dark-wood seat slats (3 slats)
+    for (const [sx, idx] of [[-0.17, 0], [0.0, 1], [0.17, 2]]) {
+      place(sx, yDeck + 0.43, 0, 0.115, 0.036, len, idx % 2 === 0 ? C.benchWood : C.benchWoodAlt);
     }
-    // Backrest wooden slats facing inward (-x)
-    place(0.24, yDeck + 0.65, 0, 0.04, 0.11, len, C.benchWood);
-    place(0.26, yDeck + 0.79, 0, 0.04, 0.11, len, C.benchWoodAlt);
-    // Dark metal end leg frames & backrest supports
-    for (const ez of [-0.72, 0.72]) {
-      place(0.0, yDeck + 0.02, ez, 0.50, 0.04, 0.06, C.benchMetal);
-      place(-0.20, yDeck + 0.22, ez, 0.05, 0.40, 0.05, C.benchMetal);
-      place(0.20, yDeck + 0.22, ez, 0.05, 0.40, 0.05, C.benchMetal);
-      place(0.02, yDeck + 0.39, ez, 0.50, 0.04, 0.05, C.benchMetal);
-      place(0.23, yDeck + 0.62, ez, 0.05, 0.48, 0.05, C.benchMetal);
+    // Classic dark-wood backrest slats facing inward (-x)
+    place(0.24, yDeck + 0.65, 0, 0.04, 0.115, len, C.benchWood);
+    place(0.26, yDeck + 0.79, 0, 0.04, 0.115, len, C.benchWoodAlt);
+    // Wrought-iron end leg frames, armrests, and backrest supports
+    for (const ez of [-0.74, 0.74]) {
+      place( 0.00, yDeck + 0.02, ez, 0.52, 0.04, 0.06, C.benchIron);
+      place(-0.21, yDeck + 0.22, ez, 0.05, 0.40, 0.05, C.benchIron);
+      place( 0.21, yDeck + 0.22, ez, 0.05, 0.40, 0.05, C.benchIron);
+      place( 0.02, yDeck + 0.39, ez, 0.52, 0.04, 0.05, C.benchIron);
+      place( 0.23, yDeck + 0.62, ez, 0.05, 0.48, 0.05, C.benchIron);
+      place( 0.03, yDeck + 0.59, ez, 0.44, 0.04, 0.045, C.benchIron); // wrought-iron armrest bar
     }
   }
 
-  for (let k = 0; k < 4; k++) {
-    buildPlazaBench(Math.PI / 4 + (k * Math.PI) / 2);
-  }
+  buildCornerBench(-8.50, -4.80, -3 * Math.PI / 4); // NW corner facing SE
+  buildCornerBench( 8.50, -4.80,     -Math.PI / 4); // NE corner facing SW
+  buildCornerBench(-8.50,  4.80,  3 * Math.PI / 4); // SW corner facing NE
+  buildCornerBench( 8.50,  4.80,      Math.PI / 4); // SE corner facing NW
 
-  // 4 low warm-lit garden bollard lamps at the cross-walk corners (pinwheel symmetry)
+  // 4 low warm-lit garden bollard lamps framing the open courtyard entrances
   const bollardCoords = [
-    [ 1.56,  4.18],
-    [-1.56, -4.18],
-    [ 4.18, -1.56],
-    [-4.18,  1.56],
+    [-1.90,  5.68],
+    [ 1.90,  5.68],
+    [-9.48, -1.90],
+    [ 9.48, -1.90],
   ];
   for (const [bu, bv] of bollardCoords) {
-    const g = gy(bu, bv);
-    cyl(bu, bv, g - 0.18, g + 0.72, 0.075, 0.085, 8, C.bollardBody);
-    cyl(bu, bv, g + 0.72, g + 0.86, 0.068, 0.068, 8, C.bollardGlow, 0.95);
-    cyl(bu, bv, g + 0.86, g + 0.92, 0.088, 0.092, 8, C.bollardBody);
+    cyl(bu, bv, yPlaza - 0.10, yPlaza + 0.72, 0.075, 0.085, 8, C.bollardBody);
+    cyl(bu, bv, yPlaza + 0.72, yPlaza + 0.86, 0.068, 0.068, 8, C.bollardGlow, 0.95);
+    cyl(bu, bv, yPlaza + 0.86, yPlaza + 0.92, 0.088, 0.092, 8, C.bollardBody);
   }
 
   // ============================================================================
-  // 5. MORRIS DAILEY AUDITORIUM (MDA) NORTH SQUARE MAGNOLIA TREE PLANTER
+  // 7. MORRIS DAILEY AUDITORIUM (MDA) NORTH SQUARE MAGNOLIA TREE PLANTER
   //    Exact world coords (-183.3, -32.8), 4.2 x 4.2 m raised concrete seat
   //    planter (h = 0.52 m) + mature spreading Southern Magnolia tree (h ~ 7.2 m)
   // ============================================================================
@@ -574,7 +713,7 @@ export default function spartanRoseGarden({ THREE, heightAt, palette, paint, mer
   }
 
   // ============================================================================
-  // 6. LOW TRIMMED GREEN BOXWOOD HEDGE BED (~10 m) AT NORTH EDGE OF MDA PLAZA
+  // 8. LOW TRIMMED GREEN BOXWOOD HEDGE BED (~10 m) AT NORTH EDGE OF MDA PLAZA
   //    Exact world coords (-189.5, -40.5), aligned to campus grid (-0.515 rad)
   // ============================================================================
   const [hu, hv] = toUV(MDA_HEDGE_XZ[0], MDA_HEDGE_XZ[1]);
@@ -591,7 +730,7 @@ export default function spartanRoseGarden({ THREE, heightAt, palette, paint, mer
   }
 
   // ============================================================================
-  // 7. MERGE INTO ONE NON-INDEXED MESH (1 DRAW CALL) + TIGHT COLLISION POLYGONS
+  // 9. MERGE INTO ONE NON-INDEXED MESH (1 DRAW CALL) + TIGHT COLLISION POLYGONS
   // ============================================================================
   const clean = parts.map(g => {
     const ni = g.index ? g.toNonIndexed() : g;
@@ -606,20 +745,32 @@ export default function spartanRoseGarden({ THREE, heightAt, palette, paint, mer
   mesh.position.set(ROSE_CX, y0, ROSE_CZ);
   mesh.rotation.y = rotY;
 
-  // Tight world-coordinate collision boxes ONLY for:
-  //   1. Central 1881 Bell Monument pedestal (2.4 x 2.4 m)
-  //   2. MDA north square magnolia planter (4.3 x 4.3 m)
-  // Leaving all Rose Garden walkways, circular plaza, and MDA concrete plaza completely walkable!
-  const rectCollide = (cu, cv, halfU, halfV) => [
-    toXZ(cu - halfU, cv - halfV),
-    toXZ(cu + halfU, cv - halfV),
-    toXZ(cu + halfU, cv + halfV),
-    toXZ(cu - halfU, cv + halfV),
+  // Tight, strictly disjoint world-coordinate collision polygons for:
+  //   1. All 7 perimeter boxwood hedge segments (clear 3.0 m openings at SE, SW, and NE!)
+  //   2. Central 1881 Bell Monument pedestal (2.4 x 2.4 m)
+  //   3. MDA north square magnolia planter (4.3 x 4.3 m)
+  // Disjoint corner inset (0.02 m) prevents even-odd parity inversion in geom.inside().
+  const rectBox = (u0, u1, v0, v1) => [
+    toXZ(u0, v0),
+    toXZ(u1, v0),
+    toXZ(u1, v1),
+    toXZ(u0, v1),
   ];
 
+  const eps = 0.02;
   mesh.userData.collide = [
-    rectCollide(0, 0, 1.20, 1.20),
-    rectCollide(mu, mv, 2.15, 2.15),
+    // Perimeter hedge wall segments (7 disjoint boxes, 3.0 m entrances at SE, SW, NE)
+    rectBox(-U_OUT,  U_OUT, -V_OUT, -V_IN),          // NW continuous hedge
+    rectBox(-U_OUT, -GAP_H,  V_IN,   V_OUT),         // SE-West hedge
+    rectBox( GAP_H,  U_OUT,  V_IN,   V_OUT),         // SE-East hedge
+    rectBox(-U_OUT, -U_IN,  -V_IN + eps, -GAP_H),    // SW-North hedge
+    rectBox(-U_OUT, -U_IN,   GAP_H, V_IN - eps),     // SW-South hedge
+    rectBox( U_IN,   U_OUT, -V_IN + eps, -GAP_H),    // NE-North hedge
+    rectBox( U_IN,   U_OUT,  GAP_H, V_IN - eps),     // NE-South hedge
+    // Central 1881 Bell pedestal (2.4 x 2.4 m)
+    rectBox(-1.20, 1.20, -1.20, 1.20),
+    // MDA north square magnolia planter (4.3 x 4.3 m)
+    rectBox(mu - 2.15, mu + 2.15, mv - 2.15, mv + 2.15),
   ];
 
   return mesh;
