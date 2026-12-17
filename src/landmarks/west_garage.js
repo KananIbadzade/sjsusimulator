@@ -737,7 +737,8 @@ export default function westGarage({ THREE, building, paint, mergeGeometries, ma
     const yRel = y - y0;
     if (yRel < -0.5 || yRel > Y_TOWER_TOP) return false;
     for (let lvl = 1; lvl < 5; lvl++) {
-      if (yRel >= Y_DECK[lvl] - SLAB_T - 0.15 && yRel <= Y_DECK[lvl] + 0.15 && hasDeckAt(lvl, u, v)) return true;
+      // the slab only: from just under its soffit up to the deck surface, never the air a player stands in
+      if (yRel >= Y_DECK[lvl] - SLAB_T - 0.15 && yRel < Y_DECK[lvl] && hasDeckAt(lvl, u, v)) return true;
     }
     if (u >= entU0 && u <= U_MIN && v >= -6.5 && v <= 9.85 && yRel >= Y_L1 + 3.05 && yRel <= Y_L1 + 4.25) return true;
     return false;
