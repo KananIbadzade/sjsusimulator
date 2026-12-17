@@ -37,6 +37,7 @@ import facultyOffices from './faculty_offices.js';
 import itBuilding from './it_building.js';
 import spartanRoseGarden from './spartan_rose_garden.js';
 import { campusVillage2, campusVillageC, campusVillageB, campusVillageA } from './campus_village.js';
+import joeWestHall, { joeWestSkybridge } from './joe_west_hall.js';
 import { towerLawnFountain, uchidaBikeCage, towerAxisPlaza } from './tower_lawn_details.js';
 
 export const LANDMARKS = {
@@ -69,6 +70,8 @@ export const LANDMARKS = {
   w25774740: campusVillageC,   // Campus Village C (CVC)
   w25774742: campusVillageB,   // Campus Village B (CVB)
   w25774741: campusVillageA,   // Campus Village A (CVA)
+  w25774755: joeWestHall,      // Joe West Hall (JWH)
+  w1020998411: joeWestSkybridge, // Joe West <-> Dining Commons Blue Skybridge
 };
 
 export function buildLandmarks(records, heightAt, grid) {
