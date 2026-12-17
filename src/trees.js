@@ -196,6 +196,8 @@ export function buildTrees(data, heightAt, buildings, ground) {
     if ((x + 175.0) ** 2 + (z + 60.0) ** 2 < 144) return false;    // Spartan Rose Garden beds & bell
     if ((x + 120.7) ** 2 + (z + 52.5) ** 2 < 56.25) return false;  // Smith & Carlos terracotta seating circle
     if ((x + 120.0) ** 2 + (z + 33.2) ** 2 < 25) return false;     // Smith & Carlos statue podium
+    if ((x + 35.0) ** 2 + (z - 12.5) ** 2 < 121) return false;     // Paseo de San Antonio cafe plaza (south of CCB)
+    if ((x - 6.3) ** 2 + (z + 29.2) ** 2 < 36) return false;       // Music Concert Hall front stairs
     // SRAC connected Aquatics Complex (CV2 concrete walk + south promenade)
     const srx = x - 124.15, srz = z - 87.0;
     const su = srx * 0.8585 - srz * 0.5128, sv = srx * 0.5128 + srz * 0.8585;

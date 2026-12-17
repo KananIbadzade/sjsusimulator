@@ -36,6 +36,8 @@ import spartanMemorial from './spartan_memorial.js';
 import facultyOffices from './faculty_offices.js';
 import itBuilding from './it_building.js';
 import spartanRoseGarden from './spartan_rose_garden.js';
+import centralClassroom, { paseoSanAntonioPlaza } from './central_classroom.js';
+import musicBuilding, { musicAnnex } from './music_building.js';
 import { campusVillage2, campusVillageC, campusVillageB, campusVillageA } from './campus_village.js';
 import joeWestHall, { joeWestSkybridge } from './joe_west_hall.js';
 import campusVillagePlaza from './dorm_plaza.js';
@@ -70,6 +72,9 @@ export const LANDMARKS = {
   w25774806: facultyOffices,   // Faculty Offices Building (FOB)
   w25775903: itBuilding,       // Information Technology (IT / University Technology Services)
   w791962171: null,            // IT Building SW mechanical screen enclosure (modeled inside itBuilding)
+  w25774674: centralClassroom, // Central Classroom Building (CCB)
+  w25774728: musicBuilding,    // Music Building & Concert Hall (MUS / MT)
+  w25790802: musicAnnex,       // Music Building East Wing / Annex
   w594034896: campusVillage2,  // Campus Village 2 (CV2)
   w25774740: campusVillageC,   // Campus Village C (CVC)
   w25774742: campusVillageB,   // Campus Village B (CVB)
@@ -106,6 +111,7 @@ export function buildLandmarks(records, heightAt, grid) {
       ['uchida-bike-cage', uchidaBikeCage],
       ['tower-axis-plaza', towerAxisPlaza],
       ['spartan-rose-garden', spartanRoseGarden],
+      ['paseo-san-antonio-plaza', paseoSanAntonioPlaza],
       ['campus-village-plaza', campusVillagePlaza],
     ];
     for (const [id, build] of extras) {
