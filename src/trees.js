@@ -210,6 +210,14 @@ export function buildTrees(data, heightAt, buildings, ground) {
     if ((x + 178.8) ** 2 + (z - 324.5) ** 2 < 100) return false;   // West Garage 4th St entrance portal
     if ((x + 105.4) ** 2 + (z - 367.2) ** 2 < 81) return false;    // West Garage SE stair tower & wall sign
     if ((x + 193.5) ** 2 + (z - 229.8) ** 2 < 81) return false;    // West Garage NE stair entry steps
+    if ((x + 64.8) ** 2 + (z - 331.8) ** 2 < 144) return false;    // Duncan Hall South San Salvador plaza & globe lamps
+    if ((x + 81.3) ** 2 + (z - 341.2) ** 2 < 49) return false;     // Duncan Hall South blue shuttle shelter
+    if ((x + 73.1) ** 2 + (z - 332.7) ** 2 < 64) return false;     // Duncan Hall South tunnel mouth
+    if ((x + 93.1) ** 2 + (z - 299.2) ** 2 < 121) return false;    // Duncan Hall Central Courtyard walk
+    if ((x + 107.2) ** 2 + (z - 307.7) ** 2 < 100) return false;   // Duncan Hall Central Courtyard west lawn
+    if ((x + 113.1) ** 2 + (z - 265.8) ** 2 < 81) return false;    // Duncan Hall North tunnel mouth (ISB side)
+    if ((x + 73.9) ** 2 + (z - 242.4) ** 2 < 64) return false;     // Duncan Hall NE corner wrap-around steps
+    if ((x + 61.6) ** 2 + (z - 251.3) ** 2 < 49) return false;     // Duncan Hall East switchback ADA ramp
     for (const [px, pz] of palms) if ((x - px) ** 2 + (z - pz) ** 2 < 25) return false;
     return true;
   };
