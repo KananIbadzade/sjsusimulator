@@ -145,6 +145,21 @@ function campusPalms() {
   for (const [pu, pv] of [[20.5, 40.6], [53.2, 40.6]]) {
     out.push([sOx + ux * pu + vx * pv, sOz + uz * pu + vz * pv, 2, 8.8, 2.1]);
   }
+  // 6. Campus Village Quad, CVB Front Portico, Paseo de San Carlos (CVC north) & Joe West Hall Palm Rows
+  const qOx = 285.0, qOz = 38.0;
+  for (const qu of [-9.5, -1.5, 6.5, 14.5, 22.0]) {
+    out.push([qOx + ux * qu + vx * -16.0, qOz + uz * qu + vz * -16.0, 2, 13.8, 2.5]);
+    out.push([qOx + ux * qu + vx * 20.6, qOz + uz * qu + vz * 20.6, 2, 13.8, 2.5]);
+  }
+  for (const qv of [-11.5, -5.8, 0.0, 5.8, 11.5]) {
+    out.push([qOx + ux * 28.2 + vx * qv, qOz + uz * 28.2 + vz * qv, 2, 11.8, 2.3]);
+  }
+  for (const qu of [-16.0, -6.5, 3.0, 12.5, 22.0, 31.5, 41.0, 50.5]) {
+    out.push([qOx + ux * qu + vx * -81.8, qOz + uz * qu + vz * -81.8, 2, 15.2, 2.6]);
+  }
+  for (const [qu, qv, ph] of [[-14.5, -49.0, 13.5], [-14.5, -35.0, 12.8], [-15.5, 29.0, 13.2], [-15.5, 73.0, 13.4]]) {
+    out.push([qOx + ux * qu + vx * qv, qOz + uz * qu + vz * qv, 2, ph, 2.5]);
+  }
   return out;
 }
 
@@ -180,6 +195,13 @@ export function buildTrees(data, heightAt, buildings, ground) {
     if (su > 56.5 && su < 95.2 && sv > -40.5 && sv < 43.2) return false;    // big 50m competition pool & pavilions
     if (su > 97.6 && su < 104.4 && sv > -46.5 && sv < 48.0) return false;   // CV2 <-> Big Pool concrete walk
     if (su > -56.5 && su < 96.0 && sv > 42.5 && sv < 50.8) return false;    // south SRAC paver promenade
+    // Campus Village central quad axial promenade, uphill ramp corridor, CV2 SW corner terrace & CVC courtyard hill
+    const qrx = x - 285.0, qrz = z - 38.0;
+    const qu = qrx * 0.8585 - qrz * 0.5128, qv = qrx * 0.5128 + qrz * 0.8585;
+    if (qu > -102.0 && qu < -20.0 && qv > -4.5 && qv < 18.5) return false;
+    if (qu > -24.5 && qu < 34.5 && qv > -17.5 && qv < 22.5) return false;
+    if (qu > 14.0 && qu < 54.0 && qv > -55.0 && qv < -22.0) return false;
+    if (qu > -23.0 && qu < -2.0 && qv > -76.0 && qv < -16.0) return false;
     for (const [px, pz] of palms) if ((x - px) ** 2 + (z - pz) ** 2 < 25) return false;
     return true;
   };

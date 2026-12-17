@@ -195,6 +195,88 @@ function paintSjsuPlazas(ctx, field, s) {
   ctx.fillStyle = '#b8423a';
   poly(rect(sOx, sOz, ux, uz, vx, vz, -56.0, 42.0, 49.7, 50.25));
   ctx.fill();
+  // 9. Campus Village Dorm District & Joe West Hall Plaza
+  // Anchored at central quad origin (285.0, 38.0) in campus-grid axes (ux, uz = ENE; vx, vz = SSE)
+  const qOx = 285.0, qOz = 38.0;
+  // Uphill ramp concrete sidewalk between SRAC south wall & Dining Commons -> CV2 SW corner terrace
+  ctx.fillStyle = '#dad5ca';
+  poly(rect(qOx, qOz, ux, uz, vx, vz, -104.0, -52.0, 4.4, 17.4));
+  ctx.fill();
+  poly(rect(qOx, qOz, ux, uz, vx, vz, -58.0, -21.0, -5.0, 17.5));
+  ctx.fill();
+  // Central Campus Village Quad promenade & checkerboard architectural paving
+  ctx.fillStyle = '#dbd6cb';
+  poly(rect(qOx, qOz, ux, uz, vx, vz, -24.0, 34.0, -18.5, 25.5));
+  ctx.fill();
+  ctx.fillStyle = '#cfc9bd';
+  for (let u = -22; u < 30; u += 4.5) {
+    for (let v = -16; v < 22; v += 4.5) {
+      if ((Math.floor((u + 22) / 4.5) + Math.floor((v + 16) / 4.5)) % 2 === 0) {
+        poly(rect(qOx, qOz, ux, uz, vx, vz, u, u + 4.5, v, v + 4.5));
+        ctx.fill();
+      }
+    }
+  }
+  // Clean central axial promenade paving straight ENE into CVB's grand entrance portico
+  ctx.fillStyle = '#e0dbd0';
+  poly(rect(qOx, qOz, ux, uz, vx, vz, -25.0, 34.0, -5.4, 5.4));
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(92, 86, 76, 0.20)';
+  ctx.lineWidth = Math.max(1, 0.20 * s);
+  for (let u = -24; u <= 32; u += 3.5) {
+    ctx.beginPath();
+    ctx.moveTo(X(qOx + ux * u + vx * -5.4), Z(qOz + uz * u + vz * -5.4));
+    ctx.lineTo(X(qOx + ux * u + vx * 5.4), Z(qOz + uz * u + vz * 5.4));
+    ctx.stroke();
+  }
+  // Symmetrical manicured green grass lawns flanking the central CV axial walk
+  ctx.fillStyle = palette.grass;
+  poly(rect(qOx, qOz, ux, uz, vx, vz, -16.5, 20.5, -14.8, -6.2));
+  ctx.fill();
+  poly(rect(qOx, qOz, ux, uz, vx, vz, -16.5, 20.5, 6.2, 19.2));
+  ctx.fill();
+  // CV2 East Courtyard green lawns & diagonal walkways
+  ctx.fillStyle = '#dad5ca';
+  poly(rect(qOx, qOz, ux, uz, vx, vz, -24.0, 0.5, -79.0, -16.0));
+  ctx.fill();
+  ctx.fillStyle = palette.grass;
+  poly(rect(qOx, qOz, ux, uz, vx, vz, -21.5, -3.5, -74.0, -52.0));
+  ctx.fill();
+  poly(rect(qOx, qOz, ux, uz, vx, vz, -21.5, -3.5, -46.0, -22.0));
+  ctx.fill();
+  ctx.strokeStyle = '#e0dbd0';
+  ctx.lineWidth = 3.2 * s;
+  ctx.beginPath();
+  ctx.moveTo(X(qOx + ux * -22.5 + vx * -20.0), Z(qOz + uz * -22.5 + vz * -20.0));
+  ctx.lineTo(X(qOx + ux * -2.5 + vx * -75.0), Z(qOz + uz * -2.5 + vz * -75.0));
+  ctx.stroke();
+  // CVC inner courtyard paved perimeter + flagstone accent strip
+  ctx.fillStyle = '#d7d2c7';
+  poly(rect(qOx, qOz, ux, uz, vx, vz, 10.0, 56.0, -58.0, -18.0));
+  ctx.fill();
+  ctx.fillStyle = '#8b9094';
+  poly(rect(qOx, qOz, ux, uz, vx, vz, 16.0, 32.0, -31.0, -25.0));
+  ctx.fill();
+  // Paseo de San Carlos north promenade + manicured palm lawn strip along CV2 & CVC
+  ctx.fillStyle = '#d8d3c8';
+  poly(rect(qOx, qOz, ux, uz, vx, vz, -60.0, 64.0, -90.5, -84.0));
+  ctx.fill();
+  ctx.fillStyle = palette.grass;
+  poly(rect(qOx, qOz, ux, uz, vx, vz, -56.0, 62.0, -84.0, -79.2));
+  ctx.fill();
+  // Joe West Hall East front manicured lawn + curved concrete approach walk
+  ctx.fillStyle = palette.grass;
+  poly(rect(qOx, qOz, ux, uz, vx, vz, -27.0, -2.5, 22.0, 81.0));
+  ctx.fill();
+  ctx.fillStyle = '#dad5ca';
+  poly(rect(qOx, qOz, ux, uz, vx, vz, -9.0, 1.5, 24.0, 84.0));
+  ctx.fill();
+  ctx.strokeStyle = '#e0dbd0';
+  ctx.lineWidth = 3.8 * s;
+  ctx.beginPath();
+  ctx.moveTo(X(qOx + ux * -24.5 + vx * 51.0), Z(qOz + uz * -24.5 + vz * 51.0));
+  ctx.lineTo(X(qOx + ux * -4.0 + vx * 44.0), Z(qOz + uz * -4.0 + vz * 44.0));
+  ctx.stroke();
 }
 
 export function paintGround(data, field, renderer, maxSide = 4096) {
