@@ -78,17 +78,19 @@ export const LANDMARKS = {
 };
 
 export function buildLandmarks(records, heightAt, grid) {
-  const material = solidMaterial(true), waterMat = waterMaterial(), group = new THREE.Group(), built = [], floors = [], roofs = [];
+  const material = solidMaterial(true), waterMat = waterMaterial(), group = new THREE.Group(), built = [], floors = [], ceils = [], roofs = [], colliders = [];
   for (const rec of records) {
     const build = LANDMARKS[rec.id];
     if (!build) continue;
     try {
       const obj = build({ THREE, building: rec, heightAt, palette, paint: paintLit, mergeGeometries, material });
       obj.name = `landmark:${rec.id}`;
-      const { collide, floorAt, roofed } = obj.userData;
-      if (collide) { rec.collide = collide; if (grid) widen(grid, rec, collide); }
+      const { collide, floorAt, ceilAt, roofed, resolveCollision } = obj.userData;
+      if (collide) { rec.collide = collide; if (collide.length && grid) widen(grid, rec, collide); }
       if (floorAt) floors.push(floorAt);
+      if (ceilAt) ceils.push(ceilAt);
       if (roofed) roofs.push(roofed);
+      if (resolveCollision) colliders.push(resolveCollision);
       group.add(obj);
       built.push(rec.id);
     } catch (e) { console.warn(`landmark ${rec.id} failed to build:`, e); } // a silent failure is easy to miss: check toolkit.info.landmarks
@@ -108,14 +110,16 @@ export function buildLandmarks(records, heightAt, grid) {
       try {
         const obj = build({ THREE, heightAt, palette, paint: paintLit, mergeGeometries, material, waterMat });
         obj.name = `landmark:${id}`;
-        const { collide, floorAt, roofed } = obj.userData || {};
-        if (collide && grid) {
+        const { collide, floorAt, ceilAt, roofed, resolveCollision } = obj.userData || {};
+        if (collide && collide.length && grid) {
           const base = obj.position.y - 1;
           const rec = { id, base, top: base + 12, rings: collide, collide };
           widen(grid, rec, collide);
         }
         if (floorAt) floors.push(floorAt);
+        if (ceilAt) ceils.push(ceilAt);
         if (roofed) roofs.push(roofed);
+        if (resolveCollision) colliders.push(resolveCollision);
         group.add(obj);
         built.push(id);
       } catch (e) { console.warn(`landmark ${id} failed to build:`, e); }
@@ -123,9 +127,11 @@ export function buildLandmarks(records, heightAt, grid) {
   }
   let triangles = 0, drawCalls = 0;
   group.traverse(o => { if (o.isMesh) { drawCalls++; const g = o.geometry; triangles += (g.index ? g.index.count : g.attributes.position.count) / 3; } });
-  const floorAt = floors.length ? (x, z) => floors.reduce((h, f) => Math.max(h, f(x, z)), -Infinity) : null;
+  const floorAt = floors.length ? (x, z, y) => floors.reduce((h, f) => Math.max(h, f(x, z, y)), -Infinity) : null;
+  const ceilAt = ceils.length ? (x, z, y) => ceils.reduce((h, f) => Math.min(h, f(x, z, y)), Infinity) : null;
   const roofed = roofs.length ? (x, y, z) => roofs.some(f => f(x, y, z)) : null;
-  return { group, floorAt, roofed, stats: { landmarks: built, drawCalls, triangles } };
+  const resolveCollision = colliders.length ? (pos, r) => { for (const f of colliders) f(pos, r); } : null;
+  return { group, floorAt, ceilAt, roofed, resolveCollision, stats: { landmarks: built, drawCalls, triangles } };
 }
 
 // Register a record in every grid cell its collision outlines touch, so collision finds it there too.
