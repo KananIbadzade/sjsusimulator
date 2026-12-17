@@ -36,6 +36,7 @@ import spartanMemorial from './spartan_memorial.js';
 import facultyOffices from './faculty_offices.js';
 import itBuilding from './it_building.js';
 import spartanRoseGarden from './spartan_rose_garden.js';
+import { campusVillage2, campusVillageC, campusVillageB, campusVillageA } from './campus_village.js';
 import { towerLawnFountain, uchidaBikeCage, towerAxisPlaza } from './tower_lawn_details.js';
 
 export const LANDMARKS = {
@@ -64,6 +65,10 @@ export const LANDMARKS = {
   w25774806: facultyOffices,   // Faculty Offices Building (FOB)
   w25775903: itBuilding,       // Information Technology (IT / University Technology Services)
   w791962171: null,            // IT Building SW mechanical screen enclosure (modeled inside itBuilding)
+  w594034896: campusVillage2,  // Campus Village 2 (CV2)
+  w25774740: campusVillageC,   // Campus Village C (CVC)
+  w25774742: campusVillageB,   // Campus Village B (CVB)
+  w25774741: campusVillageA,   // Campus Village A (CVA)
 };
 
 export function buildLandmarks(records, heightAt, grid) {
