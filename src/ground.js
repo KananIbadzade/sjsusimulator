@@ -283,6 +283,30 @@ function paintSjsuPlazas(ctx, field, s) {
   ctx.moveTo(X(qOx + ux * -24.5 + vx * 51.0), Z(qOz + uz * -24.5 + vz * 51.0));
   ctx.lineTo(X(qOx + ux * -4.0 + vx * 44.0), Z(qOz + uz * -4.0 + vz * 44.0));
   ctx.stroke();
+  // 10. SJSU West Garage 4th St driveway apron, NE terrace apron, WG/Duncan alley, & Duncan plazas/tunnel/courtyard
+  ctx.fillStyle = '#cfcac0';
+  poly(rect(-178.8, 324.5, ux, uz, vx, vz, -7.5, 4.0, -8.5, 8.5));
+  ctx.fill();
+  poly(rect(-193.5, 229.8, ux, uz, vx, vz, -7.5, 11.5, -6.0, 5.5));
+  ctx.fill();
+  ctx.fillStyle = palette.road;
+  poly(rect(-160.25, 311.65, ux, uz, vx, vz, 18.5, 27.5, 10.0, 84.0));
+  ctx.fill();
+  // Crosswalk stripes & green bike-lane crossing boxes on 4th St & San Salvador St (New Images 3, 4, 6, 7)
+  ctx.fillStyle = '#ece9e1';
+  for (let u = 19.6; u <= 26.2; u += 1.3) {
+    poly(rect(-160.25, 311.65, ux, uz, vx, vz, u, u + 0.65, 76.5, 80.5));
+    ctx.fill();
+  }
+  ctx.fillStyle = '#5ca34d';
+  poly(rect(-160.25, 311.65, ux, uz, vx, vz, -28.0, -25.8, -5.0, -1.5));
+  ctx.fill();
+  poly(rect(-160.25, 311.65, ux, uz, vx, vz, -28.0, -25.8, 4.5, 8.0));
+  ctx.fill();
+  for (let u = 19.5; u <= 26.5; u += 2.6) {
+    poly(rect(-160.25, 311.65, ux, uz, vx, vz, u, u + 1.5, 81.2, 84.2));
+    ctx.fill();
+  }
 }
 
 // A 2D context stand-in for the tree mask: paintSjsuPlazas draws through it at 1 px per metre. Hard paving and solid

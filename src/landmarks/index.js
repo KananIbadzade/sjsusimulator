@@ -40,6 +40,7 @@ import { campusVillage2, campusVillageC, campusVillageB, campusVillageA } from '
 import joeWestHall, { joeWestSkybridge } from './joe_west_hall.js';
 import campusVillagePlaza from './dorm_plaza.js';
 import { towerLawnFountain, uchidaBikeCage, towerAxisPlaza } from './tower_lawn_details.js';
+import westGarage from './west_garage.js';
 
 export const LANDMARKS = {
   s4: exampleTower,          // "Tower" in data/sample.json
@@ -75,6 +76,7 @@ export const LANDMARKS = {
   w25774741: campusVillageA,   // Campus Village A (CVA)
   w25774755: joeWestHall,      // Joe West Hall (JWH)
   w1020998411: joeWestSkybridge, // Joe West <-> Dining Commons Blue Skybridge
+  w25774765: westGarage,       // SJSU West Garage (4th St & San Salvador)
 };
 
 export function buildLandmarks(records, heightAt, grid) {
