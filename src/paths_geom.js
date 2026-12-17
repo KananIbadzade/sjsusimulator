@@ -8,7 +8,9 @@
 // - roads: asphalt, plus 15 cm concrete curbs on streets 7 m or wider, left out where another road or a foot path
 //   meets the curb (driveways, crossings);
 // - OSM paving areas and the hard plazas painted by ground.js: a band in their own colour along every edge that meets
-//   lawn.
+//   lawn;
+// - ordinary buildings of 300 m2 or more (not landmarks, which have their own plinths): a 0.9 m concrete apron where
+//   the wall meets lawn, so walls stand on a crisp edge instead of a blurred texel.
 // Strips stop exactly at building footprints, at hard plazas (their own paint stays) and under raised landmark floors.
 // Everything is merged into 200 m chunks on one shared solidMaterial and drawn only near the camera; further out the
 // painted canvas looks the same.
@@ -24,8 +26,9 @@ const BLUR = 0.25;                    // reach past a painted edge, to cover its
 const LIFT = { road: 0.03, edge: 0.035, core: 0.06, steps: 0.07, band: 0.045 }; // above heightAt (m)
 const CURB = { minWidth: 7, top: 0.25, height: 0.15, probe: 0.6 };
 const BAND = { inside: 0.5, outside: 0.3, probe: 0.9, minArea: 40 };
+const APRON = { width: 0.9, lift: 0.05, probe: 0.4, minArea: 300 };
 
-export function buildPathGeometry({ data, heightAt, buildings, ground, floorAt, range = 360 }) {
+export function buildPathGeometry({ data, heightAt, buildings, ground, floorAt, skipIds = new Set(), range = 360 }) {
   const [bx0, bz0, bx1, bz1] = BOX;
   const inBox = (x, z) => x > bx0 && x < bx1 && z > bz0 && z < bz1;
   const inBuilding = (x, z) => buildings.grid.at(x, z).some(b => inside(b.rings, x, z));
@@ -209,6 +212,35 @@ export function buildPathGeometry({ data, heightAt, buildings, ground, floorAt, 
     }
   }
 
+  // Building aprons. Each edge runs on past both corners by the apron width, so convex corners are filled; where that
+  // reaches into the building it is hidden by the walls, and over a neighbour or open hardscape it is left out.
+  let apronMetres = 0;
+  for (const rec of buildings.records) {
+    const r = rec.rings[0];
+    if (skipIds.has(rec.id) || Math.abs(area(r)) < APRON.minArea || !r.some(([x, z]) => inBox(x, z))) continue;
+    for (let i = 0; i < r.length; i++) {
+      const [ax, az] = r[i], [bx, bz] = r[(i + 1) % r.length], L = Math.hypot(bx - ax, bz - az);
+      if (L < 0.5) continue;
+      const dx = (bx - ax) / L, dz = (bz - az) / L;
+      let nx = dz, nz = -dx;
+      if (inside(rec.rings, (ax + bx) / 2 + nx * 0.2, (az + bz) / 2 + nz * 0.2)) { nx = -nx; nz = -nz; }
+      const len = L + 2 * APRON.width, n = Math.ceil(len / STEP), S = [];
+      for (let k = 0; k <= n; k++) {
+        const t = -APRON.width + len * k / n, x = ax + dx * t, z = az + dz * t;
+        const mx = x + nx * APRON.width / 2, mz = z + nz * APRON.width / 2, px = x + nx * (APRON.width + APRON.probe), pz = z + nz * (APRON.width + APRON.probe);
+        S.push({ x, z, ok: inBox(x, z) && !raised(mx, mz) && !inBuilding(mx, mz) && !ground.blocked(mx, mz) && !ground.blocked(px, pz) && !inBuilding(px, pz) });
+      }
+      for (let k = 0; k < n; k++) {
+        const p = S[k], q = S[k + 1];
+        if (!p.ok || !q.ok) continue;
+        const ch = chunkAt((p.x + q.x) / 2, (p.z + q.z) / 2);
+        const at = (s, o) => { const x = s.x + nx * o, z = s.z + nz * o; return [x, heightAt(x, z) + APRON.lift, z]; };
+        quad(ch, at(p, -0.05), at(q, -0.05), at(q, APRON.width), at(p, APRON.width), colour(palette.paving), UP);
+        triangles += 2; apronMetres += Math.hypot(q.x - p.x, q.z - p.z);
+      }
+    }
+  }
+
   const material = solidMaterial(), group = new THREE.Group(), meshes = [];
   group.name = 'paths-geom';
   for (const { P, C } of chunks.values()) {
@@ -221,7 +253,7 @@ export function buildPathGeometry({ data, heightAt, buildings, ground, floorAt, 
     const mesh = new THREE.Mesh(g, material);
     group.add(mesh); meshes.push(mesh);
   }
-  const stats = { chunks: meshes.length, triangles, stripKm: +(stripMetres / 1000).toFixed(1), curbKm: +(curbMetres / 1000).toFixed(1), bandKm: +(bandMetres / 1000).toFixed(2) };
+  const stats = { chunks: meshes.length, triangles, stripKm: +(stripMetres / 1000).toFixed(1), curbKm: +(curbMetres / 1000).toFixed(1), bandKm: +(bandMetres / 1000).toFixed(2), apronKm: +(apronMetres / 1000).toFixed(1) };
   group.userData.stats = stats;
   const update = cam => {
     for (const m of meshes) m.visible = m.geometry.boundingSphere.center.distanceTo(cam) - m.geometry.boundingSphere.radius < range;
