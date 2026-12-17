@@ -155,6 +155,13 @@ function paintSjsuPlazas(ctx, field, s) {
   poly(rect(-182.0, -32.0, ux, uz, vx, vz, -14.0, 14.0, -8.5, 9.5));
   ctx.fill();
 
+  // 7b. Paseo de San Antonio terrace between CCB & SWC + Music Building 7th St Paseo front apron
+  ctx.fillStyle = '#dcd7cc';
+  poly(rect(-35.0, 12.5, ux, uz, vx, vz, -16.0, 22.0, -9.5, 9.5));
+  ctx.fill();
+  poly(rect(6.0, -29.0, u7x, u7z, v7x, v7z, -16.0, 18.0, -9.0, 7.0));
+  ctx.fill();
+
   // 8. SRAC & Connected Aquatics Complex: unified pool deck pad, south paver walk, CV2 walkway & Paseo mulch beds
   const sOx = 124.15, sOz = 87.0;
   // Concrete aquatics pad under connected small pools + big 50m Olympic competition pool (eliminates grass bleed)
