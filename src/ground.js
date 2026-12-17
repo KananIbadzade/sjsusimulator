@@ -286,8 +286,9 @@ function paintSjsuPlazas(ctx, field, s) {
 }
 
 // A 2D context stand-in for the tree mask: paintSjsuPlazas draws through it at 1 px per metre. Hard paving and solid
-// walk strokes become blocked (white), lawn patches are cleared (black), planting beds and faint joint lines leave the
-// mask as it was. Every filled polygon is recorded in world metres, in paint order, with its colour and whether it is
+// walk strokes become blocked (white), lawn patches clear the plaza paint under them (black), planting beds and faint
+// joint lines leave the mask as it was. Roads and paths are drawn into the mask after this, so a lawn patch never
+// reopens a walk. Every filled polygon is recorded in world metres, in paint order, with its colour and whether it is
 // hard paving.
 function plazaRecorder(ctx, field) {
   const polys = [];
@@ -348,13 +349,13 @@ export function paintGround(data, field, renderer, maxSide = 4096) {
   m.width = Math.ceil(field.W); m.height = Math.ceil(field.D);
   const mc = m.getContext('2d', { willReadFrequently: true });
   paintAreas(mc, data, field, 1, ['pitch', 'paving', 'water'], true);
-  paintWays(mc, data, field, 1, true);
   let plazas = [];
   if (data.treeSpecs && data.treeSpecs.length) {
     const { recorder, polys } = plazaRecorder(mc, field);
     paintSjsuPlazas(recorder, field, 1);
     plazas = polys;
   }
+  paintWays(mc, data, field, 1, true); // last, so a plaza lawn patch never reopens a road or path
   const px = mc.getImageData(0, 0, m.width, m.height).data;
   const blocked = (x, z) => {
     const i = Math.floor(x - field.x0), j = Math.floor(z - field.z0);

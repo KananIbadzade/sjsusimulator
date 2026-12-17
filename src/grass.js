@@ -42,7 +42,8 @@ function tuft() {
 }
 
 // Mark every 0.5 m cell under landmark geometry that comes within 1.2 m of the ground (pads, rims, planters, benches).
-function lowGeometryMask(group, heightAt) {
+// Every triangle is filled, however large, clamped to the mask grid.
+export function lowGeometryMask(group, heightAt) {
   const [x0, z0, x1, z1] = BOX, W = Math.ceil((x1 - x0) / MASK), H = Math.ceil((z1 - z0) / MASK);
   const mask = new Uint8Array(W * H), v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
   const mark = (x, z) => { const i = Math.floor((x - x0) / MASK), j = Math.floor((z - z0) / MASK); if (i >= 0 && j >= 0 && i < W && j < H) mask[j * W + i] = 1; };
@@ -53,17 +54,17 @@ function lowGeometryMask(group, heightAt) {
     for (let t = 0; t + 2 < n; t += 3) {
       for (let k = 0; k < 3; k++) v[k].fromBufferAttribute(pos, idx ? idx.getX(t + k) : t + k).applyMatrix4(o.matrixWorld);
       const [a, b, c] = v, cx = (a.x + b.x + c.x) / 3, cz = (a.z + b.z + c.z) / 3;
-      if (cx < x0 || cx > x1 || cz < z0 || cz > z1) continue;
+      if (Math.max(a.x, b.x, c.x) < x0 || Math.min(a.x, b.x, c.x) > x1 || Math.max(a.z, b.z, c.z) < z0 || Math.min(a.z, b.z, c.z) > z1) continue;
       if (Math.min(a.y, b.y, c.y) > heightAt(cx, cz) + 1.2) continue;
       mark(cx, cz);
-      const ia = Math.floor((Math.min(a.x, b.x, c.x) - x0) / MASK), ib = Math.floor((Math.max(a.x, b.x, c.x) - x0) / MASK);
-      const ja = Math.floor((Math.min(a.z, b.z, c.z) - z0) / MASK), jb = Math.floor((Math.max(a.z, b.z, c.z) - z0) / MASK);
+      const ia = Math.max(0, Math.floor((Math.min(a.x, b.x, c.x) - x0) / MASK)), ib = Math.min(W - 1, Math.floor((Math.max(a.x, b.x, c.x) - x0) / MASK));
+      const ja = Math.max(0, Math.floor((Math.min(a.z, b.z, c.z) - z0) / MASK)), jb = Math.min(H - 1, Math.floor((Math.max(a.z, b.z, c.z) - z0) / MASK));
       const d = (b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z);
-      if (Math.abs(d) < 1e-6 || (ib - ia + 1) * (jb - ja + 1) > 40000) continue; // vertical faces cover no area
+      if (Math.abs(d) < 1e-6) continue; // vertical faces cover no area
       for (let j = ja; j <= jb; j++) for (let i = ia; i <= ib; i++) {
         const px = x0 + (i + 0.5) * MASK, pz = z0 + (j + 0.5) * MASK;
         const u = ((b.x - px) * (c.z - pz) - (c.x - px) * (b.z - pz)) / d, w = ((c.x - px) * (a.z - pz) - (a.x - px) * (c.z - pz)) / d;
-        if (u >= -0.05 && w >= -0.05 && u + w <= 1.05 && i >= 0 && j >= 0 && i < W && j < H) mask[j * W + i] = 1;
+        if (u >= -0.05 && w >= -0.05 && u + w <= 1.05) mask[j * W + i] = 1;
       }
     }
   });

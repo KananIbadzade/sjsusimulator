@@ -30,18 +30,21 @@ export function makeHeightField(t) {
   return { heightAt, grid, x0, z0, W, D, sx, sz, cx, cz };
 }
 
-// The terrain mesh, textured with the painted ground canvas (ground.js) in world space, plus an apron out to the
-// horizon so the edge of the data never shows as a cliff against the sky.
-// 64 x 64 random bytes, read with texelFetch and interpolated in the shader (value noise).
+// 64 x 64 random bytes, read with texelFetch and interpolated in the shader (value noise). Made once and shared by every
+// terrain built in this page.
+let grain = null;
 function grainTexture() {
+  if (grain) return grain;
   const n = 64, a = new Uint8Array(n * n);
   let s = 0x9e3779b9;
   for (let i = 0; i < a.length; i++) { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; a[i] = (s >>> 0) & 255; }
   const t = new THREE.DataTexture(a, n, n, THREE.RedFormat, THREE.UnsignedByteType);
   t.needsUpdate = true;
-  return t;
+  return (grain = t);
 }
 
+// The terrain mesh, textured with the painted ground canvas (ground.js) in world space, plus an apron out to the
+// horizon so the edge of the data never shows as a cliff against the sky.
 export function buildTerrain(field, groundTex) {
   const { grid, x0, z0, W, D, sx, sz, cx, cz } = field;
   const pos = [], idx = [];
