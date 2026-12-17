@@ -46,7 +46,9 @@ export const LANDMARKS = {
   r22601: engineering,       // Charles W. Davidson College of Engineering (ENG)
   w25774831: studentUnion,   // Diaz Compean Student Union (SU)
   w1078071070: isb,          // Interdisciplinary Science Building (ISB)
-  w1078136775: srac,         // Spartan Recreation and Aquatic Center (SRAC)
+  w1078136775: srac,         // Spartan Recreation and Aquatic Center (SRAC) + connected Aquatics Complex
+  w1078136776: null,         // SRAC North Aquatics Pavilion (modeled inside srac)
+  w1078136777: null,         // SRAC South Aquatics Pavilion (modeled inside srac)
   w503822366: cefcuStadium,  // CEFCU Stadium West/South Bowl + Field (South Campus)
   w1077880724: spartanAthletics, // Spartan Athletics Center (East side of CEFCU Stadium)
   w25774723: eventCenter,    // Provident Credit Union Event Center (PCUEC)
