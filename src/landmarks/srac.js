@@ -35,13 +35,25 @@ export default function buildSRAC({ THREE, building, heightAt, paint, mergeGeome
   };
   const fpUV = outer.map(toUV);
 
-  // Sample terrain across the full connected Aquatics Deck so the flat deck clears every slope point cleanly.
+  // One continuous deck outline (campus-grid u, v) shared by the deck mesh, its terrain sampling and floorAt.
+  const unifiedDeckPoly = [
+    [-17.4, 25.5], [-16.3, 20.1], [-14.4, 18.8], [-1.7, 16.5],
+    [41.5, 16.7], [41.5, 13.6], [60.0, 13.6], [60.0, -3.3],
+    [57.9, -3.3], [57.9, -26.6], [94.4, -26.6], [94.4, 34.8],
+    [56.3, 34.8], [56.3, 42.3], [-17.4, 42.3],
+  ];
+  const inDeck = (u, v) => {
+    let c = false;
+    for (let i = 0, j = unifiedDeckPoly.length - 1; i < unifiedDeckPoly.length; j = i++) {
+      const [ui, vi] = unifiedDeckPoly[i], [uj, vj] = unifiedDeckPoly[j];
+      if ((vi > v) !== (vj > v) && u < (uj - ui) * (v - vi) / (vj - vi) + ui) c = !c;
+    }
+    return c;
+  };
+  // Sample terrain every 2 m across the whole deck outline so the flat deck clears its highest ground point.
   let maxDeckG = 0;
-  for (const [du, dv] of [
-    [-16, 20], [-16, 41], [20, 18], [20, 41], [56, 16], [56, 41],
-    [60, -25], [93, -25], [76, 4], [93, 33], [60, 33],
-  ]) {
-    maxDeckG = Math.max(maxDeckG, gY(du, dv));
+  for (let du = -17.4; du <= 94.4; du += 2) {
+    for (let dv = -26.6; dv <= 42.3; dv += 2) if (inDeck(du, dv)) maxDeckG = Math.max(maxDeckG, gY(du, dv));
   }
   const deckY = maxDeckG + 0.14; // flat aquatics deck surface above building.base (sunk to -1.1 m below)
 
@@ -554,12 +566,6 @@ export default function buildSRAC({ THREE, building, heightAt, paint, mergeGeome
   // Connects the small courtyard pools seamlessly east into the big 50m Olympic pool!
   // ============================================================================
   // 7a. ONE Continuous Raised Concrete Aquatics Deck (sunk -1.1 m so zero floating on slope!)
-  const unifiedDeckPoly = [
-    [-17.4, 25.5], [-16.3, 20.1], [-14.4, 18.8], [-1.7, 16.5],
-    [41.5, 16.7], [41.5, 13.6], [60.0, 13.6], [60.0, -3.3],
-    [57.9, -3.3], [57.9, -26.6], [94.4, -26.6], [94.4, 34.8],
-    [56.3, 34.8], [56.3, 42.3], [-17.4, 42.3],
-  ];
   prismUV(unifiedDeckPoly, -1.1, deckY, C.poolDeck);
 
   // 7b. West Poolside Sunbathing Turf Lawn (bottom-left of Image 2!)
@@ -857,10 +863,7 @@ export default function buildSRAC({ THREE, building, heightAt, paint, mergeGeome
   const deckWorldY = y0 + deckY;
   mesh.userData.floorAt = (wx, wz) => {
     const [u, v] = toUV([wx, wz]);
-    if ((u >= -17.4 && u <= 56.4 && v >= 16.5 && v <= 42.2) || (u >= 57.5 && u <= 94.2 && v >= -26.5 && v <= 34.7)) {
-      return deckWorldY;
-    }
-    return -Infinity;
+    return inDeck(u, v) ? deckWorldY : -Infinity;
   };
   return mesh;
 }
