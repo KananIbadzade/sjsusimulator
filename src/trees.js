@@ -137,6 +137,14 @@ function campusPalms() {
   out.push([-221.7, 28.8, 2, 19.0, 2.8]);
   out.push([-225.2, 15.0, 2, 8.6, 2.1]);
   out.push([-215.5, 25.0, 2, 8.4, 2.1]);
+  // 5. SRAC Aquatics Complex — California Fan Palm row along east Big Pool / CV2 wall + south gate palms
+  const sOx = 124.15, sOz = 87.0;
+  for (const pv of [-18, -8, 2, 12, 22]) {
+    out.push([sOx + ux * 95.8 + vx * pv, sOz + uz * 95.8 + vz * pv, 2, 12.6, 2.5]);
+  }
+  for (const [pu, pv] of [[20.5, 40.6], [53.2, 40.6]]) {
+    out.push([sOx + ux * pu + vx * pv, sOz + uz * pu + vz * pv, 2, 8.8, 2.1]);
+  }
   return out;
 }
 
@@ -165,6 +173,13 @@ export function buildTrees(data, heightAt, buildings, ground) {
     if ((x + 183.3) ** 2 + (z + 32.8) ** 2 < 25) return false;     // MDA north square magnolia planter
     if ((x + 120.7) ** 2 + (z + 52.5) ** 2 < 56.25) return false;  // Smith & Carlos terracotta seating circle
     if ((x + 120.0) ** 2 + (z + 33.2) ** 2 < 25) return false;     // Smith & Carlos statue podium
+    // SRAC connected Aquatics Complex (small pools + big 50m Olympic pool + CV2 concrete walk + south promenade)
+    const srx = x - 124.15, srz = z - 87.0;
+    const su = srx * 0.8578 - srz * 0.5139, sv = srx * 0.5139 + srz * 0.8578;
+    if (su > -18.5 && su < 95.2 && sv > 13.0 && sv < 43.2) return false;    // small pools courtyard
+    if (su > 56.5 && su < 95.2 && sv > -40.5 && sv < 43.2) return false;    // big 50m competition pool & pavilions
+    if (su > 97.6 && su < 104.4 && sv > -46.5 && sv < 48.0) return false;   // CV2 <-> Big Pool concrete walk
+    if (su > -56.5 && su < 96.0 && sv > 42.5 && sv < 50.8) return false;    // south SRAC paver promenade
     for (const [px, pz] of palms) if ((x - px) ** 2 + (z - pz) ** 2 < 25) return false;
     return true;
   };
