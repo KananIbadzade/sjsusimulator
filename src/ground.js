@@ -149,7 +149,53 @@ function paintSjsuPlazas(ctx, field, s) {
   poly(rect(-182.0, -32.0, ux, uz, vx, vz, -14.0, 14.0, -8.5, 9.5));
   ctx.fill();
 
-  // 8. Campus Village Dorm District & Joe West Hall Plaza
+  // 8. SRAC & Connected Aquatics Complex: unified pool deck pad, south paver walk, CV2 walkway & Paseo mulch beds
+  const sOx = 124.15, sOz = 87.0;
+  // Concrete aquatics pad under connected small pools + big 50m Olympic competition pool (eliminates grass bleed)
+  ctx.fillStyle = '#d8d4cb';
+  poly(rect(sOx, sOz, ux, uz, vx, vz, -18.0, 95.0, 13.5, 43.0));
+  ctx.fill();
+  poly(rect(sOx, sOz, ux, uz, vx, vz, 57.5, 95.0, -40.5, 43.0));
+  ctx.fill();
+  // Main entrance concrete plaza & Paseo de San Carlos tan mulch planting bed
+  ctx.fillStyle = '#dcd7cc';
+  poly(rect(sOx, sOz, ux, uz, vx, vz, -62.0, -41.5, -45.5, -22.5));
+  ctx.fill();
+  ctx.fillStyle = '#c2a47c';
+  poly(rect(sOx, sOz, ux, uz, vx, vz, -44.0, 58.0, -46.2, -40.2));
+  ctx.fill();
+  // NE Aquatics Pavilion (w1078136776) north planting bed + corner concrete apron
+  ctx.fillStyle = '#dcd7cc';
+  poly(rect(sOx, sOz, ux, uz, vx, vz, 57.5, 108.5, -51.0, -39.5));
+  ctx.fill();
+  ctx.fillStyle = '#a99679';
+  poly(rect(sOx, sOz, ux, uz, vx, vz, 60.0, 93.5, -46.8, -40.4));
+  ctx.fill();
+  // CV2 <-> Big Pool pedestrian concrete walkway + flanking landscaped planting strips
+  ctx.fillStyle = '#b4a183';
+  poly(rect(sOx, sOz, ux, uz, vx, vz, 94.5, 107.0, -40.5, 44.0));
+  ctx.fill();
+  ctx.fillStyle = '#dcd7cc';
+  poly(rect(sOx, sOz, ux, uz, vx, vz, 98.4, 103.6, -47.0, 50.5));
+  ctx.fill();
+  // South pedestrian stone-paver promenade between SRAC & Washburn Hall / S 8th St
+  ctx.fillStyle = '#d1cbc0';
+  poly(rect(sOx, sOz, ux, uz, vx, vz, -56.5, 98.5, 42.8, 50.2));
+  ctx.fill();
+  // Subtle paver joints along the south SRAC promenade
+  ctx.strokeStyle = 'rgba(92, 86, 76, 0.22)';
+  ctx.lineWidth = Math.max(1, 0.20 * s);
+  for (let u = -52.5; u < 98.5; u += 4.0) {
+    ctx.beginPath();
+    ctx.moveTo(X(sOx + ux * u + vx * 43.2), Z(sOz + uz * u + vz * 43.2));
+    ctx.lineTo(X(sOx + ux * u + vx * 49.8), Z(sOz + uz * u + vz * 49.8));
+    ctx.stroke();
+  }
+  // Red curb accent along south side of SRAC promenade (facing Washburn Hall lawn)
+  ctx.fillStyle = '#b8423a';
+  poly(rect(sOx, sOz, ux, uz, vx, vz, -56.0, 42.0, 49.7, 50.25));
+  ctx.fill();
+  // 9. Campus Village Dorm District & Joe West Hall Plaza
   // Anchored at central quad origin (285.0, 38.0) in campus-grid axes (ux, uz = ENE; vx, vz = SSE)
   const qOx = 285.0, qOz = 38.0;
   // Uphill ramp concrete sidewalk between SRAC south wall & Dining Commons -> CV2 SW corner terrace

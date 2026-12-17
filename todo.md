@@ -17,6 +17,14 @@ Placing a model on the player position puts it in the road if you were standing 
 
 Benches, lamps, and the bike rack by Duncan Hall / ISB were removed. That removal stays.
 
+## Done (verified)
+
+- **SRAC & Connected Aquatics Complex** (`w1078136775`, `w1078136776`, `w1078136777`, `16,084` tris, `1` draw call):
+  - Connected the west 6-lane lap pool + curved leisure pool into one continuous concrete aquatics deck with the big 50-meter east Olympic competition pool (lane lines, starting blocks, blue/gold pennant flags).
+  - Replaced the generic north (`w1078136776`) and south (`w1078136777`) aquatics pavilion blocks with matching cream/charcoal pavilions, added tall white concrete + angled brown wood-louver perimeter walls along the south promenade and Campus Village 2 walkway, and added S 8th St white security gates, emergency phone tower, flagpole, and bollards.
+  - Updated the gym clerestory to daylight silver-grey, rebuilt the SW corner & south facade (green fritted ribbon glass, bevel-framed corner window, projecting silver glass box, sloped canopy), cleared stray pool/walkway trees, added the CV2 poolside palm row, and painted the south paver promenade & CV2 walkway with hedges, benches, and lamps.
+  - Resolves the three 15 Dec 2026 SRAC flags (`(217.3, 0.9, 66.2)` big pool, `(197.6, 0.8, 52.8)` closing wall, `(194.8, 0.7, 65.9)` tree and separation wall).
+
 ## Flags from 15 Dec 2026
 
 | View | Note |
@@ -25,9 +33,6 @@ Benches, lamps, and the bike rack by Duncan Hall / ISB were removed. That remova
 | `pos: (-105.9, 1.4, 249.1), yaw: 3.28, pitch: 0.13, near: Interdisciplinary Science Building` | Other mouth of that tunnel. |
 | `pos: (-103.8, 1.4, 255.8), yaw: 0.20, pitch: -0.13, near: Duncan Hall` | Benches, lamps, and bike rack here were wrong. Removed. |
 | `pos: (-33.4, 0.6, 120.4), yaw: -2.80, pitch: 0.00` | MacQuarrie outdoor cafe terrace and Ginger Market. |
-| `pos: (217.3, 0.9, 66.2), yaw: 1.52, pitch: -0.13` | Big pool. |
-| `pos: (197.6, 0.8, 52.8), yaw: 5.35, pitch: 0.06` | Wall that closes that pool. |
-| `pos: (194.8, 0.7, 65.9), yaw: -0.07, pitch: -0.07, near: Spartan Recreation & Aquatic Center` | Tree and separation wall in this view are wrong. |
 | `pos: (197.7, 0.8, 123.7), yaw: -1.50, pitch: -0.06, near: The Commons` | Dining Commons is one floor on piers, not a solid block. |
 | `pos: (206.5, 1.0, 147.1), yaw: -0.98, pitch: -0.02` | Stairs up into the Dining Commons. |
 | `pos: (193.2, 0.8, 112.6), yaw: -0.68, pitch: 0.01, near: The Commons` | Ground should rise slightly toward the dorms. |
