@@ -207,7 +207,7 @@ The world uses clean, stylized low-poly geometry with flat colors, soft vertical
   4. Charles W. Davidson College of Engineering (`ENG`) — `r22601` (14,396 tris)
   5. Diaz Compean Student Union (`SU`) — `w25774831` (16,836 tris)
   6. Interdisciplinary Science Building (`ISB`) — `w1078071070` (9,719 tris)
-  7. Spartan Recreation and Aquatic Center (`SRAC`) — `w1078136775` (8,136 tris)
+  7. Spartan Recreation and Aquatic Center (`SRAC`) & Connected Aquatics Complex — `w1078136775` + north/south aquatics pavilions `w1078136776` / `w1078136777` (16,084 tris, 1 draw call; connected 50m Olympic pool, lap/leisure pools, tall concrete + wood-louver perimeter walls, S 8th St gates, SW corner/south promenade & CV2 walkway)
 - [x] Daylight visual review pass across all 8 landmarks loaded together (`78,894` tris in `7` draw calls, `4.0 ms` spawn, `0` errors; multi-hour time-of-day check follows in Milestone 6)
 
 ### Milestone 5 — SJSU Campus Life & Signature Mechanics
@@ -264,6 +264,8 @@ After V1 ships, accuracy and visual craft improve in four targeted waves—run l
   - [x] Tommie Smith & John Carlos Statue Plaza (central walkway landmark, PR #40)
   - [x] Wave 2 Main Campus halls: Clark Hall (`CL`, PR #36), MacQuarrie Hall (`MH`, PR #37), Duncan Hall (`DH`, PR #38), and Business Tower (`BT`, PR #39)
   - [x] Accuracy pass on KING, SCI, and YUH: library name letters, bamboo culms, a wider pyramid pad, the Science Building brick apron and white blossom crowns, and Uchida Hall's west terrace. The amphitheater is an interior classroom. Hommage à Archimède stands in the quad by Tower Hall, not at the Science Building entrance.
+  - [x] Accuracy pass on SRAC & Connected Aquatics Complex: unified concrete deck connecting the small lap/leisure pools to the big 50m east Olympic competition pool, north/south aquatics pavilions (`w1078136776`, `w1078136777`), tall white + wood-louver walls along CV2 & south promenade, S 8th St gates, daylight silver-grey gym clerestory, SW corner & south facade details, palm row, benches, lamps, and hedges.
+  - [x] West Garage (`w25774765`) and Duncan Hall (`w25774763`) walkable pass. Landmarks can now return `ceilAt` and `resolveCollision`, and `floorAt(x, z, y)` gets the player height, so a building can have decks and ramps. Duncan Hall has a walkable south-to-north tunnel, a courtyard, a raised terrace with stairs, and an east ADA ramp.
   - [ ] Wave 3 Main Campus halls: Sweeney Hall (`SH`), Campus Village (`CVA`/`CVB`/`CVC`/`CV2`), Boccardo Business Center (`BBC`)
   - [ ] Detailed plaza paving, crosswalks, court lines, and campus-wide per-building style table
 - **M11 — Optional Social / Live Features (P2):**
@@ -301,7 +303,7 @@ Do this in batches of about five buildings only when a footprint fails A1 or a w
 - [x] **B1. Campus garages.** The four campus garages use one shared deck style in `src/buildings.js` (horizontal slits, concrete bands, parapet). South Campus Garage is raised from the bad 6.8 m LiDAR reading to **12.6 m** (4 levels × 3.15 m). The 539 house garages stay small outbuildings. A ramp is not placed yet: the open face is not in the map data, so it waits for an `F` flag.
 - [x] **B2. Paths and grass.** Foot ways are stroked after the lawn variation, at least 3.2 m wide when OSM has no width, with a darker edge. Desktop ground texture is 6144 px on the long side. Paving stays clean. No new trees or benches.
 - [ ] **B3. Light props, last.** A few palms and benches only where a path audit or a later photo shows a real row. LiDAR places canopy height and width. It does not know palm from oak, and Google Maps is not a data feed for that.
-- [ ] **B4. Garage interiors, later.** Stairs, the open entrance face, and a few parked cars, once an `F` flag says which side is open. Not part of the shared deck style.
+- [ ] **B4. Garage interiors.** Done for the West Garage (`w25774765`): five walkable decks, four ramps, three stair towers, the 4th St entrance with gate arms, and instanced parked cars on every level. North, South and South Campus garages still use the shared deck style and can reuse `src/landmarks/garage_kit.js` (cars, block lettering, collision helper).
 
 ### What to hand over, and when
 
