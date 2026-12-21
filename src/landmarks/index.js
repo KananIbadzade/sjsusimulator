@@ -22,6 +22,7 @@ import cefcuStadium, { spartanAthletics } from './cefcu_stadium.js';
 import eventCenter from './event_center.js';
 import clarkHall from './clark_hall.js';
 import macquarrieHall from './macquarrie_hall.js';
+import dudleyMoorheadHall from './dudley_moorhead_hall.js';
 import duncanHall from './duncan_hall.js';
 import businessTower from './business_tower.js';
 import scienceBuilding from './science_building.js';
@@ -61,6 +62,7 @@ export const LANDMARKS = {
   w973338163: null,          // Unnamed OSM arena inner polygon inside Event Center (skip extrusion)
   w411542659: clarkHall,     // Robert D. Clark Hall (CL)
   w25774678: macquarrieHall, // MacQuarrie Hall (MH)
+  w25774770: dudleyMoorheadHall, // Dudley Moorhead Hall (DMH); the IRC wing is a plain shell
   w25774763: duncanHall,     // Duncan Hall (DH)
   w649334874: uchidaHall,     // Yoshihiro Uchida Hall (YUH) + Swenson Gate pylons
   w25774833: businessTower,  // Business Tower (BT)
