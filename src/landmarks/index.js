@@ -18,6 +18,7 @@ import mlkLibrary from './mlk_library.js';
 import hammerTheatre from './hammer_theatre.js';
 import engineering from './engineering.js';
 import studentUnion from './student_union.js';
+import internationalHouse from './international_house.js';
 import isb from './isb.js';
 import srac from './srac.js';
 import cefcuStadium, { spartanAthletics } from './cefcu_stadium.js';
@@ -59,6 +60,7 @@ export const LANDMARKS = {
   w26174501: hammerTheatre, // Hammer Theatre Center (HT)
   r22601: engineering,       // Charles W. Davidson College of Engineering (ENG)
   w25774831: studentUnion,   // Diaz Compean Student Union (SU)
+  w359599137: internationalHouse, // International House (IH)
   w1078071070: isb,          // Interdisciplinary Science Building (ISB)
   w1078136775: srac,         // Spartan Recreation and Aquatic Center (SRAC) + connected Aquatics Complex
   w1078136776: null,         // SRAC North Aquatics Pavilion (modeled inside srac)
