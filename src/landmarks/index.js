@@ -45,6 +45,7 @@ import centralClassroom, { paseoSanAntonioPlaza } from './central_classroom.js';
 import musicBuilding, { musicAnnex } from './music_building.js';
 import { campusVillage2, campusVillageC, campusVillageB, campusVillageA } from './campus_village.js';
 import joeWestHall, { joeWestSkybridge } from './joe_west_hall.js';
+import alquistBuilding from './alquist_building.js';
 import campusVillagePlaza from './dorm_plaza.js';
 import { towerLawnFountain, uchidaBikeCage, towerAxisPlaza } from './tower_lawn_details.js';
 import westGarage from './west_garage.js';
@@ -91,6 +92,7 @@ export const LANDMARKS = {
   w25774741: campusVillageA,   // Campus Village A (CVA)
   w25774755: joeWestHall,      // Joe West Hall (JWH)
   w1020998411: joeWestSkybridge, // Joe West <-> Dining Commons Blue Skybridge
+  r5333616: alquistBuilding, // Alfred E. Alquist Building (ALQ)
   w25774765: westGarage,       // SJSU West Garage (4th St & San Salvador)
 };
 
