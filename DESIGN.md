@@ -267,6 +267,7 @@ After V1 ships, accuracy and visual craft improve in four targeted waves—run l
   - [x] Accuracy pass on SRAC & Connected Aquatics Complex: unified concrete deck connecting the small lap/leisure pools to the big 50m east Olympic competition pool, north/south aquatics pavilions (`w1078136776`, `w1078136777`), tall white + wood-louver walls along CV2 & south promenade, S 8th St gates, daylight silver-grey gym clerestory, SW corner & south facade details, palm row, benches, lamps, and hedges.
   - [x] West Garage (`w25774765`) and Duncan Hall (`w25774763`) walkable pass. Landmarks can now return `ceilAt` and `resolveCollision`, and `floorAt(x, z, y)` gets the player height, so a building can have decks and ramps. Duncan Hall has a walkable south-to-north tunnel, a courtyard, a raised terrace with stairs, and an east ADA ramp.
   - [ ] Wave 3 Main Campus halls: Sweeney Hall (`SH`), Campus Village (`CVA`/`CVB`/`CVC`/`CV2`), Boccardo Business Center (`BBC`)
+  - The current building plan (11 waves of five) is in [docs/building-waves.md](docs/building-waves.md) and replaces this list.
   - [ ] Detailed plaza paving, crosswalks, court lines, and campus-wide per-building style table
 - **M11 — Optional Social / Live Features (P2):**
   - [ ] Live multiplayer students & petitioner-dodge leaderboard via Cloudflare Workers + Durable Objects + D1/KV
