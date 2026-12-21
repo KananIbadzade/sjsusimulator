@@ -46,6 +46,7 @@ import itBuilding from './it_building.js';
 import spartanRoseGarden from './spartan_rose_garden.js';
 import centralClassroom, { paseoSanAntonioPlaza } from './central_classroom.js';
 import musicBuilding, { musicAnnex } from './music_building.js';
+import artBuilding from './art_building.js';
 import { campusVillage2, campusVillageC, campusVillageB, campusVillageA } from './campus_village.js';
 import joeWestHall, { joeWestSkybridge } from './joe_west_hall.js';
 import alquistBuilding from './alquist_building.js';
@@ -92,6 +93,7 @@ export const LANDMARKS = {
   w25774674: centralClassroom, // Central Classroom Building (CCB)
   w25774728: musicBuilding,    // Music Building & Concert Hall (MUS / MT)
   w25790802: musicAnnex,       // Music Building East Wing / Annex
+  w25774609: artBuilding, // Art Building (ART)
   w594034896: campusVillage2,  // Campus Village 2 (CV2)
   w25774740: campusVillageC,   // Campus Village C (CVC)
   w25774742: campusVillageB,   // Campus Village B (CVB)
