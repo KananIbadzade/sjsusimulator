@@ -30,6 +30,7 @@ import uchidaHall from './uchida_hall.js';
 import boccardoGate from './boccardo_gate.js';
 import paseoFountain from './paseo_fountain.js';
 import studentWellness from './student_wellness.js';
+import associatedStudentsHouse from './associated_students_house.js';
 import sweeneyHall from './sweeney_hall.js';
 import spartanComplex from './spartan_complex.js';
 import spartanMemorial from './spartan_memorial.js';
@@ -66,6 +67,7 @@ export const LANDMARKS = {
   w25774833: businessTower,  // Business Tower (BT)
   w467837309: scienceBuilding, // Science Building (SCI)
   w411545037: studentWellness, // Student Wellness Center (SWC)
+  w372288906: associatedStudentsHouse, // Associated Students House (ASH)
   r22496: sweeneyHall,         // Sweeney Hall (SH) + open courtyard & tunnels
   r7974256: spartanComplex,    // Spartan Complex (SPXC + SPXE) + walkable SPXC tunnel
   w25780815: spartanMemorial,  // Spartan Memorial Chapel (SPM)
