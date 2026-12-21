@@ -15,6 +15,7 @@ import towerHall from './tower_hall.js';
 import washingtonSquare from './washington_square.js';
 import administration from './administration.js';
 import mlkLibrary from './mlk_library.js';
+import hammerTheatre from './hammer_theatre.js';
 import engineering from './engineering.js';
 import studentUnion from './student_union.js';
 import isb from './isb.js';
@@ -55,6 +56,7 @@ export const LANDMARKS = {
   w25774768: washingtonSquare, // Washington Square Hall (WSQ)
   w25774774: administration,  // Administration (ADM)
   w25774796: mlkLibrary,     // Dr. Martin Luther King, Jr. Library (KING)
+  w26174501: hammerTheatre, // Hammer Theatre Center (HT)
   r22601: engineering,       // Charles W. Davidson College of Engineering (ENG)
   w25774831: studentUnion,   // Diaz Compean Student Union (SU)
   w1078071070: isb,          // Interdisciplinary Science Building (ISB)
