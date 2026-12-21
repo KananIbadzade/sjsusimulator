@@ -25,6 +25,7 @@ import clarkHall from './clark_hall.js';
 import macquarrieHall from './macquarrie_hall.js';
 import duncanHall from './duncan_hall.js';
 import businessTower from './business_tower.js';
+import boccardoBusinessCenter from './boccardo_business_center.js';
 import scienceBuilding from './science_building.js';
 import smithCarlosStatue from './smith_carlos_statue.js';
 import uchidaHall from './uchida_hall.js';
@@ -67,6 +68,7 @@ export const LANDMARKS = {
   w25774763: duncanHall,     // Duncan Hall (DH)
   w649334874: uchidaHall,     // Yoshihiro Uchida Hall (YUH) + Swenson Gate pylons
   w25774833: businessTower,  // Business Tower (BT)
+  w25774691: boccardoBusinessCenter, // Boccardo Business Center (BBC)
   w467837309: scienceBuilding, // Science Building (SCI)
   w411545037: studentWellness, // Student Wellness Center (SWC)
   w372288906: associatedStudentsHouse, // Associated Students House (ASH)
