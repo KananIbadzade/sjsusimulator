@@ -167,7 +167,7 @@ export function buildLandmarks(records, heightAt, grid) {
         const { collide, floorAt, ceilAt, roofed, resolveCollision } = obj.userData || {};
         if (collide && collide.length && grid) {
           const base = obj.position.y - 1;
-          const rec = { id, base, top: base + 12, rings: collide, collide };
+          const rec = { id, base, top: base + 12, rings: collide, collide, extra: true };
           widen(grid, rec, collide);
         }
         if (floorAt) floors.push(floorAt);
@@ -215,6 +215,7 @@ function foundations(records, heightAt) {
 function widen(grid, rec, rings) {
   let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
   for (const r of rings) for (const [x, z] of r) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
+  if (!rec.box) rec.box = [x0, z0, x1, z1];
   const c = grid.cell;
   for (let i = Math.floor(x0 / c); i <= Math.floor(x1 / c); i++) for (let j = Math.floor(z0 / c); j <= Math.floor(z1 / c); j++) {
     const x = (i + 0.5) * c, z = (j + 0.5) * c;

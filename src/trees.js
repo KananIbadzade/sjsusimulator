@@ -330,5 +330,27 @@ export function buildTrees(data, heightAt, buildings, ground, streets = null) {
       e.far.visible = inRange && !useNear;
     }
   };
-  return { group, update, setQuality, stats: { trees: pts.filter(p => !p[5]?.gone).length, street, drawCalls: entries.length, triangles } };
+  const treeGrid = new Map();
+  const GCELL = 32;
+  for (const p of pts) {
+    if (p[5]?.gone) continue;
+    const k = `${Math.floor(p[0] / GCELL)},${Math.floor(p[1] / GCELL)}`;
+    let bucket = treeGrid.get(k);
+    if (!bucket) treeGrid.set(k, bucket = []);
+    bucket.push(p[0], p[1]);
+  }
+  const nearCount = (x, z, r = 24) => {
+    const r2 = r * r, cx = Math.floor(x / GCELL), cz = Math.floor(z / GCELL);
+    let n = 0;
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
+      const bucket = treeGrid.get(`${cx + dx},${cz + dz}`);
+      if (!bucket) continue;
+      for (let i = 0; i < bucket.length; i += 2) {
+        const ax = bucket[i] - x, az = bucket[i + 1] - z;
+        if (ax * ax + az * az <= r2) n++;
+      }
+    }
+    return n;
+  };
+  return { group, update, setQuality, nearCount, stats: { trees: pts.filter(p => !p[5]?.gone).length, street, drawCalls: entries.length, triangles } };
 }

@@ -176,6 +176,19 @@ export async function main() {
   const resetTouch = touch ? installTouch(canvas, player, minimap, playing) : null;
   $('map-btn').addEventListener('click', () => minimap.setOpen(!minimap.isOpen()));
 
+  // Birds only sing in open leafy/grassy areas (parks, lawns, tree groves), not tight between buildings.
+  const isGreenZone = (x, z) => {
+    const nearTrees = trees.nearCount(x, z, 24);
+    if (nearTrees < 3) return false;
+    let closeBuildings = 0;
+    for (const b of buildings.grid.at(x, z)) {
+      if (!b.box || b.extra) continue;
+      const [x0, z0, x1, z1] = b.box;
+      if (x >= x0 - 10 && x <= x1 + 10 && z >= z0 - 10 && z <= z1 + 10) closeBuildings++;
+    }
+    return closeBuildings < 2 && (!ground.blocked(x, z) || nearTrees >= 6);
+  };
+
   let getFreeCam = () => null;
   const frame = dt => {
     U.uTime.value += dt;
@@ -186,7 +199,7 @@ export async function main() {
       squirrels?.update(dt, player);
       petitioners?.update(dt, player.pos);
       banner.update(player.pos, performance.now());
-      ambience.update(player, squirrels);
+      ambience.update(player, squirrels, isGreenZone(player.pos.x, player.pos.z));
       minimap.update(player.pos, player.state.camYaw);
     }
     props?.update();
