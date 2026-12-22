@@ -1,15 +1,11 @@
 // landmarks/srac.js: Spartan Recreation and Aquatic Center (SRAC) + Connected Aquatics Complex
 // OSM w1078136775 (main building), plus w1078136776 (North Aquatics Pavilion) & w1078136777 (South Aquatics Pavilion).
-// Built from real ground-level photos & SJSU campus map:
-// - NW main entrance: sculpted white-grey folded cantilevered portal + leaning pier, Ocean Caliza sandstone
-//   vestibule, horizontally-fritted 2nd-floor curtain wall, SW corner open-air terrace with glass balustrade
-// - SW corner & South promenade facade: continuous ground-floor fritted glass ribbon, mid-grey 2nd-floor metal
-//   cladding with bevel-framed corner window box, projecting silver-framed 2nd-floor glass volume & sloped canopy
-// - Daylight light silver-grey corrugated high-bay gym clerestory with canted east wall
-// - Unified, connected outdoor aquatic deck linking the west 6-lane lap pool + curved leisure pool directly to
-//   the big 50-meter east Olympic competition pool (with lane lines, starting blocks & blue/gold pennant flags)
-// - Authentic tall white concrete + angled wood/corten privacy louver walls along South & East (CV2) sides,
-//   S 8th St white diagonal-slat security gates, emergency phone tower, bollards, benches, hedges & lamps.
+// Seen: architect's photos of 2019-2020 (north-west corner, Paseo side from above, pool side from the south and from the
+// second-floor terrace), street photos of Nov 15, 2022 (S 7th St looking south and north at the west wall, Paseo de San
+// Carlos looking south at u 76 and u 106), and the campus map drawing from above.
+// Measured (2020 LiDAR and footprint): all roof levels, parapets, the entrance canopy, the west wall line, the competition pool.
+// From the map drawing: solar panel blocks, leisure pool outline. Inferred: ground floor of the east wall, the south
+// perimeter wall and its gates, the pavilion walls that face the pools and the promenade (no photo of them was found).
 export default function buildSRAC({ THREE, building, heightAt, paint, mergeGeometries, material }) {
   const outer = building.rings[0];
   const [x0, z0, x1, z1] = building.box;
@@ -65,10 +61,10 @@ export default function buildSRAC({ THREE, building, heightAt, paint, mergeGeome
     portalSoffit: '#dad6cc',   // cantilevered portal underside
     precast: '#e7e4dc',        // aquatics courtyard walls, pavilions & perimeter concrete wall
     wallCream: '#e2ddd2',      // south/north aquatics pavilion warm off-white stucco
-    metalLight: '#c0c6cc',     // sweeping silver-grey upper metal cladding
+    metalLight: '#a6a8b0',     // grey upper metal cladding
     metalMid: '#969da6',       // 2nd-floor SW corner metal panels & standing-seam trim
-    metalDark: '#505a65',      // dark charcoal-slate pool wing & pavilion upper fascia
-    pixelDark: '#353e49',      // dark charcoal geometric pixel-mosaic accent tiles
+    metalDark: '#858b95',      // grey pool wing & pavilion upper fascia
+    solar: '#2a3352',          // roof solar panels
     gymClad: '#b9bfc6',        // real daylight light silver-grey corrugated high-bay gym volume
     gymRib: '#8e969f',         // corrugated horizontal reveal ribs / subtle lettering tone
     gymVent: '#5f6873',        // recessed dark mechanical louver grilles on gym clerestory
@@ -239,69 +235,69 @@ export default function buildSRAC({ THREE, building, heightAt, paint, mergeGeome
   // ============================================================================
   // 1. EXACT FOOTPRINT PLINTH & SOLID BACKING CORE (sunk -1.0 m into slope)
   // ============================================================================
-  prismUV(fpUV, -1.0, 0.28, C.plinth);
+  // The outline at the main entrance steps back under the canopy, and the west wall stands 1.6 m inside the map outline
+  // (LiDAR), so that it stays off the sidewalk of S 7th St.
+  const wallUV = fpUV.map(([u, v]) => (u < -52 ? [-51.9, v] : u < -42 ? [-37.9, v < -35 ? v : -26.9] : [u, v]));
+  prismUV(wallUV, -1.0, 0.28, C.plinth);
+  // Move every part that was added since index `from`.
+  const shift = (from, du, dy, dv) => { for (const g of parts.slice(from)) g.translate(du, dy, dv); };
 
-  span(-40.2, 57.3, -39.5, 15.6, 0.25, 9.6, C.precast);
+  span(-35.2, 57.3, -39.4, 13.0, 0.25, 9.6, C.precast);
+  span(-35.2, 41.2, 12.9, 15.6, 0.25, 9.6, C.precast);
   span(41.2, 59.4, -3.1, 13.0, 0.25, 9.8, C.precast);
   const elbowCore = [
-    [-1.7, 15.1], [-14.0, 17.7], [-15.8, 19.2], [-17.5, 24.8], [-17.5, 12.0], [-1.7, 12.0],
+    [-1.7, 15.1], [-14.0, 17.7], [-15.8, 19.2], [-17.5, 24.8], [-18.0, 24.8], [-18.0, 12.0], [-1.7, 12.0],
   ];
   prismUV(elbowCore, 0.25, 9.5, C.precast);
-  span(-52.0, -17.9, -23.6, 42.3, 0.25, 4.85, C.sandstone);
-  span(-52.9, -40.0, -11.5, 42.3, 0.25, 4.85, C.sandstone);
-  span(-52.9, -17.9, -11.5, 42.3, 4.85, 10.6, C.metalLight);
+  span(-51.6, -17.9, -25.6, 42.3, 0.25, 4.85, C.sandstone);
+  span(-51.3, -17.9, -12.5, 42.3, 4.85, 10.0, C.metalLight);
 
   // ============================================================================
-  // 2. NORTH FACADE (PASEO DE SAN CARLOS, v = -40.1, u = -42.7 .. +57.9)
+  // 2. NORTH FACADE (PASEO DE SAN CARLOS, v = -40.1, u = -37.9 .. +58.7)
   // ============================================================================
-  span(-42.7, -36.5, -40.15, -39.4, 0.25, 4.8, C.sandstone);
-  span(-42.7, 57.9, -40.15, -39.4, 4.2, 4.85, C.sandstone);
-  span(-42.7, 57.9, -40.15, -39.4, 0.25, 0.72, C.sandDark);
-  curtainWall(-36.5, -39.92, 24.0, -39.92, 0.72, 4.2, {
+  span(-37.9, -28.7, -40.15, -39.4, 0.25, 4.8, C.sandstone);
+  span(-37.9, 57.9, -40.15, -39.4, 4.2, 4.85, C.sandstone);
+  span(-37.9, 57.9, -40.18, -39.4, 0.25, 0.72, C.sandDark);
+  curtainWall(-28.7, -39.92, 1.8, -39.92, 0.72, 4.2, {
     bay: 3.6, frits: 0, glassCol: C.glassStore, mullionCol: C.aluFrame, outSign: -1, depth: 0.24,
   });
-  for (const pu of [-24.5, -10.5, 4.0, 18.0]) {
-    span(pu - 0.55, pu + 0.55, -40.18, -39.5, 0.25, 4.85, C.sandstone);
-  }
-  span(24.0, 57.9, -40.15, -39.4, 0.25, 4.85, C.sandstone);
-  curtainWall(28.0, -40.17, 53.0, -40.17, 2.9, 4.1, {
-    bay: 4.2, frits: 0, glassCol: C.glassStore, mullionCol: C.aluFrame, outSign: -1, depth: 0.16,
+  span(1.8, 57.9, -40.15, -39.4, 0.25, 4.85, C.sandstone);
+  curtainWall(50.0, -40.17, 53.7, -40.17, 0.0, 2.3, { bay: 0.93, frits: 0, glassCol: C.glassStore, mullionCol: C.aluFrame, outSign: -1, pushBars: true });
+
+  // 2nd Floor North Curtain Wall (u = -37.9 .. +20.2, y = 4.85 .. 10.0) and the glass corner high above the east end
+  curtainWall(-37.9, -39.95, 20.2, -39.95, 4.85, 10.0, {
+    bay: 1.6, frits: 6, glassCol: C.glass, outSign: -1, depth: 0.24,
   });
+  curtainWall(50.8, -39.95, 58.6, -39.95, 8.5, 13.7, { bay: 2.0, frits: 3, outSign: -1, depth: 0.6 });
 
-  // 2nd Floor North Curtain Wall (u = -42.7 .. +32.0, y = 4.85 .. 9.85): sweeping fritted glass
-  curtainWall(-42.7, -39.95, 32.0, -39.95, 4.85, 9.85, {
-    bay: 3.2, frits: 6, glassCol: C.glass, outSign: -1, depth: 0.24,
-  });
-
-  // Sweeping silver-grey upper metal panel skin along Paseo (diagonal drop at east end)
+  // Grey panel skin: above the glass to the west, down to the stone east of the slanted glass edge
   profileV([
-    [-42.85, 9.82], [23.5, 9.82], [32.5, 4.8], [58.0, 4.8],
-    [58.0, 11.1], [-42.85, 11.85],
-  ], -40.26, -39.42, C.metalLight);
-  profileV([
-    [-42.95, 11.82], [58.05, 11.08], [58.05, 11.28], [-42.95, 12.04],
-  ], -40.34, -39.35, C.portal);
-  for (const dy of [0.55, 1.15]) {
-    profileV([
-      [-42.8, 9.85 + dy], [57.9, 9.85 + dy - 0.45], [57.9, 9.91 + dy - 0.45], [-42.8, 9.91 + dy],
-    ], -40.3, -40.24, C.metalMid);
+    [-37.6, 9.98], [11.4, 9.98], [20.2, 4.65], [21.4, 3.4], [58.75, 3.4],
+    [58.75, 8.6], [51.1, 13.78], [-37.6, 13.78],
+  ], -40.19, -39.3, C.metalLight);
+  span(-37.9, 11.3, -40.3, -39.42, 9.9, 10.04, C.metalDark);
+  for (let y = 3.95; y < 13.7; y += 0.6) { // panel joints
+    span(y > 9.98 ? -37.5 : Math.min(21.4, 20.5 - (y - 4.65) * 1.65), 58.6 - Math.max(0, y - 8.6) * 1.477,
+      -40.21, -40.1, y, y + 0.05, C.metalMid);
   }
-  for (let i = 0; i < 64; i++) {
-    const t = h01(i * 3 + 1), s = h01(i * 3 + 2), w = 0.45 + h01(i * 3 + 3) * 0.95;
-    const pu = 30.0 + t * 24.0;
-    const py = 5.4 + (s * 0.65 + (1 - t) * 0.35) * 4.2;
-    span(pu, pu + w, -40.32, -40.25, py, py + 0.25, C.pixelDark);
-  }
-
-  // Tall light-grey clerestory/gym monitor peeking above NW corner behind folded portal (Image 8)
-  span(-42.5, -24.0, -39.6, -24.0, 11.2, 13.7, C.metalLight);
-  span(-42.6, -23.9, -39.7, -23.9, 13.65, 13.92, C.portal);
+  // Tilted shutters: a flap that stands off the wall above a dark slot. put(a, b, y0, y1, out0, out1, color).
+  const shutters = (n, seed, at, put) => {
+    for (let i = 0; i < n; i++) {
+      const [a, y] = at(h01(i * 3 + seed), h01(i * 3 + seed + 1)), b = a + (h01(i * 3 + seed + 2) > 0.6 ? 4.8 : 2.4);
+      put(a, b, y - 0.3, y, 0.03, C.gymVent);
+      put(a, b, y, y + 0.1, 0.42, C.portalSoffit);
+    }
+  };
+  shutters(46, 1, (t, s) => { // dense beside the slanted glass edge, a few far along the wall
+    const a = Math.round((14 + t * t * 30) / 2.4) * 2.4;
+    return [a, 5.15 + 0.6 * Math.round((Math.max(0, 20 - a) * 0.61 + 1 + s * Math.max(3, 8 - t * 6)) / 0.6)];
+  }, (a, b, p, q, o, col) => { if (q < 13.4) span(a, b, -40.19 - o, -40.1, p, q, col); });
 
   // ============================================================================
   // 3. MAIN ENTRANCE PLAZA & ICONIC FOLDED PORTAL (u = -42.7, v = -40.1..-23.5)
   // ============================================================================
-  // Flush ground-matched entrance threshold (main plaza concrete is painted cleanly onto terrain in ground.js)
-  const entG = gY(-45.0, -33.0);
+  // Everything from here to the portal is placed for the map outline and then moved 4.65 m back under the canopy.
+  const entG = gY(-40.0, -33.0), entry0 = parts.length;
   span(-43.5, -39.6, -40.1, -26.8, -0.8, Math.max(entG + 0.04, 0.14), C.poolDeck);
 
   // Recessed entrance vestibule with crisp silver-framed doors & push-bars
@@ -309,8 +305,8 @@ export default function buildSRAC({ THREE, building, heightAt, paint, mergeGeome
   curtainWall(-40.28, -38.7, -40.28, -30.3, 0.18, 3.45, {
     bay: 2.1, frits: 0, glassCol: C.glassStore, mullionCol: C.aluFrame, outSign: 1, depth: 0.16, pushBars: true,
   });
-  span(-43.2, -40.1, -39.6, -38.7, 0.15, 3.68, C.mullion);
-  span(-43.2, -40.1, -30.3, -29.4, 0.15, 3.68, C.mullion);
+  span(-43.2, -40.1, -39.6, -38.66, 0.15, 3.68, C.mullion);
+  span(-43.2, -40.1, -30.34, -29.4, 0.15, 3.68, C.mullion);
   span(-43.2, -40.1, -39.6, -29.4, 3.56, 3.76, C.spartanBlueDark);
 
   // Warm Ocean Caliza sandstone vestibule surround
@@ -330,27 +326,24 @@ export default function buildSRAC({ THREE, building, heightAt, paint, mergeGeome
     bay: 2.6, frits: 5, glassCol: C.glass, outSign: 1, depth: 0.22,
   });
 
-  // SCULPTED FOLDED WHITE-GREY ENTRANCE PORTAL — sleek 0.95 m slab, bold 5.3 m cantilever
-  profileU([
-    [-40.6, 10.42],
-    [-27.5, 10.05],
-    [-27.5, 0.14],
-    [-23.65, 0.14],
-    [-26.45, 11.00],
-    [-40.6, 11.38],
-  ], -48.0, -41.6, C.portal);
-  profileU([
-    [-40.35, 10.35], [-27.65, 9.98], [-27.65, 10.10], [-40.35, 10.47],
-  ], -47.7, -42.4, C.portalSoffit);
-  span(-48.12, -47.98, -26.9, -24.1, 2.38, 3.06, C.signDark);
+  shift(entry0, 4.65, 0, 0);
+  span(-43.6, -38.0, -40.0, -26.8, -0.8, entG + 0.03, C.poolDeck); // paving under the canopy
+
+  // FOLDED WHITE PORTAL: a canopy in front of the glass, a thin wedge that runs on along the Paseo side, and a broad
+  // pier that faces north and leans in on its west edge.
+  profileV([[-43.6, 10.9], [-42.6, 10.5], [-37.5, 9.95], [-37.5, 10.8], [-40.0, 11.05], [-43.6, 11.5]], -40.0, -25.9, C.portal);
+  profileV([[-43.6, 10.9], [-37.9, 10.0], [-26.0, 10.0], [-26.0, 10.15], [-43.6, 11.5]], -40.4, -39.95, C.portal);
+  profileV([[-45.4, -0.6], [-37.5, -0.6], [-37.5, 10.6], [-42.4, 10.9]], -26.9, -25.8, C.portal);
+  for (const [u, y] of [[-40.0, 2.45], [-40.6, 2.0]]) span(-43.6, u, -27.0, -26.85, y, y + 0.3, C.signDark);
 
   // ============================================================================
   // 4. SOUTH-WEST WING (7TH ST & SOUTH PROMENADE, IMAGES 8, 9, 10)
   // ============================================================================
-  // 4a. NW Corner Projecting Sandstone Volume + 2nd-Floor Open-Air Terrace
-  span(-52.25, -41.8, -23.6, -11.4, 0.15, 4.88, C.sandstone);
-  span(-52.32, -41.8, -23.68, -11.4, 4.72, 4.94, C.sandDark);
-  curtainWall(-50.2, -23.62, -45.6, -23.62, 0.75, 4.05, {
+  // 4a. NW Corner Projecting Sandstone Volume + 2nd-Floor Open-Air Terrace (moved to its measured place at the end)
+  const terrace0 = parts.length;
+  span(-52.25, -38.3, -23.6, -10.2, -1.4, 4.88, C.sandstone);
+  span(-52.32, -38.3, -23.68, -11.4, 4.72, 4.94, C.sandDark);
+  curtainWall(-49.6, -23.62, -47.0, -23.62, -0.2, 2.9, {
     bay: 2.3, frits: 0, glassCol: C.glassStore, mullionCol: C.aluFrame, outSign: -1, depth: 0.18,
   });
   curtainWall(-52.27, -21.8, -52.27, -16.4, 0.25, 3.95, {
@@ -359,9 +352,9 @@ export default function buildSRAC({ THREE, building, heightAt, paint, mergeGeome
 
   // 2nd Floor Open-Air Balcony Terrace with airy glass balustrade & patio tables
   span(-52.1, -42.0, -23.5, -18.5, 4.86, 5.02, C.poolDeck);
-  span(-52.15, -42.6, -23.54, -23.48, 5.14, 5.96, C.glassRail);
-  span(-52.2, -42.55, -23.58, -23.44, 6.02, 6.10, C.aluFrame);
-  for (let ru = -52.0; ru <= -42.8; ru += 1.85) {
+  span(-52.15, -38.3, -23.54, -23.48, 5.14, 5.96, C.glassRail);
+  span(-52.2, -38.3, -23.58, -23.44, 6.02, 6.10, C.aluFrame);
+  for (let ru = -52.0; ru <= -38.8; ru += 1.85) {
     span(ru - 0.04, ru + 0.04, -23.57, -23.45, 5.02, 6.04, C.aluFrame);
   }
   span(-52.14, -52.08, -23.54, -19.2, 5.14, 5.96, C.glassRail);
@@ -375,77 +368,66 @@ export default function buildSRAC({ THREE, building, heightAt, paint, mergeGeome
   }
 
   // Setback 2nd-floor corner glass studio box behind terrace
-  span(-51.3, -35.0, -19.1, -11.2, 4.88, 9.5, C.precast);
-  curtainWall(-51.7, -19.4, -36.0, -19.4, 5.0, 9.65, {
+  span(-51.3, -35.0, -19.1, -10.2, 4.88, 9.2, C.precast);
+  curtainWall(-51.7, -19.4, -36.0, -19.4, 5.0, 10.05, {
     bay: 3.1, frits: 4, glassCol: C.glass, outSign: -1, depth: 0.22,
   });
-  curtainWall(-51.75, -19.4, -51.75, -11.2, 5.0, 9.65, {
+  curtainWall(-51.75, -19.4, -51.75, -10.2, 5.0, 10.05, {
     bay: 2.75, frits: 4, glassCol: C.glass, outSign: 1, depth: 0.22,
   });
-  span(-51.95, -35.0, -19.7, -11.0, 9.62, 10.02, C.portal);
+  span(-51.65, -37.0, -19.3, -10.2, 9.2, 9.6, C.roofDeck);
+  shift(terrace0, 0.6, 0.5, -2.4);
 
-  // 4b. Main 7th Street West Facade (u = -53.5..-52.8, v = -11.5..+42.8, Images 8 & 9!)
-  span(-53.45, -52.85, -11.5, 42.8, 0.22, 4.85, C.sandstone);
-  // Ground-floor continuous pale sea-green fritted ribbon glass wrapping the SW corner (v = 33.5..42.8, Image 9!)
-  curtainWall(-53.48, 33.5, -53.48, 42.8, 0.95, 3.85, {
+  // 4b. Main 7th Street West Facade (v = -12.6..+42.6): plain stone below, grey panels above, one pale service door
+  const west0 = parts.length;
+  span(-53.45, -52.85, -12.6, 42.8, 0.22, 5.4, C.sandstone);
+  curtainWall(-53.48, 33.4, -53.48, 42.6, 0.35, 2.9, {
     bay: 2.6, frits: 6, glassCol: C.glassGreen, mullionCol: C.aluFrame, fritCol: C.coping, outSign: 1, depth: 0.18,
   });
-  // Mid-7th-St ground-floor recessed studio glass
-  curtainWall(-53.47, -6.0, -53.47, 29.0, 0.95, 3.85, {
-    bay: 4.2, frits: 0, glassCol: C.glassStore, mullionCol: C.aluFrame, outSign: 1, depth: 0.18,
-  });
-  for (const pv of [-10.5, 4.5, 19.5, 31.2]) {
-    span(-53.52, -52.85, pv - 0.8, pv + 0.8, 0.22, 4.88, C.sandstone);
-  }
-  // Upper sweeping metal cladding along 7th St (transitions to sleek mid-grey metal panels at SW corner, Image 9!)
-  profileU([
-    [-11.5, 9.7], [-5.0, 4.85], [32.0, 4.85],
-    [32.0, 10.88], [-11.5, 10.88],
-  ], -53.55, -52.82, C.metalLight);
-  span(-53.56, -52.82, 32.0, 42.88, 4.85, 10.95, C.metalMid); // sleek darker grey SW corner metal panels (Image 9)
-  span(-53.62, -52.78, -11.6, 42.92, 10.86, 11.14, C.portal);
-  for (let i = 0; i < 72; i++) {
-    const t = h01(i * 5 + 11), s = h01(i * 5 + 12), w = 0.45 + h01(i * 5 + 13) * 1.05;
-    const pv = -5.5 + t * 28.0;
-    const bandCenter = 8.8 - t * 2.1;
-    const py = bandCenter + (s - 0.5) * 2.8;
-    span(-53.63, -53.54, pv, pv + w, py, py + 0.26, C.pixelDark);
-  }
+  span(-53.52, -53.3, 5.9, 7.7, -0.2, 2.35, C.aluFrame);
+  span(-53.56, -53.3, 6.0, 7.6, -0.2, 2.25, C.wallCream);
+  profileU([[-12.6, 5.3], [5.6, 3.3], [42.5, 3.3], [42.5, 11.55], [26.6, 13.78], [-12.6, 13.78]], -53.6, -52.6, C.metalLight);
+  for (let y = 3.9; y < 11.5; y += 0.6) span(-53.62, -53.5, -12.55 + Math.max(0, 5.3 - y) * 9.1, 42.4, y, y + 0.05, C.metalMid);
+  shutters(30, 200, (t, s) => { // most of them near the glass corner, then a loose line to the south
+    const a = -12.2 + Math.round(t * t * 40 / 2.4) * 2.4;
+    return [a, 5.6 + 0.6 * Math.round((a < 0 ? 1 + s * 6 : 3 - a * 0.05 + s * 3) / 0.6)];
+  }, (a, b, p, q, o, col) => span(-53.6 - o, -53.5, a, b, p, q, col));
+  shift(west0, 1.6, 0, 0);
 
   // 4c. SW CORNER & SOUTH PROMENADE FACADE (v = +42.8, u = -53.5..-17.5, Images 9 & 10!)
   // Ground floor: warm sandstone + long continuous pale sea-green horizontally-fritted glass ribbon!
-  span(-53.5, -17.5, 42.15, 42.85, 0.22, 4.88, C.sandstone);
-  curtainWall(-53.45, 42.88, -22.5, 42.88, 0.95, 3.85, {
+  span(-51.9, -17.5, 42.15, 42.85, 0.22, 4.88, C.sandstone);
+  curtainWall(-51.8, 42.88, -22.5, 42.88, 0.95, 3.85, {
     bay: 3.1, frits: 6, glassCol: C.glassGreen, mullionCol: C.aluFrame, fritCol: C.coping, outSign: 1, depth: 0.18,
   });
   // 2nd Floor SW Corner: mid-grey metal cladding with the iconic PROJECTING BEVEL-FRAMED CORNER WINDOW BOX!
-  span(-53.55, -42.5, 42.15, 42.92, 4.88, 10.95, C.metalMid);
-  // Projecting corner window hood/frame wrapping SW corner (u = -53.6..-46.5, v = 35.8..42.9, y = 6.2..9.6)
-  span(-54.25, -46.2, 35.5, 43.55, 9.55, 9.95, C.portal);    // overhanging top brow
-  span(-54.25, -46.2, 35.5, 43.55, 5.95, 6.28, C.portal);    // projecting sill ledge
-  span(-46.6, -46.2, 42.6, 43.55, 6.25, 9.60, C.portal);     // right jamb cheek
-  span(-54.25, -53.4, 35.5, 35.9, 6.25, 9.60, C.portal);     // north jamb cheek
-  curtainWall(-53.95, 35.9, -53.95, 43.1, 6.28, 9.56, {
+  span(-51.9, -42.5, 42.15, 42.92, 4.88, 10.95, C.metalLight);
+  // Projecting corner window hood that wraps the SW corner
+  const hood0 = parts.length;
+  span(-54.25, -51.1, 36.8, 43.55, 9.35, 9.65, C.metalDark);
+  span(-54.25, -51.1, 36.8, 43.55, 5.75, 6.0, C.metalDark);
+  curtainWall(-53.95, 36.9, -53.95, 43.1, 6.0, 9.36, {
     bay: 3.5, frits: 0, glassCol: C.glass, mullionCol: C.mullion, outSign: 1, depth: 0.22,
   });
-  curtainWall(-53.95, 43.15, -46.6, 43.15, 6.28, 9.56, {
+  curtainWall(-53.95, 43.15, -51.1, 43.15, 6.0, 9.36, {
     bay: 3.5, frits: 0, glassCol: C.glass, mullionCol: C.mullion, outSign: 1, depth: 0.22,
   });
+  shift(hood0, 1.6, 0, 0);
 
   // 2nd Floor South Facade: BOLD PROJECTING SILVER-FRAMED GLASS BOX + SLOPED CANOPY WING (Images 9 & 10!)
   span(-42.5, -17.5, 42.15, 42.92, 4.88, 10.88, C.metalLight);
   // Projecting silver-grey rectangular frame sticking +1.6 m south (u = -42.2..-17.5, v = 42.8..44.45)
-  span(-42.4, -17.3, 42.7, 44.55, 9.68, 10.22, C.portal);    // bold cantilevered top frame
+  span(-42.4, -17.3, 42.7, 44.55, 10.3, 10.9, C.portal);    // bold cantilevered top frame
   span(-42.4, -17.3, 42.7, 44.55, 4.88, 5.38, C.portal);     // bold cantilevered bottom soffit
-  span(-42.4, -41.7, 42.7, 44.55, 5.35, 9.72, C.portal);     // west frame cheek
-  curtainWall(-41.7, 44.15, -17.7, 44.15, 5.38, 9.68, {
+  span(-42.4, -41.7, 42.7, 44.55, 5.35, 10.32, C.portal);     // west frame cheek
+  curtainWall(-41.7, 44.15, -17.7, 44.15, 5.38, 10.3, {
     bay: 3.0, frits: 2, glassCol: C.glass, mullionCol: C.aluFrame, outSign: 1, depth: 0.22,
   });
   // Horizontal sandstone/silver canopy eyebrow extending east past the south facade & folding diagonally down to pool wall!
   profileV([
     [-17.6, 4.88], [-11.5, 4.88], [-9.2, 0.22], [-10.4, 0.22], [-12.5, 4.25], [-17.6, 4.25],
   ], 42.15, 43.8, C.portal);
-  span(-53.6, -17.4, 42.1, 42.98, 10.86, 11.14, C.portal);
+  span(-51.9, -17.4, 42.1, 42.98, 10.86, 11.14, C.portal);
 
   // 4d. East Pool-Facing Facade of SW Wing (u = -17.5, v = +25.4..+42.8, Image 2!)
   span(-18.1, -17.45, 25.4, 42.8, 0.22, 4.8, C.precast);
@@ -463,17 +445,15 @@ export default function buildSRAC({ THREE, building, heightAt, paint, mergeGeome
   // 5. SOUTH POOL-FACING COURTYARD FACADE & CURVED ELBOW (Image 2!)
   // ============================================================================
   span(-1.8, 41.5, 15.8, 16.5, 0.22, 4.78, C.precast);
-  curtainWall(20.0, 16.54, 27.2, 16.54, 0.45, 3.25, {
-    bay: 1.8, frits: 0, glassCol: C.glassStore, mullionCol: C.aluFrame, outSign: 1, depth: 0.18, pushBars: true,
-  });
-  curtainWall(1.0, 16.54, 18.0, 16.54, 3.2, 4.2, {
-    bay: 3.4, frits: 0, glassCol: C.glassStore, mullionCol: C.aluFrame, outSign: 1, depth: 0.16,
-  });
+  curtainWall(-1.7, 16.54, 4.3, 16.54, 0.75, 4.2, { bay: 1.5, frits: 0, glassCol: C.glassStore, depth: 0.18 });
+  span(22.4, 38.6, 16.4, 16.56, 3.2, 3.6, C.glassStore); // long strip window
+  curtainWall(29.2, 16.54, 31.2, 16.54, 0.7, 2.9, { bay: 1, frits: 0, glassCol: C.glassStore, depth: 0.18, pushBars: true });
+  for (const [a, b] of [[15.6, 18.1], [20.4, 22.1]]) span(a, b, 16.4, 16.54, 0.7, 3.4, C.portalSoffit); // recessed doorways
   // East step & bump-out ground floor (facing the connected Big Olympic Pool deck!)
   span(41.3, 60.05, 13.1, 13.8, 0.22, 4.78, C.precast);
   span(59.5, 60.1, -3.3, 13.8, 0.22, 4.78, C.precast);
   span(57.3, 58.0, -40.1, -3.1, 0.22, 4.78, C.precast);
-  curtainWall(58.04, -24.0, 58.04, -5.0, 0.5, 3.7, {
+  curtainWall(58.74, -24.0, 58.74, -5.0, 0.5, 3.7, {
     bay: 3.8, frits: 0, glassCol: C.glassStore, mullionCol: C.aluFrame, outSign: -1, depth: 0.18,
   });
   // Projecting corner glass lookout window on the SE bump-out overlooking both pools (Image 4!)
@@ -481,85 +461,89 @@ export default function buildSRAC({ THREE, building, heightAt, paint, mergeGeome
     bay: 2.4, frits: 2, glassCol: C.glass, outSign: -1, depth: 0.2,
   });
 
-  // Sweeping 2nd-floor CURVED GLASS OVERLOOK wrapping inner elbow (9->8->7->6) and straight to u=+16
+  // Sweeping 2nd-floor CURVED GLASS OVERLOOK wrapping inner elbow (9->8->7->6) and straight on to the slanted panel edge
   const elbowSegs = [
     [-17.45, 25.5, -16.4, 20.1],
     [-16.4, 20.1, -14.4, 18.8],
     [-14.4, 18.8, -1.7, 16.45],
-    [-1.7, 16.45, 16.2, 16.45],
+    [-1.7, 16.45, 38.4, 16.45],
   ];
   for (const [ua, va, ub, vb] of elbowSegs) {
     const dx = ub - ua, dz = vb - va, L = Math.hypot(dx, dz);
     const ang = -Math.atan2(dz, dx);
-    const gw = new THREE.BoxGeometry(L + 0.25, 4.56, 0.55).translate(0, 2.5, -0.24);
+    const gw = new THREE.BoxGeometry(L + 0.25, 4.56, 0.55).translate(0, 2.5, -0.32);
     gw.rotateY(ang); gw.translate((ua + ub) / 2, 0, (va + vb) / 2);
     push(gw, C.precast);
-    curtainWall(ua, va, ub, vb, 4.8, 9.48, {
+    curtainWall(ua, va, ub, vb, 4.8, 10.46, {
       bay: 2.8, frits: 4, glassCol: C.glass, outSign: 1, depth: 0.22,
     });
-    const ev = new THREE.BoxGeometry(L + 0.4, 0.56, 1.5).translate(0, 9.76, 0.5);
+    if (ub < 0) curtainWall(ua, va, ub, vb, 0.75, 4.2, { bay: 1.5, frits: 0, glassCol: C.glassStore, depth: 0.2 });
+    const ev = new THREE.BoxGeometry(L + 0.4, 0.44, 2.3).translate(0, 10.68, 0.75);
     ev.rotateY(ang); ev.translate((ua + ub) / 2, 0, (va + vb) / 2);
     push(ev, C.portal);
   }
 
-  // BOLD DIAGONAL CHARCOAL-SLATE METAL FASCIA cutting across south pool wall (Images 2 & 4!)
-  profileV([
-    [4.5, 9.65], [16.5, 4.78], [41.55, 4.78], [41.55, 10.35], [4.5, 10.35],
-  ], 16.2, 16.92, C.metalDark);
-  for (let ru = 17.5; ru <= 40.5; ru += 2.3) {
-    span(ru - 0.06, ru + 0.06, 16.90, 17.00, 4.82, 10.3, C.mullion);
+  // Grey panels east of the slanted glass edge, and the end of the long eave
+  profileV([[29.9, 10.5], [38.4, 4.78], [41.55, 4.78], [41.55, 10.5]], 16.2, 16.92, C.metalDark);
+  for (let ru = 31.4; ru <= 41; ru += 1.2) {
+    span(ru - 0.03, ru + 0.03, 16.90, 16.95, Math.max(4.82, 10.5 - (ru - 29.9) * 0.673), 10.45, C.metalMid);
   }
-  span(4.0, 41.85, 16.2, 17.75, 9.48, 10.04, C.portal);
+  span(38.4, 41.85, 16.2, 18.35, 10.46, 10.9, C.portal);
 
   // Dark charcoal-slate upper metal cladding around SE bump-out & East aquatics face
   span(41.3, 60.15, 13.3, 13.95, 4.78, 10.35, C.metalDark);
   span(59.55, 60.2, -3.3, 13.95, 4.78, 10.35, C.metalDark);
-  span(57.35, 58.05, -40.1, -3.1, 4.78, 10.85, C.metalDark);
-  for (let rv = -37.0; rv <= -5.0; rv += 3.0) {
-    span(58.04, 58.14, rv - 0.06, rv + 0.06, 4.82, 10.8, C.mullion);
+  span(57.3, 58.7, -39.4, -5.9, 4.78, 13.78, C.metalDark);
+  for (let rv = -37.0; rv <= -6.0; rv += 3.0) {
+    span(58.7, 58.76, rv - 0.06, rv + 0.06, 4.82, 13.7, C.metalMid);
   }
   span(41.2, 60.35, 13.2, 14.25, 10.28, 10.6, C.portal);
   span(59.4, 60.35, -3.4, 14.25, 10.28, 10.6, C.portal);
-  span(57.3, 58.2, -40.2, -3.0, 10.78, 11.1, C.portal);
 
   // ============================================================================
-  // 6. ROOF MEMBRANES & REAL DAYLIGHT SILVER-GREY HIGH-BAY GYM CLERESTORY (Images 2 & 4!)
+  // 6. ROOFS (levels from the LiDAR), PARAPETS, SOLAR PANELS & THE RAISED "SPARTANS" BOX
   // ============================================================================
-  span(-42.5, 57.6, -39.6, 16.1, 9.5, 10.15, C.roofDeck);
-  span(41.2, 59.8, -3.1, 13.4, 9.5, 10.05, C.roofDeck);
-  span(-52.8, -17.9, -11.5, 42.3, 10.1, 10.55, C.roofDeck);
-
-  // Daylight light silver-grey corrugated high-bay gym clerestory (canted east wall, Images 2 & 4!)
-  profileV([
-    [-24.0, 10.1],
-    [45.5, 10.1],
-    [39.5, 16.0],
-    [-24.0, 15.6],
-  ], -30.5, 7.5, C.gymClad);
-  profileV([
-    [-24.15, 15.58], [39.62, 15.98], [39.62, 16.24], [-24.15, 15.84],
-  ], -30.65, 7.65, C.roofGym);
-  for (let su = -20.0; su <= 35.0; su += 5.5) {
-    const sy = 15.85 + ((su + 24.0) / 63.5) * 0.4;
-    span(su - 0.14, su + 0.14, -29.8, 6.8, sy - 0.02, sy + 0.16, C.metalMid);
+  span(-31.0, 41.5, -6.2, 16.1, 9.5, 10.12, C.roofDeck);
+  span(41.4, 59.8, -6.2, 13.4, 9.5, 10.12, C.roofDeck);
+  prismUV(elbowCore, 9.5, 10.12, C.roofDeck);
+  span(-51.4, -17.9, 15.0, 42.3, 9.9, 10.17, C.roofDeck);
+  profileU([[-39.4, 9.6], [-6.3, 9.6], [-6.3, 13.12], [-39.4, 12.45]], -37.4, 57.4, C.roofGym); // gym roof
+  profileU([[-12.5, 9.9], [25.6, 9.9], [25.6, 12.48], [-12.5, 13.15]], -51.3, -31.3, C.roofGym); // west wing roof
+  span(-37.6, -37.1, -39.4, -12.6, 9.6, 13.78, C.metalLight);
+  span(-51.4, -37.1, -12.7, -12.2, 9.6, 13.78, C.metalLight);
+  span(-31.3, 58.7, -6.6, -6.0, 9.6, 13.78, C.metalLight);
+  span(-31.6, -31.0, -6.3, 26.0, 9.9, 13.78, C.metalLight);
+  span(-51.4, -31.0, 25.4, 25.95, 9.9, 13.78, C.metalLight);
+  curtainWall(-5.0, -5.98, 57.0, -5.98, 10.9, 12.9, { bay: 3.1, frits: 0 }); // window strips above the lower roofs
+  curtainWall(-49.0, 25.97, -33.0, 25.97, 10.6, 12.4, { bay: 3.2, frits: 0 });
+  // Solar panel blocks: [u0, u1, v0, v1, roof height at v0, at v1], with light gaps between the panel rows
+  const solar = [[-49.5, -34.0, -1.4, 8.6, 12.95, 12.78], [-49.5, -34.0, 12.0, 21.6, 12.72, 12.55],
+    [-49.0, -33.0, 28.6, 33.1, 10.17, 10.17], [-49.0, -33.0, 34.6, 39.1, 10.17, 10.17]];
+  for (const u of [-35.0, -12.0, 12.0, 35.0]) solar.push([u, u + 21.0, -37.0, -24.0, 12.5, 12.76], [u, u + 21.0, -21.5, -8.8, 12.81, 13.07]);
+  for (const [u0, u1, v0, v1, a, b] of solar) {
+    profileU([[v0, a - 0.1], [v1, b - 0.1], [v1, b + 0.14], [v0, a + 0.14]], u0, u1, C.solar);
+    for (let v = v0 + 2; v < v1 - 1; v += 2) {
+      const y = a + (b - a) * (v - v0) / (v1 - v0) + 0.14;
+      span(u0, u1, v - 0.05, v + 0.05, y - 0.1, y + 0.03, C.gymRib);
+    }
+    for (let u = u0 + 3; u < u1 - 1; u += 3) profileU([[v0, a], [v1, b], [v1, b + 0.17], [v0, a + 0.17]], u - 0.05, u + 0.05, C.gymRib);
   }
-  // Subtle horizontal corrugated rib lines + muted architectural signage/vent bands
-  for (const ry of [11.6, 12.6, 13.6, 14.6]) {
-    span(-23.8, 39.2, 7.48, 7.56, ry, ry + 0.10, C.gymRib);
-    span(-23.8, 39.2, -30.56, -30.48, ry, ry + 0.10, C.gymRib);
-  }
-  span(23.0, 35.5, 7.46, 7.62, 13.3, 14.5, C.gymVent);
-  span(-10.0, 16.0, 7.48, 7.58, 12.6, 14.2, C.gymRib); // subtle darker grey architectural text band
-  span(-16.0, 26.0, -30.62, -30.46, 13.5, 14.7, C.gymVent);
-
-  // Sleek low-profile louvered rooftop mechanical screens
-  span(-45.5, -25.5, 8.0, 26.0, 10.55, 11.82, C.metalMid);
-  span(-45.0, -26.0, 8.5, 25.5, 11.74, 11.88, C.roofDark);
-  for (const ly of [10.95, 11.35]) {
-    span(-45.6, -25.4, 7.94, 26.06, ly, ly + 0.10, C.roofDark);
-  }
-  span(44.5, 55.2, -27.5, -10.5, 10.15, 11.55, C.metalMid);
-  span(45.0, 54.7, -27.0, -11.0, 11.48, 11.62, C.roofDark);
+  // Raised box (15.5 m at its west end, 16.4 m at its east end) and the open equipment screen beside it
+  profileV([[-4.0, 9.9], [41.2, 9.9], [41.2, 15.8], [-4.0, 14.9]], -2.8, 12.0, C.gymClad);
+  for (let y = 10.6; y < 14.8; y += 0.6) span(-3.95, 41.15, 11.95, 12.05, y, y + 0.1, C.gymRib);
+  span(34.6, 38.8, 11.9, 12.1, 11.7, 13.1, C.gymVent);
+  span(-28.5, -4.0, 11.1, 11.5, 10.0, 13.6, C.gymClad);
+  span(-28.5, -8.0, 6.7, 7.1, 10.0, 12.6, C.gymClad);
+  span(-28.6, -28.1, 6.6, 11.6, 10.0, 12.6, C.gymClad);
+  const P = [[0, 0], [0, 4], [2, 4], [2, 2], [0, 2]], A = [[[0, 0], [1, 4], [2, 0]], [[0.4, 1.4], [1.6, 1.4]]];
+  const S = [[[2, 4], [0, 4], [0, 2], [2, 2], [2, 0], [0, 0]]], N = [[[0, 0], [0, 4], [2, 0], [2, 4]]]; // strokes on a 2 x 4 grid
+  [S, [P], A, [P, [[0.8, 2], [2, 0]]], [[[0, 4], [2, 4]], [[1, 0], [1, 4]]], A, N, S].forEach((letter, i) => {
+    for (const line of letter) for (let k = 1; k < line.length; k++) {
+      const [[a, p], [b, q]] = [line[k - 1], line[k]].map(([x, y]) => [12.6 + i * 1.95 + x * 0.6 + y * 0.08, 11.9 + y * 0.5]);
+      const g = new THREE.BoxGeometry(Math.hypot(b - a, q - p) + 0.26, 0.26, 0.2).rotateZ(Math.atan2(q - p, b - a));
+      push(g.translate((a + b) / 2, (p + q) / 2, 12.06), C.gymVent);
+    }
+  });
 
   // ============================================================================
   // 7. UNIFIED, CONNECTED OUTDOOR AQUATIC COMPLEX (Images 1, 2, 3, 4, 5, 6, 7)
@@ -591,32 +575,21 @@ export default function buildSRAC({ THREE, building, heightAt, paint, mergeGeome
   addPennantLine(-1.2, 22.8, -1.2, 39.6, deckY, 2.4, 18);
   addPennantLine(12.8, 22.8, 12.8, 39.6, deckY, 2.4, 18);
 
-  // Curved organic leisure pool (east: u in [21.5, 49.5], v in [23.5, 38.8]) CONNECTED to the lap pool!
-  const recPts = [];
-  const recSegs = 28;
-  const recCu = 35.5, recCv = 31.2;
-  for (let i = 0; i < recSegs; i++) {
-    const a = (i / recSegs) * Math.PI * 2;
-    const rx = 14.0, rz = 7.3;
-    const pinch = 1.0 - 0.28 * Math.exp(-Math.pow(Math.cos(a) - 0.15, 2) * 7.5) * (Math.sin(a) < 0 ? 1 : 0.55);
-    const u = recCu + Math.cos(a) * rx;
-    const v = recCv + Math.sin(a) * rz * pinch + 1.2 * Math.sin(a * 2);
-    recPts.push([u, v]);
-  }
-  const scalePoly = (pts, cu, cv, sx, sz) => pts.map(([u, v]) => [cu + (u - cu) * sx, cv + (v - cv) * sz]);
-  prismUV(scalePoly(recPts, recCu, recCv, 1.045, 1.08), deckY, deckY + 0.08, C.coping);
+  // Free-form leisure pool with two round basins; it joins the north-east corner of the lap pool
+  const recPts = new THREE.CatmullRomCurve3([
+    [16.9, 24.3], [23.7, 21.6], [30.3, 21.6], [33.4, 26.9], [40.6, 26.3], [46.6, 29.6], [47.6, 35.4], [43.0, 39.6],
+    [37.6, 38.8], [33.9, 33.9], [28.8, 33.0], [23.2, 33.7], [20.6, 29.6], [16.9, 27.8],
+  ].map(([u, v]) => new THREE.Vector3(u, 0, v)), true, 'catmullrom', 0.5).getPoints(56).slice(0, -1).map(p => [p.x, p.z]);
+  const inset = (pts, d) => pts.map(([u, v], i) => { // d metres inwards; the points run clockwise as seen from above
+    const [a, b] = pts[(i + pts.length - 1) % pts.length], [c, e] = pts[(i + 1) % pts.length], L = Math.hypot(c - a, e - b);
+    return [u - (e - b) / L * d, v + (c - a) / L * d];
+  });
+  prismUV(inset(recPts, -0.6), deckY, deckY + 0.08, C.coping);
   prismUV(recPts, deckY, deckY + 0.11, C.poolTile);
-  prismUV(scalePoly(recPts, recCu, recCv, 0.96, 0.93), deckY, deckY + 0.14, C.waterRec);
-  // Water channel connecting the north-east corner of the lap pool directly into the leisure pool (Images 1 & 2!)
-  span(16.6, 25.0, 23.2, 29.4, deckY, deckY + 0.08, C.coping);
-  span(16.8, 24.8, 23.8, 28.8, deckY, deckY + 0.11, C.poolTile);
-  span(16.8, 24.8, 24.2, 28.4, deckY, deckY + 0.145, C.waterRec);
-  // Shallow entry steps on east curve of leisure pool
-  for (let s = 0; s < 3; s++) {
-    span(45.0 + s * 0.9, 45.8 + s * 0.9, 29.2 + s * 0.4, 33.8 - s * 0.4, deckY + 0.12, deckY + 0.16 + s * 0.015, C.coping);
-  }
+  prismUV(inset(recPts, 0.3), deckY, deckY + 0.145, C.waterRec);
 
-  // 7d. BIG 50-METER OLYMPIC COMPETITION POOL (East side: u in [65.0, 88.8], v in [-20.8, +29.2], Images 1, 2, 3!)
+  // 7d. BIG 50-METER OLYMPIC COMPETITION POOL (moved at the end to where the LiDAR sees its water)
+  const pool0 = parts.length;
   span(64.2, 89.6, -21.6, 30.0, deckY, deckY + 0.08, C.coping);
   span(65.0, 88.8, -20.8, 29.2, deckY, deckY + 0.11, C.poolTile);
   span(65.4, 88.4, -20.4, 28.8, deckY, deckY + 0.14, C.waterLap);
@@ -637,6 +610,7 @@ export default function buildSRAC({ THREE, building, heightAt, paint, mergeGeome
   // Overhead competition backstroke pennant flag strings (North & South ends of the 50m pool!)
   addPennantLine(64.4, -15.2, 89.4, -15.2, deckY, 2.5, 24);
   addPennantLine(64.4, 23.8, 89.4, 23.8, deckY, 2.5, 24);
+  shift(pool0, 1.5, 0, -1.6);
   // Rolled blue lane-line storage reels & lifeguard chairs along the east competition pool deck
   for (const rv of [-12.0, -4.0, 6.0, 14.0]) {
     push(new THREE.CylinderGeometry(0.45, 0.45, 1.9, 8).rotateX(Math.PI / 2).translate(91.8, deckY + 0.52, rv), C.spartanBlue);
@@ -680,9 +654,11 @@ export default function buildSRAC({ THREE, building, heightAt, paint, mergeGeome
   // 8. NORTH & SOUTH AQUATICS SUPPORT PAVILIONS (w1078136776 & w1078136777!)
   // ============================================================================
   // 8a. NORTH AQUATICS PAVILION (w1078136776: u in [57.9, 94.5], v in [-40.1, -26.4], Image 7!)
-  const nPavTop = deckY + 4.95;
+  const nPavTop = deckY + 4.95, pav0 = parts.length;
   span(61.8, 94.5, -39.9, -26.4, -1.0, deckY + 3.05, C.wallCream);   // cream lower stucco
-  span(57.9, 62.1, -40.1, -37.9, -1.0, deckY + 4.85, C.wallCream);   // west connector wing
+  span(57.8, 62.0, -38.2, -37.8, -1.0, deckY + 5.0, C.spartanBlue);
+  span(61.6, 62.05, -39.7, -37.8, -1.0, deckY + 5.0, C.spartanBlue);
+  span(57.8, 61.8, -39.95, -39.85, -0.8, deckY + 2.6, C.coping); // white gate in the recess
   // Continuous recessed dark-framed horizontal clerestory ribbon window (North & East, Image 7!)
   curtainWall(62.2, -39.92, 94.45, -39.92, deckY + 3.02, deckY + 3.68, {
     bay: 2.8, frits: 0, glassCol: C.glassStore, mullionCol: C.mullion, outSign: -1, depth: 0.22,
@@ -713,6 +689,9 @@ export default function buildSRAC({ THREE, building, heightAt, paint, mergeGeome
   curtainWall(60.0, 34.46, 90.0, 34.46, deckY + 0.4, deckY + 2.8, {
     bay: 3.8, frits: 0, glassCol: C.glassStore, mullionCol: C.aluFrame, outSign: -1, depth: 0.18,
   });
+  // The pavilion roofs are at 4.9 and 5.0 m (LiDAR): lower everything above the deck to match.
+  for (const g of parts.slice(pav0)) g.translate(0, -deckY, 0).scale(1, 0.76, 1).translate(0, deckY, 0);
+  span(51.0, 66.0, -40.45, -37.0, 4.75, 5.5, C.metalDark);
 
   // ============================================================================
   // 9. TALL CONCRETE + WOOD/CORTEN PRIVACY WALLS & S 8TH ST GATES (Images 4, 5, 6!)
@@ -855,7 +834,7 @@ export default function buildSRAC({ THREE, building, heightAt, paint, mergeGeome
     toWorld(u0, v0), toWorld(u0, v1), toWorld(u1, v1), toWorld(u1, v0),
   ];
   mesh.userData.collide = [
-    outer,
+    wallUV.map(([u, v]) => toWorld(u, v)),
     rectRing(-17.3, 56.2, 41.95, 42.55),  // South aquatics perimeter wall & S 8th St gates
     rectRing(93.95, 94.60, -26.3, 34.4),  // East Big Pool perimeter wall along CV2 walkway
   ];
