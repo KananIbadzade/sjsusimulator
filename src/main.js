@@ -164,7 +164,7 @@ export async function main() {
   const banner = createPlaceBanner({ data, buildings, el: $('place') });
   const ambience = createAmbience();
   const quality = createQuality({ renderer, camera, trees, touch, recovering });
-  const ui = createUI(camera, player, name === 'sjsu', quality);
+  const ui = createUI(camera, player, name === 'sjsu', quality, ambience);
 
   // pre-painted minimap + full map overlay (M) with South Campus Shuttle fast-travel
   const minimap = createMinimap({
@@ -186,7 +186,7 @@ export async function main() {
       squirrels?.update(dt, player);
       petitioners?.update(dt, player.pos);
       banner.update(player.pos, performance.now());
-      ambience.update(player);
+      ambience.update(player, squirrels);
       minimap.update(player.pos, player.state.camYaw);
     }
     props?.update();
