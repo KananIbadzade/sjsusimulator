@@ -4,6 +4,8 @@ An unofficial, 1:1 scale, walkable 3D browser world of **San José State Univers
 
 > **Unofficial Project:** This is an independent project and is not affiliated with or endorsed by San José State University. It does not use SJSU's official seal or trademarked logos.
 
+Play it at [https://sjsu-simulator.pages.dev/](https://sjsu-simulator.pages.dev/).
+
 ---
 
 ## Highlights
