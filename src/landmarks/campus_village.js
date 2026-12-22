@@ -6,16 +6,20 @@
 //   - campusVillageC (OSM w25774740): Campus Village C / The Suites — 7-story Phase 1 Niles Bolton L-wing (h = 26.7 m)
 //     with 2-story deep red brick base & arched 2nd-floor windows, dusty terracotta-rose mid GFRC + cream corner towers,
 //     full-height blue-grey glass stairwells, cream attic cornice, terracotta-red hipped metal roofs & perimeter hedges.
-//   - campusVillageB (OSM w25774742): Campus Village B — exact 2-tier Phase 1 anchor complex from the 134-vertex ring:
-//     central 15-story tower (h = 48.4 m) with tripartite cream/terracotta-rose west facade, grand cream double-height
-//     entry portico, arched clock-tower pediment with round white clock face, terracotta-red hipped roof & tall white
-//     spire, flanked by lower 7-story North & South wings (h = 26.2 m) with terracotta-red hipped metal roofs.
+//   - campusVillageB (OSM w25774742): Campus Village B — U-shaped 15-story tower (roof 48.3 m above the pad) round a
+//     one-story link, lift cores, two 9-story wings on S 10th St with hipped roofs, 7-story end blocks, clock gable,
+//     red hip, cupola and spikes, plaza entrance with balconies.
+//     Seen: west front, chamfers and entrance (three ground photos); south, west and court faces and the roofs (campus map
+//     overhead); 10th Street side, ramp court and the San Salvador corner (Mapillary 360 street images).
+//     Measured: every roof level and mass outline (2020 LiDAR), window rows (photo cameras).
+//     Inferred: north faces mirror the south ones; upper wing windows on 10th St behind trees; outer face of the north
+//     end block; spire tip (photos, LiDAR caught it lower).
 //   - campusVillageA (OSM w25774741): Campus Village A — 8-story Phase 1 L-wing apartments (h = 28.5 m) matching
 //     Phase 1 red brick base with arched 2nd-floor windows, dusty terracotta-rose GFRC + cream corner towers, recessed
 //     apartment balconies with dark railings, cream attic cornice & terracotta-red hipped metal roofs.
 //
 // Each builder accepts { THREE, building, heightAt, palette, paint, mergeGeometries, material } and returns ONE
-// merged non-indexed THREE.Mesh (1 draw call, <= 18,000 triangles, 0 NaNs), standing on building.base with walls
+// merged non-indexed THREE.Mesh (1 draw call, <= 20,000 triangles, 0 NaNs), standing on building.base with walls
 // sunk -0.70 m below building.base so terrain slopes never leave a gap.
 
 const CAMPUS_T = -0.533; // SJSU campus grid angle (~ -30.5 deg): +u = ENE, +v = SSE
@@ -330,7 +334,7 @@ function createMeshBuilder(THREE, paint, mergeGeometries, material) {
 
   return {
     wallQuad, archedWallQuad, box, edgeBox, uvBox, uvCyl, uvClockDisc,
-    hippedRoofUV, ringWalls, ringCap, parapetCoping, penthouseUV, finish,
+    hippedRoofUV, ringWalls, ringCap, parapetCoping, penthouseUV, finish, bucket, pushFaceTri,
   };
 }
 
@@ -734,227 +738,368 @@ export function campusVillageC({ THREE, building, paint, mergeGeometries, materi
 //    tower h = 48.4 m + 7-story North & South wings h = 26.2 m), 134 vertices!
 //    Modeled directly from Photos 2, 4, 9, 10, 12!
 // ============================================================================
-export function campusVillageB({ THREE, building, paint, mergeGeometries, material }) {
-  const { cx, cz, pts } = prepareFootprint(building);
+export function campusVillageB({ THREE, building, heightAt, paint, mergeGeometries, material }) {
+  const { cx, cz, edges: outline } = prepareFootprint(building);
   const yBase = building.base || 0;
-  const H_TOWER = building.h || 48.4;
-  const H_WING = H_TOWER - 22.2; // 26.2 m on the flat pad; measured down from the tower roof. 7-story North & South wings along S 10th St (Photos 9, 10, 12!)
   const b = createMeshBuilder(THREE, paint, mergeGeometries, material);
 
   const C = {
-    brick: '#7e372a',         // 2-story deep red brick base
-    rose: '#c28d7c',          // warm dusty terracotta-rose central tower & wing mid GFRC
-    roseLine: '#b07c6c',      // precast floor joint line
-    cream: '#dfd4c0',         // warm cream-beige limestone flanking towers, portico & attic
-    creamBright: '#eee6d6',   // projecting cornice, clock pediment & portico arch trim
-    creamShade: '#c8bda8',    // cornice shadow
-    glass: '#2d3f4d',         // crisp dark vertical residential windows
-    stairGlass: '#324f64',    // full-height blue-grey curtain-wall slots flanking center bay (Photo 4!)
-    marketGlass: '#2e4c60',   // Village Market & Resident Activity Center ground glazing
-    mullionDark: '#2c333a',   // dark bronze/charcoal mullions & clock hands
-    roofRed: '#a3382e',       // iconic terracotta-red hipped clock tower & wing roofs (Photos 9, 10, 12!)
-    roofFlat: '#c6c0b4',      // flat cream mechanical tower roofs
-    clockWhite: '#f4f1e8',    // round white clock face + tall white rooftop spire
-    hedge: '#3c5a31',
-    hedgeTop: '#4f7140',
+    brick: '#7e372a',         // two-storey brick base (one storey on the end blocks)
+    rose: '#c28d7c',          // pink precast
+    roseLine: '#b07c6c',
+    cream: '#dfd4c0',         // cream precast window strips and attic
+    creamBright: '#eee6d6',   // cornices, copings, gable arch
+    creamShade: '#c8bda8',
+    glass: '#2d3f4d',
+    stairGlass: '#324f64',    // tall glazed slots
+    marketGlass: '#2e4c60',
+    mullionDark: '#2c333a',
+    roofRed: '#a3382e',
+    roofShade: '#8f3129',     // the hip sides that face away from the south-west
+    roofFlat: '#c6c0b4',
+    louver: '#8d8a85',
+    clockWhite: '#f4f1e8',
   };
 
-  const yBrickTop = 7.2;
+  // All sizes below are in the campus frame (u = east-north-east, v = south-south-east, metres) and in world levels
+  // for the measured pad of 2.21 m; Y() turns a level into a height above the pad. The building mirrors about v = VM.
+  const VM = 183.85, Y = y => y - 2.21, FOOT = Y(-1.8);
+  const W = (u, v) => [0.8585 * u + 0.5128 * v, -0.5128 * u + 0.8585 * v];
+  const P = (u, y, v) => { const [x, z] = W(u, v); return [x - cx, Y(y), z - cz]; };
+  const tri = (hex, a, c, d, up = [0, 1, 0]) => b.pushFaceTri(b.bucket(hex), P(...a), P(...c), P(...d), ...up);
+  const quad = (hex, a, c, d, e, up) => { tri(hex, a, c, d, up); tri(hex, a, d, e, up); };
+  const dir = (u, v) => { const [x, z] = W(u, v); return [x, 0, z]; };
+  const block = (hex, u0, u1, y0, y1, v0, v1, glow = 0) => {
+    const [x, , z] = P((u0 + u1) / 2, 0, (v0 + v1) / 2);
+    b.box(x, Y((y0 + y1) / 2), z, u1 - u0, y1 - y0, v1 - v0, Math.atan2(0.5128, 0.8585), hex, glow);
+  };
 
-  // Split the exact 134-vertex OSM ring into 3 zero-gap polygons (verified diff = 0.0 m²!):
-  //   - North 7-story wing: v#11..v#43
-  //   - South 7-story wing: v#76..v#108
-  //   - Central 15-story tower: v#0..v#11 + v#43..v#76 + v#108..v#133
-  const has134 = pts.length === 134;
-  const northPts = has134 ? pts.slice(11, 44) : [];
-  const southPts = has134 ? pts.slice(76, 109) : [];
-  const towerPts = has134 ? [...pts.slice(0, 12), ...pts.slice(43, 77), ...pts.slice(108)] : pts;
+  const BELT = 7.2, BRICK = 12.0, LOW = 8.3, ROW0 = 13.5, PITCH = 2.96; // window rows measured from two photos; LOW is the brick top of the one-storey bases
+  const rowsTo = top => { const r = []; for (let y = ROW0; y < top; y += PITCH) r.push(y); return r; };
+  let seed = 400;
 
-  const northEdges = northPts.length >= 3 ? buildEdges(northPts) : [];
-  const southEdges = southPts.length >= 3 ? buildEdges(southPts) : [];
-  const towerEdges = buildEdges(towerPts);
-
-  // 1. Extrude North & South 7-story wings (H_WING = 26.2 m) + terracotta-red hipped roofs
-  for (const [wPts, wEdges, seedBase] of [[northPts, northEdges, 410], [southPts, southEdges, 450]]) {
-    if (!wPts.length) continue;
-    b.ringWalls(wEdges, Y_FOOT, yBrickTop, C.brick);
-    b.ringWalls(wEdges, yBrickTop, H_WING, C.cream);
-    b.ringCap(wPts, H_WING - 0.25, C.roofFlat);
-    b.parapetCoping(wEdges, H_WING - 0.25, H_WING + 0.14, 0.24, 0.08, C.creamBright, 1.2);
-
-    for (let ei = 0; ei < wEdges.length; ei++) {
-      const e = wEdges[ei];
-      // Skip shared internal seam edge between wing and central 15-story tower
-      if (Math.abs(e.mv + 34.9) < 0.8 && Math.abs(e.nv) > 0.7) continue;
-      if (Math.abs(e.mv - 30.1) < 0.8 && Math.abs(e.nv) > 0.7) continue;
-      const isEndTower = e.mv < -70.0 || e.mv > 69.5;
-      decoratePhase1Edge(b, e, ei, {
-        H: H_WING, yBrickTop, yAtticBot: H_WING - 3.6, upperFloors: 5,
-        isCornerTower: isEndTower,
-        addStairwell: false,
-        addHedge: false,
-        minLen: 4.5,
-        seed: seedBase,
-        C,
-      });
-    }
-  }
-
-  // Terracotta-red hipped metal roofs on North & South 7-story wings + cream end mechanical towers (Photos 9, 10, 12!)
-  if (has134) {
-    b.hippedRoofUV(-8.9, 8.9, -71.0, -34.8, H_WING, H_WING + 4.3, C.roofRed, 0.42);
-    b.penthouseUV(-8.2, 8.0, H_WING - 0.25, H_WING + 1.5, -80.2, -70.5, C.cream, C.creamBright, C.mullionDark, C.roofFlat);
-    b.hippedRoofUV(-8.9, 8.9, 30.2, 70.5, H_WING, H_WING + 4.3, C.roofRed, 0.42);
-    b.penthouseUV(-8.5, 8.6, H_WING - 0.25, H_WING + 1.5, 69.8, 79.8, C.cream, C.creamBright, C.mullionDark, C.roofFlat);
-  }
-
-  // 2. Extrude Central 15-Story Anchor Tower (H_TOWER = 48.4 m)
-  const yAtticT = H_TOWER - 4.4;
-  b.ringWalls(towerEdges, Y_FOOT, yBrickTop, C.brick);
-  b.ringWalls(towerEdges, yBrickTop, H_TOWER, C.cream);
-  b.ringCap(towerPts, H_TOWER - 0.30, C.roofFlat);
-  b.parapetCoping(towerEdges, H_TOWER - 0.30, H_TOWER + 0.16, 0.26, 0.08, C.creamBright, 1.2);
-
-  // Decorate Central 15-story tower edges (filtered to >= 4.5 m to stay cleanly within triangle budget!)
-  for (let ei = 0; ei < towerEdges.length; ei++) {
-    const e = towerEdges[ei];
-    if (e.len < 4.5) continue;
-
-    const mStart = e.startConvex ? 0.48 : 0.85;
-    const mEnd = e.endConvex ? 0.48 : 0.85;
-    const span = e.len - mStart - mEnd;
-    if (span < 2.6) continue;
-
-    // Identify the central west terracotta-rose tower face (v in [-12.5, +8.5], u < -36) vs flanking cream towers!
-    const isWestCenterRose = e.nu < -0.5 && e.mu < -36.5 && e.mv > -13.0 && e.mv < 9.0;
-    const isEastRose = e.nu > 0.5 && e.mv > -20 && e.mv < 16;
-    const isRoseBay = isWestCenterRose || isEastRose;
-
-    // Ground floor: Village Market & RAC dark glazed storefront under cream belt course
-    b.wallQuad(e, mStart, e.len - mEnd, 0.35, 3.6, 0.05, C.marketGlass, 0.72);
-    b.wallQuad(e, 0.05, e.len - 0.05, 3.6, 3.95, 0.06, C.cream);
-    b.edgeBox(e, mStart * 0.25, e.len - mEnd * 0.25, yBrickTop - 0.18, yBrickTop + 0.18, 0.0, 0.16, C.cream);
-
-    // Mid-shaft wall panel color (terracotta-rose on center bay, warm cream on flanking corner towers!)
-    if (isRoseBay) {
-      b.wallQuad(e, 0.04, e.len - 0.04, yBrickTop + 0.18, yAtticT, 0.028, C.rose);
-      // Cream vertical pilasters framing center bay (Photo 4!)
-      b.edgeBox(e, 0.04, 0.65, yBrickTop + 0.18, yAtticT, 0.0, 0.14, C.cream, 0, true);
-      b.edgeBox(e, e.len - 0.65, e.len - 0.04, yBrickTop + 0.18, yAtticT, 0.0, 0.14, C.cream, 0, true);
-    }
-
-    // Attic cornice band at top of 15-story tower (flush ends avoid protruding horns on chamfered corners!)
-    b.edgeBox(e, mStart * 0.25, e.len - mEnd * 0.25, yAtticT - 0.14, yAtticT + 0.14, 0.0, 0.14, C.creamBright);
-    const c0 = e.startConvex ? 0.0 : 0.35;
-    const c1 = e.endConvex ? e.len : e.len - 0.35;
-    if (c1 - c0 > 1.2) {
-      b.edgeBox(e, c0, c1, H_TOWER - 0.65, H_TOWER - 0.35, 0.0, 0.24, C.creamShade);
-      b.edgeBox(e, c0, c1, H_TOWER - 0.35, H_TOWER + 0.12, 0.0, 0.46, C.creamBright);
-    }
-
-    // Tight classical grid of crisp vertical windows across 13 upper floors (2nd..14th) + attic
-    const nBays = Math.max(1, Math.min(5, Math.floor(span / 2.65)));
-    const bayW = span / nBays;
-    const shaftFloors = 12; // floors 3..14
-    const floorH = (yAtticT - yBrickTop) / shaftFloors;
-
-    // Arched 2nd-floor windows in brick base
-    for (let bi = 0; bi < nBays; bi++) {
-      const mid = mStart + (bi + 0.5) * bayW;
-      const winW = Math.min(1.18, bayW * 0.46);
-      const g2 = roomHash(420 + ei * 13, 1, bi) > 0.48 ? 0.50 : 0.0;
-      b.archedWallQuad(e, mid - winW * 0.5 - 0.08, mid + winW * 0.5 + 0.08, 4.2, yBrickTop - 0.42, 0.05, C.cream);
-      b.archedWallQuad(e, mid - winW * 0.5, mid + winW * 0.5, 4.28, yBrickTop - 0.50, 0.072, C.glass, g2);
-    }
-
-    // Floors 3..14 vertical windows + subtle horizontal floor lines every 2 floors
-    for (let fl = 0; fl < shaftFloors; fl++) {
-      const fy0 = yBrickTop + fl * floorH;
-      const wy0 = fy0 + floorH * 0.22;
-      const wy1 = fy0 + floorH * 0.78;
-      if (fl % 2 === 1) {
-        b.wallQuad(e, mStart * 0.4, e.len - mEnd * 0.4, fy0 - 0.06, fy0 + 0.08, 0.04, isRoseBay ? C.roseLine : C.creamShade);
-      }
-      for (let bi = 0; bi < nBays; bi++) {
-        const mid = mStart + (bi + 0.5) * bayW;
-        const winW = Math.min(1.14, bayW * 0.45);
-        const hv = roomHash(404 + ei * 19, fl + 2, bi);
-        const glow = hv > 0.66 ? 0.54 : hv > 0.44 ? 0.40 : hv > 0.28 ? 0.24 : 0.0;
-        b.wallQuad(e, mid - winW * 0.5, mid + winW * 0.5, wy0, wy1, 0.068, C.glass, glow);
+  // A wall mass: outline in (u, v), roof level, parapet top. Each edge gets its outward normal and mid-point back in (u, v).
+  function mass(outline, yRoof, yTop, { brick = BRICK, pinkTo = () => 0, coping = true, hidden = () => false } = {}) {
+    const pts = ringToLocal(outline.map(([u, v]) => W(u, v)), cx, cz), edges = buildEdges(pts);
+    b.ringCap(pts, Y(yRoof), C.roofFlat);
+    for (const e of edges) {
+      const mx = (e.ax + e.bx) / 2 + cx, mz = (e.az + e.bz) / 2 + cz;
+      e.U = 0.8585 * mx - 0.5128 * mz; e.V = 0.5128 * mx + 0.8585 * mz;
+      e.NU = 0.8585 * e.nx - 0.5128 * e.nz; e.NV = 0.5128 * e.nx + 0.8585 * e.nz;
+      if (!hidden(e)) {
+        const base = typeof brick === 'function' ? brick(e) : brick, pink = Math.max(base, pinkTo(e));
+        b.wallQuad(e, 0, e.len, FOOT, Y(base), 0, C.brick);
+        b.wallQuad(e, 0, e.len, Y(base), Y(pink), 0, C.rose);
+        b.wallQuad(e, 0, e.len, Y(pink), Y(yTop), 0, C.cream);
+        if (!coping) continue;
+        const arr = b.bucket(C.cream), q = (s, y) => [e.ax + e.tx * s - e.nx * 0.3, Y(y), e.az + e.tz * s - e.nz * 0.3]; // parapet, roof side
+        b.pushFaceTri(arr, q(0, yRoof), q(e.len, yRoof), q(e.len, yTop), -e.nx, 0, -e.nz); b.pushFaceTri(arr, q(0, yRoof), q(e.len, yTop), q(0, yTop), -e.nx, 0, -e.nz);
       }
     }
+    if (coping) b.parapetCoping(edges.filter(e => !hidden(e)), Y(yTop) - 0.22, Y(yTop) + 0.05, 0.32, 0.12, C.creamBright, 0.3);
+    return edges;
+  }
+  const along = (e, u, v) => { const [x, , z] = P(u, 0, v); return (x - e.ax) * e.tx + (z - e.az) * e.tz; };
+  // Trim band: front, top and underside, with an end cap only at an outer corner (the back is never seen)
+  const band = (e, y, h, out, hex) => {
+    const s0 = e.startConvex ? -out : 0.01, s1 = e.endConvex ? e.len + out : e.len - 0.01, y0 = Y(y) - h / 2, y1 = Y(y) + h / 2, arr = b.bucket(hex);
+    const p = (s, yy, o) => [e.ax + e.tx * s + e.nx * o, yy, e.az + e.tz * s + e.nz * o];
+    const f = (a, c, d, g, ...n) => { b.pushFaceTri(arr, a, c, d, ...n); b.pushFaceTri(arr, a, d, g, ...n); };
+    b.wallQuad(e, s0, s1, y0, y1, out, hex);
+    f(p(s0, y1, 0), p(s1, y1, 0), p(s1, y1, out), p(s0, y1, out), 0, 1, 0); f(p(s0, y0, 0), p(s1, y0, 0), p(s1, y0, out), p(s0, y0, out), 0, -1, 0);
+    if (e.startConvex) f(p(s0, y0, 0), p(s0, y1, 0), p(s0, y1, out), p(s0, y0, out), -e.tx, 0, -e.tz);
+    if (e.endConvex) f(p(s1, y0, 0), p(s1, y1, 0), p(s1, y1, out), p(s1, y0, out), e.tx, 0, e.tz);
+  };
+  const strip = (e, s0, s1, y0, y1, hex, out = 0.03) => b.wallQuad(e, Math.max(0.01, s0), Math.min(e.len - 0.01, s1), Y(y0), Y(y1), out, hex);
 
-    // Top cream attic story windows (arched tops on west monument facade!)
-    for (let bi = 0; bi < nBays; bi++) {
-      const mid = mStart + (bi + 0.5) * bayW;
-      const winW = Math.min(1.22, bayW * 0.48);
-      const ha = roomHash(477 + ei * 11, 15, bi) > 0.56 ? 0.48 : 0.0;
-      b.archedWallQuad(e, mid - winW * 0.5, mid + winW * 0.5, yAtticT + 0.55, H_TOWER - 0.95, 0.070, C.glass, ha);
+  // One window: dark frame, two panes (upper and lower sash); a sill on the tower only, to save triangles
+  function windowAt(e, s, y, w = 1.2, h = 1.66, arched = false) {
+    const h2 = h / 2, glow = [0, 0, 0.24, 0.4, 0.52][Math.floor(roomHash(seed + e.index * 17, Math.round(y * 3), Math.round(s * 5)) * 5)];
+    const f = arched ? b.archedWallQuad : b.wallQuad;
+    f(e, s - w / 2, s + w / 2, Y(y) - h2, Y(y) + h2, 0.13, C.mullionDark);
+    f(e, s - w / 2 + 0.09, s + w / 2 - 0.09, Y(y) - 0.02, Y(y) + h2 - 0.09, 0.17, C.glass, glow);
+    b.wallQuad(e, s - w / 2 + 0.09, s + w / 2 - 0.09, Y(y) - h2 + 0.09, Y(y) - 0.1, 0.17, C.glass, glow);
+    if (w >= 1.2) b.wallQuad(e, s - w / 2 - 0.08, s + w / 2 + 0.08, Y(y) - h2 - 0.14, Y(y) - h2, 0.15, C.creamBright);
+  }
+  // Tall glazing with a mullion grid
+  function curtain(e, s0, s1, y0, y1, cols = 2, glow = 0.3) {
+    b.wallQuad(e, s0, s1, Y(y0), Y(y1), 0.1, C.stairGlass, glow);
+    for (let i = 0; i <= cols; i++) { const s = s0 + (s1 - s0) * i / cols; b.wallQuad(e, s - 0.05, s + 0.05, Y(y0), Y(y1), 0.16, C.mullionDark); }
+    for (let y = y0; y < y1; y += PITCH / 2) b.wallQuad(e, s0, s1, Y(y) - 0.05, Y(y) + 0.05, 0.15, C.mullionDark);
+  }
+
+  // Tower wall: pink shaft with cream window strips, cream attic, belts and cornices. `attic` is where the cream starts.
+  function towerFace(e, cols, { attic = 41.55, pink = true, top = 50.2, arched = false, brickRows = true, base = 'windows', low = false } = {}) {
+    if (e.len < 0.9) return;
+    if (cols.length && pink) {
+      strip(e, Math.min(...cols) - 1.0, Math.max(...cols) + 1.0, BRICK + 2.9, attic, C.cream, 0.07);
+      for (const y of rowsTo(attic - 1).slice(1)) for (const s of cols) strip(e, s - 0.5, s + 0.5, y - 1.72, y - 1.18, C.rose, 0.1);
+    }
+    if (low) band(e, LOW, 0.4, 0.18, C.cream); else { band(e, BELT, 0.3, 0.12, C.creamShade); band(e, BRICK, 0.4, 0.18, C.cream); }
+    band(e, attic, 0.24, 0.14, C.creamBright); band(e, 44.55, 0.3, 0.24, C.creamBright); band(e, top, 0.3, 0.26, C.creamBright);
+    const rows = rowsTo(50);
+    for (const s of cols) {
+      rows.forEach((y, i) => windowAt(e, s, y, 1.2, 1.66, arched && i === rows.length - 1));
+      if (!brickRows) continue;
+      windowAt(e, s, 9.5, 1.4, 2.3, arched);
+      if (base === 'windows') windowAt(e, s, 5.1, 1.4, 2.1);
+    }
+    if (base === 'shop' && cols.length) { // dark shopfront under the brick on the plaza side
+      b.wallQuad(e, 0.7, e.len - 0.7, Y(2.75), Y(6.2), 0.1, C.marketGlass, 0.6);
+      for (const s of [0.7, e.len / 3, e.len * 2 / 3, e.len - 0.7]) b.wallQuad(e, s - 0.09, s + 0.09, Y(2.75), Y(6.2), 0.14, C.mullionDark);
     }
   }
 
-  // 3. FULL-HEIGHT RECESSED BLUE-GREY GLASS CURTAIN-WALL SLOTS flanking the west central rose bay (Photo 4!)
-  // Located right in the real OSM notches at v in [-16.2, -12.3] and [+8.4, +11.6], u = -39.5..-37.2
-  for (const [sv0, sv1] of [[-16.1, -12.3], [8.4, 11.6]]) {
-    b.uvBox(-39.6, -37.2, yBrickTop, H_TOWER - 0.8, sv0, sv1, C.stairGlass, 0.44);
-    for (let fl = 0; fl < 13; fl++) {
-      const fy = yBrickTop + fl * 3.15;
-      b.uvBox(-39.75, -37.1, fy - 0.08, fy + 0.08, sv0 - 0.05, sv1 + 0.05, C.mullionDark);
+  // ---- North and south halves (mirror images; the end blocks differ) ----
+  for (const north of [true, false]) {
+    const m = v => (north ? v : 2 * VM - v), M = list => list.map(([u, v]) => [u, m(v)]);
+    const on = (e, u, v, tol = 0.6) => Math.abs(e.U - u) < tol && Math.abs(m(e.V) - v) < tol; // mid-point test
+    const out = e => (north ? e.NV : -e.NV);                                                  // -1 = away from the centre
+    const at = (e, list, v) => list.map(q => (v === undefined ? along(e, e.U, m(q)) : along(e, q, m(v))));
+    seed += 40;
+
+    // 15-storey arm: roof 50.5, parapet 52.2
+    const arm = mass(M([[260, 161.05], [262.2, 161.05], [267.1, 156.3], [267.15, 154.15], [275.3, 154.15], [275.3, 152.25], [285.65, 152.25],
+      [285.65, 155.2], [285.65, 171.6], [279.6, 171.6], [279.6, 168.2], [277.6, 168.2], [274, 173.55], [262.8, 173.55], [262.8, 169.95], [260, 169.95]]), 50.5, 52.2,
+    { brick: e => (e.U > 274 && out(e) > -0.9 ? LOW : BRICK), pinkTo: e => (e.U < 276 ? 41.55 : 0) || (out(e) < -0.5 ? 41.55 : 0), hidden: e => on(e, 268.4, 173.55) || on(e, 285.65, 163.4) });
+    for (const e of arm) {
+      if (on(e, 260, 165.5)) towerFace(e, at(e, [163.3, 165.5, 167.7]), { arched: true, base: 'shop' });
+      else if (on(e, 271.2, 154.15)) towerFace(e, at(e, [268.9, 271.2, 273.5], 154.15));
+      else if (on(e, 280.5, 152.25)) towerFace(e, at(e, [277, 279.3, 281.6, 283.9], 152.25));
+      else if (on(e, 264.6, 158.7)) { // chamfer: two tall glazed strips, paired windows in the attic
+        towerFace(e, [], {});
+        for (const s of [e.len / 2 - 1.45, e.len / 2 + 1.45]) {
+          curtain(e, s - 0.8, s + 0.8, 12.9, 40.9);
+          windowAt(e, s, 43.1, 2.0); windowAt(e, s, 46.06, 2.0); windowAt(e, s, 49.0, 2.0, 1.7, true);
+          windowAt(e, s, 9.5, 2.0, 2.4, true); windowAt(e, s, 5.0, 2.0, 2.6);
+        }
+      } else if (on(e, 262.8, 171.75)) { // glazed slot between arm and clock block
+        curtain(e, 0.1, e.len - 0.1, 12.6, 44.2, 4); curtain(e, 0.1, e.len - 0.1, 44.9, 50.2, 4);
+        band(e, 44.55, 0.7, 0.14, C.cream);
+      } else if (on(e, 275.8, 170.9, 0.9)) curtain(e, 0.6, e.len - 0.6, 9, 50, 3);
+      else if (on(e, 282.6, 171.6)) {
+        towerFace(e, [], { pink: false, low: true });
+        for (const s of at(e, [280.7, 282.6, 284.5], 171.6)) for (let y = ROW0 - PITCH; y < 50; y += PITCH) windowAt(e, s, y, 1.1);
+      } else if (e.len > 0.9 && !on(e, 268.4, 173.55) && !on(e, 285.65, 163.4)) towerFace(e, [], { pink: e.U < 276, low: e.U > 274 && out(e) > -0.9 });
     }
+
+    // Raised corner beside the lift core: roof 50.5, parapet 53.3
+    const inner = e => e.NU < -0.5 || out(e) > 0.5;
+    for (const e of mass(M([[285.65, 155.2], [291.5, 155.2], [291.5, 161.7], [297.3, 161.7], [297.3, 163.4], [285.65, 163.4]]), 50.5, 53.3, {}))
+      if (!inner(e)) for (const y of [44.55, 50.4]) band(e, y, 0.3, 0.2, C.creamBright);
+    // Lift and stair core: roof 56.4, parapet 57.6
+    for (const e of mass(M([[285.65, 163.3], [299.3, 163.3], [299.3, 170.9], [291.1, 170.9], [291.1, 171.6], [285.65, 171.6]]), 56.4, 57.6, { brick: LOW })) {
+      if (out(e) > 0.5) band(e, LOW, 0.4, 0.18, C.cream);
+      for (const y of [41.55, 46.9, 51.6, 54.2]) band(e, y, 0.26, 0.14, C.creamBright);
+      if (on(e, 295.2, 170.9)) {
+        const [a, s, c] = at(e, [292.9, 295.2, 297.5], 170.9);
+        for (let y = ROW0 - PITCH; y < 45; y += PITCH) windowAt(e, s, y, 1.1);
+        curtain(e, s - 0.6, s + 0.6, 47.3, 51.2, 1);
+        for (const q of [a, c]) b.wallQuad(e, q - 0.55, q + 0.55, Y(47.3), Y(51.2), 0.12, C.louver);
+        for (const q of [a, s, c]) b.wallQuad(e, q - 0.55, q + 0.55, Y(52.2), Y(53.5), 0.12, C.louver);
+      }
+    }
+    // Flat 10th Street corner: roof 32.3, parapet 34.0
+    for (const e of mass(M([[299.3, 163.2], [310.1, 163.2], [310.1, 171], [308.2, 171], [308.2, 171.85], [300.8, 171.85], [300.8, 170.9], [299.3, 170.9]]), 32.3, 34, { brick: LOW, hidden: e => e.NU < -0.5 && e.U < 300 })) {
+      for (const [y, h] of [[3.15, 0.6], [LOW, 0.4], [26.8, 0.24], [32.6, 0.3]]) if (e.U > 300) band(e, y, h, 0.16, C.creamBright);
+      const cols = on(e, 304.5, 171.85) ? at(e, [303.6, 306.4], 171.85) : on(e, 310.1, 167.1) ? at(e, [165.3, 168.9]) : [];
+      for (const s of cols) { for (let y = 9.8; y < 31; y += PITCH) windowAt(e, s, y, 1.15); windowAt(e, s, 5.6, 1.4, 3.4, true); }
+    }
+
+    // 9-storey wing: three bays to the court, four to 10th Street, deep reveals between. Eaves 32.75, ridge 35.7
+    const gap = north ? 111.95 : 111.1;
+    const wing = mass(M([[290.4, 155.2], [292.5, 153.6], [292.5, 151.4], [294.2, 151.4], [294.2, 150.45], [290.8, 150.45], [290.8, 139.75], [294.2, 139.75],
+      [294.2, 138.9], [290.8, 138.9], [290.8, 128.2], [294.2, 128.2], [294.2, 127.3], [290.8, 127.3], [290.8, 116.4], [293.8, 116.4], [293.8, gap], [306, gap],
+      [306, 116.5], [309.2, 116.5], [309.2, 127.3], [305.9, 127.3], [305.9, 128.25], [309.2, 128.25], [309.2, 139.1], [305.9, 139.1], [305.9, 139.9], [309.2, 139.9],
+      [309.2, 150.65], [305.9, 150.65], [305.9, 151.6], [309.2, 151.6], [309.2, 162.4], [305.9, 162.4], [305.9, 163.2], [299.3, 163.2], [299.3, 161.7], [291.5, 161.7], [291.5, 155.2]]),
+    32.1, 32.93, { coping: false, pinkTo: e => (m(e.V) > 151.41 || m(e.V) < gap + 0.2 ? (e.U > 305 && m(e.V) > gap + 0.2 ? 26.8 : 0) : 26.8), hidden: e => (e.NU < -0.5 && on(e, 291.5, 158.5)) || (out(e) > 0.5 && m(e.V) > 160 && e.U < 305) }); // only where the taller blocks cover it: the last street bay keeps its end wall
+    for (const e of wing) {
+      const court = e.NU < -0.9 && Math.abs(e.U - 290.8) < 0.3, street = e.NU > 0.9 && Math.abs(e.U - 309.2) < 0.3;
+      const glazed = on(e, 291.45, 154.4), side = on(e, 292.5, 152.5);
+      if (m(e.V) > 151.41 && e.U < 292.6 && !glazed && !side) continue;
+      if (glazed || side) {
+        band(e, 32.85, 0.5, 0.16, C.creamBright);
+        const back = (s, y) => [e.ax + e.tx * s, Y(y), e.az + e.tz * s]; // roof side of this short parapet
+        for (const t of [[back(0, 32), back(e.len, 32), back(e.len, 33.1)], [back(0, 32), back(e.len, 33.1), back(0, 33.1)]]) b.pushFaceTri(b.bucket(C.cream), ...t, -e.nx, 0, -e.nz);
+        if (glazed) { curtain(e, 0.45, e.len - 0.45, 12.7, 31.6, 2); windowAt(e, e.len / 2, 9.6, 1.7, 2); b.wallQuad(e, e.len / 2 - 0.9, e.len / 2 + 0.9, Y(2.6), Y(5.3), 0.12, C.marketGlass, 0.6); }
+        else for (const y of rowsTo(32)) windowAt(e, e.len / 2, y, 1.1);
+        band(e, BRICK, 0.4, 0.16, C.cream); band(e, BELT, 0.3, 0.1, C.creamShade);
+        continue;
+      }
+      if (e.len > 0.95 && m(e.V) > gap + 0.2) {
+        band(e, LOW, 0.3, 0.1, C.creamShade); band(e, BRICK, 0.4, 0.16, C.cream); band(e, 26.8, 0.24, 0.12, C.creamBright);
+        if (street) band(e, 3.15, 0.6, 0.14, C.cream); // water table
+      }
+      if (e.NU > 0.9 && Math.abs(e.U - 305.9) < 0.3 && e.len < 1.3) { // glazed reveal between the street bays
+        b.wallQuad(e, 0.06, e.len - 0.06, Y(LOW), Y(31.8), 0.05, C.stairGlass, 0.3);
+        for (let y = ROW0 - 1.45; y < 31; y += PITCH) b.wallQuad(e, 0.06, e.len - 0.06, Y(y) - 0.2, Y(y) + 0.2, 0.09, C.mullionDark);
+      }
+      if (m(e.V) > gap + 0.2 || e.len < 6) band(e, 32.58, 0.58, 0.42, C.creamBright);
+      if (court || street) for (const f of [0.24, 0.5, 0.76]) {
+        const s = e.len * f, mid = f === 0.5, wall = mid ? b.archedWallQuad : b.wallQuad;
+        for (const y of rowsTo(32)) windowAt(e, s, y, 1.15);
+        wall(e, s - 0.75, s + 0.75, Y(3.9), Y(mid ? 11.1 : 10.7), 0.13, C.mullionDark); // unbroken two-storey strip, arched in the middle
+        b.wallQuad(e, s - 0.63, s + 0.63, Y(4), Y(6.7), 0.17, C.glass, 0.24); wall(e, s - 0.63, s + 0.63, Y(7.8), Y(mid ? 10.95 : 10.55), 0.17, C.glass, 0.24);
+      }
+    }
+    // Wing roof, fitted to the LiDAR points: a main ridge at 35.55 with a gentle slope to a break line at 34.5 and a steep
+    // edge below it, cross ridges at the same height over the street bays, lower hips over the court bays, vents between
+    {
+      const E = 32.85, EM = 32.95, RU = 300.05, RY = 35.55, KY = 34.5, uW = 293.9, uE = 306.2, kW = 295, kE = 304.1, vN = gap - 0.1, vR = vN + 6, vS = 163.3;
+      const vK = vN + 6 * (KY - EM) / (RY - EM), M3 = a => a.map(([u, y, v]) => [u, y, m(v)]);
+      const q = (...a) => quad(C.roofRed, ...M3(a)), dark = (...a) => quad(C.roofShade, ...M3(a)), t = (...a) => tri(C.roofRed, ...M3(a));
+      for (const [f, ue, k] of [[q, uW, kW], [dark, uE, kE]]) {
+        f([k, KY, vK], [k, KY, vS], [RU, RY, vS], [RU, RY, vR]); f([ue, EM, vN], [ue, EM, vS], [k, KY, vS], [k, KY, vK]);
+      }
+      q([uW, EM, vN], [uE, EM, vN], [kE, KY, vK], [kW, KY, vK]); t([kW, KY, vK], [kE, KY, vK], [RU, RY, vR]);
+      const wallEnd = M3([[uW, 32, vS], [uE, 32, vS], [uE, EM, vS], [kE, KY, vS], [RU, RY, vS], [kW, KY, vS], [uW, EM, vS]]);
+      for (let i = 1; i < 6; i++) tri(C.cream, wallEnd[0], wallEnd[i], wallEnd[i + 1], dir(0, north ? 1 : -1));
+      const bay = (a, c, u0, uh, ui, top) => { // eave line u0, hip end up to uh, ridge on to ui
+        const v0 = a - 0.38, v1 = c + 0.38, vm = (a + c) / 2;
+        t([u0, E, v0], [u0, E, v1], [uh, top, vm]);
+        (north ? dark : q)([u0, E, v0], [ui, E, v0], [ui, top, vm], [uh, top, vm]); (north ? q : dark)([u0, E, v1], [ui, E, v1], [ui, top, vm], [uh, top, vm]);
+      };
+      for (const [a, c] of [[116.4, 127.3], [128.2, 138.9], [139.75, 150.45]]) bay(a, c, 290.42, 295.2, 298, 34.6);
+      for (const [a, c] of [[116.5, 127.3], [128.25, 139.1], [139.9, 150.65], [151.6, 162.4]]) bay(a, c, 309.58, 304, RU, RY);
+      for (const [d, k, list] of [[1, kW, [127.75, 139.3, 151]], [-1, kE, [127.75, 139.5, 151.1]]]) for (const v of list) {
+        const slope = (RY - KY) / Math.abs(RU - k), u0 = k + d * 0.4, y0 = KY + 0.4 * slope, y1 = y0 + 0.65, u1 = u0 + d * 0.65 / slope;
+        tri(C.mullionDark, [u0, y0, m(v - 0.95)], [u0, y0, m(v + 0.95)], [u0, y1, m(v)], dir(-d, 0));
+        for (const w of [-1.15, 1.15]) t([u0 - d * 0.25, y0 - 0.1, v + w], [u0 - d * 0.25, y1 + 0.03, v], [u1, y1 + 0.03, v]);
+      }
+      const bu = north ? 297.6 : 301.4, bv = m(114.3); // roof hatch, top 36.6
+      block(C.cream, bu - 1.6, bu + 1.6, 32.5, 36.2, bv - 1.6, bv + 1.6); block(C.creamBright, bu - 1.75, bu + 1.75, 36.2, 36.6, bv - 1.75, bv + 1.75);
+    }
+
+    // 7-storey end block: roof 26.1, parapet 27.3, one-storey brick base
+    const end = north
+      ? [[294.7, 103.85], [305.45, 103.85], [305.45, 106.2], [308.6, 106.2], [308.6, 113.6], [306, 113.6], [306, 111.95], [294.7, 111.95]]
+      : [[290.2, 252.7], [293.8, 252.7], [293.8, 256.6], [308.1, 256.6], [308.1, 264.4], [304.95, 264.4], [304.95, 266.8], [295.75, 266.8], [295.75, 266.4], [290.2, 266.4]];
+    const endCols = north
+      ? [[300.1, 103.85, 'u', [296.6, 300.1, 303.6]], [307, 106.2, 'u', [307]], [294.7, 107.9, 'v', [105.4, 107.9, 110.4]], [308.6, 109.9, 'v', [108.2, 111.6]]]
+      : [[293, 266.4, 'u', [291.8, 294.2]], [300.35, 266.8, 'u', [297.2, 300.35, 303.5]], [306.5, 264.4, 'u', [306.5]], [290.2, 259.55, 'v', [254.6, 257.9, 261.2, 264.5]], [308.1, 260.5, 'v', [259.1, 261.1]]];
+    for (const e of mass(end, 26.1, 27.3, { brick: LOW, hidden: e => (north ? e.NV > 0.5 && e.V < 112.5 : e.NV < -0.5 && e.V > 255) })) {
+      band(e, 3.15, 0.6, 0.14, C.cream); band(e, LOW, 0.4, 0.16, C.cream); band(e, 23.0, 0.24, 0.12, C.creamBright); band(e, 26.2, 0.3, 0.22, C.creamBright);
+      const f = endCols.find(q => Math.abs(e.U - q[0]) < 0.6 && Math.abs(e.V - q[1]) < 0.6);
+      if (f) for (const q of f[3]) { const s = f[2] === 'u' ? along(e, q, e.V) : along(e, e.U, q); for (let y = 24.6; y > 9; y -= PITCH) windowAt(e, s, y, 1.15); windowAt(e, s, 5.6, 1.3, 3.2, true); }
+      if (!north && f?.[0] === 308.1) { const s = along(e, 308.1, 257.6); b.wallQuad(e, s - 0.55, s + 0.55, Y(2.4), Y(5.2), 0.2, C.mullionDark); } // street door
+    }
+    if (!north) mass([[306, 251.45], [308.1, 251.45], [308.1, 256.6], [306, 256.6]], 32, 32.9, { hidden: e => e.NU < -0.5 });
   }
 
-  // 4. GRAND DOUBLE-HEIGHT CREAM LIMESTONE WEST ENTRANCE PORTICO / ARCADE (Photo 4 center!)
-  // Faces west straight down the palm-lined Campus Village central quad (v in [-12.0, +8.0], u = -43.8..-40.6)
+  // ---- Clock block: roof 50.4, parapet 52.1, gable to 55.7 ----
+  const CB = [180.45, 187.25], uF = 258.05;
+  const clock = mass([[258.6, 173.55], [258.6, CB[0]], [uF, CB[0]], [uF, CB[1]], [258.6, CB[1]], [258.6, 194.15], [276.8, 194.15], [276.8, 173.55]], 50.4, 52.1, { brick: e => (e.NU > 0.5 ? LOW : BRICK), pinkTo: () => 44.55 });
+  for (const e of clock) {
+    if (e.NU < -0.5) {
+      const mid = e.U < 258.3, side = e.V < VM ? -1 : 1;
+      const cols = (mid ? [VM - 1.62, VM + 1.62] : [VM + side * 4.85, VM + side * 8.1]).map(v => along(e, e.U, v));
+      towerFace(e, [], { attic: 44.55, pink: true });
+      if (!mid) { strip(e, Math.min(...cols) - 1.35, Math.max(...cols) + 1.35, BRICK, 44.4, C.cream, 0.07);
+        for (const y of rowsTo(44)) for (const s of cols) strip(e, s - 0.55, s + 0.55, y - 1.72, y - 1.18, C.rose, 0.1); }
+      rowsTo(50).forEach((y, i) => { for (const s of cols) windowAt(e, s, y, 1.25, 1.66, !mid && i === 12); });
+      band(e, 44.55, 0.45, 0.5, C.creamBright);
+    } else if (e.NU > 0.5) { // 10th Street side: three window columns each side of a full-height glazed strip
+      strip(e, 0, e.len, LOW, 12.1, C.cream);
+      band(e, 12.1, 0.3, 0.14, C.creamBright); band(e, 44.55, 0.3, 0.3, C.creamBright); band(e, 50.3, 0.3, 0.26, C.creamBright);
+      for (const d of [-7.8, -5.4, -3, 3, 5.4, 7.8]) for (const y of rowsTo(50)) windowAt(e, along(e, e.U, VM + d), y, 1.15);
+      const s = along(e, e.U, VM); curtain(e, s - 0.7, s + 0.7, 12.4, 52, 1);
+    } else if (e.len > 1) towerFace(e, [], { attic: 44.55 });
+  }
+  // Arched gable, clock and the two red barrel vaults
   {
-    const pu0 = -43.9, pu1 = -40.5, pv0 = -12.2, pv1 = 8.2;
-    const yPorticoTop = 9.0;
-    // Recessed glazed double-height entrance lobby behind the portico
-    b.uvBox(-41.8, -40.6, 0.1, 7.6, -9.2, 5.2, C.marketGlass, 0.76);
-    // Classical cream limestone portico piers & flanking pavilions
-    for (const [a, q] of [[-12.2, -9.4], [-5.2, -4.1], [0.1, 1.2], [5.4, 8.2]]) {
-      b.uvBox(pu0, pu1, Y_FOOT, yPorticoTop, a, q, C.cream, 0, true);
+    const R = 3.4, yS = 51.8, N = 12, arc = (r, i) => [yS + r * Math.sin(Math.PI * i / N), VM - r * Math.cos(Math.PI * i / N)];
+    for (const [u0, u1, d] of [[uF - 0.02, 265.6, -1], [277.0, 270.8, 1]]) for (let i = 0; i < N; i++) {
+      const [ya, va] = arc(R, i), [yb, vb] = arc(R, i + 1), [yc, vc] = arc(R + 0.3, i), [yd, vd] = arc(R + 0.3, i + 1), am = Math.PI * (i + 0.5) / N;
+      const [x, z] = W(0, -Math.cos(am)), up = [x, Math.sin(am), z], lip = u0 + d * 0.55;
+      tri(C.cream, [u0, yS, VM], [u0, ya, va], [u0, yb, vb], dir(d, 0));
+      quad(C.creamBright, [lip, ya, va], [lip, yc, vc], [lip, yd, vd], [lip, yb, vb], dir(d, 0));   // arch trim
+      quad(C.creamShade, [lip, ya, va], [u0, ya, va], [u0, yb, vb], [lip, yb, vb], up.map(q => -q)); // its underside
+      quad(C.roofRed, [lip, yc, vc], [u1, yc, vc], [u1, yd, vd], [lip, yd, vd], up);
     }
-    // Deep cream limestone entablature beam & projecting cornice cap above the arched entry
-    b.uvBox(pu0 - 0.18, pu1 + 0.10, 6.2, yPorticoTop, pv0 - 0.18, pv1 + 0.18, C.cream);
-    b.uvBox(pu0 - 0.42, pu1 + 0.18, yPorticoTop - 0.35, yPorticoTop + 0.25, pv0 - 0.42, pv1 + 0.42, C.creamBright);
-    // Raised central sign parapet tablet above the center archway ("San José State University / Campus Village B")
-    b.uvBox(pu0 - 0.25, pu0 + 0.95, yPorticoTop + 0.25, yPorticoTop + 1.45, -5.6, 1.6, C.creamBright);
-    b.uvBox(pu0 - 0.32, pu0 - 0.18, yPorticoTop + 0.55, yPorticoTop + 1.15, -4.8, 0.8, C.rose);
+    const y = 52.15, face = clock.find(e => e.U < 258.3 && e.NU < -0.5), sc = along(face, uF, VM);
+    const ring = (r, out, hex, glow = 0) => { for (let i = 0; i < 20; i++) { const p = a => { const s = sc + r * Math.cos(a), o = out; return [face.ax + face.tx * s + face.nx * o, Y(y) + r * Math.sin(a), face.az + face.tz * s + face.nz * o]; };
+      const o = [face.ax + face.tx * sc + face.nx * out, Y(y), face.az + face.tz * sc + face.nz * out]; b.pushFaceTri(b.bucket(hex, glow), o, p(i * Math.PI / 10), p((i + 1) * Math.PI / 10), face.nx, 0, face.nz); } };
+    b.edgeBox(face, sc - R, sc + R, Y(50.05), Y(52.3), 0, 0.1, C.cream); // plain field behind the clock, over the cornice
+    ring(1.62, 0.3, C.creamShade); ring(1.5, 0.32, C.mullionDark); ring(1.4, 0.34, C.clockWhite, 0.5); ring(1.02, 0.36, C.mullionDark); ring(0.96, 0.38, C.clockWhite, 0.5);
+    const hand = (a, len, w) => { const d = [Math.sin(a), Math.cos(a)], q = (r, k) => { const s = sc - (d[0] * r + d[1] * k), h = d[1] * r - d[0] * k; return [face.ax + face.tx * s + face.nx * 0.41, Y(y) + h, face.az + face.tz * s + face.nz * 0.41]; };
+      const A = b.bucket(C.mullionDark); b.pushFaceTri(A, q(-0.15, -w), q(len, -w), q(len, w), face.nx, 0, face.nz); b.pushFaceTri(A, q(-0.15, -w), q(len, w), q(-0.15, w), face.nx, 0, face.nz); };
+    hand(-0.12, 1.1, 0.045); hand(4.4, 0.8, 0.06);
+    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, s = sc + 1.28 * Math.cos(a), h = 1.28 * Math.sin(a); b.wallQuad(face, s - 0.13, s + 0.13, Y(y) + h - 0.13, Y(y) + h + 0.13, 0.4, C.mullionDark); }
   }
-
-  // 5. ICONIC CENTRAL CLOCK TOWER CROWN, TERRACOTTA-RED HIPPED ROOF, ROUND CLOCK & TALL WHITE SPIRE (Photos 2, 4, 9, 10!)
+  // Red hip, cupola (roof 59.8, parapet 60.7) and three spikes
   {
-    const cu0 = -41.5, cu1 = -18.5, cv0 = -11.4, cv1 = 7.4;
-    const cmU = (cu0 + cu1) * 0.5, cmV = (cv0 + cv1) * 0.5;
-    // Raised cream stone clock-tower base parapet & arched west pediment gable
-    b.uvBox(cu0 - 0.2, cu0 + 3.2, H_TOWER - 0.2, H_TOWER + 3.4, cmV - 4.4, cmV + 4.4, C.cream);
-    b.uvBox(cu0 - 0.35, cu0 + 3.3, H_TOWER + 3.2, H_TOWER + 3.75, cmV - 4.7, cmV + 4.7, C.creamBright);
-    // Stepped arched crest above clock face
-    b.uvBox(cu0 - 0.25, cu0 + 2.8, H_TOWER + 3.75, H_TOWER + 4.65, cmV - 3.2, cmV + 3.2, C.creamBright);
-    b.uvBox(cu0 - 0.20, cu0 + 2.5, H_TOWER + 4.65, H_TOWER + 5.25, cmV - 2.0, cmV + 2.0, C.creamBright);
-    // ROUND WHITE CLOCK FACE facing west (-u) with dark bronze bezel & clock hands (Photos 4 & 10!)
-    const clockY = H_TOWER + 2.05;
-    b.uvClockDisc(cu0 - 0.26, clockY, cmV, 1.62, 16, C.mullionDark);
-    b.uvClockDisc(cu0 - 0.32, clockY, cmV, 1.42, 16, C.clockWhite, 0.72);
-    // Clock hands (10:10 classical reading!)
-    b.uvBox(cu0 - 0.42, cu0 - 0.33, clockY - 0.07, clockY + 1.05, cmV - 0.08, cmV + 0.08, C.mullionDark);
-    b.uvBox(cu0 - 0.42, cu0 - 0.33, clockY - 0.08, clockY + 0.08, cmV - 0.05, cmV + 0.88, C.mullionDark);
-
-    // ICONIC TERRACOTTA-RED HIPPED STANDING-SEAM METAL ROOF crowning the central 15-story tower!
-    b.hippedRoofUV(cu0 + 0.8, cu1, cv0, cv1, H_TOWER + 0.4, H_TOWER + 6.5, C.roofRed, 0.55);
-    // Cream cupola lantern base & TALL WHITE FINIAL SPIRE (seen from miles away in Photos 2, 4, 9, 10!)
-    b.uvBox(cmU - 2.4, cmU + 2.4, H_TOWER + 5.8, H_TOWER + 7.2, cmV - 2.2, cmV + 2.2, C.creamBright);
-    b.uvBox(cmU - 1.4, cmU + 1.4, H_TOWER + 7.2, H_TOWER + 8.0, cmV - 1.4, cmV + 1.4, C.roofRed);
-    b.uvCyl(cmU, cmV, H_TOWER + 7.9, H_TOWER + 14.8, 0.06, 0.32, 8, C.clockWhite);
+    const a = [260.9, 275.2, 173.3, 194.4], c = [265.2, 271.1, 179.4, 188.9], y0 = 52.4, y1 = 57.7;
+    const lo = [[a[0], y0, a[2]], [a[1], y0, a[2]], [a[1], y0, a[3]], [a[0], y0, a[3]]], hi = [[c[0], y1, c[2]], [c[1], y1, c[2]], [c[1], y1, c[3]], [c[0], y1, c[3]]];
+    for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; quad(C.roofRed, lo[i], lo[j], hi[j], hi[i]); }
+    block(C.creamShade, a[0] + 0.25, a[1] - 0.25, 50.3, y0 - 0.02, a[2] + 0.25, a[3] - 0.25);
+    block(C.cream, c[0], c[1], 57, 59.8, c[2], c[3]);
+    block(C.creamBright, c[0] - 0.3, c[1] + 0.3, 58.3, 58.6, c[2] - 0.3, c[3] + 0.3);
+    block(C.creamBright, c[0] - 0.4, c[1] + 0.4, 59.8, 60.3, c[2] - 0.4, c[3] + 0.4); block(C.cream, c[0] - 0.15, c[1] + 0.15, 60.3, 60.7, c[2] - 0.15, c[3] + 0.15);
+    const spike = (v, top, r) => { for (let i = 0; i < 8; i++) { const p = k => [268.2 + r * Math.cos(k * Math.PI / 4), 60.6, v + r * Math.sin(k * Math.PI / 4)], k = (i + 0.5) * Math.PI / 4; tri(C.clockWhite, p(i), p(i + 1), [268.2, top, v], dir(Math.cos(k), Math.sin(k))); } };
+    spike(184.4, 67.6, 0.36); spike(182.2, 62.7, 0.2); spike(186.6, 62.7, 0.2); // tip from two photos: LiDAR caught it at 65.0
   }
 
-  // Flanking cream flat-roofed mechanical corner towers on the 15-story core (Photos 9 & 10!)
-  b.penthouseUV(-37.5, -24.0, H_TOWER - 0.3, H_TOWER + 2.2, -28.0, -16.5, C.cream, C.creamBright, C.mullionDark, C.roofFlat);
-  b.penthouseUV(-37.5, -24.0, H_TOWER - 0.3, H_TOWER + 2.2, 13.5, 24.5, C.cream, C.creamBright, C.mullionDark, C.roofFlat);
-  b.penthouseUV(-6.0, 6.5, H_TOWER - 0.3, H_TOWER + 2.6, -26.5, -18.0, C.cream, C.creamBright, C.mullionDark, C.roofFlat);
-  b.penthouseUV(-6.0, 6.5, H_TOWER - 0.3, H_TOWER + 2.6, 15.0, 24.0, C.cream, C.creamBright, C.mullionDark, C.roofFlat);
+  // ---- One-storey link between the arms on the 10th Street side: roof 7.3, parapet 8.5 ----
+  for (const e of mass([[276.8, 171.6], [286.15, 171.6], [286.15, 180.1], [290.05, 180.1], [290.05, 188.25], [286.15, 188.25], [286.15, 196.1], [276.8, 196.1]], 7.3, 8.5, { brick: 6.6 })) {
+    band(e, 6.6, 0.3, 0.12, C.creamBright);
+    if (e.NU < 0.5) continue;
+    if (e.U > 288) { // cream portico with an arched door
+      strip(e, 1, e.len - 1, 2.4, 8.4, C.cream, 0.14); b.archedWallQuad(e, e.len / 2 - 1.25, e.len / 2 + 1.25, Y(2.6), Y(6), 0.18, C.marketGlass, 0.4);
+      for (const s of [1.9, e.len - 1.9]) b.wallQuad(e, s - 0.4, s + 0.4, Y(3.4), Y(5.6), 0.18, C.glass, 0.24);
+      block(C.cream, 288.8, 290.25, 8.4, 9.3, VM - 3.1, VM + 3.1);
+    } else { // garden deck over a garage opening, arched windows above
+      band(e, 2.2, 0.6, 0.3, C.cream); b.wallQuad(e, 0.6, e.len - 0.6, Y(-1.2), Y(1.8), 0.08, C.mullionDark);
+      for (const f of [0.2, 0.5, 0.8]) b.archedWallQuad(e, e.len * f - 0.8, e.len * f + 0.8, Y(2.9), Y(5.7), 0.1, C.glass, 0.4);
+    }
+  }
 
-  return b.finish(cx, yBase, cz);
+  // Brick skirt on the footprint line where the ground falls away to 10th Street, in front of the shared foundation strip
+  for (const e of outline) {
+    const low = Math.min(...[0, 0.25, 0.5, 0.75, 1].map(t => heightAt(e.ax + cx + (e.bx - e.ax) * t + e.nx * 0.5, e.az + cz + (e.bz - e.az) * t + e.nz * 0.5)));
+    if (low < yBase - 0.3) b.wallQuad(e, e.startConvex ? -0.04 : 0, e.endConvex ? e.len + 0.04 : e.len, FOOT, Y(2.25), 0.04, C.brick);
+  }
+
+  // ---- Plaza entrance: side pavilions, balcony bays, taller sign gable with a red vault behind it ----
+  const colliders = [];
+  {
+    const G = 2.0, D = 184, body = (hex, ...q) => block(hex, ...q);
+    const pier = (u0, v0, v1, y1) => { block(C.cream, u0, 258.4, G, y1, v0, v1); block(C.creamShade, u0 - 0.1, 258.35, G, 3.3, v0 - 0.1, v1 + 0.1); colliders.push([[u0, v0], [257.3, v0], [257.3, v1], [u0, v1]].map(([u, v]) => W(u, v))); };
+    for (const s of [-1, 1]) {
+      const vv = (a, c) => (s < 0 ? [D - c, D - a] : [D + a, D + c]);
+      // outer pavilion, closed, with a dark window pair over a dark shopfront
+      const o = vv(10, 14.35); body(C.cream, 257.0, 262.6, G, 11.9, ...o); block(C.creamBright, 256.8, 262.7, 11.9, 12.2, o[0] - 0.12, o[1] + 0.12);
+      const w = vv(10.9, 13.5); block(C.glass, 256.94, 257.05, 7.9, 10.4, ...w, 0.2); block(C.marketGlass, 256.94, 257.05, 2.75, 6.3, ...w, 0.5); block(C.mullionDark, 256.4, 257.02, 6.35, 6.55, w[0] - 0.2, w[1] + 0.2);
+      colliders.push([[257, o[0]], [257.35, o[0]], [257.35, o[1]], [257, o[1]]].map(([u, v]) => W(u, v)));
+      // side bay: end pier, balcony slab and rail, entablature
+      pier(255.2, ...vv(8.1, 9.95), 10.9);
+      body(C.cream, 255.35, 258.5, 6.5, 7.75, ...vv(4.2, 8.1)); block(C.mullionDark, 255.45, 255.52, 8.65, 8.75, ...vv(4.2, 8.1));
+      for (let k = 4.4; k < 8.1; k += 0.4) block(C.mullionDark, 255.46, 255.51, 7.75, 8.65, ...vv(k, k + 0.05));
+      body(C.cream, 255.1, 258.6, 10.9, 12.2, ...vv(4.2, 10)); block(C.creamBright, 254.9, 258.6, 12.2, 12.5, ...vv(4.2, 10.15)); block(C.creamBright, 254.95, 255.2, 10.8, 11, ...vv(4.2, 10.05));
+      pier(253.8, ...vv(2.55, 4.2), 13); // gable pier
+    }
+    body(C.cream, 253.95, 258.5, 6.5, 7.75, D - 2.55, D + 2.55); block(C.mullionDark, 254.05, 254.12, 8.65, 8.75, D - 2.55, D + 2.55);
+    for (let k = -2.4; k < 2.5; k += 0.4) block(C.mullionDark, 254.06, 254.11, 7.75, 8.65, D + k, D + k + 0.05);
+    // sign wall with a shallow arch (rise 0.9) and a blank plaque
+    for (let i = 0; i < 10; i++) { const v = k => D - 2.55 + 0.51 * k, y = k => 9.75 + 0.9 * (1 - ((k - 5) / 5) ** 2);
+      quad(C.cream, [253.9, y(i), v(i)], [253.9, y(i + 1), v(i + 1)], [253.9, 13, v(i + 1)], [253.9, 13, v(i)], dir(-1, 0));
+      quad(C.creamShade, [253.9, y(i), v(i)], [253.9, y(i + 1), v(i + 1)], [255.6, y(i + 1), v(i + 1)], [255.6, y(i), v(i)], [0, -1, 0]); }
+    block(C.cream, 255.6, 258.5, 10.6, 13, D - 2.55, D + 2.55);
+    block(C.creamBright, 253.82, 253.93, 11.2, 12.4, D - 1.9, D + 1.9);
+    block(C.creamBright, 253.6, 258.5, 12.95, 13.1, D - 4.4, D + 4.4);
+    for (let i = 0; i < 6; i++) { const p = k => [255.6 - 1.9 * Math.cos(k * Math.PI / 6), 13.1 + 0.45 * Math.sin(k * Math.PI / 6)], [ua, ya] = p(i), [uc, yc] = p(i + 1);
+      quad(C.roofRed, [ua, ya, D - 4.3], [ua, ya, D + 4.3], [uc, yc, D + 4.3], [uc, yc, D - 4.3]);
+      for (const s of [-1, 1]) tri(C.roofRed, [255.6, 13.1, D + s * 4.3], [ua, ya, D + s * 4.3], [uc, yc, D + s * 4.3], dir(0, s)); }
+    // recessed entrance doors and the balcony wall behind the openings
+    block(C.marketGlass, 257.2, 258.55, 2.75, 6.5, D - 8.1, D + 8.1, 0.55);
+    for (const k of [-6.9, -5.4, -1.7, -0.85, 0, 0.85, 1.7, 5.4, 6.9]) block(C.mullionDark, 257.12, 257.25, 2.75, 6.5, D + k - 0.06, D + k + 0.06);
+    block(C.rose, 257.6, 258.56, 7.7, 10.95, D - 8.1, D + 8.1);
+    for (const k of [-6.9, -5.3, -1.5, 0, 1.5, 5.3, 6.9]) block(C.glass, 257.52, 257.62, 7.9, 10.0, D + k - 0.55, D + k + 0.55, 0.25);
+  }
+
+  const mesh = b.finish(cx, yBase, cz);
+  const ring = building.rings[0];
+  mesh.userData.collide = [typeof ring[0] === 'number' ? Array.from({ length: ring.length / 2 }, (_, i) => [ring[2 * i], ring[2 * i + 1]]) : ring, ...colliders];
+  return mesh;
 }
 
 // ============================================================================
