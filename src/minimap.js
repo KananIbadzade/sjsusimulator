@@ -63,11 +63,16 @@ export function createMinimap({ data, streets, field, playing, miniCanvas, fullC
   let open = false;
 
   // Populate shuttle fast-travel list once
-  stopsEl.innerHTML = '';
+  stopsEl.replaceChildren();
   for (const s of SHUTTLE_STOPS) {
     const btn = document.createElement('button');
     btn.className = 'stop-btn';
-    btn.innerHTML = `<span class="stop-code">${s.code}</span><span>${s.label}</span>`;
+    const code = document.createElement('span');
+    code.className = 'stop-code';
+    code.textContent = s.code;
+    const label = document.createElement('span');
+    label.textContent = s.label;
+    btn.append(code, label);
     btn.addEventListener('click', () => { setOpen(false); onTravel(s.x, s.z); });
     stopsEl.appendChild(btn);
   }

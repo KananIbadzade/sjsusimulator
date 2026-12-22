@@ -59,7 +59,7 @@ const cssBuf = Buffer.from(cssOut.outputFiles[0].contents);
 const cssName = `style.${hash(cssBuf)}.css`;
 writeFileSync(join(ASSETS, cssName), cssBuf);
 
-// 5. Rewrite index.html without CDN import map, pointing to hashed local assets
+// 5. Rewrite index.html without CDN import map or dev-only hints, pointing to hashed local assets
 let html = readFileSync(join(ROOT, 'index.html'), 'utf8');
 html = html.replace(/<!-- three\.js[\s\S]*?<\/script>\n?/m, '');
 html = html.replace(
@@ -67,13 +67,42 @@ html = html.replace(
   `<link rel="stylesheet" href="assets/${cssName}">`
 );
 html = html.replace("./src/main.js", `./assets/${jsName}`);
+const strippedHint = html.replace(/\s*·\s*Q or F copies[^<]*/, '');
+if (strippedHint === html) {
+  console.error('FAIL: expected dev hint text not found in index.html');
+  process.exit(1);
+}
+html = strippedHint;
+const scriptMatch = html.match(/<script type="module">([\s\S]*?)<\/script>/);
+if (!scriptMatch) {
+  console.error('FAIL: missing inline module boot script in index.html');
+  process.exit(1);
+}
+const bootScriptHash = createHash('sha256').update(scriptMatch[1]).digest('base64');
 writeFileSync(join(DIST, 'index.html'), html);
 
 // 6. Copy packed gzip datasets only (never raw data/*.json)
 cpSync(packDir, join(DIST, 'data', 'pack'), { recursive: true });
 
-// 7. Write Cloudflare Pages cache headers
+// 7. Write Cloudflare Pages security and cache headers
+const csp = [
+  "default-src 'self'",
+  `script-src 'self' 'sha256-${bootScriptHash}'`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "connect-src 'self'",
+  "font-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "frame-ancestors 'none'",
+].join('; ');
 const headers = [
+  '/*',
+  '  X-Content-Type-Options: nosniff',
+  '  Referrer-Policy: no-referrer',
+  '  X-Frame-Options: DENY',
+  `  Content-Security-Policy: ${csp}`,
+  '',
   '/assets/*',
   '  Cache-Control: public, max-age=31536000, immutable',
   '',
@@ -90,7 +119,7 @@ const headers = [
 writeFileSync(join(DIST, '_headers'), headers);
 
 // 8. Leak guard: fail build if any dev-only handle, CDN link, or local folder reaches dist/
-const FORBIDDEN = ['window.toolkit', '/__snap/', 'unpkg.com', 'labs/', '.snaps/'];
+const FORBIDDEN = ['window.toolkit', '/__snap/', 'unpkg.com', 'labs/', '.snaps/', 'Q or F copies', 'Z then Q/F'];
 const walk = dir => readdirSync(dir).flatMap(f => {
   const p = join(dir, f);
   return statSync(p).isDirectory() ? walk(p) : [p];

@@ -1,6 +1,6 @@
 # SJSU Campus 3D (Unofficial)
 
-An unofficial, 1:1 scale, walkable 3D browser world of **San José State University (SJSU)** built with plain ES modules, Three.js, OpenStreetMap footprints, and open elevation data.
+An unofficial, 1:1 scale, walkable 3D browser world of **San José State University (SJSU)** built with plain ES modules, Three.js, OpenStreetMap footprints, and public USGS LiDAR data.
 
 > **Unofficial Project:** This is an independent project and is not affiliated with or endorsed by San José State University. It does not use SJSU's official seal or trademarked logos.
 
@@ -9,7 +9,7 @@ An unofficial, 1:1 scale, walkable 3D browser world of **San José State Univers
 ## Highlights
 
 - **1:1 Campus + Downtown + South Campus:** Covers 3.15 km × 3.19 km from Downtown San José and Main Campus (9,960 buildings, 443 named) south across I-280 to CEFCU Stadium and South Campus Athletics.
-- **Hand-built landmarks:** 46 campus buildings, including Tower Hall and Morris Dailey, Washington Square Hall, MLK Library, Engineering, the Student Union, ISB, SRAC, CEFCU Stadium and the Spartan Athletics Center, the Event Center, Clark Hall, MacQuarrie Hall, Duncan Hall, the Business Tower, the Science Building, Uchida Hall and the Swenson Gate, plus the Tommie Smith and John Carlos statue, gates and fountains.
+- **Hand-built landmarks:** 53 campus buildings and structures, including Tower Hall and Morris Dailey, Washington Square Hall, MLK Library, Engineering, the Student Union, ISB, SRAC, CEFCU Stadium and the Spartan Athletics Center, the Event Center, Clark Hall, MacQuarrie Hall, Duncan Hall, the Business Tower, the Science Building, Uchida Hall and the Swenson Gate, plus 9 campus monuments, gates, fountains and plazas (62 built landmarks total).
 - **Real ground and streets:** LiDAR ground heights, and campus streets at their measured width with curbs, sidewalks and crosswalks.
 - **Campus Travel & Navigation:** Walk, sprint, jump, ride campus bicycles and e-scooters (six campus share docks), check the rotating minimap, or open the full map (`M`) for Main Campus ↔ South Campus shuttle stops.
 - **SJSU Culture & Info Bar:** Sliding top building notification bar with SJSU building codes, history, and campus notes, plus fearless campus squirrels, 7th Street Plaza clipboard petitioners, benches, lamps, and Spartan banners.
@@ -25,10 +25,14 @@ An unofficial, 1:1 scale, walkable 3D browser world of **San José State Univers
 | Look | Click canvas, move mouse (`Esc` to release) | Drag right half |
 | Sprint / Boost | `Shift` | Push left joystick past outer ring |
 | Jump / Hop | `Space` | Tap **Jump** |
-| Walk / Bike / Scooter | `1` / `2` / `3`, or `E` near docks | Tap **Ride** / vehicle switcher |
+| Walk / Bike / Scooter / Fly | `1` / `2` / `3` / `4`, or `E` near docks | Tap **Ride** / vehicle switcher |
 | Full Map & Shuttle | `M` or click minimap | Tap **Map** |
 
 ---
+
+## Contributing
+
+Open a pull request into `initial_version`. The short form is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Local Development
 
@@ -72,9 +76,17 @@ npm run check   # boots dist/ on desktop + mobile in headless Chrome, fails on a
 
 ---
 
+## How it is built
+
+The world is a static site. The browser loads the page and the baked campus files. There is no account, no database, and no server that stores visitor data.
+
+Building shapes, roads, and trees start from OpenStreetMap. Ground height, roof height, and curb lines come from public USGS LiDAR. Hand-built landmarks are original geometry in this repo. Reference photos were used only to check the models. Those photos are not in the game and are not in this repository.
+
+The engineering approach follows the MIT-licensed Campus Toolkit. The look, palette, and campus are this project's own. It is not affiliated with San José State University.
+
 ## Data, Licenses & Attribution
 
-- **Code:** MIT License (see `LICENSE`). Built using techniques from the MIT-licensed Campus Toolkit.
+- **Code:** MIT License (see `LICENSE`). The original Campus Toolkit notice stays in that file. Built using techniques from the MIT-licensed Campus Toolkit.
 - **Map Data:** `© OpenStreetMap contributors`, available under the Open Database License (ODbL): https://www.openstreetmap.org/copyright. Baked datasets (`data/sjsu.json`, `data/streets.json`, `data/street_marks.json` and their packs in `data/pack/`) are derived databases under the ODbL.
 - **Elevation & LiDAR:** USGS 3DEP LiDAR (`CA_SantaClaraCounty_2020`, Public Domain, via AWS Open Data `usgs-lidar-public`) for bare-earth terrain, building roof heights, street curb lines, and campus tree canopies; initial elevation fallback via Open-Meteo Elevation API (https://open-meteo.com, CC BY 4.0) / Copernicus DEM GLO-90 (`© DLR e.V. / © Airbus Defence and Space GmbH`).
 - **3D Engine:** Three.js `0.170.0` (MIT License), vendored into the production bundle at build time.

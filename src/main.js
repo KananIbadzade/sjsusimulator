@@ -31,6 +31,11 @@ import { installTouch } from './mobile.js';
 import { createQuality } from './quality.js';
 
 const $ = id => document.getElementById(id);
+const DATA_NAME_RE = /^[A-Za-z0-9_-]+$/;
+export function parseDataName(search) {
+  const raw = new URLSearchParams(search).get('data');
+  return raw && DATA_NAME_RE.test(raw) ? raw : 'sjsu';
+}
 const bar = (p, text) => { $('bar').style.transform = `scaleX(${p})`; if (text) $('status').textContent = text; };
 const tick = () => new Promise(r => setTimeout(r, 0)); // let the bar paint between build stages
 
@@ -89,7 +94,7 @@ export async function main() {
     $('retry').focus();
   });
   if (!canvas.getContext('webgl2')) throw new Error('WebGL 2 is unavailable. Enable hardware acceleration or try a recent browser.');
-  const name = new URLSearchParams(location.search).get('data') || 'sjsu';
+  const name = parseDataName(location.search);
   bar(0.02, `Loading ${name}`);
   const data = await load(name);
   const [tagged, marks] = name === 'sjsu' ? await Promise.all([load('streets'), load('street_marks')]) : [];

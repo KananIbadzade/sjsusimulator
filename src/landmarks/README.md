@@ -32,6 +32,6 @@ Most buildings are extruded from their map footprint by `src/buildings.js`. The 
 
 ## Many landmarks at once
 
-The campus-landmarks skill (https://stanfordsimulator.com/landmarks) runs this workflow with one coding agent per
+The campus-landmarks workflow runs with one coding agent per
 building in parallel: each researches photos, builds its own file here, snapshots against the photos and iterates,
 while the main session reviews. One file per landmark is what lets them work without stepping on each other.
