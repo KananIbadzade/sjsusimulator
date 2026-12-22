@@ -9,13 +9,13 @@
 //    - Main 2-story central & east bar along Paseo de Cesar Chavez with central 2-story recessed arched main
 //      entrance portal, wrought-iron Juliet balcony, double glass entry doors, concrete steps, stepped lawn
 //      retaining terrace & seat walls, dark-wood campus benches, and concrete trash bins.
-//    - Iconic square Spanish bell tower (~5.8 x 5.8 m, h ~18.6 m) at the NW junction with paired recessed arched
-//      belfry openings & miniature wrought-iron balconies on all 4 faces, arched ground doorway, and tall slender
-//      white chimney stack (~1.2 x 1.2 m, h ~19.5 m) with miniature arched cap tucked against its west face.
-//    - Gabled NW Chapel/Lecture wing facing the Smith & Carlos terracotta plaza with steep red-tile gable roof,
-//      3 tall terracotta-framed arched windows, round dark medallion oculus, and trimmed green boxwood hedge.
-//    - South 1-story west wing, colonnaded shaded red-tile west porch/arcade, and silver chain-link fenced grassy
-//      play courtyard nestled in the west notch.
+//    - Tower, chimney and west gable matched to CCB/ground-from-lawn.jpg, ground-flower-bed.jpg,
+//      ground-tower-end.jpg and ground-wing.jpg (Commons, data-images/reference-sources.csv).
+//    - Roof levels & ridge cupola from cached USGS 3DEP Santa Clara 2020 returns in the local frame below.
+//      LiDAR hit at (-2.19, -32.92) and all four lawn/tower photos place the chimney behind the tower's north face.
+//    - Lower south recessed roof, fenced garden, shade sail, and railed side-door ramp from
+//      CCB/central-classroom-building.jpg and details/accessibility/central-classroom-ramp.jpg.
+//      Ramp rise, rails, and courtyard paving edges inferred; visual only outside the OSM collision footprint.
 //    - Budget: 1 draw call, <= 16,000 triangles, 0 NaNs.
 //
 // 2. named export paseoSanAntonioPlaza:
@@ -105,7 +105,7 @@ export default function centralClassroom({ THREE, building, heightAt, palette, p
 
   const V_NORTH    = vMin;      // -41.56 (north wall of main bar & NW wing)
   const V_NW_S     = -32.45;    // south wall of NW gable wing / north face of tower
-  const V_TWR_S    = -26.65;    // south face of 5.8 m square bell tower
+  const V_TWR_S    = -27.05;    // south face of square bell tower (matches OSM vertex v=-27.08)
   const V_MID_N    = 9.40;      // north wall of 1-story middle-south wing
   const V_MID_S    = 20.25;     // south wall of 1-story middle-south wing
   const V_SW_N     = 23.42;     // north end of colonnaded west porch
@@ -116,8 +116,10 @@ export default function centralClassroom({ THREE, building, heightAt, palette, p
   const V_PORTAL   = 3.00;                     // central 2-story arched Paseo entrance
   const Y_FOOT     = -0.60;
   const Y_PLINTH   = 0.92;
-  const Y_EAVE     = 9.20;
-  const Y_RIDGE    = 11.65;
+  const Y_EAVE     = 8.45;
+  const Y_RIDGE    = 11.95;
+  const Y_SOUTH    = 5.82;
+  const V_BREAK    = V_MID_S;
 
   // Classic 1920s California Spanish Colonial Revival palette
   const C = {
@@ -129,8 +131,12 @@ export default function centralClassroom({ THREE, building, heightAt, palette, p
     roof:        '#b05a3e', // red-brown clay barrel-tile roofs
     roofShade:   '#9c4d34', // deeper clay tile & barrel-tile rib shading
     roofRidge:   '#8c422b', // terracotta roof ridge, hip caps & eave fascia trim
+    roofDeck:    '#a86750', // muted terracotta-brown flat inner roof deck on lower south wing
     brick:       '#a65139', // terracotta brick arched window frames & portal voussoirs
     brickDark:   '#873f2c', // shaded brick trim / medallions
+    tileAccent:  '#607d87', // muted blue-grey Spanish ceramic tile panels & belfry trim
+    tileLight:   '#c7d0cc', // pale patterned ceramic tile inlay on arched windows & oculus
+    sailCloth:   '#d8dce0', // light grey triangular courtyard shade sail
     soffit:      '#725742', // warm dark-wood overhanging eave soffit
     glass:       '#364958', // multi-pane classroom & portal glass (glow = 0.50 at night)
     glassDeep:   '#24333f', // recessed vestibule / belfry shadow glass
@@ -292,7 +298,7 @@ export default function centralClassroom({ THREE, building, heightAt, palette, p
       const p1i = centerAlong + ca1 * rIn, y1i = springY + sa1 * rIn;
       const p0o = centerAlong + ca0 * rOut, y0o = springY + sa0 * rOut;
       const p1o = centerAlong + ca1 * rOut, y1o = springY + sa1 * rOut;
-      if (dir === 'W') quad([c, y0i, p0i], [c, y1i, p1i], [c, y1o, p1o], [c, y0o, p0o], col);
+      if (dir === 'W') quad([c, y0i, p0i], [c, y0o, p0o], [c, y1o, p1o], [c, y1i, p1i], col);
       else if (dir === 'E') quad([c, y1i, p1i], [c, y0i, p0i], [c, y0o, p0o], [c, y1o, p1o], col);
       else if (dir === 'N') quad([p0i, y0i, c], [p1i, y1i, c], [p1o, y1o, c], [p0o, y0o, c], col);
       else quad([p1i, y1i, c], [p0i, y0i, c], [p0o, y0o, c], [p1o, y1o, c], col);
@@ -308,7 +314,7 @@ export default function centralClassroom({ THREE, building, heightAt, palette, p
       const p1 = centerAlong + Math.cos(a1) * rad, y1a = springY + Math.sin(a1) * rad;
       if (dir === 'W') tri([coord, springY, centerAlong], [coord, y0a, p0], [coord, y1a, p1], col, glow);
       else if (dir === 'E') tri([coord, springY, centerAlong], [coord, y1a, p1], [coord, y0a, p0], col, glow);
-      else if (dir === 'N') tri([centerAlong, springY, coord], [p0, y0a, coord], [p1, y1a, coord], col, glow);
+      else if (dir === 'S') tri([centerAlong, springY, coord], [p0, y0a, coord], [p1, y1a, coord], col, glow);
       else tri([centerAlong, springY, coord], [p1, y1a, coord], [p0, y0a, coord], col, glow);
     }
   }
@@ -450,27 +456,66 @@ export default function centralClassroom({ THREE, building, heightAt, palette, p
   // Sunk base plinth + water-table cap
   box(U_BAR_W - 0.08, U_EAST + 0.08, Y_FOOT, Y_PLINTH, V_NORTH - 0.08, V_SOUTH + 0.08, C.plinth);
   box(U_BAR_W - 0.11, U_EAST + 0.11, Y_PLINTH, Y_PLINTH + 0.12, V_NORTH - 0.11, V_SOUTH + 0.11, C.plinthCap);
-  // Main 2-story cream stucco body (split cleanly around the recessed central Paseo portal vestibule)
+  // Main 2-story cream stucco body (split around recessed central Paseo portal; drops to 1-story south of V_BREAK)
   box(U_BAR_W, U_EAST, Y_PLINTH + 0.12, Y_EAVE, V_NORTH, V_PORTAL - 2.45, C.stucco);
-  box(U_BAR_W, U_EAST, Y_PLINTH + 0.12, Y_EAVE, V_PORTAL + 2.45, V_SOUTH, C.stucco);
+  box(U_BAR_W, U_EAST, Y_PLINTH + 0.12, Y_EAVE, V_PORTAL + 2.45, V_BREAK, C.stucco);
+  box(U_BAR_W, U_EAST, Y_PLINTH + 0.12, Y_SOUTH, V_BREAK, V_SOUTH, C.stucco);
   // Rear/inner wall behind the central 2-story recessed portal so the archway reads with real depth
   box(U_BAR_W, U_EAST - 0.85, Y_PLINTH + 0.12, Y_EAVE, V_PORTAL - 2.45, V_PORTAL + 2.45, C.stucco);
 
-  // Subtle stucco belt course between floors + upper eave frieze band along all 4 sides
-  box(U_BAR_W - 0.06, U_EAST + 0.06, 4.72, 4.94, V_NORTH - 0.06, V_PORTAL - 2.85, C.stuccoShade);
-  box(U_BAR_W - 0.06, U_EAST + 0.06, 4.72, 4.94, V_PORTAL + 2.85, V_SOUTH + 0.06, C.stuccoShade);
-  box(U_BAR_W - 0.07, U_EAST + 0.07, Y_EAVE - 0.34, Y_EAVE, V_NORTH - 0.07, V_SOUTH + 0.07, C.stuccoShade);
+  // Upper eave frieze band along main 2-story bar; east Paseo belt & pilasters kept on east face only
+  // (west lawn photos show clean smooth cream stucco without pilasters or mid-floor belt)
+  box(U_EAST - 0.04, U_EAST + 0.06, 4.72, 4.94, V_NORTH - 0.06, V_PORTAL - 2.85, C.stuccoShade);
+  box(U_EAST - 0.04, U_EAST + 0.06, 4.72, 4.94, V_PORTAL + 2.85, V_BREAK + 0.06, C.stuccoShade);
+  box(U_BAR_W - 0.07, U_EAST + 0.07, Y_EAVE - 0.28, Y_EAVE, V_NORTH - 0.07, V_BREAK + 0.07, C.stuccoShade);
+  box(U_BAR_W - 0.06, U_EAST + 0.06, Y_SOUTH - 0.24, Y_SOUTH, V_BREAK, V_SOUTH + 0.06, C.stuccoShade);
 
-  // Subtle corner pilasters articulating the 88.8 m facade into balanced Spanish Revival bays
-  for (const pv of [V_NORTH + 0.2, -22.5, -3.4, 9.4, 27.5, V_SOUTH - 0.2]) {
-    box(U_EAST - 0.12, U_EAST + 0.10, Y_PLINTH + 0.12, Y_EAVE - 0.34, pv - 0.32, pv + 0.32, C.stuccoShade);
-  }
-  for (const pv of [V_NORTH + 0.2, -17.0, -5.0, 7.5, V_SOUTH - 0.2]) {
-    box(U_BAR_W - 0.10, U_BAR_W + 0.12, Y_PLINTH + 0.12, Y_EAVE - 0.34, pv - 0.32, pv + 0.32, C.stuccoShade);
+  for (const pv of [V_NORTH + 0.2, -22.5, -3.4, 9.4, V_BREAK - 0.2]) {
+    box(U_EAST - 0.12, U_EAST + 0.10, Y_PLINTH + 0.12, Y_EAVE - 0.28, pv - 0.32, pv + 0.32, C.stuccoShade);
   }
 
-  // Main hipped red-brown clay barrel-tile roof (eave 9.20 m, ridge 11.65 m)
-  hippedRoof(U_BAR_W, U_EAST, V_NORTH, V_SOUTH, Y_EAVE, Y_RIDGE, 0.56, true, true);
+  // Main hipped clay-tile roof ends over the cross wing at V_BREAK (LiDAR eave 8.45, ridge 11.95)
+  hippedRoof(U_BAR_W, U_EAST, V_NORTH, V_BREAK, Y_EAVE, Y_RIDGE, 0.56, true, true);
+
+  // Small cream stucco rooftop vent cupola on main ridge (v ~ -12, LiDAR 13.06 m, seen in ground-flower-bed & overhead)
+  {
+    const cU0 = U_BAR_MID - 0.78, cU1 = U_BAR_MID + 0.78;
+    const cV0 = -13.3, cV1 = -10.7;
+    const cYe = 12.68, cYp = 13.06;
+    box(cU0, cU1, 11.35, cYe, cV0, cV1, C.stucco);
+    box(cU0 - 0.06, cU1 + 0.06, cYe - 0.10, cYe, cV0 - 0.06, cV1 + 0.06, C.stuccoShade);
+    for (const lv of [-12.65, -12.00, -11.35]) {
+      wallQuad('W', cU0 - 0.02, lv - 0.14, lv + 0.14, 12.05, 12.48, C.recess);
+      wallQuad('E', cU1 + 0.02, lv - 0.14, lv + 0.14, 12.05, 12.48, C.recess);
+    }
+    hippedRoof(cU0, cU1, cV0, cV1, cYe + 0.14, cYp, 0.14, true, false);
+  }
+
+  // Lower 1-story south wing roof (v = V_BREAK .. V_SOUTH): terracotta mansard skirts at 7.95 m
+  // surrounding a recessed flat center roof deck at 6.04 m (LiDAR + central-classroom-ramp.jpg)
+  {
+    const a = U_BAR_W - 0.42, b = U_EAST + 0.42, end = V_SOUTH + 0.42;
+    const e = 5.64, top = 7.95, i = 0.95, j = 9.3, k = 42.2;
+    const nw = [i, top, V_BREAK], ne = [j, top, V_BREAK], sw = [i, top, k], se = [j, top, k];
+    slopeQuad([a, e, V_BREAK], nw, sw, [a, e, end], C.roof, true);
+    slopeQuad([b, e, V_BREAK], ne, se, [b, e, end], C.roof, true);
+    slopeQuad([a, e, end], sw, se, [b, e, end], C.roofShade, true);
+    slopeQuad([a, e, V_BREAK], [b, e, V_BREAK], [b, e, end], [a, e, end], C.soffit, false);
+    // Recessed flat center roof deck & inner mansard parapet walls
+    box(i, j, Y_SOUTH - 0.10, 6.04, V_BREAK, k, C.roofDeck);
+    wallQuad('E', i, V_BREAK, k, 6.04, top, C.roofShade);
+    wallQuad('W', j, V_BREAK, k, 6.04, top, C.roofShade);
+    wallQuad('N', k, i, j, 6.04, top, C.roofShade);
+    // Crisp terracotta ridge, hip caps & eave fascia lips
+    ridgeBeam(nw, sw, 0.22, 0.18, C.roofRidge);
+    ridgeBeam(ne, se, 0.22, 0.18, C.roofRidge);
+    ridgeBeam(sw, se, 0.22, 0.18, C.roofRidge);
+    ridgeBeam(sw, [a, e, end], 0.18, 0.15, C.roofRidge);
+    ridgeBeam(se, [b, e, end], 0.18, 0.15, C.roofRidge);
+    box(a - 0.03, b + 0.03, e - 0.03, e + 0.12, end - 0.06, end + 0.04, C.roofRidge);
+    box(a - 0.04, a + 0.06, e - 0.03, e + 0.12, V_BREAK, end, C.roofRidge);
+    box(b - 0.06, b + 0.04, e - 0.03, e + 0.12, V_BREAK, end, C.roofRidge);
+  }
 
   // ---------------------------------------------------------------------------
   // CENTRAL 2-STORY RECESSED ARCHED MAIN ENTRANCE PORTAL (East Paseo facade)
@@ -561,37 +606,60 @@ export default function centralClassroom({ THREE, building, heightAt, palette, p
   // ---------------------------------------------------------------------------
   // RHYTHMIC 2-STORY PAIRED & TRIPLED WINDOWS (East Paseo, West Courtyard, N & S Ends)
   // ---------------------------------------------------------------------------
-  // East Paseo facade (north and south of central portal): alternating tripled & paired tall windows
+  // East Paseo facade (north and south of central portal): 2 stories north of V_BREAK, 1 story south
   const eastBays = [
     [-37.5, 2], [-31.8, 3], [-25.8, 2], [-19.4, 3], [-13.2, 2], [-7.2, 3],
     [12.8, 3], [19.0, 2], [25.2, 3], [31.5, 2], [37.4, 3], [43.0, 2],
   ];
   for (const [bv, panes] of eastBays) {
-    addWindowGroup('E', U_EAST, bv, 1.80, 4.30, panes, 1.00, 0.18);
-    addWindowGroup('E', U_EAST, bv, 5.55, 8.15, panes, 1.00, 0.18);
+    addWindowGroup('E', U_EAST, bv, 1.80, 4.25, panes, 1.00, 0.18);
+    if (bv < V_BREAK) addWindowGroup('E', U_EAST, bv, 5.25, 7.62, panes, 1.00, 0.18);
   }
 
-  // West Courtyard Lawn facade (between tower at -26.65 and middle-south wing at +9.40)
-  const westCourtBays = [
-    [-22.2, 2], [-16.6, 3], [-10.6, 2], [-4.6, 3], [1.4, 2], [6.2, 2],
-  ];
-  for (const [bv, panes] of westCourtBays) {
-    addWindowGroup('W', U_BAR_W, bv, 1.80, 4.30, panes, 1.00, 0.18);
-    addWindowGroup('W', U_BAR_W, bv, 5.55, 8.15, panes, 1.00, 0.18);
+  // West Courtyard Lawn facade (between tower at -27.05 and middle-south wing at +9.40)
+  // Rhythm matched to ground-tower-end.jpg, ground-wing.jpg, and ground-from-lawn.jpg:
+  // Upper floor: paired window, small single high window, then paired classroom windows
+  addWindowGroup('W', U_BAR_W, -23.4, 5.45, 7.55, 2, 0.88, 0.14);
+  addWindowGroup('W', U_BAR_W, -19.2, 6.00, 7.55, 1, 0.90, 0.00);
+  for (const bv of [-14.2, -7.8, -1.6, 4.6]) {
+    addWindowGroup('W', U_BAR_W, bv, 5.45, 7.55, 2, 0.96, 0.16);
   }
-  // West 2nd-story windows above the 1-story middle-south wing & south porch arcade
-  for (const [bv, panes] of [[12.6, 2], [17.4, 2], [26.8, 3], [33.2, 2], [39.6, 3]]) {
-    addWindowGroup('W', U_BAR_W, bv, 5.65, 8.15, panes, 1.00, 0.18);
+  // Ground floor: triple tall windows, diamond-lattice vent grille, then paired classroom windows
+  addWindowGroup('W', U_BAR_W, -23.2, 1.75, 4.15, 3, 0.78, 0.42);
+  // Decorative diamond-lattice stucco vent grille at v = -18.5 (visible in all three west lawn photos)
+  {
+    const gv = -18.5;
+    wallQuad('W', U_BAR_W - 0.025, gv - 0.42, gv + 0.42, 2.05, 3.85, C.recess);
+    for (let r = 0; r < 5; r++) {
+      const y0g = 2.15 + r * 0.34;
+      ridgeBeam([U_BAR_W - 0.04, y0g, gv - 0.40], [U_BAR_W - 0.04, y0g + 0.34, gv + 0.40], 0.04, 0.05, C.stucco);
+      ridgeBeam([U_BAR_W - 0.04, y0g + 0.34, gv - 0.40], [U_BAR_W - 0.04, y0g, gv + 0.40], 0.04, 0.05, C.stucco);
+    }
+  }
+  for (const bv of [-14.2, -7.8, -1.6, 4.6]) {
+    addWindowGroup('W', U_BAR_W, bv, 1.75, 4.15, 2, 0.96, 0.34);
+  }
+  // West 2nd-story windows above the 1-story middle-south wing (v = 9.40 .. 20.25)
+  for (const [bv, panes] of [[12.6, 2], [17.4, 2]]) {
+    addWindowGroup('W', U_BAR_W, bv, 5.75, 7.62, panes, 0.98, 0.18);
   }
   // North end of main bar (east of NW wing, u = -4.32 .. +14.41)
   for (const [bu, panes] of [[1.0, 3], [6.8, 2], [11.4, 2]]) {
-    addWindowGroup('N', V_NORTH, bu, 1.80, 4.30, panes, 0.98, 0.18);
-    addWindowGroup('N', V_NORTH, bu, 5.55, 8.15, panes, 0.98, 0.18);
+    addWindowGroup('N', V_NORTH, bu, 1.80, 4.25, panes, 0.98, 0.18);
+    addWindowGroup('N', V_NORTH, bu, 5.25, 7.62, panes, 0.98, 0.18);
   }
-  // South end of main bar facing Paseo de San Antonio (u = -4.32 .. +14.41)
-  for (const [bu, panes] of [[-0.6, 2], [5.0, 3], [10.8, 2]]) {
-    addWindowGroup('S', V_SOUTH, bu, 1.80, 4.30, panes, 0.98, 0.18);
-    addWindowGroup('S', V_SOUTH, bu, 5.55, 8.15, panes, 0.98, 0.18);
+  // South end of lower 1-story wing facing Paseo de San Antonio (central double door + windows, central-classroom-ramp.jpg)
+  addWindowGroup('S', V_SOUTH, 0.4, 1.65, 3.85, 2, 0.90, 0.16);
+  addWindowGroup('S', V_SOUTH, 9.6, 1.65, 3.85, 2, 0.90, 0.16);
+  addWindowGroup('S', V_SOUTH, 12.6, 1.65, 3.85, 1, 0.85, 0.00);
+  wallQuad('S', V_SOUTH + 0.03, 3.95, 6.15, 0.20, 3.10, C.mullion);
+  wallQuad('S', V_SOUTH + 0.05, 4.10, 4.98, 0.45, 2.85, C.glass, 0.50);
+  wallQuad('S', V_SOUTH + 0.05, 5.12, 6.00, 0.45, 2.85, C.glass, 0.50);
+  {
+    const sMed = new THREE.CylinderGeometry(0.32, 0.32, 0.10, 12);
+    sMed.rotateX(Math.PI / 2);
+    sMed.translate(5.05, 4.55, V_SOUTH + 0.04);
+    push(sMed, C.brickDark);
   }
 
   // ---------------------------------------------------------------------------
@@ -630,99 +698,91 @@ export default function centralClassroom({ THREE, building, heightAt, palette, p
   // ===========================================================================
   {
     const twU0 = U_NW_JOG;       // -7.70
-    const twU1 = U_NW_JOG + 5.80; // -1.90 (5.80 m square tower)
+    const twU1 = -2.05;          // 5.65 m E-W (matches LiDAR roof edges)
     const twV0 = V_NW_S;         // -32.45
-    const twV1 = V_TWR_S;        // -26.65 (5.80 m square tower)
+    const twV1 = V_TWR_S;        // -27.05 (5.40 m N-S, matches OSM vertex v=-27.08)
     const twUM = (twU0 + twU1) / 2;
     const twVM = (twV0 + twV1) / 2;
-    const Y_BELFRY_BOT = 13.00;
-    const Y_BELFRY_TOP = 16.50;
-    const Y_TWR_EAVE   = 17.20;
-    const Y_TWR_PEAK   = 18.65;
+    const Y_BELFRY_BOT = 11.15;
+    const Y_BELFRY_TOP = 14.05;
+    const Y_TWR_EAVE   = 14.65;
+    const Y_TWR_PEAK   = 15.75;
 
-    // Lower solid cream stucco tower shaft (y = -0.60 .. 13.00 m)
-    box(twU0 - 0.08, twU1 + 0.08, Y_FOOT, 1.05, twV0 - 0.08, twV1 + 0.08, C.plinth);
-    box(twU0 - 0.11, twU1 + 0.11, 1.05, 1.18, twV0 - 0.11, twV1 + 0.11, C.plinthCap);
-    box(twU0, twU1, 1.18, Y_BELFRY_BOT, twV0, twV1, C.stucco);
-
-    // Subtle corner pilasters & horizontal moulded stringcourses on tower shaft
-    for (const pu of [twU0, twU1]) for (const pv of [twV0, twV1]) {
-      box(pu - 0.22, pu + 0.22, 1.18, Y_TWR_EAVE - 0.25, pv - 0.22, pv + 0.22, C.stuccoShade);
-    }
-    box(twU0 - 0.14, twU1 + 0.14, 9.10, 9.36, twV0 - 0.14, twV1 + 0.14, C.stuccoShade);
-    box(twU0 - 0.18, twU1 + 0.18, Y_BELFRY_BOT - 0.26, Y_BELFRY_BOT + 0.06, twV0 - 0.18, twV1 + 0.18, C.sill);
+    // Lower smooth cream stucco tower shaft (photos show clean stucco without pilasters or mid-belt)
+    box(twU0 - 0.08, twU1 + 0.08, Y_FOOT, 0.95, twV0 - 0.08, twV1 + 0.08, C.plinth);
+    box(twU0 - 0.10, twU1 + 0.10, 0.95, 1.06, twV0 - 0.10, twV1 + 0.10, C.plinthCap);
+    // Split lower west edge around the recessed ground-floor arched doorway on the WEST (-u) face
+    box(twU0 + 0.55, twU1, 1.06, 3.70, twV0, twV1, C.stucco);
+    box(twU0, twU0 + 0.55, 1.06, 3.70, twV0, twVM - 1.35, C.stucco);
+    box(twU0, twU0 + 0.55, 1.06, 3.70, twVM + 1.35, twV1, C.stucco);
+    box(twU0, twU1, 3.70, Y_BELFRY_BOT, twV0, twV1, C.stucco);
 
     // Deep dark recessed belfry chamber core + cast bronze bell silhouette inside
-    box(twU0 + 0.65, twU1 - 0.65, Y_BELFRY_BOT, Y_BELFRY_TOP + 0.15, twV0 + 0.65, twV1 - 0.65, C.recess);
-    const bell = new THREE.CylinderGeometry(0.28, 0.56, 0.92, 10);
-    bell.translate(twUM, Y_BELFRY_BOT + 1.55, twVM);
+    box(twU0 + 0.58, twU1 - 0.58, Y_BELFRY_BOT, Y_BELFRY_TOP + 0.15, twV0 + 0.58, twV1 - 0.58, C.recess);
+    const bell = new THREE.CylinderGeometry(0.26, 0.52, 0.88, 10);
+    bell.translate(twUM, Y_BELFRY_BOT + 1.45, twVM);
     push(bell, C.bellBronze);
 
-    // Belfry level: 4 walls with PAIRED arched openings on ALL 4 faces + miniature wrought-iron balconies
-    const wallT = 0.64;
-    const bayW = 2.05;
-    const archR = 0.72;
-    const archSpring = 15.20;
-    const belfryOffsets = [-1.06, 1.06];
+    // Belfry level: 4 walls with paired semicircular arched openings and slender central mullion
+    const wallT = 0.60;
+    const bayW = 1.98;
+    const archR = 0.68;
+    const archSpring = 13.30;
+    const belfryOffsets = [-0.99, 0.99];
 
     // Corner piers of belfry level
     for (const su of [-1, 1]) for (const sv of [-1, 1]) {
-      const pu0 = su < 0 ? twU0 : twU1 - 0.72;
-      const pv0 = sv < 0 ? twV0 : twV1 - 0.72;
-      box(pu0, pu0 + 0.72, Y_BELFRY_BOT, Y_TWR_EAVE, pv0, pv0 + 0.72, C.stucco);
+      const pu0 = su < 0 ? twU0 : twU1 - 0.86;
+      const pv0 = sv < 0 ? twV0 : twV1 - 0.74;
+      box(pu0, pu0 + 0.86, Y_BELFRY_BOT, Y_TWR_EAVE, pv0, pv0 + 0.74, C.stucco);
     }
-    // Center mullion pier & paired arched spandrel panels on each of the 4 tower faces
+    // Paired arched spandrel panels on all 4 faces (no red brick arch rings; subtle blue-grey tile trim above)
     for (const off of belfryOffsets) {
-      // West (-u) & East (+u) faces
       archedPanelX(twU0, wallT, twVM + off, bayW, Y_BELFRY_BOT, Y_TWR_EAVE, archR, archSpring, C.stucco);
       archedPanelX(twU1 - wallT, wallT, twVM + off, bayW, Y_BELFRY_BOT, Y_TWR_EAVE, archR, archSpring, C.stucco);
-      archRing('W', twU0, twVM + off, archSpring, archR - 0.02, archR + 0.14, 8, C.brick);
-      archRing('E', twU1, twVM + off, archSpring, archR - 0.02, archR + 0.14, 8, C.brick);
-      // North (-v) & South (+v) faces
       archedPanelZ(twV0, wallT, twUM + off, bayW, Y_BELFRY_BOT, Y_TWR_EAVE, archR, archSpring, C.stucco);
       archedPanelZ(twV1 - wallT, wallT, twUM + off, bayW, Y_BELFRY_BOT, Y_TWR_EAVE, archR, archSpring, C.stucco);
-      archRing('N', twV0, twUM + off, archSpring, archR - 0.02, archR + 0.14, 8, C.brick);
-      archRing('S', twV1, twUM + off, archSpring, archR - 0.02, archR + 0.14, 8, C.brick);
     }
+    // Subtle decorative tile spandrel trim band above the paired belfry arches on visible faces
+    wallQuad('W', twU0 - 0.025, twVM - 1.85, twVM + 1.85, archSpring + archR - 0.04, archSpring + archR + 0.16, C.tileAccent);
+    wallQuad('S', twV1 + 0.025, twUM - 1.85, twUM + 1.85, archSpring + archR - 0.04, archSpring + archR + 0.16, C.tileAccent);
+    wallQuad('N', twV0 - 0.025, twUM - 1.85, twUM + 1.85, archSpring + archR - 0.04, archSpring + archR + 0.16, C.tileAccent);
 
-    // Miniature wrought-iron balconies across the paired belfry arches on all 4 faces
-    const addTowerBalcony = (face) => {
-      const by0 = Y_BELFRY_BOT - 0.06, by1 = Y_BELFRY_BOT + 0.78;
-      const span = 2.05;
-      if (face === 'W' || face === 'E') {
-        const sgn = face === 'E' ? 1 : -1;
-        const fCoord = face === 'E' ? twU1 : twU0;
-        const out = fCoord + sgn * 0.36;
-        box(fCoord, out, by0 - 0.12, by0, twVM - span, twVM + span, C.sill);
-        box(out - sgn * 0.04, out, by1 - 0.05, by1, twVM - span, twVM + span, C.iron);
-        box(out - sgn * 0.04, out, by0, by0 + 0.05, twVM - span, twVM + span, C.iron);
-        for (let k = -6; k <= 6; k++) {
-          const pv = twVM + k * 0.32;
-          box(out - sgn * 0.04, out, by0, by1, pv - 0.018, pv + 0.018, C.iron);
-        }
-      } else {
-        const sgn = face === 'S' ? 1 : -1;
-        const fCoord = face === 'S' ? twV1 : twV0;
-        const out = fCoord + sgn * 0.36;
-        box(twUM - span, twUM + span, by0 - 0.12, by0, fCoord, out, C.sill);
-        box(twUM - span, twUM + span, by1 - 0.05, by1, out - sgn * 0.04, out, C.iron);
-        box(twUM - span, twUM + span, by0, by0 + 0.05, out - sgn * 0.04, out, C.iron);
-        for (let k = -6; k <= 6; k++) {
-          const pu = twUM + k * 0.32;
-          box(pu - 0.018, pu + 0.018, by0, by1, out - sgn * 0.04, out, C.iron);
-        }
+    // Protruding wrought-iron Juliet balcony ONLY on the WEST (-u) face (per ground-from-lawn, tower-end, wing, overhead)
+    {
+      const by0 = Y_BELFRY_BOT - 0.04, by1 = Y_BELFRY_BOT + 0.88;
+      const span = 1.98;
+      const out = twU0 - 0.46;
+      box(twU0, out, by0 - 0.12, by0, twVM - span, twVM + span, C.sill);
+      // Corbel brackets supporting the west Juliet balcony
+      for (const cv of [-1.60, 1.60]) {
+        box(twU0, out + 0.08, by0 - 0.42, by0 - 0.12, twVM + cv - 0.12, twVM + cv + 0.12, C.stuccoShade);
       }
-    };
-    addTowerBalcony('W');
-    addTowerBalcony('E');
-    addTowerBalcony('N');
-    addTowerBalcony('S');
+      box(out, out + 0.04, by1 - 0.05, by1, twVM - span, twVM + span, C.iron);
+      box(out, out + 0.04, by0, by0 + 0.05, twVM - span, twVM + span, C.iron);
+      for (const sgn of [-1, 1]) {
+        box(out, twU0, by1 - 0.05, by1, twVM + sgn * span - 0.025, twVM + sgn * span + 0.025, C.iron);
+        box(out, twU0, by0, by0 + 0.05, twVM + sgn * span - 0.025, twVM + sgn * span + 0.025, C.iron);
+      }
+      for (let k = -6; k <= 6; k++) {
+        const pv = twVM + k * 0.31;
+        box(out, out + 0.035, by0, by1, pv - 0.018, pv + 0.018, C.iron);
+      }
+    }
+    // Flush iron railings inside the N, S, E belfry openings (no protruding balcony on those faces)
+    box(twUM - 1.85, twUM + 1.85, Y_BELFRY_BOT + 0.68, Y_BELFRY_BOT + 0.73, twV1 - 0.24, twV1 - 0.20, C.iron);
+    box(twUM - 1.85, twUM + 1.85, Y_BELFRY_BOT + 0.68, Y_BELFRY_BOT + 0.73, twV0 + 0.20, twV0 + 0.24, C.iron);
+    box(twU1 - 0.24, twU1 - 0.20, Y_BELFRY_BOT + 0.68, Y_BELFRY_BOT + 0.73, twVM - 1.85, twVM + 1.85, C.iron);
 
-    // Upper tower cornice + low-pitched terracotta pyramidal/hipped roof (y = 17.20 .. 18.65 m)
-    box(twU0 - 0.22, twU1 + 0.22, Y_TWR_EAVE - 0.28, Y_TWR_EAVE, twV0 - 0.22, twV1 + 0.22, C.stuccoShade);
-    const tOv = 0.48;
+    // Small decorative dark square tile plaque centered below the west Juliet balcony (all 4 ground photos)
+    wallQuad('W', twU0 - 0.025, twVM - 0.36, twVM + 0.36, 9.40, 10.12, C.tileAccent);
+    wallQuad('W', twU0 - 0.035, twVM - 0.22, twVM + 0.22, 9.54, 9.98, C.tileLight);
+
+    // Upper tower cornice and shallow red-tile pyramidal roof (LiDAR eave 14.65, peak 15.75; no cross finial)
+    box(twU0 - 0.16, twU1 + 0.16, Y_TWR_EAVE - 0.24, Y_TWR_EAVE, twV0 - 0.16, twV1 + 0.16, C.stuccoShade);
+    const tOv = 0.26;
     const tUa = twU0 - tOv, tUb = twU1 + tOv, tVa = twV0 - tOv, tVb = twV1 + tOv;
-    const tYe = Y_TWR_EAVE - 0.16;
+    const tYe = Y_TWR_EAVE - 0.14;
     const tApex = [twUM, Y_TWR_PEAK, twVM];
     slopeQuad([tUa, tYe, tVa], [tUb, tYe, tVa], [tUb, tYe, tVb], [tUa, tYe, tVb], C.soffit, false);
     slopeTri([tUa, tYe, tVa], [tUb, tYe, tVa], tApex, C.roof, true);
@@ -730,50 +790,49 @@ export default function centralClassroom({ THREE, building, heightAt, palette, p
     slopeTri([tUb, tYe, tVb], [tUa, tYe, tVb], tApex, C.roof, true);
     slopeTri([tUa, tYe, tVb], [tUa, tYe, tVa], tApex, C.roofShade, true);
     for (const cPt of [[tUa, tYe, tVa], [tUb, tYe, tVa], [tUb, tYe, tVb], [tUa, tYe, tVb]]) {
-      ridgeBeam(cPt, tApex, 0.20, 0.16, C.roofRidge);
+      ridgeBeam(cPt, tApex, 0.18, 0.15, C.roofRidge);
     }
-    // Cast-iron Spanish finial spire crowning the bell tower roof
-    box(twUM - 0.14, twUM + 0.14, Y_TWR_PEAK - 0.06, Y_TWR_PEAK + 0.18, twVM - 0.14, twVM + 0.14, C.roofRidge);
-    box(twUM - 0.04, twUM + 0.04, Y_TWR_PEAK + 0.16, Y_TWR_PEAK + 1.10, twVM - 0.04, twVM + 0.04, C.iron);
-    box(twUM - 0.28, twUM + 0.28, Y_TWR_PEAK + 0.78, Y_TWR_PEAK + 0.85, twVM - 0.04, twVM + 0.04, C.iron);
 
-    // Single arched ground-floor doorway at the tower base facing the courtyard lawn (+v)
-    const dArchR = 0.86, dSpring = 2.45;
-    archedPanelZ(twV1 - 0.02, 0.26, twUM, 2.75, 0.18, 3.65, dArchR, dSpring, C.stucco);
-    archRing('S', twV1 + 0.24, twUM, dSpring, dArchR - 0.02, dArchR + 0.16, 8, C.brick);
-    wallQuad('S', twV1 + 0.04, twUM - dArchR, twUM + dArchR, 0.22, dSpring, C.doorWood);
-    archFan('S', twV1 + 0.04, twUM, dSpring, dArchR, 8, C.glassDeep, 0.45);
-    wallQuad('S', twV1 + 0.06, twUM - 0.62, twUM - 0.08, 0.95, 2.25, C.glass, 0.50);
-    wallQuad('S', twV1 + 0.06, twUM + 0.08, twUM + 0.62, 0.95, 2.25, C.glass, 0.50);
-    // Stone entry step + lantern at tower doorway
-    box(twUM - 1.35, twUM + 1.35, Y_FOOT, 0.20, twV1, twV1 + 0.85, C.concrete);
-    box(twUM + 1.05, twUM + 1.22, 2.35, 2.68, twV1 + 0.24, twV1 + 0.42, C.lanternGlow, 0.85);
-    // Small arched stairwell windows on the west & south tower shaft
-    addWindowGroup('S', twV1, twUM, 6.20, 8.20, 1, 1.05, 0);
-    addWindowGroup('W', twU0, twVM + 1.0, 6.20, 8.20, 1, 1.05, 0);
+    // Recessed semicircular arched ground-floor doorway on the WEST (-u) face of the tower
+    // (ground-tower-end.jpg, ground-wing.jpg, central-classroom-building.jpg)
+    {
+      const dArchR = 1.05, dSpring = 2.35;
+      archedPanelX(twU0, 0.56, twVM, 2.74, 0.12, 3.72, dArchR, dSpring, C.stucco);
+      // Recessed door frame & double glazed doors + semicircular glazed transom fanlight
+      const dCoord = twU0 + 0.50;
+      wallQuad('W', dCoord, twVM - dArchR, twVM + dArchR, 0.12, dSpring, C.mullion);
+      wallQuad('W', dCoord - 0.03, twVM - 0.88, twVM - 0.08, 0.30, 2.22, C.glassDeep, 0.45);
+      wallQuad('W', dCoord - 0.03, twVM + 0.08, twVM + 0.88, 0.30, 2.22, C.glassDeep, 0.45);
+      wallQuad('W', dCoord - 0.04, twVM - 0.90, twVM + 0.90, 1.18, 1.28, C.mullion);
+      archFan('W', dCoord, twVM, dSpring, dArchR, 10, C.glassDeep, 0.45);
+      wallQuad('W', dCoord - 0.04, twVM - dArchR, twVM + dArchR, dSpring - 0.04, dSpring + 0.05, C.mullion);
+      // Concrete entry threshold pad
+      box(twU0 - 0.65, twU0 + 0.55, Y_FOOT, 0.14, twVM - 1.35, twVM + 1.35, C.concrete);
+    }
+    // 2nd-floor paired windows on tower WEST face (centered) and SOUTH face (centered on exposed stretch)
+    addWindowGroup('W', twU0, twVM, 5.85, 7.25, 2, 0.66, 0.12);
+    const southExposedMid = (twU0 + U_BAR_W) / 2; // -6.01
+    addWindowGroup('S', twV1, southExposedMid, 5.85, 7.25, 2, 0.60, 0.10);
 
-    // TALL SLENDER WHITE RECTANGULAR CHIMNEY STACK tucked right against the west side of the bell tower
-    const chU0 = twU0 - 1.24;
-    const chU1 = twU0 + 0.04;
-    const chV0 = twVM - 0.62;
-    const chV1 = twVM + 0.62;
+    // TALL SLENDER WHITE CHIMNEY STACK behind the tower's NORTH-EAST corner (LiDAR u=-2.19, v=-32.92;
+    // visible rising above tower roof in ground-from-lawn, ground-flower-bed, ground-tower-end, ground-wing)
+    const chU0 = -2.95, chU1 = -1.70;
+    const chV0 = -33.68, chV1 = -32.45;
     const chUM = (chU0 + chU1) / 2;
     const chVM = (chV0 + chV1) / 2;
-    const Y_CHIM_CAP = 18.45;
-    const Y_CHIM_TOP = 19.55;
+    const Y_CHIM_CAP = 18.00;
+    const Y_CHIM_TOP = 19.00;
 
-    box(chU0 - 0.06, chU1 + 0.04, Y_FOOT, 1.15, chV0 - 0.06, chV1 + 0.06, C.plinth);
-    box(chU0, chU1, 1.15, Y_CHIM_CAP, chV0, chV1, C.stuccoLite);
-    box(chU0 - 0.09, chU1 + 0.09, Y_CHIM_CAP - 0.14, Y_CHIM_CAP + 0.04, chV0 - 0.09, chV1 + 0.09, C.stuccoShade);
-    // Tiny arched chimney cap (4 corner mini-piers, dark flue core, miniature arched crown & terracotta cap)
-    box(chU0 + 0.22, chU1 - 0.22, Y_CHIM_CAP, Y_CHIM_CAP + 0.72, chV0 + 0.22, chV1 - 0.22, C.recess);
-    for (const cu of [chU0, chU1 - 0.24]) for (const cv of [chV0, chV1 - 0.24]) {
-      box(cu, cu + 0.24, Y_CHIM_CAP, Y_CHIM_CAP + 0.76, cv, cv + 0.24, C.stuccoLite);
+    box(chU0, chU1, Y_EAVE, Y_CHIM_CAP, chV0, chV1, C.stuccoLite);
+    box(chU0 - 0.08, chU1 + 0.08, Y_CHIM_CAP - 0.12, Y_CHIM_CAP + 0.04, chV0 - 0.08, chV1 + 0.08, C.stuccoShade);
+    // Chimney crown with dark rectangular flue vent slots & low clay-tile cap
+    box(chU0 + 0.22, chU1 - 0.22, Y_CHIM_CAP, Y_CHIM_CAP + 0.66, chV0 + 0.22, chV1 - 0.22, C.recess);
+    for (const cu of [chU0, chU1 - 0.26]) for (const cv of [chV0, chV1 - 0.26]) {
+      box(cu, cu + 0.26, Y_CHIM_CAP, Y_CHIM_CAP + 0.70, cv, cv + 0.26, C.stuccoLite);
     }
-    box(chU0 - 0.04, chU1 + 0.04, Y_CHIM_CAP + 0.62, Y_CHIM_CAP + 0.80, chV0 - 0.04, chV1 + 0.04, C.stuccoLite);
-    // Tiny terracotta pyramidal cap on chimney (reaching ~19.55 m)
+    box(chU0 - 0.04, chU1 + 0.04, Y_CHIM_CAP + 0.58, Y_CHIM_CAP + 0.74, chV0 - 0.04, chV1 + 0.04, C.stuccoLite);
     const cApex = [chUM, Y_CHIM_TOP, chVM];
-    const cY = Y_CHIM_CAP + 0.78;
+    const cY = Y_CHIM_CAP + 0.72;
     const cUa = chU0 - 0.12, cUb = chU1 + 0.12, cVa = chV0 - 0.12, cVb = chV1 + 0.12;
     slopeTri([cUa, cY, cVa], [cUb, cY, cVa], cApex, C.roof, true);
     slopeTri([cUb, cY, cVa], [cUb, cY, cVb], cApex, C.roofShade, true);
@@ -786,227 +845,291 @@ export default function centralClassroom({ THREE, building, heightAt, palette, p
   // ===========================================================================
   {
     const nwVM = (V_NORTH + V_NW_S) / 2; // -37.00
-    const Y_NW_EAVE = 8.65;
-    const Y_NW_RIDGE = 12.15;
+    const Y_NW_EAVE = 5.85;
+    const Y_NW_RIDGE = 7.72;
 
-    // Cream stucco wing walls + base plinth + cornice band
+    // Cream stucco wing walls + base plinth (no horizontal band across west gable face — continuous cream stucco)
     box(U_NW_W - 0.08, U_BAR_W + 0.10, Y_FOOT, Y_PLINTH, V_NORTH - 0.08, V_NW_S + 0.08, C.plinth);
     box(U_NW_W - 0.11, U_BAR_W + 0.10, Y_PLINTH, Y_PLINTH + 0.12, V_NORTH - 0.11, V_NW_S + 0.11, C.plinthCap);
     box(U_NW_W, U_BAR_W + 0.25, Y_PLINTH + 0.12, Y_NW_EAVE, V_NORTH, V_NW_S, C.stucco);
-    box(U_NW_W - 0.06, U_BAR_W, Y_NW_EAVE - 0.30, Y_NW_EAVE, V_NORTH - 0.06, V_NW_S + 0.06, C.stuccoShade);
+    // Subtle eave cornice along north & south flank walls only (kept inset from west gable face)
+    box(U_NW_W + 0.04, U_BAR_W, Y_NW_EAVE - 0.24, Y_NW_EAVE, V_NORTH - 0.06, V_NORTH + 0.04, C.stuccoShade);
+    box(U_NW_W + 0.04, U_BAR_W, Y_NW_EAVE - 0.24, Y_NW_EAVE, V_NW_S - 0.04, V_NW_S + 0.06, C.stuccoShade);
 
-    // Triangular west gable wall (facing Smith & Carlos circular terracotta plaza at u = U_NW_W)
-    tri([U_NW_W, Y_NW_EAVE, V_NORTH], [U_NW_W, Y_NW_EAVE, V_NW_S], [U_NW_W, Y_NW_RIDGE - 0.06, nwVM], C.stucco);
-    // Backing inside gable so there is zero gap from oblique angles
+    // Continuous triangular west gable wall (facing Smith & Carlos circular terracotta plaza at u = U_NW_W)
+    tri([U_NW_W, Y_NW_EAVE, V_NORTH], [U_NW_W, Y_NW_EAVE, V_NW_S], [U_NW_W, Y_NW_RIDGE, nwVM], C.stucco);
     tri([U_NW_W + 0.25, Y_NW_EAVE, V_NW_S], [U_NW_W + 0.25, Y_NW_EAVE, V_NORTH], [U_NW_W + 0.25, Y_NW_RIDGE - 0.06, nwVM], C.stuccoShade);
 
-    // Steep red-tile gable roof interlocking cleanly into the main bar hipped roof
-    const ovU = 0.58, ovV = 0.54;
+    // Red-tile gable roof with tight terracotta west rake trim (ground-from-lawn.jpg & ground-flower-bed.jpg)
+    const ovU = 0.16, ovV = 0.34;
     const rUa = U_NW_W - ovU, rUb = U_BAR_MID;
     const rVa = V_NORTH - ovV, rVb = V_NW_S + ovV;
-    const yOut = Y_NW_EAVE - 0.38;
+    const yOut = Y_NW_EAVE - 0.14;
     const rPeakW = [rUa, Y_NW_RIDGE, nwVM];
-    const rPeakE = [rUb, Y_NW_RIDGE - 0.55, nwVM];
+    const rPeakE = [rUb, Y_NW_RIDGE, nwVM];
     slopeQuad([rUa, yOut, rVa], [rUb, yOut, rVa], rPeakE, rPeakW, C.roof, true);       // north slope
     slopeQuad([rUb, yOut, rVb], [rUa, yOut, rVb], rPeakW, rPeakE, C.roof, true);       // south slope
-    slopeQuad([rUa, yOut, rVa], [rUb, yOut, rVa], [rUb, yOut, rVb], [rUa, yOut, rVb], C.soffit, false);
-    // Terracotta ridge beam, eave fascia, and crisp west gable rake bargeboards
-    ridgeBeam(rPeakW, rPeakE, 0.28, 0.22, C.roofRidge);
-    ridgeBeam([rUa, yOut, rVa], rPeakW, 0.22, 0.24, C.roofRidge);
-    ridgeBeam([rUa, yOut, rVb], rPeakW, 0.22, 0.24, C.roofRidge);
-    box(rUa, U_BAR_W, yOut - 0.03, yOut + 0.14, rVa - 0.04, rVa + 0.06, C.roofRidge);
-    box(rUa, U_BAR_W, yOut - 0.03, yOut + 0.14, rVb - 0.06, rVb + 0.04, C.roofRidge);
-    // Barrel-tile slope ribs on the steep NW gable roof
-    for (let u = U_NW_W + 1.2; u < U_BAR_W - 0.4; u += 2.6) {
-      ridgeBeam([u, yOut + 0.04, rVa + 0.06], [u, Y_NW_RIDGE - 0.18, nwVM - 0.12], 0.08, 0.07, C.roofShade);
-      ridgeBeam([u, yOut + 0.04, rVb - 0.06], [u, Y_NW_RIDGE - 0.18, nwVM + 0.12], 0.08, 0.07, C.roofShade);
+    // Side-eave soffit strips only (do not bridge across the west gable face!)
+    slopeQuad([U_NW_W, yOut, rVa], [rUb, yOut, rVa], [rUb, yOut, V_NORTH], [U_NW_W, yOut, V_NORTH], C.soffit, false);
+    slopeQuad([U_NW_W, yOut, V_NW_S], [rUb, yOut, V_NW_S], [rUb, yOut, rVb], [U_NW_W, yOut, rVb], C.soffit, false);
+    // Terracotta ridge beam, eave fascia, and tight west gable rake coping
+    ridgeBeam(rPeakW, rPeakE, 0.24, 0.20, C.roofRidge);
+    ridgeBeam([rUa, yOut, rVa], rPeakW, 0.18, 0.20, C.roofRidge);
+    ridgeBeam([rUa, yOut, rVb], rPeakW, 0.18, 0.20, C.roofRidge);
+    box(rUa, U_BAR_W, yOut - 0.03, yOut + 0.12, rVa - 0.04, rVa + 0.06, C.roofRidge);
+    box(rUa, U_BAR_W, yOut - 0.03, yOut + 0.12, rVb - 0.06, rVb + 0.04, C.roofRidge);
+    for (let u = U_NW_W + 1.4; u < U_BAR_W - 0.4; u += 2.6) {
+      ridgeBeam([u, yOut + 0.04, rVa + 0.06], [u, Y_NW_RIDGE - 0.14, nwVM - 0.12], 0.07, 0.06, C.roofShade);
+      ridgeBeam([u, yOut + 0.04, rVb - 0.06], [u, Y_NW_RIDGE - 0.14, nwVM + 0.12], 0.07, 0.06, C.roofShade);
     }
 
-    // 3 TALL ARCHED WINDOWS FRAMED IN TERRACOTTA BRICK on the west gable end (u = U_NW_W)
-    const archCenters = [nwVM - 2.55, nwVM, nwVM + 2.55];
-    for (const av of archCenters) {
-      const aw = 1.56, aR = aw / 2, aBot = 1.75, aSpring = 6.35;
-      // Terracotta brick sill + jambs + arched voussoir surround
-      box(U_NW_W - 0.14, U_NW_W + 0.02, aBot - 0.16, aBot + 0.02, av - aR - 0.22, av + aR + 0.22, C.brick);
+    // 3 TALL ARCHED WINDOWS FRAMED IN TERRACOTTA BRICK + DECORATIVE TILE BASE PANELS (west gable end)
+    const archCenters = [nwVM - 1.56, nwVM, nwVM + 1.56];
+    for (let idx = 0; idx < archCenters.length; idx++) {
+      const av = archCenters[idx];
+      const aw = 1.06, aR = aw / 2, aBot = 0.96, aTileTop = 1.88, aSpring = 4.18;
+      // Terracotta brick jambs + semicircular arched voussoir surround
       for (const sgn of [-1, 1]) {
-        box(U_NW_W - 0.06, U_NW_W + 0.02, aBot, aSpring, av + sgn * (aR + 0.09) - 0.10, av + sgn * (aR + 0.09) + 0.10, C.brick);
+        box(U_NW_W - 0.055, U_NW_W + 0.02, aBot, aSpring, av + sgn * (aR + 0.08) - 0.09, av + sgn * (aR + 0.08) + 0.09, C.brick);
       }
-      archRing('W', U_NW_W, av, aSpring, aR - 0.02, aR + 0.20, 10, C.brick);
-      // Recessed arched glass (glow = 0.50 at night) + off-white wood mullions
-      wallQuad('W', U_NW_W - 0.025, av - aR, av + aR, aBot, aSpring, C.glass, 0.50);
+      archRing('W', U_NW_W, av, aSpring, aR - 0.02, aR + 0.18, 10, C.brick);
+      // Decorative Spanish tile spandrel panel in lower section (ground-from-lawn.jpg & ground-flower-bed.jpg)
+      wallQuad('W', U_NW_W - 0.025, av - aR, av + aR, aBot, aTileTop, C.tileAccent);
+      wallQuad('W', U_NW_W - 0.036, av - aR + 0.10, av + aR - 0.10, aBot + 0.10, aTileTop - 0.10, C.tileLight);
+      // Glazed arched window above the tile panel with crisp off-white sash & mullions
+      wallQuad('W', U_NW_W - 0.025, av - aR, av + aR, aTileTop, aSpring, C.glass, 0.50);
       archFan('W', U_NW_W - 0.025, av, aSpring, aR, 10, C.glass, 0.50);
-      wallQuad('W', U_NW_W - 0.048, av - 0.03, av + 0.03, aBot, aSpring + aR - 0.04, C.mullion);
-      for (const ym of [3.05, 4.35, 5.65, aSpring]) {
-        wallQuad('W', U_NW_W - 0.048, av - aR, av + aR, ym - 0.03, ym + 0.03, C.mullion);
+      wallQuad('W', U_NW_W - 0.048, av - aR, av + aR, aTileTop - 0.03, aTileTop + 0.04, C.mullion);
+      wallQuad('W', U_NW_W - 0.048, av - 0.028, av + 0.028, aTileTop, aSpring + aR - 0.04, C.mullion);
+      for (const ym of [2.46, 3.04, 3.62, aSpring]) {
+        wallQuad('W', U_NW_W - 0.048, av - aR, av + aR, ym - 0.028, ym + 0.028, C.mullion);
       }
+      // Small square blue-grey tile accent medallions flanking the outer springings
+      if (idx === 0) wallQuad('W', U_NW_W - 0.035, av - aR - 0.44, av - aR - 0.18, aSpring - 0.14, aSpring + 0.12, C.tileAccent);
+      if (idx === 2) wallQuad('W', U_NW_W - 0.035, av + aR + 0.18, av + aR + 0.44, aSpring - 0.14, aSpring + 0.12, C.tileAccent);
     }
 
-    // SMALL ROUND DARK MEDALLION OCULUS centered above the triple arched windows
+    // SMALL ROUND MEDALLION OCULUS centered above the triple arched windows
     {
-      const ocY = 9.72;
-      const ocR = 0.62;
-      const ring = new THREE.CylinderGeometry(ocR + 0.18, ocR + 0.18, 0.14, 14);
+      const ocY = 6.26;
+      const ocR = 0.30;
+      const ring = new THREE.CylinderGeometry(ocR + 0.14, ocR + 0.14, 0.10, 14);
       ring.rotateZ(Math.PI / 2);
-      ring.translate(U_NW_W - 0.04, ocY, nwVM);
+      ring.translate(U_NW_W - 0.03, ocY, nwVM);
       push(ring, C.brick);
-      const disc = new THREE.CylinderGeometry(ocR, ocR, 0.16, 14);
+      const disc = new THREE.CylinderGeometry(ocR, ocR, 0.12, 14);
       disc.rotateZ(Math.PI / 2);
-      disc.translate(U_NW_W - 0.06, ocY, nwVM);
-      push(disc, C.recess);
-      // Subtle cross tracery inside the dark medallion
-      box(U_NW_W - 0.15, U_NW_W - 0.11, ocY - ocR + 0.05, ocY + ocR - 0.05, nwVM - 0.035, nwVM + 0.035, C.brickDark);
-      box(U_NW_W - 0.15, U_NW_W - 0.11, ocY - 0.035, ocY + 0.035, nwVM - ocR + 0.05, nwVM + ocR - 0.05, C.brickDark);
+      disc.translate(U_NW_W - 0.045, ocY, nwVM);
+      push(disc, C.tileLight);
+      const core = new THREE.CylinderGeometry(ocR * 0.55, ocR * 0.55, 0.14, 12);
+      core.rotateZ(Math.PI / 2);
+      core.translate(U_NW_W - 0.055, ocY, nwVM);
+      push(core, C.tileAccent);
     }
 
-    // Side flank windows along the north & south walls of the NW wing
-    for (const wu of [-14.6, -10.4]) {
-      addWindowGroup('N', V_NORTH, wu, 1.80, 4.30, 2, 0.98, 0.18);
-      addWindowGroup('N', V_NORTH, wu, 5.45, 7.80, 2, 0.98, 0.18);
-      addWindowGroup('S', V_NW_S, wu, 1.80, 4.30, 2, 0.98, 0.18);
-      addWindowGroup('S', V_NW_S, wu, 5.45, 7.80, 2, 0.98, 0.18);
-    }
+    // Single 1-story row of narrow vertical windows on north wall (ground-flower-bed.jpg) & south wall (overhead)
+    addWindowGroup('N', V_NORTH, -15.2, 1.75, 4.15, 2, 0.68, 0.44);
+    addWindowGroup('N', V_NORTH, -10.5, 1.75, 4.15, 3, 0.68, 0.44);
+    addWindowGroup('S', V_NW_S, -14.8, 1.75, 4.15, 2, 0.72, 0.24);
 
-    // NEAT TRIMMED GREEN BOXWOOD PERIMETER HEDGE hugging the base of the NW gable wing
-    // West front hedge + north & south returns
-    box(U_NW_W - 1.15, U_NW_W - 0.22, Y_FOOT + 0.35, 0.72, V_NORTH - 0.95, V_NW_S + 0.95, C.hedge);
-    box(U_NW_W - 1.10, U_NW_W - 0.27, 0.72, 0.78, V_NORTH - 0.90, V_NW_S + 0.90, C.hedgeTop);
-    box(U_NW_W - 1.15, U_BAR_W - 0.30, Y_FOOT + 0.35, 0.72, V_NORTH - 0.95, V_NORTH - 0.16, C.hedge);
-    box(U_NW_W - 1.10, U_BAR_W - 0.35, 0.72, 0.78, V_NORTH - 0.90, V_NORTH - 0.21, C.hedgeTop);
-    box(U_NW_W - 1.15, U_NW_JOG - 1.45, Y_FOOT + 0.35, 0.72, V_NW_S + 0.16, V_NW_S + 0.95, C.hedge);
-    box(U_NW_W - 1.10, U_NW_JOG - 1.50, 0.72, 0.78, V_NW_S + 0.21, V_NW_S + 0.90, C.hedgeTop);
+    // NEAT TRIMMED GREEN BOXWOOD PERIMETER HEDGE hugging the west gable front (ground-from-lawn.jpg)
+    box(U_NW_W - 1.05, U_NW_W - 0.18, Y_FOOT + 0.35, 0.88, V_NORTH - 0.65, V_NW_S + 0.65, C.hedge);
+    box(U_NW_W - 1.00, U_NW_W - 0.23, 0.88, 0.94, V_NORTH - 0.60, V_NW_S + 0.60, C.hedgeTop);
   }
 
   // ===========================================================================
   // 4. SOUTH 1-STORY WING, COLONNADED WEST PORCH/ARCADE & FENCED PLAY COURTYARD
   // ===========================================================================
-  // 4A. Middle-south 1-story hipped-tile-roof wing (u = -17.15 .. -4.32, v = +9.40 .. +20.25)
+  // 4A. Middle-south 1-story gabled-tile-roof wing (u = -17.15 .. -4.32, v = +9.40 .. +20.25)
   {
-    const Y_W1_EAVE = 4.80;
-    const Y_W1_RIDGE = 6.85;
-    box(U_MID_W - 0.08, U_BAR_W + 0.10, Y_FOOT, 0.80, V_MID_N - 0.08, V_MID_S + 0.08, C.plinth);
-    box(U_MID_W - 0.11, U_BAR_W + 0.10, 0.80, 0.90, V_MID_N - 0.11, V_MID_S + 0.11, C.plinthCap);
-    box(U_MID_W, U_BAR_W + 0.15, 0.90, Y_W1_EAVE, V_MID_N, V_MID_S, C.stucco);
-    box(U_MID_W - 0.06, U_BAR_W, Y_W1_EAVE - 0.26, Y_W1_EAVE, V_MID_N - 0.06, V_MID_S + 0.06, C.stuccoShade);
+    const Y_W1_EAVE = 4.12;
+    const Y_W1_RIDGE = 5.58;
+    const w1VM = (V_MID_N + V_MID_S) / 2;
+    box(U_MID_W - 0.08, U_BAR_W + 0.10, Y_FOOT, 0.78, V_MID_N - 0.08, V_MID_S + 0.08, C.plinth);
+    box(U_MID_W - 0.11, U_BAR_W + 0.10, 0.78, 0.88, V_MID_N - 0.11, V_MID_S + 0.11, C.plinthCap);
+    box(U_MID_W, U_BAR_W + 0.15, 0.88, Y_W1_EAVE, V_MID_N, V_MID_S, C.stucco);
+    box(U_MID_W + 0.04, U_BAR_W, Y_W1_EAVE - 0.22, Y_W1_EAVE, V_MID_N - 0.06, V_MID_N + 0.04, C.stuccoShade);
+    box(U_MID_W + 0.04, U_BAR_W, Y_W1_EAVE - 0.22, Y_W1_EAVE, V_MID_S - 0.04, V_MID_S + 0.06, C.stuccoShade);
 
-    hippedRoof(U_MID_W, U_BAR_W + 0.20, V_MID_N, V_MID_S, Y_W1_EAVE, Y_W1_RIDGE, 0.48, false, false);
+    // Gabled clay-tile roof running E-W into the main bar (matches central-classroom-ramp.jpg)
+    tri([U_MID_W, Y_W1_EAVE, V_MID_N], [U_MID_W, Y_W1_EAVE, V_MID_S], [U_MID_W, Y_W1_RIDGE, w1VM], C.stucco);
+    tri([U_MID_W + 0.25, Y_W1_EAVE, V_MID_S], [U_MID_W + 0.25, Y_W1_EAVE, V_MID_N], [U_MID_W + 0.25, Y_W1_RIDGE - 0.05, w1VM], C.stuccoShade);
+    const wUa = U_MID_W - 0.22, wUb = U_BAR_W + 0.35;
+    const wVa = V_MID_N - 0.42, wVb = V_MID_S + 0.42;
+    const wYe = Y_W1_EAVE - 0.16;
+    const wPkW = [wUa, Y_W1_RIDGE, w1VM], wPkE = [wUb, Y_W1_RIDGE, w1VM];
+    slopeQuad([wUa, wYe, wVa], [wUb, wYe, wVa], wPkE, wPkW, C.roofShade, true);
+    slopeQuad([wUb, wYe, wVb], [wUa, wYe, wVb], wPkW, wPkE, C.roof, true);
+    slopeQuad([U_MID_W, wYe, wVa], [wUb, wYe, wVa], [wUb, wYe, V_MID_N], [U_MID_W, wYe, V_MID_N], C.soffit, false);
+    slopeQuad([U_MID_W, wYe, V_MID_S], [wUb, wYe, V_MID_S], [wUb, wYe, wVb], [U_MID_W, wYe, wVb], C.soffit, false);
+    ridgeBeam(wPkW, wPkE, 0.22, 0.18, C.roofRidge);
+    ridgeBeam([wUa, wYe, wVa], wPkW, 0.16, 0.18, C.roofRidge);
+    ridgeBeam([wUa, wYe, wVb], wPkW, 0.16, 0.18, C.roofRidge);
+    box(wUa, U_BAR_W, wYe - 0.03, wYe + 0.12, wVa - 0.04, wVa + 0.06, C.roofRidge);
+    box(wUa, U_BAR_W, wYe - 0.03, wYe + 0.12, wVb - 0.06, wVb + 0.04, C.roofRidge);
 
-    // Multi-pane windows along north, west & south walls of the 1-story wing
-    addWindowGroup('W', U_MID_W, (V_MID_N + V_MID_S) / 2, 1.55, 3.85, 3, 1.05, 0.20);
-    addWindowGroup('N', V_MID_N, -13.2, 1.55, 3.85, 2, 1.00, 0.18);
-    addWindowGroup('N', V_MID_N, -8.0, 1.55, 3.85, 2, 1.00, 0.18);
-    addWindowGroup('S', V_MID_S, -13.2, 1.55, 3.85, 2, 1.00, 0.18);
-    addWindowGroup('S', V_MID_S, -8.0, 1.55, 3.85, 2, 1.00, 0.18);
+    // Multi-pane windows along west, north & south walls + courtyard side doorway at east end of south wall
+    addWindowGroup('W', U_MID_W, w1VM, 1.50, 3.45, 3, 0.96, 0.18);
+    addWindowGroup('N', V_MID_N, -13.2, 1.50, 3.45, 2, 0.96, 0.18);
+    addWindowGroup('N', V_MID_N, -8.2, 1.50, 3.45, 2, 0.96, 0.18);
+    addWindowGroup('S', V_MID_S, -14.2, 1.50, 3.45, 3, 0.78, 0.12);
+    addWindowGroup('S', V_MID_S, -9.8, 1.50, 3.45, 3, 0.78, 0.12);
+    // Courtyard door at east end of the middle-south wing (visible in central-classroom-ramp.jpg)
+    wallQuad('S', V_MID_S + 0.03, -7.25, -6.15, 0.18, 2.55, C.mullion);
+    wallQuad('S', V_MID_S + 0.05, -7.12, -6.28, 0.45, 2.40, C.glass, 0.50);
   }
 
   // 4B. Colonnaded Shaded Red-Tile West Porch / Arcade (u = -8.25 .. -4.32, v = +23.42 .. +43.16)
   {
-    const Y_P_EAVE = 3.82;
-    const Y_P_TOP  = 5.05;
-    const pOv = 0.44;
+    const Y_P_EAVE = 3.61;
+    const Y_P_TOP  = 4.53;
+    const pOv = 0.40;
+    const pYe = Y_P_EAVE - 0.16; // 3.45 m outer roof eave height
 
-    // Raised concrete porch floor deck
-    box(U_SW_PORCH - 0.12, U_BAR_W + 0.08, Y_FOOT, 0.16, V_SW_N - 0.12, V_SW_S + 0.12, C.concrete);
-    box(U_SW_PORCH - 0.14, U_BAR_W + 0.08, 0.14, 0.20, V_SW_N - 0.14, V_SW_S + 0.14, C.concCap);
+    // Raised concrete porch floor deck (y = 0.48 m, matching LiDAR ~0.4 m above pad & clearing terrain)
+    box(U_SW_PORCH - 0.12, U_BAR_W + 0.08, Y_FOOT, 0.44, V_SW_N - 0.12, V_SW_S + 0.12, C.concrete);
+    box(U_SW_PORCH - 0.14, U_BAR_W + 0.08, 0.44, 0.48, V_SW_N - 0.14, V_SW_S + 0.14, C.concCap);
 
-    // 7 square stucco arcade piers along west edge (u = -8.04) with capitals, bases & shallow Spanish arches
+    // 7 square stucco arcade piers along west edge (u = -8.25) with shallow arches kept strictly BELOW roof soffit
     const nBays = 6;
     const baySpan = (V_SW_S - V_SW_N) / nBays;
+    const archTop = pYe - 0.06; // 3.39 m — stays strictly underneath roof soffit so zero faces poke through tiles!
     for (let i = 0; i <= nBays; i++) {
       const pv = V_SW_N + i * baySpan;
-      box(U_SW_PORCH, U_SW_PORCH + 0.44, 0.20, 0.56, pv - 0.24, pv + 0.24, C.plinth);
-      box(U_SW_PORCH + 0.03, U_SW_PORCH + 0.41, 0.56, 3.20, pv - 0.20, pv + 0.20, C.stucco);
-      box(U_SW_PORCH - 0.02, U_SW_PORCH + 0.46, 3.20, 3.36, pv - 0.26, pv + 0.26, C.sill);
+      box(U_SW_PORCH, U_SW_PORCH + 0.44, 0.48, 0.76, pv - 0.24, pv + 0.24, C.plinth);
+      box(U_SW_PORCH + 0.03, U_SW_PORCH + 0.41, 0.76, 2.26, pv - 0.20, pv + 0.20, C.stucco);
+      box(U_SW_PORCH - 0.02, U_SW_PORCH + 0.46, 2.26, 2.38, pv - 0.26, pv + 0.26, C.sill);
+      box(U_SW_PORCH + 0.03, U_SW_PORCH + 0.41, 2.38, archTop, pv - 0.20, pv + 0.20, C.stucco);
       if (i < nBays) {
         const midV = pv + baySpan / 2;
-        archedPanelX(U_SW_PORCH + 0.02, 0.40, midV, baySpan - 0.36, 2.72, Y_P_EAVE, (baySpan - 0.44) * 0.48, 2.74, C.stucco);
+        const spanW = baySpan - 0.38;
+        // Semicircular arch springing cleanly from the pier capital level (y = 2.38, crown at 3.32 < archTop 3.39)
+        archedPanelX(U_SW_PORCH + 0.04, 0.36, midV, spanW, 2.38, archTop, 0.94, 2.38, C.stucco);
       }
     }
-    // End return walls & beam capping north and south ends of the porch arcade
-    box(U_SW_PORCH, U_BAR_W, 3.26, Y_P_EAVE, V_SW_N - 0.02, V_SW_N + 0.38, C.stucco);
-    box(U_SW_PORCH, U_BAR_W, 3.26, Y_P_EAVE, V_SW_S - 0.38, V_SW_S + 0.02, C.stucco);
+    // End return beams capping north and south ends of the porch arcade (also strictly under roof soffit)
+    box(U_SW_PORCH + 0.04, U_BAR_W, 2.86, archTop, V_SW_N - 0.02, V_SW_N + 0.38, C.stucco);
+    box(U_SW_PORCH + 0.04, U_BAR_W, 2.86, archTop, V_SW_S - 0.38, V_SW_S + 0.02, C.stucco);
 
     // Sloped clay-tile hipped porch roof leaning cleanly against main bar's west wall
     const pUa = U_SW_PORCH - pOv, pUb = U_BAR_W + 0.05;
     const pVa = V_SW_N - pOv, pVb = V_SW_S + pOv;
-    const pYe = Y_P_EAVE - 0.16;
     const hN = [pUb, Y_P_TOP, V_SW_N + 1.5];
     const hS = [pUb, Y_P_TOP, V_SW_S - 1.5];
     slopeQuad([pUa, pYe, pVb], [pUa, pYe, pVa], hN, hS, C.roof, true);                // west porch slope
     slopeTri([pUa, pYe, pVa], [pUb, pYe, pVa], hN, C.roofShade, true);                // north porch hip
     slopeTri([pUb, pYe, pVb], [pUa, pYe, pVb], hS, C.roofShade, true);                // south porch hip
     slopeQuad([pUa, pYe, pVa], [pUb, pYe, pVa], [pUb, pYe, pVb], [pUa, pYe, pVb], C.soffit, false);
-    ridgeBeam([pUa, pYe, pVa], hN, 0.18, 0.14, C.roofRidge);
-    ridgeBeam([pUa, pYe, pVb], hS, 0.18, 0.14, C.roofRidge);
+    ridgeBeam([pUa, pYe, pVa], hN, 0.16, 0.14, C.roofRidge);
+    ridgeBeam([pUa, pYe, pVb], hS, 0.16, 0.14, C.roofRidge);
     box(pUa - 0.03, pUa + 0.06, pYe - 0.02, pYe + 0.12, pVa, pVb, C.roofRidge);
 
-    // Shaded classroom windows & door tucked on the back wall under the porch arcade
-    addWindowGroup('W', U_BAR_W, 27.2, 1.30, 3.35, 2, 0.96, 0.18);
-    addWindowGroup('W', U_BAR_W, 39.2, 1.30, 3.35, 2, 0.96, 0.18);
-    // Glazed double porch doorway centered at v = 33.3
-    wallQuad('W', U_BAR_W - 0.03, 32.35, 34.25, 0.20, 2.75, C.doorWood);
-    wallQuad('W', U_BAR_W - 0.05, 32.50, 33.22, 0.95, 2.52, C.glass, 0.50);
-    wallQuad('W', U_BAR_W - 0.05, 33.38, 34.10, 0.95, 2.52, C.glass, 0.50);
+    // Side door at the first bay facing the accessible ramp (central-classroom-ramp.jpg; door finish inferred)
+    addWindowGroup('W', U_BAR_W, 33.3, 1.35, 3.25, 2, 0.96, 0.18);
+    addWindowGroup('W', U_BAR_W, 39.2, 1.35, 3.25, 2, 0.96, 0.18);
+    box(U_BAR_W - 0.14, U_BAR_W, 0.48, 2.75, 24.05, 25.95, C.doorWood);
+    wallQuad('W', U_BAR_W - 0.16, 24.20, 24.92, 0.95, 2.52, C.glass, 0.50);
+    wallQuad('W', U_BAR_W - 0.16, 25.08, 25.80, 0.95, 2.52, C.glass, 0.50);
   }
 
-  // 4C. Silver Chain-Link Fenced Grassy Play Courtyard nestled in the west notch
-  // (u = -17.05 .. -8.25, v = +20.25 .. +40.50)
+  // 4C. Silver Chain-Link Fenced Courtyard, Concrete Patio, Railed Side-Door Ramp & Shade Sail
+  // (central-classroom-ramp.jpg & details/README.md; ramp rise/rails inferred, visual only outside OSM collision)
   {
     const fU0 = U_MID_W + 0.10;   // -17.05
     const fU1 = U_SW_PORCH - 0.10; // -8.35
     const fV0 = V_MID_S + 0.10;   // +20.35
-    const fV1 = 40.40;
+    const fV1 = 42.60;            // encloses down to the south end of the porch
     const fH  = 1.62;
 
-    // Lush grassy play-courtyard pad & concrete mow-curb border
-    box(fU0, fU1, Y_FOOT + 0.35, 0.05, fV0, fV1, C.lawn);
-    box(fU0 + 0.95, fU1 - 0.95, 0.04, 0.065, fV0 + 0.95, fV1 - 0.95, C.lawnBright);
-    box(fU0 - 0.14, fU0 + 0.08, Y_FOOT + 0.30, 0.12, fV0, fV1 + 0.14, C.concrete);
-    box(fU0 - 0.14, fU1 + 0.10, Y_FOOT + 0.30, 0.12, fV1 - 0.08, fV1 + 0.14, C.concrete);
+    // Low concrete mow-curb along the west & south fence runs (sunk below ground, rising cleanly above local terrain)
+    box(fU0 - 0.14, fU0 + 0.08, Y_FOOT + 0.30, 0.16, fV0, fV1 + 0.14, C.concrete);
+    box(fU0 - 0.14, U_BAR_W - 0.08, Y_FOOT + 0.30, 0.16, fV1 - 0.08, fV1 + 0.14, C.concrete);
 
-    // Helper for a silver chain-link fence run (posts + top/mid/bottom rails + crisp diamond lattice bars)
+    // Helper for a silver chain-link fence run (posts + top/bottom rails + crisp diamond lattice bars)
     const addChainLinkRun = (uA, vA, uB, vB, hasGate = false) => {
       const len = Math.hypot(uB - uA, vB - vA);
       const isAlongV = Math.abs(vB - vA) > Math.abs(uB - uA);
-      // Top & bottom horizontal silver tension rails
       if (isAlongV) {
         const u = (uA + uB) / 2;
         box(u - 0.025, u + 0.025, fH - 0.04, fH, Math.min(vA, vB), Math.max(vA, vB), C.fenceSilver);
-        box(u - 0.020, u + 0.020, 0.14, 0.17, Math.min(vA, vB), Math.max(vA, vB), C.fenceSilver);
+        box(u - 0.020, u + 0.020, 0.18, 0.21, Math.min(vA, vB), Math.max(vA, vB), C.fenceSilver);
       } else {
         const v = (vA + vB) / 2;
         box(Math.min(uA, uB), Math.max(uA, uB), fH - 0.04, fH, v - 0.025, v + 0.025, C.fenceSilver);
-        box(Math.min(uA, uB), Math.max(uA, uB), 0.14, 0.17, v - 0.020, v + 0.020, C.fenceSilver);
+        box(Math.min(uA, uB), Math.max(uA, uB), 0.18, 0.21, v - 0.020, v + 0.020, C.fenceSilver);
       }
-      // Vertical galvanized steel fence posts every ~2.5 m
-      const nSegs = Math.max(2, Math.round(len / 2.5));
+      const nSegs = Math.max(2, Math.round(len / 2.6));
       for (let i = 0; i <= nSegs; i++) {
         const t = i / nSegs;
         const pu = uA + (uB - uA) * t;
         const pv = vA + (vB - vA) * t;
-        const pr = (i === 0 || i === nSegs || (hasGate && (i === 1 || i === 2))) ? 0.036 : 0.026;
-        box(pu - pr, pu + pr, 0.05, fH + 0.05, pv - pr, pv + pr, C.fenceSilver);
-        // Diagonal chain-link wire mesh cross-strands within each bay (clean lattice look, low tri count)
+        const pr = (i === 0 || i === nSegs || (hasGate && (i === 3 || i === 4))) ? 0.036 : 0.026;
+        box(pu - pr, pu + pr, 0.12, fH + 0.05, pv - pr, pv + pr, C.fenceSilver);
         if (i < nSegs) {
           const nu = uA + (uB - uA) * ((i + 1) / nSegs);
           const nv = vA + (vB - vA) * ((i + 1) / nSegs);
           const mu = (pu + nu) / 2, mv = (pv + nv) / 2;
-          ridgeBeam([pu, 0.16, pv], [nu, fH - 0.04, nv], 0.016, 0.016, C.fenceSilver);
-          ridgeBeam([nu, 0.16, nv], [pu, fH - 0.04, pv], 0.016, 0.016, C.fenceDark);
-          ridgeBeam([pu, 0.88, pv], [mu, fH - 0.04, mv], 0.014, 0.014, C.fenceSilver);
-          ridgeBeam([mu, 0.16, mv], [nu, 0.88, nv], 0.014, 0.014, C.fenceSilver);
-          ridgeBeam([nu, 0.88, nv], [mu, fH - 0.04, mv], 0.014, 0.014, C.fenceDark);
-          ridgeBeam([mu, 0.16, mv], [pu, 0.88, pv], 0.014, 0.014, C.fenceDark);
+          ridgeBeam([pu, 0.20, pv], [nu, fH - 0.04, nv], 0.016, 0.016, C.fenceSilver);
+          ridgeBeam([nu, 0.20, nv], [pu, fH - 0.04, pv], 0.016, 0.016, C.fenceDark);
+          ridgeBeam([pu, 0.90, pv], [mu, fH - 0.04, mv], 0.014, 0.014, C.fenceSilver);
+          ridgeBeam([mu, 0.20, mv], [nu, 0.90, nv], 0.014, 0.014, C.fenceSilver);
+          ridgeBeam([nu, 0.90, nv], [mu, fH - 0.04, mv], 0.014, 0.014, C.fenceDark);
+          ridgeBeam([mu, 0.20, mv], [pu, 0.90, pv], 0.014, 0.014, C.fenceDark);
         }
       }
     };
 
-    // West perimeter fence run & south perimeter fence run (with gate framing)
+    // West perimeter fence run & south perimeter fence run (reaching to the south wing corner with gate)
     addChainLinkRun(fU0, fV0, fU0, fV1, false);
-    addChainLinkRun(fU0, fV1, fU1, fV1, true);
-    // Low wooden sandbox / play curb + small bench inside the preschool courtyard
-    box(fU0 + 1.8, fU0 + 4.4, 0.04, 0.34, fV0 + 4.2, fV0 + 6.8, C.benchWood);
-    box(fU0 + 2.0, fU0 + 4.2, 0.04, 0.28, fV0 + 4.4, fV0 + 6.6, C.plinth);
-    addCampusBench(fU1 - 1.35, fV0 + 11.5, 'W');
+    addChainLinkRun(fU0, fV1, U_BAR_W - 0.10, fV1, true);
+
+    // Paved courtyard concrete patio, approach walk, planted border, and railed accessible ramp to the first porch bay
+    const low = 0.22, high = 0.48, rStart = 22.0, rEnd = 24.45, landEnd = 26.55;
+    const rU0 = -10.35, rU1 = fU1; // ~2.0 m wide railed ramp tucked alongside the west porch
+    // Rectangular concrete courtyard patio in the NW garden corner (central-classroom-ramp.jpg)
+    box(fU0 + 0.15, rU0, Y_FOOT, low, 22.4, 29.2, C.concrete);
+    // Connecting walk from patio & middle-south wing door to ramp foot
+    box(rU0, U_BAR_W - 0.10, Y_FOOT, low, V_MID_S, rStart, C.concrete);
+    // Low planted shrub bed hugging the south wall of the middle-south wing
+    box(-14.4, -10.5, Y_FOOT, 0.56, V_MID_S + 0.08, 22.25, C.hedge);
+    box(-14.35, -10.55, 0.56, 0.62, V_MID_S + 0.13, 22.20, C.hedgeTop);
+    // Raised upper ramp landing flush with the porch deck (y = 0.44)
+    box(rU0, U_SW_PORCH - 0.12, Y_FOOT, high, rEnd, landEnd, C.concCap);
+    // Sloped concrete ramp surface + solid base under ramp
+    slopeQuad([rU0, low, rStart], [rU1, low, rStart], [rU1, high, rEnd], [rU0, high, rEnd], C.concCap, true);
+    box(rU0, rU1, Y_FOOT, low, rStart, rEnd, C.concrete);
+    // Outward-facing triangular concrete ramp cheeks (west face normal -u, east face normal +u)
+    tri([rU0, low, rStart], [rU0, low, rEnd], [rU0, high, rEnd], C.concrete);
+    tri([rU1, low, rEnd], [rU1, low, rStart], [rU1, high, rEnd], C.concrete);
+    // Concrete side curbs + double dark-metal handrails along both sides of the ramp & outer landing edge
+    for (const u of [rU0 + 0.06, rU1 - 0.06]) {
+      ridgeBeam([u, low + 0.05, rStart], [u, high + 0.05, rEnd], 0.10, 0.12, C.concrete);
+      ridgeBeam([u, low + 0.92, rStart], [u, high + 0.92, rEnd], 0.045, 0.045, C.iron);
+      ridgeBeam([u, low + 0.48, rStart], [u, high + 0.48, rEnd], 0.036, 0.036, C.iron);
+      for (const [v, y] of [[rStart, low], [(rStart + rEnd) / 2, (low + high) / 2], [rEnd, high]]) {
+        box(u - 0.025, u + 0.025, y, y + 0.94, v - 0.025, v + 0.025, C.iron);
+      }
+    }
+    // Guardrail continuing along the outer west & south edges of the upper ramp landing
+    box(rU0 + 0.04, rU0 + 0.085, high + 0.89, high + 0.94, rEnd, landEnd - 0.04, C.iron);
+    box(rU0 + 0.04, rU0 + 0.085, high + 0.46, high + 0.50, rEnd, landEnd - 0.04, C.iron);
+    box(rU0 + 0.04, rU1 - 0.04, high + 0.89, high + 0.94, landEnd - 0.085, landEnd - 0.04, C.iron);
+    box(rU0 + 0.04, rU1 - 0.04, high + 0.46, high + 0.50, landEnd - 0.085, landEnd - 0.04, C.iron);
+    for (const [pu, pv] of [[rU0 + 0.06, landEnd - 0.06], [rU1 - 0.06, landEnd - 0.06]]) {
+      box(pu - 0.025, pu + 0.025, high, high + 0.94, pv - 0.025, pv + 0.025, C.iron);
+    }
+
+    // Triangular light-grey shade sail on 3 slender steel posts just west of the fence (central-classroom-ramp.jpg)
+    {
+      const pA = [-17.45, 3.15, 21.10];
+      const pB = [-20.40, 2.85, 24.30];
+      const pC = [-17.65, 3.00, 26.85];
+      for (const [pu, py, pv] of [pA, pB, pC]) {
+        box(pu - 0.045, pu + 0.045, Y_FOOT + 0.30, py + 0.08, pv - 0.045, pv + 0.045, C.iron);
+      }
+      slopeTri(pA, pB, pC, C.sailCloth, true);
+      slopeTri(pA, pB, pC, C.concrete, false);
+    }
   }
 
   return finalizeMergedMesh(THREE, parts, mergeGeometries, material, cx, y0, cz, rotY);
