@@ -17,7 +17,10 @@ export const SHUTTLE_STOPS = [
 
 const LANDMARK_RE = /tower hall|washington square|martin luther king|engineering|student union|interdisciplinary|spartan recreation|cefcu|athletics center/i;
 
-export function createMinimap({ data, field, playing, miniCanvas, fullCanvas, modalEl, stopsEl, onOpen, onTravel }) {
+// The measured road between the curbs, junction by junction (street_edges.js).
+export const roadRings = streets => streets.junctions.map(J => J.lines.flatMap(c => c.line.map(s => s.p)));
+
+export function createMinimap({ data, streets, field, playing, miniCanvas, fullCanvas, modalEl, stopsEl, onOpen, onTravel }) {
   // Bake the entire 3.2 km × 3.2 km campus once onto a 768 × 768 offscreen canvas.
   const S = 768;
   const map = document.createElement('canvas');
@@ -40,11 +43,15 @@ export function createMinimap({ data, field, playing, miniCanvas, fullCanvas, mo
     for (const p of data.paths) if (p.k === k) {
       const pts = toPts(p.p);
       ctx.lineWidth = Math.max(1, p.w * scale);
-      ctx.beginPath(); ctx.moveTo(toX(pts[0][0]), toY(pts[0][1]));
-      for (const q of pts) ctx.lineTo(toX(q[0]), toY(q[1]));
-      ctx.stroke();
+      for (const run of k === 'road' && streets ? streets.outside(pts) : [pts]) { // the old width, off the measured streets
+        ctx.beginPath(); ctx.moveTo(toX(run[0][0]), toY(run[0][1]));
+        for (const q of run) ctx.lineTo(toX(q[0]), toY(q[1]));
+        ctx.stroke();
+      }
     }
   }
+  // after the paths: bike lanes and crossings on the road are ways too, and would hide its width
+  if (streets) for (const ring of roadRings(streets)) { ctx.fillStyle = '#7b8289'; ctx.beginPath(); trace(ring); ctx.fill(); }
   for (const b of data.buildings) {
     ctx.fillStyle = b.name && LANDMARK_RE.test(b.name) ? '#0055a2' : '#c6bfb2';
     ctx.beginPath(); b.rings.map(toPts).forEach(trace); ctx.fill('evenodd');
