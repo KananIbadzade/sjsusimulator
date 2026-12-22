@@ -21,8 +21,10 @@ function paintAreas(ctx, data, field, s, kinds, mask) {
   const ring = r => { ctx.moveTo(X(r[0][0]), Z(r[0][1])); for (const p of r) ctx.lineTo(X(p[0]), Z(p[1])); ctx.closePath(); };
   for (const k of kinds) {
     if (mask && !NO_TREES.has(k)) continue;
-    ctx.fillStyle = mask ? '#fff' : palette[k];
-    for (const a of data.areas) if (a.k === k) { ctx.beginPath(); a.rings.map(toPts).forEach(ring); ctx.fill('evenodd'); }
+    for (const a of data.areas) if (a.k === k) {
+      ctx.fillStyle = mask ? '#fff' : a.lot ? palette.road : palette[k];
+      ctx.beginPath(); a.rings.map(toPts).forEach(ring); ctx.fill('evenodd');
+    }
   }
 }
 
@@ -57,7 +59,7 @@ function paintWays(ctx, data, field, s, mask, streets) {
 
 // SJSU plaza paving accents painted directly onto the ground canvas (zero extra draw calls):
 // Boccardo Gate brick apron, ISB/Duncan plaza concrete, 7th St Paseo stone paver grid & tan palm borders.
-function paintSjsuPlazas(ctx, field, s) {
+function paintSjsuPlazas(ctx, field, s, inlays) {
   const { x0, z0 } = field, X = x => (x - x0) * s, Z = z => (z - z0) * s;
   const poly = pts => {
     ctx.beginPath();
@@ -90,21 +92,20 @@ function paintSjsuPlazas(ctx, field, s) {
   poly(rect(31.7, 57.6, u7x, u7z, v7x, v7z, -4, 178, -10.4, 10.4));
   ctx.fill();
 
-  // Subtle architectural stone-slab joint lines on 7th Street Paseo & Fountain Plaza
-  ctx.strokeStyle = 'rgba(92, 86, 76, 0.22)';
-  ctx.lineWidth = Math.max(1, 0.22 * s);
-  for (let d = -2; d <= 176; d += 4.5) {
-    ctx.beginPath();
-    ctx.moveTo(X(31.7 + u7x * d - v7x * 10.2), Z(57.6 + u7z * d - v7z * 10.2));
-    ctx.lineTo(X(31.7 + u7x * d + v7x * 10.2), Z(57.6 + u7z * d + v7z * 10.2));
-    ctx.stroke();
+  // The narrow slab joints in details/plants-and-ground/paseo-de-chavez.jpg blur into
+  // metre-wide stripes on the canvas. Keep the existing grid, drawn by paths_geom instead.
+  if (inlays) {
+    const joint = (...bounds) => inlays.push({ ring: rect(31.7, 57.6, u7x, u7z, v7x, v7z, ...bounds), color: palette.joint });
+    for (let d = -2; d <= 176; d += 4.5) joint(d - 0.02, d + 0.02, -7.1, d >= 145 ? 5.1 : 7.1);
+    for (const off of [-6.4, -2.1, 2.1, 6.4]) joint(-2, off === 6.4 ? 142 : 176, off - 0.02, off + 0.02);
   }
-  for (const off of [-6.4, -2.1, 2.1, 6.4]) {
-    ctx.beginPath();
-    ctx.moveTo(X(31.7 + v7x * off), Z(57.6 + v7z * off));
-    ctx.lineTo(X(31.7 + u7x * 176 + v7x * off), Z(57.6 + u7z * 176 + v7z * off));
-    ctx.stroke();
-  }
+
+  // Give the palm wells and contrasting pavers clean edges at walking distance.
+  const inset = ring => {
+    inlays?.push({ ring, color: ctx.fillStyle });
+    poly(ring);
+    ctx.fill();
+  };
 
   // Tan decomposed-granite palm tree wells around the Fountain and along 7th St Paseo palm rows
   ctx.fillStyle = '#c8b392';
@@ -116,8 +117,7 @@ function paintSjsuPlazas(ctx, field, s) {
     const cx = 31.7 + u7x * d, cz = 57.6 + u7z * d;
     const eastOff = d >= 145 ? 6.6 : 8.6;
     for (const off of [-8.6, eastOff]) {
-      poly(rect(cx + v7x * off, cz + v7z * off, u7x, u7z, v7x, v7z, -1.5, 1.5, -1.4, 1.4));
-      ctx.fill();
+      inset(rect(cx + v7x * off, cz + v7z * off, u7x, u7z, v7x, v7z, -1.5, 1.5, -1.4, 1.4));
     }
   }
 
@@ -317,6 +317,45 @@ function paintSjsuPlazas(ctx, field, s) {
   ctx.fillStyle = '#d4cfc4';
   poly(rect(-93.1, 299.2, ux, uz, vx, vz, -4.2, 4.2, -13.0, 13.0));
   ctx.fill();
+
+  // Hammer Theatre plaza (HT ground-04, ground-05 and ground-plaza-sculptures).
+  // Fit the paving between OSM lot w44877371 and Alquist. The darker diagonal
+  // follows the mapped paseo. Its width and the corners are inferred from the overhead.
+  const campusPoly = points => poly(points.map(([u, v]) => [ux * u + vx * v, uz * u + vz * v]));
+  ctx.fillStyle = '#cfcac0';
+  campusPoly([[-540, -138.4], [-450, -137], [-450, -48], [-453.5, -40], [-480, -40.7],
+    [-500.5, -61.3], [-502.3, -68.4], [-540, -68.6]]);
+  ctx.fill();
+  ctx.fillStyle = '#a39d98';
+  inset(rect(-509.9, 197.8, 0.9917, -0.1288, 0.1288, 0.9917, 0, 96.3, -5, 5));
+
+  const pad = (u0, u1, v0, v1) => {
+    poly(rect(0, 0, ux, uz, vx, vz, u0, u1, v0, v1));
+    ctx.fill();
+  };
+
+  // Industrial Studies (IS overhead, w25774737). Keep the north planting strip
+  // and the pale walks on either side of the south drive.
+  ctx.fillStyle = palette.road;
+  pad(125, 170.2, -228, -211.2);
+  pad(133.2, 170.2, -189.2, -169);
+  ctx.fillStyle = palette.path;
+  inset(rect(0, 0, ux, uz, vx, vz, 133.2, 141.5, -189.2, -183.5));
+  inset(rect(0, 0, ux, uz, vx, vz, 133.2, 141.5, -173.7, -169));
+
+  // University Theatre (HGH overhead, w25774784). The OSM path fork and
+  // 2020 USGS LiDAR tree crowns suggest the garden edge beside the entrance.
+  ctx.fillStyle = palette.paving;
+  campusPoly([[-254.5, -265.5], [-243, -265.5], [-243, -241], [-246, -237], [-246, -235],
+    [-243.3, -232.5], [-243.3, -227.1], [-254.5, -227.1]]);
+  ctx.fill();
+
+  // Campus Village B (w25774742). Two OSM drives descend from 10th on either
+  // side of a walk. Concrete inferred from USGS 2020 LiDAR reflectance.
+  ctx.fillStyle = palette.sidewalk;
+  pad(286, 311, 170.8, 197);
+  ctx.fillStyle = palette.path;
+  inset(rect(0, 0, ux, uz, vx, vz, 289.9, 311, 181.5, 185));
 }
 
 // A 2D context stand-in for the tree mask: paintSjsuPlazas draws through it at 1 px per metre. Hard paving and solid
@@ -340,6 +379,7 @@ function plazaRecorder(ctx, field) {
       return true;
     },
     get(target, key) {
+      if (key === 'fillStyle') return fill;
       if (key === 'beginPath') return () => { path = []; target.beginPath(); };
       if (key === 'moveTo' || key === 'lineTo') return (x, y) => { path.push([x + field.x0, y + field.z0]); target[key](x, y); };
       if (key === 'fill') return () => { polys.push({ ring: path.slice(), color: fill, hard: fill !== palette.grass && !PLANTING.has(fill) }); target.fill(); };
@@ -390,10 +430,11 @@ export function paintGround(data, field, renderer, maxSide = 4096, streets = nul
   m.width = Math.ceil(field.W); m.height = Math.ceil(field.D);
   const mc = m.getContext('2d', { willReadFrequently: true });
   paintAreas(mc, data, field, 1, ['pitch', 'paving', 'water'], true);
+  const inlays = [];
   let plazas = [];
   if (data.treeSpecs && data.treeSpecs.length) {
     const { recorder, polys } = plazaRecorder(mc, field);
-    paintSjsuPlazas(recorder, field, 1);
+    paintSjsuPlazas(recorder, field, 1, inlays);
     plazas = polys;
   }
   paintWays(mc, data, field, 1, true); // last, so a plaza lawn patch never reopens a road or path
@@ -402,5 +443,5 @@ export function paintGround(data, field, renderer, maxSide = 4096, streets = nul
     const i = Math.floor(x - field.x0), j = Math.floor(z - field.z0);
     return i < 0 || j < 0 || i >= m.width || j >= m.height || px[(j * m.width + i) * 4] > 127;
   };
-  return { texture: tex, blocked, plazas };
+  return { texture: tex, blocked, plazas, inlays };
 }

@@ -39,3 +39,12 @@ test('an open deck with a level count is not left at a one-floor height', () => 
   const west = byId.get('w25774765');
   assert.equal(garageHeight(west), west.h);
 });
+
+test('parking lots keep the paving mask and pedestrian plazas keep their own colour', () => {
+  const lots = data.areas.filter(a => a.lot);
+  assert.ok(lots.every(a => a.k === 'paving'));
+  assert.ok(lots.some(a => a.name === 'Engineering Courtyard'));
+  for (const name of ['Paseo de San Carlos', 'El Paseo de Cesar E. Chavez']) {
+    assert.ok(!data.areas.find(a => a.name === name).lot, name);
+  }
+});
