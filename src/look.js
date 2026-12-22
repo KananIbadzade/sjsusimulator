@@ -28,6 +28,7 @@ export const palette = {
   ground: '#8fad6a', grass: '#639948', park: '#5b9044', wood: '#4a7a3b', pitch: '#559642',
   water: '#5a9ec2', path: '#e4dfd4', pathEdge: '#b3ab9c', road: '#5e6368', steps: '#ccc5b8', paving: '#d4cfc2',
   sidewalk: '#c9c5bb', joint: '#aeaaa1', crosswalk: '#eceae3', // concrete slabs and their joints, painted bars (street_edges.js)
+  yellowPaint: '#dcae3c', greenPaint: '#4f9f5a', redCurb: '#b5473d', // lines, bike lanes and no-stopping curbs (street_markings.js)
   curbTop: '#bcb7ab', curbFace: '#98938a', // darker than the walk, so the curb reads from both sides (street_edges.js)
   curb: '#cdc7bb',          // raised concrete curb along campus streets (paths_geom.js)
   // trees: natural oaks, redwoods & campus palms/broadleaf

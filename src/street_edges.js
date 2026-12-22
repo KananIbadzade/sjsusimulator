@@ -443,14 +443,14 @@ function tools({ chunkAt, drape, quad, heightAt, inBuilding }) {
 
 function drawJunction(J, kit) {
   const { drape, colour, inBuilding } = kit, { at, mid, open, fill, face } = tools(kit), V = CURB.top + RAMP.depth;
-  const road = colour(palette.road), curbCol = colour(palette.curbTop), faceCol = colour(palette.curbFace), walkCol = colour(palette.sidewalk), lawn = colour(palette.ground), jointCol = colour(palette.joint);
+  const road = colour(palette.road), curbCol = colour(palette.curbTop), faceCol = colour(palette.curbFace), redCol = colour(palette.redCurb), walkCol = colour(palette.sidewalk), lawn = colour(palette.ground), jointCol = colour(palette.joint);
   for (const r of J.road) drape(mid(r[0], r[2]), at(r[0], ROAD), at(r[1], ROAD), at(r[2], ROAD), at(r[3] || r[2], ROAD), road, TOL);
   for (const c of J.lines) {
     const low = (s, v, p) => liftAt(c, s.u, v, c.base(p));
-    for (const { p, q, bp, bq, fp, fq, bare } of c.segs) {
+    for (const { p, q, bp, bq, fp, fq, bare, red } of c.segs) {
       const ch = mid(p.p, q.p), row = (s, v) => { const x = add(s.p, s.n, v * s.k); return at(x, low(s, v, x)); };
-      face(p.p, q.p, low(p, 0, p.p), low(q, 0, q.p), -0.05, [-p.n[0], -p.n[1]], faceCol);
-      drape(ch, row(p, 0), row(q, 0), row(q, CURB.top), row(p, CURB.top), curbCol, TOL);
+      face(p.p, q.p, low(p, 0, p.p), low(q, 0, q.p), -0.05, [-p.n[0], -p.n[1]], red ? redCol : faceCol);
+      drape(ch, row(p, 0), row(q, 0), row(q, CURB.top), row(p, CURB.top), red ? redCol : curbCol, TOL);
       if (bare) { face(add(p.p, p.n, CURB.top * p.k), add(q.p, q.n, CURB.top * q.k), low(p, 0, p.p), low(q, 0, q.p), -0.05, p.n, curbCol); continue; }
       const vp = Math.min(V, len(sub(bp, p.p)) / p.k), vq = Math.min(V, len(sub(bq, q.p)) / q.k), Bp = at(bp, c.base(bp)), Bq = at(bq, c.base(bq));
       if (fp) {

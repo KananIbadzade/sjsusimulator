@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { makeHeightField, buildTerrain } from './terrain.js';
 import { paintGround } from './ground.js';
 import { planStreetEdges } from './street_edges.js';
+import { planMarkings } from './street_markings.js';
 import { buildPathGeometry } from './paths_geom.js';
 import { buildGrass } from './grass.js';
 import { buildBuildings } from './buildings.js';
@@ -90,7 +91,8 @@ export async function main() {
   const name = new URLSearchParams(location.search).get('data') || 'sjsu';
   bar(0.02, `Loading ${name}`);
   const data = await load(name);
-  const streets = name === 'sjsu' ? planStreetEdges({ data, streets: await load('streets') }) : null;
+  const [tagged, marks] = name === 'sjsu' ? await Promise.all([load('streets'), load('street_marks')]) : [];
+  const streets = tagged ? planStreetEdges({ data, streets: tagged }) : null, markings = streets && planMarkings(streets, marks, tagged);
   const credits = data.credits || [];
   $('credit').textContent = [...(credits.some(c => c.includes('OpenStreetMap')) ? [] : ['© OpenStreetMap contributors']), ...credits].join(' · ');
 
@@ -111,7 +113,7 @@ export async function main() {
   scene.add(buildings.group, landmarks.group);
   // crisp walk, road, curb and plaza-edge strips over the painted ground, drawn near the camera only
   const paths = name === 'sjsu' ? buildPathGeometry({ data, field, heightAt, buildings, ground, floorAt: landmarks.floorAt,
-    skipIds: new Set(Object.keys(LANDMARKS)), range: touch ? 220 : 360, streets }) : null;
+    skipIds: new Set(Object.keys(LANDMARKS)), range: touch ? 220 : 360, streets, markings }) : null;
   if (paths) scene.add(paths.group, streets.joints);
   // grass tufts on the lawns near the camera (smaller radius on phones)
   const grass = name === 'sjsu' ? buildGrass({ data, heightAt, buildings, ground: { ...ground, blocked: (x, z) => ground.blocked(x, z) || streets.covers(x, z) }, landmarks, radius: touch ? 18 : 36 }) : null;

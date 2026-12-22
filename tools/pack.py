@@ -9,7 +9,7 @@ import argparse, gzip, hashlib, json, os, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, 'data')
 PACK = os.path.join(DATA, 'pack')
-DATASETS = ('sjsu', 'streets', 'sample')
+DATASETS = ('sjsu', 'streets', 'street_marks', 'sample')
 
 
 def sha256(buf):
