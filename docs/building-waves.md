@@ -4,7 +4,7 @@ Plan for the 61 codes on the main-campus building list: 11 waves of five (55 bui
 Each wave goes through the same steps: build, review the five together, then one pull request per building.
 
 **Status (21 Dec 2026):** Waves 1 and 2 are built and merged into `initial_version`, one pull request per building (#73 to
-#77 and #79 to #83). Ground 1 is built and waits for review. Wave 3 has not started.
+#77 and #79 to #83). Ground 1 is in `initial_version`. Wave 3 is built, one pull request per building (#84 to #88).
 
 ## Order of work
 
@@ -19,14 +19,17 @@ Five ground steps go between the building waves:
 4. Wave 4.
 5. **Ground 3, markings and signs.** Only where a map tag or a photo shows them.
 6. Wave 5.
-7. **Ground 4, lawns and plazas.** Sharp paving at the spawn, the paved Hammer Theatre plaza, asphalt parking lots.
+7. **Ground 4, lawns and plazas.** Sharp paving at the spawn, the paved Hammer Theatre plaza, asphalt parking lots, the
+   service courts of Industrial Studies, the paved forecourt of the University Theatre, and the Campus Village B ramp court.
 8. Wave 6.
 9. **Ground 5, one block outside.** Shared building styles and ground colors, no new landmarks.
 10. Waves 7 to 11, then the later detail milestone.
 
 **Evidence key.** `O`: an overhead campus-map illustration. `G`: a ground photo of that building. The pictures and notes
 are in the local `data-images/main-campus/<CODE>/` folders, which are not in Git. With an overhead only, roof shape and
-placement can guide the model, but facade and door details still need a ground photo.
+placement can guide the model, but facade and door details still need a ground photo. `S`: a street or archive view found
+online and viewed without a login (Mapillary, Calisphere). Links and image numbers are in the header of the landmark file.
+Look there first for a building that has only an overhead.
 
 ## Rules for every building
 
@@ -60,15 +63,15 @@ placement can guide the model, but facade and door details still need a ground p
 | ALQ — Alquist Building | O | No · `r5333616` | Shape the wings around the open roof courts and verify the street entrances from ground level. |
 | ART — Art Building | O | No · `w25774609` | Match the wings around the open court, the flat roof levels, and the rooftop panel groups. |
 
-## Wave 3
+## Wave 3 (built)
 
 | Building | Evidence | Model before the wave / OSM id | Work |
 |---|---|---|---|
-| IS — Industrial Studies | O | No · `w25774737` | Shape the long industrial wings and two recessed service courts, then verify their openings. |
-| HB — Health Building | O | No · `w25774724` | Fit the narrow block and raised rooftop enclosure to the footprint named Student Health Center. |
-| CP — Central Plant | O | No · `w25774697` | Match the main plant block, rooftop vents, and fan enclosure to the San Jose Cogeneration footprint. |
-| HGH — Hugh Gillis Hall | O | No · `w25774784` | Match the stepped roof blocks and verify the theatre-side entrance before detailing it. |
-| CVB — Campus Village B | O | Yes · `w25774742` | Check the tower, lower wings, and court-facing entrance against the labeled dorm view. |
+| IS — Industrial Studies | O + S | No · `w25774737` | Shape the long industrial wings and two recessed service courts, then verify their openings. |
+| HB — Health Building | O + S | No · `w25774724` | Fit the narrow block and raised rooftop enclosure to the footprint named Student Health Center. |
+| CP — Central Plant | O + S | No · `w25774697` | Match the main plant block, rooftop vents, and fan enclosure to the San Jose Cogeneration footprint. |
+| HGH — Hugh Gillis Hall | O + S | No · `w25774784` | Match the stepped roof blocks and verify the theatre-side entrance before detailing it. |
+| CVB — Campus Village B | O + clock tower photos + S | Yes · `w25774742` | Check the tower, lower wings, and court-facing entrance against the labeled dorm view. |
 
 ## Wave 4
 
@@ -161,7 +164,7 @@ placement can guide the model, but facade and door details still need a ground p
 | CRC — Career Center | Campus map PDF | Inside the ADM model · `w25774774` | Located: it is the north wing of Administration. Not in the current build. |
 | WC — Welcome Center | Notes only | SU host only | Skip pending a WC-specific view of the north ground-floor entrance in the Student Union. |
 
-`housing-unspecified` has no wave until the hall is identified. The South Campus list is a separate, later job: CEFCU,
+The photos left in `housing-unspecified` have no wave until the hall is identified. The South Campus list is a separate, later job: CEFCU,
 SAC, SIM, EFH, KOR, BC, SAB, SBTN, baseball-practice, beach-volleyball, football-practice, golf, recreation, soccer,
 softball and tennis.
 
@@ -174,4 +177,9 @@ Known differences, left on purpose until the building waves are done:
 - **DBH:** the walls use the shared cream; the photos show a greyer tan.
 - **ADM:** the entry reads as a dark opening; the photo shows lighter glass doors.
 - **ASH:** the roof is flatter and simpler than the real one.
+- **HB:** the north wall was not seen in any view. It is plain.
+- **HGH:** the east wall was not seen. It is plain. The west half of the north windows copies the east half.
+- **CP:** the north wall was not seen. LiDAR shows roof stacks that no view confirms; they are not modeled.
+- **CVB:** the north faces were not seen. The real ramp court on S 10th Street has a raised walkway to the portico door.
+  Without it, that door stands about 3.5 m above the ground.
 - **All Wave 1 steps and ramps outside a footprint** are visual only; the player walks through them.
