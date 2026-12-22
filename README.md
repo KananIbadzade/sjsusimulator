@@ -32,7 +32,7 @@ An unofficial, 1:1 scale, walkable 3D browser world of **San José State Univers
 
 ## Contributing
 
-Open a pull request into `initial_version`. The short form is in [CONTRIBUTING.md](CONTRIBUTING.md).
+Open a pull request into `main`. Branch from `main`, keep the change small, and use the form in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Local Development
 
