@@ -62,17 +62,7 @@ npm run build   # bundles & minifies src/ + vendored three@0.170.0 into dist/, s
 npm run check   # boots dist/ on desktop + mobile in headless Chrome, fails on any error
 ```
 
-`dist/` outputs content-hashed assets, packed gzipped data (`~810 KB` for SJSU), and a Cloudflare Pages `_headers` file (`1-year immutable` cache for `/assets/*` and `/data/pack/*.gz`, `no-cache` for `/index.html`).
-
----
-
-## Deploying to Cloudflare Pages
-
-1. Connect the `KananIbadzade/sjsusimulator` repository in **Cloudflare Pages**.
-2. Set **Production branch** to `prod`.
-3. Set **Build command** to `npm run build` and **Build output directory** to `dist`.
-4. Enable **Cloudflare Web Analytics** on the Pages project for free visitor and traffic metrics.
-5. **Rollback:** Redeploy any previous build in the Cloudflare Pages Deployments tab, or revert the merge commit on `prod` via pull request.
+`dist/` is the folder a static host can publish. It holds the built page and the packed campus data.
 
 ---
 
