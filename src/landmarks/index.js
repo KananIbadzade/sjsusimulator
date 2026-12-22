@@ -31,6 +31,7 @@ import macquarrieHall from './macquarrie_hall.js';
 import dudleyMoorheadHall from './dudley_moorhead_hall.js';
 import hughGillisHall from './hugh_gillis_hall.js';
 import duncanHall from './duncan_hall.js';
+import southParkingGarage from './south_parking_garage.js';
 import businessTower from './business_tower.js';
 import boccardoBusinessCenter from './boccardo_business_center.js';
 import scienceBuilding from './science_building.js';
@@ -84,6 +85,7 @@ export const LANDMARKS = {
   w25774770: dudleyMoorheadHall, // Dudley Moorhead Hall (DMH); the IRC wing is a plain shell
   w25774784: hughGillisHall, // Hugh Gillis Hall (HGH)
   w25774763: duncanHall,     // Duncan Hall (DH)
+  w25774762: southParkingGarage, // South Parking Garage (SPG)
   w649334874: uchidaHall,     // Yoshihiro Uchida Hall (YUH) + Swenson Gate pylons
   w25774833: businessTower,  // Business Tower (BT)
   w25774691: boccardoBusinessCenter, // Boccardo Business Center (BBC)
