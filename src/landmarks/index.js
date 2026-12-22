@@ -7,6 +7,7 @@
 //                                       may reach outside it (a fence, a railing), the lookup grid is widened to match
 //   userData.floorAt(x, z)              walkable floor height there, or -Infinity (raises the ground for the player)
 //   userData.roofed(x, y, z)            true inside the mass over the passage (keeps the camera under its ceiling)
+//   userData.open = true                the building stands on columns: no foundation wall is drawn along its outline
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { palette, paint, paintLit, solidMaterial, waterMaterial } from '../look.js';
@@ -21,6 +22,7 @@ import industrialStudies from './industrial_studies.js';
 import corporationYardTrades from './corporation_yard_trades.js';
 import studentUnion from './student_union.js';
 import internationalHouse from './international_house.js';
+import diningCommons from './dining_commons.js';
 import isb from './isb.js';
 import srac from './srac.js';
 import cefcuStadium, { spartanAthletics } from './cefcu_stadium.js';
@@ -75,6 +77,7 @@ export const LANDMARKS = {
   w25790942: corporationYardTrades, // Corporation Yard Trades Building (CYB)
   w25774831: studentUnion,   // Diaz Compean Student Union (SU)
   w359599137: internationalHouse, // International House (IH)
+  w25774754: diningCommons,  // Dining Commons (DC)
   w1078071070: isb,          // Interdisciplinary Science Building (ISB)
   w1078136775: srac,         // Spartan Recreation and Aquatic Center (SRAC) + connected Aquatics Complex
   w1078136776: null,         // SRAC North Aquatics Pavilion (modeled inside srac)
@@ -136,11 +139,12 @@ export function buildLandmarks(records, heightAt, grid) {
       if (ceilAt) ceils.push(ceilAt);
       if (roofed) roofs.push(roofed);
       if (resolveCollision) colliders.push(resolveCollision);
+      rec.open = obj.userData.open;
       group.add(obj);
       built.push(rec.id);
     } catch (e) { console.warn(`landmark ${rec.id} failed to build:`, e); } // a silent failure is easy to miss: check toolkit.info.landmarks
   }
-  const base = foundations(records.filter(r => built.includes(r.id)), heightAt);
+  const base = foundations(records.filter(r => built.includes(r.id) && !r.open), heightAt);
   if (base) group.add(new THREE.Mesh(paint(base, palette.base), solidMaterial()));
   if (records.some(r => r.id === 'w25774628')) {
     const extras = [
