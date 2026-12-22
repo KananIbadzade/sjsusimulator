@@ -5,8 +5,8 @@ Each wave goes through the same steps: build, review the five together, then one
 
 **Status (22 Dec 2026):** Waves 1 and 2 are built and merged into `initial_version`, one pull request per building (#73 to
 #77 and #79 to #83). Ground 1 is in `initial_version`. Wave 3 is merged, one pull request per building
-(#84 to #88). Ground 2 is merged (#90). Wave 4 is merged, one pull request per building (#92 to #96). Ground 3 is built.
-Wave 5 waits until Ground 3 is reviewed.
+(#84 to #88). Ground 2 is merged (#90). Wave 4 is merged, one pull request per building (#92 to #96). Ground 3 is merged
+(#97 to #99). Wave 5 is merged, one pull request per building (#100 to #104). Wave 6 has not started.
 
 ## Order of work
 
@@ -19,7 +19,7 @@ Five ground steps go between the building waves:
    curbs, flat crosswalks, and the street trees the LiDAR shows. It covers the four edge streets and one block out. The
    data is in `data/streets.json`, apart from the buildings. `tools/fetch_streets.py` and `tools/measure_curbs.py` make it.
 4. Wave 4 (merged, #92 to #96).
-5. **Ground 3, markings and signs (built).** Only where a map tag or a photo shows them. Each item is in
+5. **Ground 3, markings and signs (merged, #97 to #99).** Only where a map tag or a photo shows them. Each item is in
    `data/street_marks.json` with its source. `"guess": 1` means that the item is real and its exact place is inferred. That
    file is made by hand, so no tool may overwrite it. Island shapes, curb fixes and seen crosswalks are in
    `tools/measure_curbs.py`. Still open:
@@ -32,9 +32,10 @@ Five ground steps go between the building waves:
    - Three mapped "give way" points (two driveway exits and the 10th Street side road) are not drawn. The tag does not say
      if each is a sign or painted teeth.
    - The car entrance of the North Parking Garage model may stand about 5 m too far west. The curb drop serves both places.
-6. Wave 5.
+6. Wave 5 (merged, #100 to #104). The Dining Commons stairs stay where they were measured. They stand on the current road and west sidewalk until Ground 4. The space under the Dining Commons stays open.
 7. **Ground 4, lawns and plazas.** Sharp paving at the spawn, the paved Hammer Theatre plaza, asphalt parking lots, the
    service courts of Industrial Studies, the paved forecourt of the University Theatre, and the Campus Village B ramp court.
+   Also a paved apron at the foot of the Dining Commons stairs, with the road and sidewalk going around it.
 8. Wave 6.
 9. **Ground 5, one block outside.** Shared building styles and ground colors, no new landmarks.
 10. Waves 7 to 11, then the later detail milestone.
@@ -97,7 +98,7 @@ Look there first for a building that has only an overhead.
 | CDC — AS Childhood Development Center | O + S | No · unnamed `w363686847` is a shape match | It stands on S 8th Street. Confirm the footprint immediately south of the named garden before fitting the long roof sections and projecting entrance. |
 | SPG — South Parking Garage | O + S | No, shared garage style · `w25774762` | Match the exterior beside UPD and confirm the deck count before modeling individual decks. |
 
-## Wave 5
+## Wave 5 (merged)
 
 | Building | Evidence | Model before the wave / OSM id | Work |
 |---|---|---|---|
