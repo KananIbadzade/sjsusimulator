@@ -30,6 +30,10 @@ An unofficial, 1:1 scale, walkable 3D browser world of **San José State Univers
 
 ---
 
+## Contributing
+
+Open a pull request into `initial_version`. The short form is in [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Local Development
 
 No build step is needed for local development (Python 3 only):
@@ -72,9 +76,17 @@ npm run check   # boots dist/ on desktop + mobile in headless Chrome, fails on a
 
 ---
 
+## How it is built
+
+The world is a static site. The browser loads the page and the baked campus files. There is no account, no database, and no server that stores visitor data.
+
+Building shapes, roads, and trees start from OpenStreetMap. Ground height, roof height, and curb lines come from public USGS LiDAR. Hand-built landmarks are original geometry in this repo. Reference photos were used only to check the models. Those photos are not in the game and are not in this repository.
+
+The engineering approach follows the MIT-licensed Campus Toolkit. The look, palette, and campus are this project's own. It is not affiliated with San José State University or with Stanford.
+
 ## Data, Licenses & Attribution
 
-- **Code:** MIT License (see `LICENSE`). Built using techniques from the MIT-licensed Campus Toolkit.
+- **Code:** MIT License (see `LICENSE`). The original Campus Toolkit notice stays in that file. Built using techniques from the MIT-licensed Campus Toolkit.
 - **Map Data:** `© OpenStreetMap contributors`, available under the Open Database License (ODbL): https://www.openstreetmap.org/copyright. Baked datasets (`data/sjsu.json`, `data/streets.json`, `data/street_marks.json` and their packs in `data/pack/`) are derived databases under the ODbL.
 - **Elevation & LiDAR:** USGS 3DEP LiDAR (`CA_SantaClaraCounty_2020`, Public Domain, via AWS Open Data `usgs-lidar-public`) for bare-earth terrain, building roof heights, street curb lines, and campus tree canopies; initial elevation fallback via Open-Meteo Elevation API (https://open-meteo.com, CC BY 4.0) / Copernicus DEM GLO-90 (`© DLR e.V. / © Airbus Defence and Space GmbH`).
 - **3D Engine:** Three.js `0.170.0` (MIT License), vendored into the production bundle at build time.
