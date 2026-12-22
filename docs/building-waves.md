@@ -7,7 +7,8 @@ Each wave goes through the same steps: build, review the five together, then one
 #77 and #79 to #83). Ground 1 is in `initial_version`. Wave 3 is merged, one pull request per building
 (#84 to #88). Ground 2 is merged (#90). Wave 4 is merged, one pull request per building (#92 to #96). Ground 3 is merged
 (#97 to #99). Wave 5 is merged, one pull request per building (#100 to #104). Ground 4 is merged (#106). Wave 6 is
-merged, one pull request per building (#107 to #111). Ground 5 is merged (#113). Wave 7 has not started.
+merged, one pull request per building (#107 to #111). Ground 5 is merged (#113). Wave 7 is merged, one pull request per
+building (#115 to #119). Wave 8 has not started.
 
 ## Order of work
 
@@ -39,7 +40,7 @@ Five ground steps go between the building waves:
    Also a paved apron at the foot of the Dining Commons stairs, with the road and sidewalk going around it.
 8. Wave 6 (merged, #107 to #111).
 9. **Ground 5, one block outside (merged, #113).** Shared building styles and ground colors, no new landmarks.
-10. Waves 7 to 11, then the later detail milestone.
+10. Wave 7 (merged, #115 to #119), then Waves 8 to 11 and the later detail milestone.
 
 **Evidence key.** `O`: an overhead campus-map illustration. `G`: a ground photo of that building. The pictures and notes
 are in the local `data-images/main-campus/<CODE>/` folders, which are not in Git. With an overhead only, roof shape and
@@ -121,7 +122,7 @@ Do not wait only on the local photos. When a wall, roof, stair, or street detail
 | ENG — Engineering | O + two G | Yes · `r22601` | Check the curved entrance, opening into the court, and adjoining wings. |
 | CL — Clark Hall | O + G | Yes · `w411542659` | Check the concrete stair cores, recessed window bands, and long entrance canopy. |
 
-## Wave 7
+## Wave 7 (merged)
 
 | Building | Evidence | Model before the wave / OSM id | Work |
 |---|---|---|---|
