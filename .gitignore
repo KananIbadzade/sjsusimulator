@@ -28,3 +28,4 @@ data/osm.json
 # Local reference photos and session notes. The game does not load these.
 data-images/
 .remember/
+.claude/
