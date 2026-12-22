@@ -183,7 +183,11 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
     tilt.rotation.z = st.lean;
 
     animTime += dt;
-    avatar.animate({ mode: st.mode, speed, boost: st.boost, ground: st.ground, phase: st.phase, dt, time: animTime, walkSpeed: cfg.walk, yawDelta });
+    const hFx = -Math.sin(st.yaw), hFz = -Math.cos(st.yaw);
+    const hRx = Math.cos(st.yaw), hRz = -Math.sin(st.yaw);
+    const vFwd = st.vx * hFx + st.vz * hFz;
+    const vRight = st.vx * hRx + st.vz * hRz;
+    avatar.animate({ mode: st.mode, speed, boost: st.boost, ground: st.ground, phase: st.phase, dt, time: animTime, walkSpeed: cfg.walk, yawDelta, vFwd, vRight });
     if (st.mode === 'bike') for (const w of bike.wheels) w.rotation.x -= moved / bike.wheelR;
     else if (st.mode === 'scooter') for (const w of scooter.wheels) w.rotation.x -= moved / scooter.wheelR;
 
