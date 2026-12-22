@@ -193,7 +193,9 @@ function paintSjsuPlazas(ctx, field, s) {
   ctx.fill();
   // South pedestrian stone-paver promenade between SRAC & Washburn Hall / S 8th St
   ctx.fillStyle = '#d1cbc0';
-  poly(rect(sOx, sOz, ux, uz, vx, vz, -56.5, 98.5, 42.8, 50.2));
+  poly(rect(sOx, sOz, ux, uz, vx, vz, -56.5, 63.0, 42.8, 50.2));
+  ctx.fill();
+  poly(rect(sOx, sOz, ux, uz, vx, vz, 63.0, 98.5, 42.8, 49.1)); // under the dorm walk slab, clear of the yard below it
   ctx.fill();
   // Subtle paver joints along the south SRAC promenade
   ctx.strokeStyle = 'rgba(92, 86, 76, 0.22)';
@@ -211,11 +213,12 @@ function paintSjsuPlazas(ctx, field, s) {
   // 9. Campus Village Dorm District & Joe West Hall Plaza
   // Anchored at central quad origin (285.0, 38.0) in campus-grid axes (ux, uz = ENE; vx, vz = SSE)
   const qOx = 285.0, qOz = 38.0;
-  // Uphill ramp concrete sidewalk between SRAC south wall & Dining Commons -> CV2 SW corner terrace
+  // Uphill ramp concrete sidewalk between SRAC south wall & Dining Commons -> CV2 SW corner terrace. The walk is a slab
+  // up to v = 9.3 (dorm_plaza.js); the paint stops short of it, so none spills onto the Dining Commons service yard, up to 3.4 m lower.
   ctx.fillStyle = '#dad5ca';
-  poly(rect(qOx, qOz, ux, uz, vx, vz, -104.0, -52.0, 4.4, 17.4));
+  poly(rect(qOx, qOz, ux, uz, vx, vz, -104.0, -52.0, 4.4, 8.7));
   ctx.fill();
-  poly(rect(qOx, qOz, ux, uz, vx, vz, -58.0, -21.0, -5.0, 17.5));
+  poly(rect(qOx, qOz, ux, uz, vx, vz, -58.0, -21.0, -5.0, 8.7));
   ctx.fill();
   // Central Campus Village Quad promenade & checkerboard architectural paving
   ctx.fillStyle = '#dbd6cb';

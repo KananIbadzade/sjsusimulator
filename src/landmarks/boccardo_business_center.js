@@ -1,7 +1,7 @@
 // landmarks/boccardo_business_center.js: Boccardo Business Center (BBC, OSM w25774691), the four-storey L-shaped
 // business classroom block that joins Business Tower (BT) on its north side. Not the Boccardo Gate landmark.
 //
-// Built on the baked 7-point OSM footprint and h (15.3 m) only; proportions come from two local references
+// Built on the baked 7-point OSM footprint and h only; proportions come from two local references
 // (data-images/main-campus/BBC/):
 // - ground-plaza.jpg (Wikimedia Commons, "Boccardo business complex", Stuart ching, CC BY-SA 3.0), taken from the
 //   north plaza looking south-east: the bar's north face is three storeys of glass behind tall pale fins under a pale
@@ -157,9 +157,11 @@ export default function boccardoBusinessCenter({ THREE, building, palette, paint
     } else push(g, col);
   };
 
-  // Heights (m above building.base). Footprint h = 15.3 m; split by ground-plaza.jpg proportions measured on the fin
-  // face (ground floor ~21 %, band ~5 %, three fin storeys ~63 %, cap ~11 %).
-  const Y_GF = 3.6, Y_BAND = 4.3, Y_CAP = 13.7, Y_ROOF = 14.85, Y_TOP = H;
+  // Heights (m above building.base, which is the lower court, about 2 m below the walks around it). Split by
+  // ground-plaza.jpg proportions measured on the fin face from that court (ground floor ~21 %, band ~5 %, three fin
+  // storeys ~63 %, cap ~11 %). K scales the levels, first drawn for 15.3 m, to building.h.
+  const K = H / 15.3;
+  const Y_GF = 3.6 * K, Y_BAND = 4.3 * K, Y_CAP = 13.7 * K, Y_ROOF = 14.85 * K, Y_TOP = H;
   const westStripS = E[4].L * 0.65; // west end window strip + ramp, ~35 % from the north corner (photo + overhead)
   const FIN_D = 0.75; // glass sits this far behind the fin fronts (fin fronts on the footprint edge)
 
@@ -181,7 +183,7 @@ export default function boccardoBusinessCenter({ THREE, building, palette, paint
     for (let k = 0; k < bays; k++) {
       const m = (k + 0.5) * bay, w = Math.min(2.4, bay * 0.55);
       if (m - w / 2 < e.gf + 0.4 || m + w / 2 > e.L - e.gf - 0.4) continue; // keep clear of the recessed corners
-      edgeBox(e, m - w / 2, m + w / 2, 0.35, 2.75, -e.gf, -e.gf + 0.04, C.gfGlass, 0.85);
+      edgeBox(e, m - w / 2, m + w / 2, 0.35, 2.75 * K, -e.gf, -e.gf + 0.04, C.gfGlass, 0.85);
     }
   });
 
@@ -196,7 +198,7 @@ export default function boccardoBusinessCenter({ THREE, building, palette, paint
   const finRun = (e, s0, s1) => {
     const count = Math.max(1, Math.round((s1 - s0) / 1.55)), step = (s1 - s0) / count;
     for (let k = 0; k <= count; k++) { const s = s0 + k * step; edgeBox(e, s - 0.11, s + 0.11, Y_BAND, Y_CAP, -FIN_D - 0.02, 0, C.fin); }
-    for (const y of [Y_BAND + 0.02, Y_BAND + 3.13, Y_BAND + 6.26]) // floor lines on the glass
+    for (const y of [Y_BAND + 0.02, Y_BAND + 3.13 * K, Y_BAND + 6.26 * K]) // floor lines on the glass
       edgeBox(e, s0, s1, y, y + 0.18, -FIN_D, -FIN_D + 0.04, C.fin);
   };
   const pier = (e, s0, s1) => edgeBox(e, s0, s1, Y_BAND, Y_CAP, -FIN_D - 0.05, 0, C.brick);
@@ -214,9 +216,9 @@ export default function boccardoBusinessCenter({ THREE, building, palette, paint
     edgeBox(e, sc - w / 2, sc + w / 2, yA, yB, 0.05, 0.08, C.stripGlass, 0.85);
     for (let y = yA + 0.95; y < yB - 0.3; y += 0.95) edgeBox(e, sc - w / 2, sc + w / 2, y, y + 0.06, 0.08, 0.1, C.fin);
   };
-  strip(E[4], westStripS, 1.5, 5.8, 13.1);
-  strip(E[2], E[2].L * 0.6, 2.0, 5.2, 12.9); // south brick wall under the wing, ~40 % from the fins (overhead)
-  { const e = E[1], sBar = e.L - Math.abs(P[2][1] - P[5][1]) / 2; strip(e, sBar, 1.5, 5.8, 13.1); } // inferred
+  strip(E[4], westStripS, 1.5, 5.8 * K, 13.1 * K);
+  strip(E[2], E[2].L * 0.6, 2.0, 5.2 * K, 12.9 * K); // south brick wall under the wing, ~40 % from the fins (overhead)
+  { const e = E[1], sBar = e.L - Math.abs(P[2][1] - P[5][1]) / 2; strip(e, sBar, 1.5, 5.8 * K, 13.1 * K); } // inferred
 
   // 7. Pale concrete cap flush with the fin fronts, parapet, roof deck, penthouse, solar arrays.
   const capRing = offsetRing(per(() => -0.04));

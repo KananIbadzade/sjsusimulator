@@ -114,15 +114,16 @@ export default function businessTower({ THREE, building, palette, paint, mergeGe
   }
 
   // --- Vertical Story Elevation Schedule (9 stories + top clerestory slot + crisp white parapet fascia = H) ---
-  const scaleY = H / 36.7;
+  // Drawn for H = 36.7. Extra height (the pad is the lower court) goes into the ground-floor arcade, never the storeys.
+  const lift = H - 36.7;
   const yPlinthBot = -0.8;
   const yGround = 0.08;
-  const yArcadeTop = 4.30 * scaleY;    // recessed double-height ground-floor arcade soffit
-  const yTransferTop = 5.02 * scaleY;  // bold Level-2 transfer spandrel beam
+  const yArcadeTop = 4.30 + lift;    // recessed double-height ground-floor arcade soffit
+  const yTransferTop = 5.02 + lift;  // bold Level-2 transfer spandrel beam
   const upperFloors = 8;               // Levels 2..9 (8 upper office floors above double-height ground floor)
-  const yUpperTop = 33.42 * scaleY;    // top of Level 9 office windows
+  const yUpperTop = 33.42 + lift;    // top of Level 9 office windows
   const floorH = (yUpperTop - yTransferTop) / upperFloors; // ~3.55 m per office story
-  const yClerestoryTop = 34.72 * scaleY; // short recessed top clerestory / attic louver slot
+  const yClerestoryTop = 34.72 + lift; // short recessed top clerestory / attic louver slot
   const yParapet = H;                  // top of crisp bright-white precast parapet fascia (~36.7 m)
   const yRoofDeck = H - 1.15;          // recessed flat roof deck inside parapet
 
@@ -281,7 +282,7 @@ export default function businessTower({ THREE, building, palette, paint, mergeGe
   const slotW = 1.26;
   const finProj = 0.84;        // dramatic deep sculptural fin projection matching c3d_bt_main.jpg!
   const centerFinProj = 0.90;  // paired center fin projects slightly prouder & keys high into white fascia
-  const centerFinRise = 0.92 * scaleY;
+  const centerFinRise = 0.92;
 
   function windowGlow(faceIdx, slotIdx, fl) {
     const h = Math.sin((faceIdx + 1) * 19.3 + (slotIdx + 1) * 7.1 + (fl + 1) * 13.7) * 43758.5453;
@@ -316,7 +317,7 @@ export default function businessTower({ THREE, building, palette, paint, mergeGe
     for (let fl = 0; fl < upperFloors; fl++) {
       const yFloorBot = yTransferTop + fl * floorH;
       const yFloorTop = yFloorBot + floorH;
-      const ledgeH = 0.18 * scaleY;
+      const ledgeH = 0.18;
       // Deep dark bronze-charcoal exterior office glazing (glows warmly at Night!)
       faceBox(axis, sgn, s0 + 0.02, s1 - 0.02, yFloorBot + ledgeH * 0.6, yFloorTop - ledgeH * 0.5, glassOutA, glassOutB, C.glass, windowGlow(faceIdx, slotIdx, fl));
       // Sleek crisp off-white horizontal concrete sunshade ledge dividing every story
@@ -324,10 +325,10 @@ export default function businessTower({ THREE, building, palette, paint, mergeGe
     }
 
     // Bottom sill shelf right above Level-2 transfer fascia
-    faceBox(axis, sgn, s0 - 0.01, s1 + 0.01, yTransferTop, yTransferTop + 0.18 * scaleY, -coreInset + 0.05, ledgeOutB - 0.04, C.concreteLit);
+    faceBox(axis, sgn, s0 - 0.01, s1 + 0.01, yTransferTop, yTransferTop + 0.18, -coreInset + 0.05, ledgeOutB - 0.04, C.concreteLit);
 
     // Top short recessed clerestory / attic louver slot directly beneath the white parapet fascia
-    faceBox(axis, sgn, s0 + 0.02, s1 - 0.02, yUpperTop + 0.09 * scaleY, yClerestoryTop - 0.04, glassOutA, glassOutB, C.louverDark, 0);
+    faceBox(axis, sgn, s0 + 0.02, s1 - 0.02, yUpperTop + 0.09, yClerestoryTop - 0.04, glassOutA, glassOutB, C.louverDark, 0);
     // Crisp top lintel header spanning flush with the outer fins under the white parapet band
     faceBox(axis, sgn, s0 - 0.01, s1 + 0.01, yClerestoryTop - 0.18, yClerestoryTop + 0.02, -coreInset + 0.05, finProj - 0.04, C.concreteLit);
   }

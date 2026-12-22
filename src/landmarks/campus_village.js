@@ -460,7 +460,7 @@ function decoratePhase1Edge(b, e, ei, opts) {
   if (addHedge && e.len >= 7.5) {
     const hs0 = mStart + 0.5, hs1 = e.len - mEnd - 0.5;
     if (hs1 - hs0 > 2.0) {
-      b.edgeBox(e, hs0, hs1, Y_FOOT * 0.3, 0.92, 0.04, 0.95, C.hedge, 0, true);
+      b.edgeBox(e, hs0, hs1, -1.5, 0.92, 0.04, 0.95, C.hedge, 0, true);
       b.edgeBox(e, hs0 + 0.08, hs1 - 0.08, 0.92, 1.08, 0.12, 0.88, C.hedgeTop, 0, true);
     }
   }
@@ -738,7 +738,7 @@ export function campusVillageB({ THREE, building, paint, mergeGeometries, materi
   const { cx, cz, pts } = prepareFootprint(building);
   const yBase = building.base || 0;
   const H_TOWER = building.h || 48.4;
-  const H_WING = 26.2; // 7-story North & South wings along S 10th St (Photos 9, 10, 12!)
+  const H_WING = H_TOWER - 22.2; // 26.2 m on the flat pad; measured down from the tower roof. 7-story North & South wings along S 10th St (Photos 9, 10, 12!)
   const b = createMeshBuilder(THREE, paint, mergeGeometries, material);
 
   const C = {

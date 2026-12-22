@@ -108,7 +108,7 @@ export async function main() {
   const landmarks = buildLandmarks(buildings.records, heightAt, buildings.grid);
   scene.add(buildings.group, landmarks.group);
   // crisp walk, road, curb and plaza-edge strips over the painted ground, drawn near the camera only
-  const paths = name === 'sjsu' ? buildPathGeometry({ data, heightAt, buildings, ground, floorAt: landmarks.floorAt,
+  const paths = name === 'sjsu' ? buildPathGeometry({ data, field, heightAt, buildings, ground, floorAt: landmarks.floorAt,
     skipIds: new Set(Object.keys(LANDMARKS)), range: touch ? 220 : 360 }) : null;
   if (paths) scene.add(paths.group);
   // grass tufts on the lawns near the camera (smaller radius on phones)

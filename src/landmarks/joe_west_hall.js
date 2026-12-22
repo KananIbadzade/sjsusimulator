@@ -16,7 +16,7 @@
 const CAMPUS_T = -0.533;
 const COS_T = Math.cos(CAMPUS_T);
 const SIN_T = Math.sin(CAMPUS_T);
-const Y_FOOT = -0.70;
+const Y_SINK = -0.70; // how far walls and piers reach below the pad
 
 function uvToXZ(u, v) {
   return [u * COS_T - v * SIN_T, u * SIN_T + v * COS_T];
@@ -190,8 +190,10 @@ function createBuilder(THREE, paint, mergeGeometries, material) {
 
 export default function joeWestHall({ THREE, building, paint, mergeGeometries, material }) {
   const { cx, cz, pts, edges } = prepareFootprint(building);
-  const yBase = building.base || 0;
-  const H = building.h || 34.3;
+  // The hall stands in a sunken yard, but its entry terrace and storeys are level with the walk on the quad side. They hang
+  // from the roof at fixed heights, and only the base reaches down to the yard.
+  const H = 34.3, yBase = building.top - H;
+  const Y_FOOT = Y_SINK + building.base - yBase;
   const b = createBuilder(THREE, paint, mergeGeometries, material);
 
   const C = {
@@ -361,8 +363,9 @@ export default function joeWestHall({ THREE, building, paint, mergeGeometries, m
 // with its signature bright blue canopy roof clearly visible in Photos 10 & 12!
 export function joeWestSkybridge({ THREE, building, paint, mergeGeometries, material }) {
   const { cx, cz } = prepareFootprint(building);
-  const yBase = building.base || 0;
-  const H = building.h || 5.5;
+  // A bridge does not follow the ground: deck, glass and canopy hang from the roof level, only the piers reach the pad.
+  const H = 5.5, yBase = building.top - H;
+  const Y_FOOT = Y_SINK + building.base - yBase;
   const b = createBuilder(THREE, paint, mergeGeometries, material);
 
   const C = {

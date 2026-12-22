@@ -19,7 +19,7 @@ The world covers **Main Campus**, surrounding **Downtown San José** blocks, and
 | **Coordinate System** | Equirectangular local metres (`+x` east, `+z` south, `+y` up) |
 
 ### Areas Inside the Bounds
-- **Main Campus:** Bounded by E Santa Clara St, S 10th St, E San Salvador St, and S 4th St (including all 4 quadrants divided by Paseo de San Carlos and 7th Street Paseo).
+- **Main Campus:** Bounded by E San Fernando St, S 10th St, E San Salvador St, and S 4th St, as on the campus map PDF (including all 4 quadrants divided by Paseo de San Carlos and 7th Street Paseo).
 - **Downtown SJSU & City Buffer:** San José City Hall, Plaza de César Chávez, Hammer Theatre Center (`HT`), Spartan Village on the Paseo (`SVP`), Alquist Building (`ALQ`), AS Childhood Development Center (`CDC`), AS Community Garden (`CG`), International House (`IH`), and the Naglee Park edge.
 - **South Campus Corridor (1.5 miles south across I-280):** SJSU Art Foundry (1036 S 5th St), CEFCU Stadium, Spartan Athletics Center, Simpkins Stadium Center, Alan B. Simpkins Intercollegiate Athletics Building, Koret Center & Lot 9, East Fieldhouse, South Campus Parking Garage, Recreation/Soccer/Football/Baseball/Softball/Tennis/Beach Volleyball fields, and Spartan Golf Complex.
 
@@ -44,7 +44,8 @@ Every building inside the bounds appears in 3D from OpenStreetMap footprints wit
 ### Clarified Campus Map Abbreviations
 The project building metadata table incorporates all official SJSU Location Key entries plus these clarified labels:
 - `FOB` — Faculty Offices Building (between Spartan Memorial and Uchida Hall)
-- `M-A`, `M-B`, `M-F` — Modular A, Modular B, Modular F (restricted staff/utility buildings)
+- `M-A`, `M-B`, `M-F` — Modular A, Modular B, Modular F (restricted staff/utility buildings). `M-F` is the Service Building, `w411543435`
+- `CRC` — Career Center (north wing of Administration, `w25774774`)
 - `MDA` — Morris Dailey Auditorium (at Tower Hall)
 - `HTT` — Hal Todd Theater (studio theater inside Hugh Gillis Hall)
 - `SUT` & `SU Ballrooms` — Student Union Theater (basement) & Student Union Ballrooms A–C (upper level)

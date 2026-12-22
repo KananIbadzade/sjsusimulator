@@ -666,6 +666,7 @@ export default function washingtonSquare({ THREE, building, palette, paint, merg
     ni.deleteAttribute('normal');
     return ni;
   }));
+  geo.scale(1, (building.h || 12.4) / 12.4, 1); // drawn for h = 12.4: keeps the roof level when the pad moves
   geo.computeVertexNormals();
   const mesh = new THREE.Mesh(geo, material);
   mesh.position.set(cx, y0, cz);

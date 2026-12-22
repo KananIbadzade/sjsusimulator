@@ -125,8 +125,8 @@ export default function associatedStudentsHouse({ THREE, building, mergeGeometri
     return yp;
   };
 
-  // ---- Levels (metres above building.base). Peak of the main hip = building.h. ----
-  const H = building.h || 10.7;
+  // ---- Levels (metres above building.base) for h = 10.7, the peak of the main hip; scaled to building.h at the end. ----
+  const H = 10.7;
   const DECK = 1.05;   // porch floor / ground floor (six risers in the photos)
   const FL2 = 4.55;    // second floor line, porch roof top
   const EAVE = 7.6;    // main wall-plate line under the hip roofs
@@ -306,6 +306,7 @@ export default function associatedStudentsHouse({ THREE, building, mergeGeometri
   beam([P[23][0], DECK + 0.9, lV1 - 0.05], [rU1 - 0.05, DECK + 0.9, lV1 - 0.05], 0.06, 0.06, C.trim);
 
   const geo = mergeGeometries(parts, false);
+  geo.scale(1, (building.h || 10.7) / 10.7, 1);
   geo.computeVertexNormals();
   const mesh = new THREE.Mesh(geo, material);
   mesh.position.set(cx, building.base, cz);

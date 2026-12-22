@@ -9,7 +9,7 @@
 //   userData.roofed(x, y, z)            true inside the mass over the passage (keeps the camera under its ceiling)
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { palette, paintLit, solidMaterial, waterMaterial } from '../look.js';
+import { palette, paint, paintLit, solidMaterial, waterMaterial } from '../look.js';
 import exampleTower from './example.js';
 import towerHall from './tower_hall.js';
 import washingtonSquare from './washington_square.js';
@@ -122,6 +122,8 @@ export function buildLandmarks(records, heightAt, grid) {
       built.push(rec.id);
     } catch (e) { console.warn(`landmark ${rec.id} failed to build:`, e); } // a silent failure is easy to miss: check toolkit.info.landmarks
   }
+  const base = foundations(records.filter(r => built.includes(r.id)), heightAt);
+  if (base) group.add(new THREE.Mesh(paint(base, palette.base), solidMaterial()));
   if (records.some(r => r.id === 'w25774628')) {
     const extras = [
       ['smith-carlos-statue', smithCarlosStatue],
@@ -160,6 +162,29 @@ export function buildLandmarks(records, heightAt, grid) {
   const roofed = roofs.length ? (x, y, z) => roofs.some(f => f(x, y, z)) : null;
   const resolveCollision = colliders.length ? (pos, r) => { for (const f of colliders) f(pos, r); } : null;
   return { group, floorAt, ceilAt, roofed, resolveCollision, stats: { landmarks: built, drawCalls, triangles } };
+}
+
+// Plain foundation walls where the ground beside a landmark drops further below its pad than its own plinth reaches (a
+// garage ramp, a lower entrance, a slope), so no wall ends in the air.
+function foundations(records, heightAt) {
+  const pos = [];
+  for (const { rings: [r], base } of records) for (let i = 0; i < r.length; i++) {
+    const [ax, az] = r[i], [bx, bz] = r[(i + 1) % r.length], L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L);
+    if (!n) continue;
+    const ox = (bz - az) / L * 0.02, oz = -(bx - ax) / L * 0.02; // 2 cm inside the wall face: outer rings run counter-clockwise
+    const at = k => { const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n; return [x - ox, z - oz, Math.min(heightAt(x, z), heightAt(x + ox * 25, z + oz * 25)) - 0.3]; };
+    for (let k = 0; k < n; k++) {
+      const [x0, z0, y0] = at(k), [x1, z1, y1] = at(k + 1);
+      if (Math.min(y0, y1) > base - 0.7) continue;
+      const t = base - 0.02;
+      pos.push(x0, t, z0, x1, t, z1, x1, y1, z1, x0, t, z0, x1, y1, z1, x0, y0, z0);
+    }
+  }
+  if (!pos.length) return null;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  return g;
 }
 
 // Register a record in every grid cell its collision outlines touch, so collision finds it there too.

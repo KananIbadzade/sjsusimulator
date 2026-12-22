@@ -3,7 +3,26 @@
 Plan for the 61 codes on the main-campus building list: 11 waves of five (55 buildings), plus six codes on hold.
 Each wave goes through the same steps: build, review the five together, then one pull request per building.
 
-**Status (21 Dec 2026):** Wave 1 is built, one pull request per building (#73 to #77). Wave 2 is next.
+**Status (21 Dec 2026):** Waves 1 and 2 are built and merged into `initial_version`, one pull request per building (#73 to
+#77 and #79 to #83). Ground 1 is built and waits for review. Wave 3 has not started.
+
+## Order of work
+
+Five ground steps go between the building waves:
+
+1. **Ground 1, heights.** Cached USGS LiDAR for the main campus and one block around it. Roofs keep their elevation.
+   The vertical zero did not change, so the ground at the origin is now about −0.29 m.
+2. Wave 3.
+3. **Ground 2, street edges.** Sidewalks joined to the curbs, continuous curbs, flat crosswalks. One corner first for
+   review. Needs one Overpass request for sidewalk, crossing and bike-path tags on the same box, saved as a separate file
+   so no building moves.
+4. Wave 4.
+5. **Ground 3, markings and signs.** Only where a map tag or a photo shows them.
+6. Wave 5.
+7. **Ground 4, lawns and plazas.** Sharp paving at the spawn, the paved Hammer Theatre plaza, asphalt parking lots.
+8. Wave 6.
+9. **Ground 5, one block outside.** Shared building styles and ground colors, no new landmarks.
+10. Waves 7 to 11, then the later detail milestone.
 
 **Evidence key.** `O`: an overhead campus-map illustration. `G`: a ground photo of that building. The pictures and notes
 are in the local `data-images/main-campus/<CODE>/` folders, which are not in Git. With an overhead only, roof shape and
@@ -31,7 +50,7 @@ placement can guide the model, but facade and door details still need a ground p
 | DBH — Dwight Bentel Hall | O + five G, including the entry arch | No · `w25774647` | Match the tile-roofed wings, brick arch, patterned band, entry steps, and side ramp. |
 | DMH — Dudley Moorhead Hall | O + signed entrance photo | No · `w25774770` | Build the C-shaped hall with its tall glazed entrance bay and horizontal sunshades around the open court. |
 
-## Wave 2
+## Wave 2 (built)
 
 | Building | Evidence | Model before the wave / OSM id | Work |
 |---|---|---|---|
@@ -58,7 +77,7 @@ placement can guide the model, but facade and door details still need a ground p
 | CYA — Corporation Yard Offices | O | No · `w25790948` | Fit the smaller office block and locate its entrance using the yard and paired pylons as landmarks. |
 | CYB — Corporation Yard Trades Building | O | No · `w25790942` | Model the long trades wing, exterior stairs with blue canopies, and short middle-door ramp. |
 | NPG — North Parking Garage | O + spiral detail | No, shared garage style · `r13509190` | Shape the open decks and 9th Street spiral around the first-floor Student Services entrance. |
-| CDC — AS Childhood Development Center | O | No · unnamed `w363686847` is a shape match | Confirm the footprint immediately south of the named garden before fitting the long roof sections and projecting entrance. |
+| CDC — AS Childhood Development Center | O | No · unnamed `w363686847` is a shape match | It stands on S 8th Street. Confirm the footprint immediately south of the named garden before fitting the long roof sections and projecting entrance. |
 | SPG — South Parking Garage | O | No, shared garage style · `w25774762` | Match the exterior beside UPD and confirm the deck count before modeling individual decks. |
 
 ## Wave 5
@@ -77,7 +96,7 @@ placement can guide the model, but facade and door details still need a ground p
 |---|---|---|---|
 | CCB — Central Classroom Building | O + four G | Yes · `w25774674` | Check the small tower, long tile-roofed wing, and side-door ramp against the lawn and courtyard views. |
 | MUS — Music Building | O + G | Yes · `w25774728` and annex | Check the concert-hall entrance and railed approach facing the paseo fountain. |
-| SU — Diaz Compean Student Union | Approved terrace O + signed G | Yes · `w25774831` | Match the west entrance and its terrace using the separate terrace detail and the signed Student Union West photo approved. |
+| SU — Diaz Compean Student Union | Approved terrace O + signed G | Yes · `w25774831` | Match the west entrance and its terrace using the separate terrace detail and the signed Student Union West photo approved. A lower entrance sits near (118, −185), about 3.7 m below the ground around it; leave it unnamed until a photo names it. |
 | ENG — Engineering | O + two G | Yes · `r22601` | Check the curved entrance, opening into the court, and adjoining wings. |
 | CL — Clark Hall | O + G | Yes · `w411542659` | Check the concrete stair cores, recessed window bands, and long entrance canopy. |
 
@@ -138,8 +157,8 @@ placement can guide the model, but facade and door details still need a ground p
 | CG — AS Community Garden | O + named land-cover polygon | No building model | Retain the site check and assign its beds and walks to the later ground system. |
 | M-A — Modular A | Shared O + labeled plan | No | Hold until the unit west of ASH can be matched to its own baked footprint. |
 | M-B — Modular B | Shared O + labeled plan | No | Hold until the adjacent unit between M-A and ASH has a distinct verified footprint. |
-| M-F — Modular F | Shared O + labeled plan | No | Confirm whether the notched block named Service Building, `w411543435`, is M-F before registration. |
-| CRC — Career Center | Notes only | No verified model | Skip pending a reference that locates CRC independently of IT. |
+| M-F — Modular F | Shared O + labeled plan | No · `w411543435` | Located: it is the block named Service Building. Not in the current build. |
+| CRC — Career Center | Campus map PDF | Inside the ADM model · `w25774774` | Located: it is the north wing of Administration. Not in the current build. |
 | WC — Welcome Center | Notes only | SU host only | Skip pending a WC-specific view of the north ground-floor entrance in the Student Union. |
 
 `housing-unspecified` has no wave until the hall is identified. The South Campus list is a separate, later job: CEFCU,
@@ -150,8 +169,8 @@ softball and tennis.
 
 Known differences, left on purpose until the building waves are done:
 
-- **BBC:** the brick is too orange. There is a lower floor here, with stairs down to it and back up, and a small garden
-  at ground level on the left. These change the ground around the building, not just the facade.
+- **BBC:** the brick is too orange. The stairs down to the lower court and back up, and the small garden at ground level
+  on the left, are not modeled. Ground 1 sets the level of the court and reseats the building.
 - **DBH:** the walls use the shared cream; the photos show a greyer tan.
 - **ADM:** the entry reads as a dark opening; the photo shows lighter glass doors.
 - **ASH:** the roof is flatter and simpler than the real one.

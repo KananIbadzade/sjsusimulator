@@ -41,11 +41,16 @@ function moundDelta(x, z) {
   return MOUND_H * t * t * bias;
 }
 
+// The uphill walk ends at a retaining wall (LiDAR: walk level up to v = 9.0, the Dining Commons yard from 9.6, up to
+// 3.4 m lower). The terrain grid can only draw that step as a slope one cell wide, so the walk is a slab with a real edge.
+const WALK = { u0: -100, u1: -26, v0: 4.4, v1: 9.3 };
+
 export default function campusVillagePlaza({ THREE, heightAt, paint, mergeGeometries, material }) {
   const y0 = heightAt(QX, QZ);
   const parts = [];
 
   const C = {
+    walk: '#dad5ca',          // the uphill walk, as painted by ground.js
     conc: '#d9d3c7',          // light architectural concrete walls & curbs
     concDark: '#b6afa2',      // shaded concrete wall footings & seat bases
     benchTop: '#e3ddd1',      // warm stone bench tops & bollards
@@ -110,20 +115,24 @@ export default function campusVillagePlaza({ THREE, heightAt, paint, mergeGeomet
     quad(v100, v000, v010, v110);
   }
 
+  // Top of the uphill walk at u, level across it. Measured near its inner edge: the terrain steps down to the yard under
+  // the outer part.
+  const walkY = u => gy(u, 3.6) + 0.05;
+
   // Sloped ribbon wall following terrain heightAt(u, v) smoothly along u from uA to uB at fixed v
-  function slopedWallU(uA, uB, vMid, halfThick, hBot, hTop, segs, hex) {
+  function slopedWallU(uA, uB, vMid, halfThick, hBot, hTop, segs, hex, level = null) {
     for (let i = 0; i < segs; i++) {
       const a = uA + (uB - uA) * (i / segs);
       const b = uA + (uB - uA) * ((i + 1) / segs);
-      uvBox(a, b, hBot, hTop, vMid - halfThick, vMid + halfThick, hex, 0, true);
+      uvBox(a, b, hBot, hTop, vMid - halfThick, vMid + halfThick, hex, 0, true, level && level((a + b) / 2));
     }
   }
 
   // Vertical cylinder in campus-grid UV space
-  function uvCyl(u, v, dy0, dy1, rTop, rBot, segs, hex, glow = 0) {
+  function uvCyl(u, v, dy0, dy1, rTop, rBot, segs, hex, glow = 0, baseOverride = null) {
     const [wx, wz] = uvToWorld(u, v);
     const cx = wx - QX, cz = wz - QZ;
-    const baseY = heightAt(wx, wz) - y0;
+    const baseY = baseOverride ?? heightAt(wx, wz) - y0;
     const yA = baseY + dy0, yB = baseY + dy1;
     const arr = bucket(hex, glow);
     for (let i = 0; i < segs; i++) {
@@ -139,11 +148,11 @@ export default function campusVillagePlaza({ THREE, heightAt, paint, mergeGeomet
   }
 
   // Black Victorian globe-hood campus lamp post (Photos 4, 5, 6, 7, 11!)
-  function lampPost(u, v, h = 4.2) {
-    uvCyl(u, v, -0.20, 0.35, 0.14, 0.18, 6, C.iron);
-    uvCyl(u, v, 0.35, h - 0.55, 0.06, 0.09, 6, C.iron);
-    uvCyl(u, v, h - 0.55, h - 0.15, 0.18, 0.11, 6, C.lampGlow, 0.85);
-    uvCyl(u, v, h - 0.15, h + 0.05, 0.04, 0.28, 6, C.iron);
+  function lampPost(u, v, h = 4.2, baseY = null) {
+    uvCyl(u, v, -0.20, 0.35, 0.14, 0.18, 6, C.iron, 0, baseY);
+    uvCyl(u, v, 0.35, h - 0.55, 0.06, 0.09, 6, C.iron, 0, baseY);
+    uvCyl(u, v, h - 0.55, h - 0.15, 0.18, 0.11, 6, C.lampGlow, 0.85, baseY);
+    uvCyl(u, v, h - 0.15, h + 0.05, 0.04, 0.28, 6, C.iron, 0, baseY);
   }
 
   // Fire hydrant (yellow at CVA corner Photo 4; red at CV2 east lawn Photo 5!)
@@ -183,14 +192,23 @@ export default function campusVillagePlaza({ THREE, heightAt, paint, mergeGeomet
   // 1. UPHILL RAMP CORRIDOR (SRAC South Wall <-> Dining Commons -> CV2 / Dorm Quad, Photo 2!)
   //    Slopes smoothly uphill from u = -100 (SRAC/DC gap) to u = -56 (CV2 SW corner!)
   // =========================================================================
+  {
+    const walk = bucket(C.walk), face = bucket(C.conc), n = Math.round((WALK.u1 - WALK.u0) / 2);
+    const at = (u, v, y) => { const [x, z] = uvToWorld(u, v); return [x - QX, y, z - QZ]; };
+    for (let i = 0; i < n; i++) {
+      const a = WALK.u0 + 2 * i, b = a + 2, ya = walkY(a), yb = walkY(b), da = Math.min(ya, gy(a, 12)) - 0.3, db = Math.min(yb, gy(b, 12)) - 0.3;
+      tri(walk, at(a, WALK.v0, ya), at(a, WALK.v1, ya), at(b, WALK.v1, yb)); tri(walk, at(a, WALK.v0, ya), at(b, WALK.v1, yb), at(b, WALK.v0, yb));
+      tri(face, at(a, WALK.v1, ya), at(a, WALK.v1, da), at(b, WALK.v1, db)); tri(face, at(a, WALK.v1, ya), at(b, WALK.v1, db), at(b, WALK.v1, yb));
+    }
+  }
   // Low stepped concrete retaining curb + open wrought-iron picket fence along DC dock (right side of Photo 2!)
-  slopedWallU(-96, -58, 17.8, 0.24, -0.45, 0.72, 8, C.conc);
+  slopedWallU(-96, -58, 9.1, 0.24, -0.45, 0.72, 8, C.conc, walkY);
   // Open wrought-iron fence top & bottom horizontal rails + vertical pickets so Dining Commons stays visible behind!
-  slopedWallU(-96, -58, 17.8, 0.04, 2.28, 2.38, 8, C.iron);
-  slopedWallU(-96, -58, 17.8, 0.04, 0.90, 0.98, 8, C.iron);
+  slopedWallU(-96, -58, 9.1, 0.04, 2.28, 2.38, 8, C.iron, walkY);
+  slopedWallU(-96, -58, 9.1, 0.04, 0.90, 0.98, 8, C.iron, walkY);
   for (let u = -95.5; u <= -58.0; u += 1.25) {
     const thick = Math.abs(Math.round(u) % 5) === 0 ? 0.06 : 0.03;
-    uvBox(u - thick, u + thick, 0.70, 2.38, 17.75, 17.85, C.iron, 0, true);
+    uvBox(u - thick, u + thick, 0.70, 2.38, 9.05, 9.15, C.iron, 0, true, walkY(u));
   }
   // Low concrete curb hugging the SRAC south wall on the north side of the uphill walk
   slopedWallU(-96, -64, 4.2, 0.20, -0.40, 0.35, 6, C.concDark);
@@ -199,8 +217,8 @@ export default function campusVillagePlaza({ THREE, heightAt, paint, mergeGeomet
     uvCyl(bu, bv, -0.15, 1.05, 0.11, 0.11, 7, C.bollardYel);
   }
   // Ramp corridor streetlamps
-  lampPost(-82, 17.0, 4.4);
-  lampPost(-66, 17.0, 4.4);
+  lampPost(-82, 8.5, 4.4, walkY(-82));
+  lampPost(-66, 8.5, 4.4, walkY(-66));
 
   // =========================================================================
   // 2. CV2 SW CORNER LANDSCAPED TERRACE & EAST PLAZA (Photos 3 & 5!)
@@ -208,8 +226,8 @@ export default function campusVillagePlaza({ THREE, heightAt, paint, mergeGeomet
   //    dark wood-slat planters with autumn-gold ornamental trees, modern lamps & red hydrants!
   // =========================================================================
   // Raised concrete planter wall along the south edge of CV2 plaza (Photo 3 foreground right!)
-  slopedWallU(-54, -28, 7.6, 0.32, -0.45, 0.82, 6, C.conc);
-  slopedWallU(-54, -28, 7.6, 0.36, 0.82, 0.92, 6, C.benchTop);
+  slopedWallU(-54, -28, 7.6, 0.32, -0.45, 0.82, 6, C.conc, walkY);
+  slopedWallU(-54, -28, 7.6, 0.36, 0.82, 0.92, 6, C.benchTop, walkY);
 
   // Lush trimmed green shrubs & golden fountain grass beds right outside CV2 SW corner (Photo 3!)
   for (const [u0, u1, v0, v1] of [
@@ -375,8 +393,10 @@ export default function campusVillagePlaza({ THREE, heightAt, paint, mergeGeomet
   const mesh = new THREE.Mesh(geo, material);
   mesh.position.set(QX, y0, QZ);
 
-  // Walkable surface elevation over the CVC inner courtyard sloped lawn mound
+  // Walkable surface: the uphill walk slab, and the CVC inner courtyard sloped lawn mound
   mesh.userData.floorAt = (x, z) => {
+    const [u, v] = worldToUV(x, z);
+    if (u >= WALK.u0 && u <= WALK.u1 && v >= WALK.v0 && v <= WALK.v1) return y0 + walkY(u);
     const d = moundDelta(x, z);
     return d > 0 ? heightAt(x, z) + d : -Infinity;
   };
@@ -386,7 +406,7 @@ export default function campusVillagePlaza({ THREE, heightAt, paint, mergeGeomet
     uvToWorld(u0, v0), uvToWorld(u1, v0), uvToWorld(u1, v1), uvToWorld(u0, v1),
   ];
   mesh.userData.collide = [
-    uvRect(-96.0, -58.0, 17.4, 18.2), // Dining Commons ramp security fence
+    uvRect(-96.0, -58.0, 8.7, 9.5), // Dining Commons ramp security fence
     uvRect(-54.2, -27.8, 7.2, 8.0),   // CV2 south raised planter retaining wall
   ];
 

@@ -119,7 +119,7 @@ export default function clarkHall({ THREE, building, paint, mergeGeometries, mat
   const H_EAVE = 16.80;
   const H_RIDGE = 19.95;
   const H_OUTER_TOWER = 16.65;
-  const H_TALL_TOWER = Math.max(21.4, building.h || 22.2);
+  const H_TALL_TOWER = 22.2;
 
   // Recessed core behind the 4 facades (leaves deep shadow pockets inside the sawtooth bays & 5th-floor loggia).
   box(-35.6, 35.6, 0.28, H_EAVE, -18.2, 19.8, C.concDark);
@@ -522,6 +522,7 @@ export default function clarkHall({ THREE, building, paint, mergeGeometries, mat
     return ng;
   });
   const geo = mergeGeometries(cleaned, false);
+  geo.scale(1, (building.h || 22.2) / 22.2, 1); // drawn for h = 22.2: keeps the roof level when the pad moves
   geo.computeVertexNormals();
   const mesh = new THREE.Mesh(geo, material);
   mesh.position.set(cx, y0, cz);

@@ -23,12 +23,12 @@ const CHUNK = 200, STEP = 2.5;        // chunk size and the longest strip step a
 const PATH_MIN = 3.2;                 // the same minimum foot way width ground.js paints
 const EDGE = 0.425;                   // ground.js paints a darker border this wide on each side of a foot way
 const BLUR = 0.25;                    // reach past a painted edge, to cover its blurred half texel on desktop
-const LIFT = { road: 0.03, edge: 0.035, core: 0.06, steps: 0.07, band: 0.045 }; // above heightAt (m)
+const LIFT = { road: 0.02, edge: 0.04, core: 0.065, steps: 0.07, band: 0.045 }; // above heightAt (m)
 const CURB = { minWidth: 7, top: 0.25, height: 0.15, probe: 0.6 };
 const BAND = { inside: 0.5, outside: 0.3, probe: 0.9, minArea: 40 };
 const APRON = { width: 0.9, lift: 0.05, probe: 0.4, minArea: 300 };
 
-export function buildPathGeometry({ data, heightAt, buildings, ground, floorAt, skipIds = new Set(), range = 360 }) {
+export function buildPathGeometry({ data, field, heightAt, buildings, ground, floorAt, skipIds = new Set(), range = 360 }) {
   const [bx0, bz0, bx1, bz1] = BOX;
   const inBox = (x, z) => x > bx0 && x < bx1 && z > bz0 && z < bz1;
   const inBuilding = (x, z) => buildings.grid.at(x, z).some(b => inside(b.rings, x, z));
@@ -81,6 +81,49 @@ export function buildPathGeometry({ data, heightAt, buildings, ground, floorAt, 
   };
   const quad = (ch, a, b, c, d, col, hint) => { tri(ch, a, b, c, col, hint); tri(ch, a, c, d, col, hint); };
   const UP = [0, 1, 0];
+  // A quad draped over the ground, corners given as [x, z, lift]. Two triangles where the ground under them is flat
+  // enough; otherwise the quad is cut along the edges of the terrain's own triangles (rows, columns and diagonals of the
+  // small cells), so every piece lies on one of them and the strip follows the ground exactly.
+  const n = field.core ? field.core.n : 1, sx = field.cx / n, sz = field.cz / n;
+  const lines = [([x]) => (x - field.x0) / sx, ([, z]) => (z - field.z0) / sz, ([x, z]) => (x - field.x0) / sx + (z - field.z0) / sz];
+  const cut = (polys, f) => { // split convex polygons where f crosses a whole number
+    const out = [];
+    for (let poly of polys) {
+      const v = poly.map(f), last = Math.ceil(Math.max(...v) - 1e-6) - 1;
+      for (let k = Math.floor(Math.min(...v) + 1e-6) + 1; k <= last; k++) {
+        const low = [], high = [];
+        poly.forEach((p, i) => {
+          const q = poly[(i + 1) % poly.length], a = f(p) - k, b = f(q) - k;
+          if (a <= 1e-9) low.push(p);
+          if (a >= -1e-9) high.push(p);
+          if (a * b < 0 && Math.abs(a) > 1e-9 && Math.abs(b) > 1e-9) { const t = a / (a - b), m = p.map((c, h) => c + (q[h] - c) * t); low.push(m); high.push(m); }
+        });
+        if (low.length > 2) out.push(low);
+        poly = high;
+      }
+      if (poly.length > 2) out.push(poly);
+    }
+    return out;
+  };
+  const drape = (ch, a, b, c, d, col) => {
+    const y = p => heightAt(p[0], p[1]), up = p => [p[0], y(p) + p[2], p[1]];
+    const whole = [[a, b, c], [a, c, d]], parts = [];
+    let off = 0;
+    for (const t of whole) {
+      const [p, q, r] = t, yp = y(p), yq = y(q), yr = y(r), det = (q[0] - p[0]) * (r[1] - p[1]) - (r[0] - p[0]) * (q[1] - p[1]);
+      if (Math.abs(det) < 1e-6) continue;
+      const pieces = lines.reduce(cut, [t]);
+      for (const g of pieces) for (const m of g) {
+        const u = ((m[0] - p[0]) * (r[1] - p[1]) - (r[0] - p[0]) * (m[1] - p[1])) / det, v = ((q[0] - p[0]) * (m[1] - p[1]) - (m[0] - p[0]) * (q[1] - p[1])) / det;
+        off = Math.max(off, Math.abs(y(m) - yp - (yq - yp) * u - (yr - yp) * v));
+      }
+      parts.push(...pieces);
+    }
+    for (const g of off > 0.018 ? parts : whole) for (let i = 1; i + 1 < g.length; i++) {
+      tri(ch, up(g[0]), up(g[i]), up(g[i + 1]), col, UP);
+      triangles++;
+    }
+  };
   let triangles = 0, curbMetres = 0, stripMetres = 0, bandMetres = 0;
 
   // Resample a polyline every <= STEP m with a left normal and a miter scale per point, then cut it into runs that
@@ -122,15 +165,13 @@ export function buildPathGeometry({ data, heightAt, buildings, ground, floorAt, 
   }
   function k0(S, x, z) { const q = S[S.length - 1]; return Math.abs(q.x - x) < 1e-6 && Math.abs(q.z - z) < 1e-6; }
 
+  // (Borders run 5 cm under the raised core, so no ground shows in the step between them.)
   // A strip across a run: bands = [[a, b, liftA, liftB, hex], ...] in metres left (+) of the centre line.
   function strip(run, bands) {
     for (let i = 0; i + 1 < run.length; i++) {
       const p = run[i], q = run[i + 1], ch = chunkAt((p.x + q.x) / 2, (p.z + q.z) / 2);
-      const at = (s, o, lift) => { const x = s.x + s.nx * s.m * o, z = s.z + s.nz * s.m * o; return [x, heightAt(x, z) + lift, z]; };
-      for (const [a, b, la, lb, hex] of bands) {
-        quad(ch, at(p, a, la), at(q, a, la), at(q, b, lb), at(p, b, lb), colour(hex), UP);
-        triangles += 2;
-      }
+      const at = (s, o, lift) => { const x = s.x + s.nx * s.m * o, z = s.z + s.nz * s.m * o; return [x, z, lift]; };
+      for (const [a, b, la, lb, hex] of bands) drape(ch, at(p, a, la), at(q, a, la), at(q, b, lb), at(p, b, lb), colour(hex));
       stripMetres += Math.hypot(q.x - p.x, q.z - p.z);
     }
   }
@@ -172,9 +213,9 @@ export function buildPathGeometry({ data, heightAt, buildings, ground, floorAt, 
       } else {
         const c = Math.max(p.w, PATH_MIN) / 2, o = c + EDGE + BLUR;
         strip(run, [
-          [-o, -c, LIFT.edge, LIFT.core, palette.pathEdge],
+          [-o, -c + 0.05, LIFT.edge, LIFT.edge, palette.pathEdge],
           [-c, c, LIFT.core, LIFT.core, palette.path],
-          [c, o, LIFT.core, LIFT.edge, palette.pathEdge],
+          [c - 0.05, o, LIFT.edge, LIFT.edge, palette.pathEdge],
         ]);
       }
     }
@@ -205,9 +246,9 @@ export function buildPathGeometry({ data, heightAt, buildings, ground, floorAt, 
         const p = S[k], q = S[k + 1];
         if (!p.ok || !q.ok) continue;
         const ch = chunkAt((p.x + q.x) / 2, (p.z + q.z) / 2);
-        const at = (s, o) => { const x = s.x + nx * o, z = s.z + nz * o; return [x, heightAt(x, z) + lift, z]; };
-        quad(ch, at(p, -BAND.inside), at(q, -BAND.inside), at(q, BAND.outside), at(p, BAND.outside), colour(pl.color), UP);
-        triangles += 2; bandMetres += Math.hypot(q.x - p.x, q.z - p.z);
+        const at = (s, o) => { const x = s.x + nx * o, z = s.z + nz * o; return [x, z, lift]; };
+        drape(ch, at(p, -BAND.inside), at(q, -BAND.inside), at(q, BAND.outside), at(p, BAND.outside), colour(pl.color));
+        bandMetres += Math.hypot(q.x - p.x, q.z - p.z);
       }
     }
   }
@@ -234,9 +275,9 @@ export function buildPathGeometry({ data, heightAt, buildings, ground, floorAt, 
         const p = S[k], q = S[k + 1];
         if (!p.ok || !q.ok) continue;
         const ch = chunkAt((p.x + q.x) / 2, (p.z + q.z) / 2);
-        const at = (s, o) => { const x = s.x + nx * o, z = s.z + nz * o; return [x, heightAt(x, z) + APRON.lift, z]; };
-        quad(ch, at(p, -0.05), at(q, -0.05), at(q, APRON.width), at(p, APRON.width), colour(palette.paving), UP);
-        triangles += 2; apronMetres += Math.hypot(q.x - p.x, q.z - p.z);
+        const at = (s, o) => { const x = s.x + nx * o, z = s.z + nz * o; return [x, z, APRON.lift]; };
+        drape(ch, at(p, -0.05), at(q, -0.05), at(q, APRON.width), at(p, APRON.width), colour(palette.paving));
+        apronMetres += Math.hypot(q.x - p.x, q.z - p.z);
       }
     }
   }

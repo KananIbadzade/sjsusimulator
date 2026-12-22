@@ -35,8 +35,8 @@ Benches, lamps, and the bike rack by Duncan Hall / ISB were removed. That remova
 | `pos: (-33.4, 0.6, 120.4), yaw: -2.80, pitch: 0.00` | MacQuarrie outdoor cafe terrace and Ginger Market. |
 | `pos: (197.7, 0.8, 123.7), yaw: -1.50, pitch: -0.06, near: The Commons` | Dining Commons is one floor on piers, not a solid block. |
 | `pos: (206.5, 1.0, 147.1), yaw: -0.98, pitch: -0.02` | Stairs up into the Dining Commons. |
-| `pos: (193.2, 0.8, 112.6), yaw: -0.68, pitch: 0.01, near: The Commons` | Ground should rise slightly toward the dorms. |
-| `pos: (227.0, 1.0, 84.0), yaw: -0.64, pitch: 0.10, near: The Commons` | This area should sit a bit above the surrounding ground. Use the LiDAR high and low, not a guessed ramp. |
+| `pos: (193.2, 0.8, 112.6), yaw: -0.68, pitch: 0.01, near: The Commons` | The walk rises about 1.9 m in 43 m toward the dorms, about 4.5% (LiDAR). Ground 1. |
+| `pos: (227.0, 1.0, 84.0), yaw: -0.64, pitch: 0.10, near: The Commons` | This spot is in the Dining Commons service yard, the low part, at about −0.8 m. The walk just north is the high part, at about +2.2 m (LiDAR). Ground 1. |
 
 ## Earlier list, not flagged yet
 
