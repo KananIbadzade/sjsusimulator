@@ -4,7 +4,8 @@ Plan for the 61 codes on the main-campus building list: 11 waves of five (55 bui
 Each wave goes through the same steps: build, review the five together, then one pull request per building.
 
 **Status (21 Dec 2026):** Waves 1 and 2 are built and merged into `initial_version`, one pull request per building (#73 to
-#77 and #79 to #83). Ground 1 is in `initial_version`. Wave 3 is built, one pull request per building (#84 to #88).
+#77 and #79 to #83). Ground 1 is in `initial_version`. Wave 3 is merged, one pull request per building
+(#84 to #88). Ground 2 is built. Wave 4 has not started.
 
 ## Order of work
 
@@ -13,11 +14,18 @@ Five ground steps go between the building waves:
 1. **Ground 1, heights.** Cached USGS LiDAR for the main campus and one block around it. Roofs keep their elevation.
    The vertical zero did not change, so the ground at the origin is now about −0.29 m.
 2. Wave 3.
-3. **Ground 2, street edges.** Sidewalks joined to the curbs, continuous curbs, flat crosswalks. One corner first for
-   review. Needs one Overpass request for sidewalk, crossing and bike-path tags on the same box, saved as a separate file
-   so no building moves.
+3. **Ground 2, street edges (built).** Curb lines and street widths measured from the cached LiDAR, sidewalks joined to the
+   curbs, flat crosswalks, and the street trees the LiDAR shows. It covers the four edge streets and one block out. The
+   data is in `data/streets.json`, apart from the buildings. `tools/fetch_streets.py` and `tools/measure_curbs.py` make it.
 4. Wave 4.
-5. **Ground 3, markings and signs.** Only where a map tag or a photo shows them.
+5. **Ground 3, markings and signs.** Only where a map tag or a photo shows them. `data/streets.json` already has the mapped
+   stop signs and signals. Open points from Ground 2:
+   - 10th and San Fernando: the south crosswalk is slanted. The real one is straight, with small corner islands.
+   - 15 crossings have a ramp and no bars, because no tag or photo shows how they are marked.
+   - The boarding island in the bus bay at Duncan Hall is missing, and the West Garage bollard island stands in S 4th Street.
+   - The corner radius is 5 m everywhere. Most corners were not seen in a photo.
+   - The two San Carlos blocks, west of 4th and east of 10th, have the weakest curb measurements.
+   - The minimap still draws the old street widths.
 6. Wave 5.
 7. **Ground 4, lawns and plazas.** Sharp paving at the spawn, the paved Hammer Theatre plaza, asphalt parking lots, the
    service courts of Industrial Studies, the paved forecourt of the University Theatre, and the Campus Village B ramp court.

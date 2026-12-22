@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { makeHeightField, buildTerrain } from './terrain.js';
 import { paintGround } from './ground.js';
+import { planStreetEdges } from './street_edges.js';
 import { buildPathGeometry } from './paths_geom.js';
 import { buildGrass } from './grass.js';
 import { buildBuildings } from './buildings.js';
@@ -89,6 +90,7 @@ export async function main() {
   const name = new URLSearchParams(location.search).get('data') || 'sjsu';
   bar(0.02, `Loading ${name}`);
   const data = await load(name);
+  const streets = name === 'sjsu' ? planStreetEdges({ data, streets: await load('streets') }) : null;
   const credits = data.credits || [];
   $('credit').textContent = [...(credits.some(c => c.includes('OpenStreetMap')) ? [] : ['© OpenStreetMap contributors']), ...credits].join(' · ');
 
@@ -99,7 +101,7 @@ export async function main() {
   bar(0.45, 'Terrain and ground'); await tick();
   const field = makeHeightField(data.terrain), { heightAt } = field;
   if (lost) return;
-  const ground = paintGround(data, field, renderer, recovering ? 1024 : touch ? 2048 : 6144);
+  const ground = paintGround(data, field, renderer, recovering ? 1024 : touch ? 2048 : 6144, streets);
   scene.add(buildTerrain(field, ground.texture));
 
   bar(0.6, 'Buildings'); await tick();
@@ -109,15 +111,15 @@ export async function main() {
   scene.add(buildings.group, landmarks.group);
   // crisp walk, road, curb and plaza-edge strips over the painted ground, drawn near the camera only
   const paths = name === 'sjsu' ? buildPathGeometry({ data, field, heightAt, buildings, ground, floorAt: landmarks.floorAt,
-    skipIds: new Set(Object.keys(LANDMARKS)), range: touch ? 220 : 360 }) : null;
-  if (paths) scene.add(paths.group);
+    skipIds: new Set(Object.keys(LANDMARKS)), range: touch ? 220 : 360, streets }) : null;
+  if (paths) scene.add(paths.group, streets.joints);
   // grass tufts on the lawns near the camera (smaller radius on phones)
-  const grass = name === 'sjsu' ? buildGrass({ data, heightAt, buildings, ground, landmarks, radius: touch ? 18 : 36 }) : null;
+  const grass = name === 'sjsu' ? buildGrass({ data, heightAt, buildings, ground: { ...ground, blocked: (x, z) => ground.blocked(x, z) || streets.covers(x, z) }, landmarks, radius: touch ? 18 : 36 }) : null;
   if (grass) scene.add(grass.mesh);
 
   bar(0.8, 'Trees and sky'); await tick();
   if (lost) return;
-  const trees = buildTrees(data, heightAt, buildings, ground);
+  const trees = buildTrees(data, heightAt, buildings, ground, streets);
   const sky = buildSky();
   scene.add(trees.group, sky.mesh);
 
@@ -136,8 +138,9 @@ export async function main() {
     $('switch-ride').hidden = mode === 'foot';
     $('switch-ride').textContent = mode === 'bike' ? 'Scooter' : 'Bike';
   };
+  const floorAt = streets ? (x, z, y) => Math.max(landmarks.floorAt(x, z, y), heightAt(x, z) + streets.lift(x, z)) : landmarks.floorAt;
   const player = createPlayer({ camera, dom: canvas, heightAt, buildings, docks, onMode: syncModeUI, playing,
-    floorAt: landmarks.floorAt, ceilAt: landmarks.ceilAt, roofed: landmarks.roofed, resolveCollision: landmarks.resolveCollision });
+    floorAt, ceilAt: landmarks.ceilAt, roofed: landmarks.roofed, resolveCollision: landmarks.resolveCollision });
   scene.add(player.rig);
   modeBtns.forEach(b => b.addEventListener('click', () => player.setMode(b.dataset.mode)));
   syncModeUI('foot');
@@ -179,7 +182,7 @@ export async function main() {
     props?.update();
     const fc = getFreeCam();
     if (fc) { camera.position.set(...fc.pos); camera.lookAt(...fc.at); }
-    sky.update(camera.position); trees.update(camera.position); paths?.update(camera.position); grass?.update(camera.position);
+    sky.update(camera.position); trees.update(camera.position); paths?.update(camera.position); streets?.update(camera.position); grass?.update(camera.position);
     renderer.render(scene, camera);
   };
   const info = { name, buildings: buildings.stats, landmarks: landmarks.stats, trees: trees.stats, paths: paths?.stats, grass: grass?.stats };

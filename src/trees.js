@@ -172,9 +172,10 @@ function campusPalms() {
   return out;
 }
 
-export function buildTrees(data, heightAt, buildings, ground) {
+export function buildTrees(data, heightAt, buildings, ground, streets = null) {
   const r = rng(42), pts = [];
   const inBuilding = (x, z) => buildings.grid.at(x, z).some(b => inside(b.rings, x, z));
+  const street = { back: 0, shifted: 0, removed: 0, out: {} };
   const free = (x, z) => !ground.blocked(x, z) && ![[0, 0], [2.2, 0], [-2.2, 0], [0, 2.2], [0, -2.2]].some(([a, b]) => inBuilding(x + a, z + b));
   const palms = data.treeSpecs && data.treeSpecs.length ? campusPalms().filter(([x, z]) => !inBuilding(x, z)) : [];
   // Places where a landmark stands on open ground that ground.blocked() does not know about. Zones that the painted
@@ -225,13 +226,24 @@ export function buildTrees(data, heightAt, buildings, ground) {
   };
   if (data.treeSpecs && data.treeSpecs.length) {
     // Real LiDAR trees: [x, z, height_m, crownRadius_m, ...]
+    // On the streets of street_edges.js a tree stands behind the curb instead of being dropped by the old path mask.
+    const back = [];
     for (let i = 0; i < data.treeSpecs.length; i += 4) {
       const x = data.treeSpecs[i], z = data.treeSpecs[i + 1], h = data.treeSpecs[i + 2], rad = data.treeSpecs[i + 3];
-      if (!free(x, z) || !clearZone(x, z)) continue;
+      const clear = clearZone(x, z), old = free(x, z) && clear, t = streets ? streets.tree(x, z, inBuilding) : null;
+      if (t) {
+        if (t.why || !clear) { const why = t.why || 'kept clear for a landmark'; street.out[why] = (street.out[why] || 0) + 1; if (old) street.removed++; }
+        else { if (!old) street.back++; if (t.move > 0.01) street.shifted++; }
+      }
+      if (!old) {
+        if (t && !t.why && clear) back.push([t.x, t.z, h >= 13 && h / Math.max(rad, 1.5) > 4.2 ? 1 : 0, h, rad, { back: true, x: t.x, z: t.z }]);
+        continue;
+      }
       const conifer = h >= 13 && h / Math.max(rad, 1.5) > 4.2 ? 1 : (r() < 0.08 ? 1 : 0);
-      pts.push([x, z, conifer, h, rad]);
+      pts.push([t?.x ?? x, t?.z ?? z, conifer, h, rad, t ? { x, z, gone: !!t.why } : undefined]);
     }
     for (const p of palms) pts.push(p);
+    pts.push(...back);
   } else {
     // the landmark clear zones apply here too, so a campus without LiDAR canopy data keeps the same plazas and steps open
     for (let i = 0; i < data.trees.length; i += 2) if (!inBuilding(data.trees[i], data.trees[i + 1]) && clearZone(data.trees[i], data.trees[i + 1])) pts.push([data.trees[i], data.trees[i + 1], r() < 0.15 ? 1 : 0, 0, 0]);
@@ -257,19 +269,22 @@ export function buildTrees(data, heightAt, buildings, ground) {
   // two LOD tiers per prototype per cell sharing the same instance matrices & colors
   const protos = prototypes(), material = solidMaterial(), cells = new Map();
   for (const p of pts) {
-    const k = `${Math.floor(p[0] / CELL)},${Math.floor(p[1] / CELL)}`;
+    const o = p[5] || { x: p[0], z: p[1] }, k = `${Math.floor(o.x / CELL)},${Math.floor(o.z / CELL)}`; // the cell of the unmoved tree
     if (!cells.has(k)) cells.set(k, [[], [], [], []]);
     cells.get(k)[p[2]].push(p);
   }
   const group = new THREE.Group(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), col = new THREE.Color(), up = new THREE.Vector3(0, 1, 0);
   const crowns = palette.crowns.map(c => new THREE.Color(c)), conifer = new THREE.Color(palette.conifer);
   const fanGreen = new THREE.Color('#5a8642'), dateGreen = new THREE.Color('#477836');
-  const entries = [];
+  const entries = [], r1 = r, r2 = rng(4);
   let triangles = 0;
   for (const lists of cells.values()) lists.forEach((list, kind) => {
     if (!list.length) return;
-    const nearMesh = new THREE.InstancedMesh(protos.near[kind], material, list.length);
-    list.forEach(([x, z, , h, rad], i) => {
+    const nearMesh = new THREE.InstancedMesh(protos.near[kind], material, list.filter(p => !p[5]?.gone).length);
+    let i = 0;
+    // Returned street trees draw from their own random stream, and a removed one still draws, so all others stay the same.
+    list.forEach(([x, z, , h, rad, note]) => {
+      const r = note?.back ? r2 : r1;
       let sx, sy;
       if (kind === 2) {
         sy = (h ? h / 11.4 : 1) * (0.94 + r() * 0.14);
@@ -283,18 +298,20 @@ export function buildTrees(data, heightAt, buildings, ground) {
       }
       q.setFromAxisAngle(up, r() * Math.PI * 2);
       m4.compose(new THREE.Vector3(x, heightAt(x, z) - 0.15, z), q, new THREE.Vector3(sx, sy, sx));
-      nearMesh.setMatrixAt(i, m4);
       const base = kind === 2 ? fanGreen : kind === 3 ? dateGreen : kind ? conifer : crowns[Math.floor(r() * crowns.length)];
       col.copy(base).offsetHSL((r() - 0.5) * 0.04, (r() - 0.5) * 0.08, (r() - 0.5) * 0.06);
-      nearMesh.setColorAt(i, col);
+      if (note?.gone) return;
+      nearMesh.setMatrixAt(i, m4);
+      nearMesh.setColorAt(i++, col);
     });
+    if (!nearMesh.count) return;
     nearMesh.computeBoundingSphere();
-    const farMesh = new THREE.InstancedMesh(protos.far[kind], material, list.length);
+    const farMesh = new THREE.InstancedMesh(protos.far[kind], material, nearMesh.count);
     farMesh.instanceMatrix = nearMesh.instanceMatrix;
     farMesh.instanceColor = nearMesh.instanceColor;
     farMesh.boundingSphere = nearMesh.boundingSphere;
     farMesh.visible = false;
-    triangles += list.length * protos.near[kind].attributes.position.count / 3;
+    triangles += nearMesh.count * protos.near[kind].attributes.position.count / 3;
     group.add(nearMesh, farMesh);
     entries.push({ near: nearMesh, far: farMesh, sphere: nearMesh.boundingSphere });
   });
@@ -313,5 +330,5 @@ export function buildTrees(data, heightAt, buildings, ground) {
       e.far.visible = inRange && !useNear;
     }
   };
-  return { group, update, setQuality, stats: { trees: pts.length, drawCalls: entries.length, triangles } };
+  return { group, update, setQuality, stats: { trees: pts.filter(p => !p[5]?.gone).length, street, drawCalls: entries.length, triangles } };
 }

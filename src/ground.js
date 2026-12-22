@@ -34,22 +34,22 @@ function strokeOne(ctx, field, s, pts, width) {
   ctx.stroke();
 }
 
-function paintWays(ctx, data, field, s, mask) {
+function paintWays(ctx, data, field, s, mask, streets) {
   ctx.lineCap = ctx.lineJoin = 'round';
   for (const k of ['road', 'path', 'steps']) {
     for (const p of data.paths) if (p.k === k) {
       const pts = toPts(p.p);
       if (pts.length < 2) continue;
       if (mask) { ctx.strokeStyle = '#fff'; strokeOne(ctx, field, s, pts, p.w + 2); continue; }
-      if (k === 'path') {
+      for (const run of streets ? streets.outside(pts) : [pts]) if (k === 'path') {
         const w = Math.max(p.w, PATH_MIN);
         ctx.strokeStyle = palette.pathEdge;
-        strokeOne(ctx, field, s, pts, w + 0.85);
+        strokeOne(ctx, field, s, run, w + 0.85);
         ctx.strokeStyle = palette.path;
-        strokeOne(ctx, field, s, pts, w);
+        strokeOne(ctx, field, s, run, w);
       } else {
         ctx.strokeStyle = palette[k];
-        strokeOne(ctx, field, s, pts, p.w);
+        strokeOne(ctx, field, s, run, p.w);
       }
     }
   }
@@ -302,21 +302,6 @@ function paintSjsuPlazas(ctx, field, s) {
   ctx.fillStyle = palette.road;
   poly(rect(-160.25, 311.65, ux, uz, vx, vz, 18.5, 27.5, 10.0, 84.0));
   ctx.fill();
-  // Crosswalk stripes & green bike-lane crossing boxes on 4th St & San Salvador St (New Images 3, 4, 6, 7)
-  ctx.fillStyle = '#ece9e1';
-  for (let u = 19.6; u <= 26.2; u += 1.3) {
-    poly(rect(-160.25, 311.65, ux, uz, vx, vz, u, u + 0.65, 76.5, 80.5));
-    ctx.fill();
-  }
-  ctx.fillStyle = '#5ca34d';
-  poly(rect(-160.25, 311.65, ux, uz, vx, vz, -28.0, -25.8, -5.0, -1.5));
-  ctx.fill();
-  poly(rect(-160.25, 311.65, ux, uz, vx, vz, -28.0, -25.8, 4.5, 8.0));
-  ctx.fill();
-  for (let u = 19.5; u <= 26.5; u += 2.6) {
-    poly(rect(-160.25, 311.65, ux, uz, vx, vz, u, u + 1.5, 81.2, 84.0)); // stop at the road edge
-    ctx.fill();
-  }
   // Duncan Hall South entry plaza, North ISB connector plaza, East dock apron & West courtyard granite walk
   ctx.fillStyle = '#d4cfc4';
   poly(rect(-64.8, 331.8, ux, uz, vx, vz, -34.0, 34.0, -5.8, 4.5));
@@ -366,7 +351,7 @@ function plazaRecorder(ctx, field) {
   return { recorder, polys };
 }
 
-export function paintGround(data, field, renderer, maxSide = 4096) {
+export function paintGround(data, field, renderer, maxSide = 4096, streets = null) {
   // Budget the color texture before allocation; keep placement tests at 1 px/m.
   const s = Math.min(2, maxSide / Math.max(field.W, field.D)); // pixels per metre
   const canvas = document.createElement('canvas');
@@ -387,8 +372,15 @@ export function paintGround(data, field, renderer, maxSide = 4096) {
     ctx.fillRect(r() * canvas.width, r() * canvas.height, 1 + r() * 2 * s, 1 + r() * 2 * s);
   }
   paintAreas(ctx, data, field, s, ['paving', 'water'], false);
-  paintWays(ctx, data, field, s, false);
+  paintWays(ctx, data, field, s, false, streets);
   if (data.treeSpecs && data.treeSpecs.length) paintSjsuPlazas(ctx, field, s);
+  ctx.lineJoin = 'round';
+  for (const { ring, color, seam } of streets?.paint || []) { // colour only: the tree mask below keeps the old ways
+    ctx.fillStyle = ctx.strokeStyle = color; ctx.beginPath();
+    for (const [x, z] of ring) ctx.lineTo((x - field.x0) * s, (z - field.z0) * s);
+    ctx.fill();
+    if (seam) { ctx.lineWidth = 0.4 * s; ctx.closePath(); ctx.stroke(); } // closes the hairline between two road pieces
+  }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
