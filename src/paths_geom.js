@@ -29,7 +29,7 @@ const CURB = { minWidth: 7, top: 0.25, height: 0.15, probe: 0.6 };
 const BAND = { inside: 0.5, outside: 0.3, probe: 0.9, minArea: 40 };
 const APRON = { width: 0.9, lift: 0.05, probe: 0.4, minArea: 300 };
 
-export function buildPathGeometry({ data, field, heightAt, buildings, ground, floorAt, skipIds = new Set(), range = 360, streets = null }) {
+export function buildPathGeometry({ data, field, heightAt, buildings, ground, floorAt, skipIds = new Set(), range = 360, streets = null, markings = null }) {
   const [bx0, bz0, bx1, bz1] = BOX;
   const inBox = (x, z) => x > bx0 && x < bx1 && z > bz0 && z < bz1;
   const inBuilding = (x, z) => buildings.grid.at(x, z).some(b => inside(b.rings, x, z));
@@ -285,6 +285,7 @@ export function buildPathGeometry({ data, field, heightAt, buildings, ground, fl
   }
 
   streets?.draw({ chunkAt, drape, quad, colour, heightAt, inBuilding });
+  markings?.draw({ chunkAt, drape, colour });
 
   const material = solidMaterial(), group = new THREE.Group(), meshes = [];
   group.name = 'paths-geom';
