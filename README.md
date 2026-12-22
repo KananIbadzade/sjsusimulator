@@ -9,7 +9,8 @@ An unofficial, 1:1 scale, walkable 3D browser world of **San José State Univers
 ## Highlights
 
 - **1:1 Campus + Downtown + South Campus:** Covers 3.15 km × 3.19 km from Downtown San José and Main Campus (9,960 buildings, 443 named) south across I-280 to CEFCU Stadium and South Campus Athletics.
-- **Hand-built landmarks:** Tower Hall and Morris Dailey, Washington Square Hall, MLK Library, Engineering, the Student Union, ISB, SRAC, CEFCU Stadium and the Spartan Athletics Center, the Event Center, Clark Hall, MacQuarrie Hall, Duncan Hall, the Business Tower, the Science Building, Uchida Hall and the Swenson Gate, and the Tommie Smith and John Carlos statue.
+- **Hand-built landmarks:** 46 campus buildings, including Tower Hall and Morris Dailey, Washington Square Hall, MLK Library, Engineering, the Student Union, ISB, SRAC, CEFCU Stadium and the Spartan Athletics Center, the Event Center, Clark Hall, MacQuarrie Hall, Duncan Hall, the Business Tower, the Science Building, Uchida Hall and the Swenson Gate, plus the Tommie Smith and John Carlos statue, gates and fountains.
+- **Real ground and streets:** LiDAR ground heights, and campus streets at their measured width with curbs, sidewalks and crosswalks.
 - **Campus Travel & Navigation:** Walk, sprint, jump, ride campus bicycles and e-scooters (six campus share docks), check the rotating minimap, or open the full map (`M`) for Main Campus ↔ South Campus shuttle stops.
 - **SJSU Culture & Info Bar:** Sliding top building notification bar with SJSU building codes, history, and campus notes, plus fearless campus squirrels, 7th Street Plaza clipboard petitioners, benches, lamps, and Spartan banners.
 - **Day-to-Night & Mobile Ready:** Morning, Afternoon, Golden Hour, and Night presets, character customizer, Low/Medium/High/Auto quality scaling, and multitouch controls for phones and tablets.
@@ -39,7 +40,7 @@ python3 tools/serve.py 5390
 # Use ?rawdata to load unpacked data/sjsu.json instead of data/pack/sjsu.json.gz
 ```
 
-Re-pack gzipped campus data after modifying `data/sjsu.json`:
+Re-pack gzipped campus data after modifying `data/sjsu.json` or `data/streets.json`:
 
 ```sh
 npm run pack
@@ -57,7 +58,7 @@ npm run build   # bundles & minifies src/ + vendored three@0.170.0 into dist/, s
 npm run check   # boots dist/ on desktop + mobile in headless Chrome, fails on any error
 ```
 
-`dist/` outputs content-hashed assets, packed gzipped data (`~558 KB` for SJSU), and a Cloudflare Pages `_headers` file (`1-year immutable` cache for `/assets/*` and `/data/pack/*.gz`, `no-cache` for `/index.html`).
+`dist/` outputs content-hashed assets, packed gzipped data (`~810 KB` for SJSU), and a Cloudflare Pages `_headers` file (`1-year immutable` cache for `/assets/*` and `/data/pack/*.gz`, `no-cache` for `/index.html`).
 
 ---
 
@@ -74,6 +75,6 @@ npm run check   # boots dist/ on desktop + mobile in headless Chrome, fails on a
 ## Data, Licenses & Attribution
 
 - **Code:** MIT License (see `LICENSE`). Built using techniques from the MIT-licensed Campus Toolkit.
-- **Map Data:** `© OpenStreetMap contributors`, available under the Open Database License (ODbL): https://www.openstreetmap.org/copyright. Baked datasets (`data/sjsu.json` and `data/pack/sjsu.json.gz`) are derived databases under the ODbL.
-- **Elevation & LiDAR:** USGS 3DEP LiDAR (`CA_SantaClaraCounty_2020`, Public Domain, via AWS Open Data `usgs-lidar-public`) for bare-earth terrain, building roof heights, and campus tree canopies; initial elevation fallback via Open-Meteo Elevation API (https://open-meteo.com, CC BY 4.0) / Copernicus DEM GLO-90 (`© DLR e.V. / © Airbus Defence and Space GmbH`).
+- **Map Data:** `© OpenStreetMap contributors`, available under the Open Database License (ODbL): https://www.openstreetmap.org/copyright. Baked datasets (`data/sjsu.json`, `data/streets.json` and their packs in `data/pack/`) are derived databases under the ODbL.
+- **Elevation & LiDAR:** USGS 3DEP LiDAR (`CA_SantaClaraCounty_2020`, Public Domain, via AWS Open Data `usgs-lidar-public`) for bare-earth terrain, building roof heights, street curb lines, and campus tree canopies; initial elevation fallback via Open-Meteo Elevation API (https://open-meteo.com, CC BY 4.0) / Copernicus DEM GLO-90 (`© DLR e.V. / © Airbus Defence and Space GmbH`).
 - **3D Engine:** Three.js `0.170.0` (MIT License), vendored into the production bundle at build time.
