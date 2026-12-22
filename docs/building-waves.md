@@ -5,7 +5,7 @@ Each wave goes through the same steps: build, review the five together, then one
 
 **Status (21 Dec 2026):** Waves 1 and 2 are built and merged into `initial_version`, one pull request per building (#73 to
 #77 and #79 to #83). Ground 1 is in `initial_version`. Wave 3 is merged, one pull request per building
-(#84 to #88). Ground 2 is built. Wave 4 has not started.
+(#84 to #88). Ground 2 is merged (#90). Wave 4 is next. Ground 3 waits until Wave 4 is merged.
 
 ## Order of work
 
@@ -14,7 +14,7 @@ Five ground steps go between the building waves:
 1. **Ground 1, heights.** Cached USGS LiDAR for the main campus and one block around it. Roofs keep their elevation.
    The vertical zero did not change, so the ground at the origin is now about −0.29 m.
 2. Wave 3.
-3. **Ground 2, street edges (built).** Curb lines and street widths measured from the cached LiDAR, sidewalks joined to the
+3. **Ground 2, street edges (merged, #90).** Curb lines and street widths measured from the cached LiDAR, sidewalks joined to the
    curbs, flat crosswalks, and the street trees the LiDAR shows. It covers the four edge streets and one block out. The
    data is in `data/streets.json`, apart from the buildings. `tools/fetch_streets.py` and `tools/measure_curbs.py` make it.
 4. Wave 4.
@@ -36,7 +36,7 @@ Five ground steps go between the building waves:
 **Evidence key.** `O`: an overhead campus-map illustration. `G`: a ground photo of that building. The pictures and notes
 are in the local `data-images/main-campus/<CODE>/` folders, which are not in Git. With an overhead only, roof shape and
 placement can guide the model, but facade and door details still need a ground photo. `S`: a street or archive view found
-online and viewed without a login (Mapillary, Calisphere). Links and image numbers are in the header of the landmark file.
+online and viewed without a login (Mapillary, Calisphere). It is a reference only: no picture goes into the game. Links and image numbers are in the header of the landmark file.
 Look there first for a building that has only an overhead.
 
 ## Rules for every building

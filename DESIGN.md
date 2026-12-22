@@ -13,7 +13,7 @@ The world covers **Main Campus**, surrounding **Downtown San José** blocks, and
 | Setting | Value |
 |---|---|
 | **Campus** | San José State University (Main Campus + Downtown buffer + South Campus) |
-| **Origin `(0, 0, 0)`** | `37.3352° N, -121.8812° W` (7th Street Plaza / Tower Lawn heart, `y = 0`) |
+| **Origin `(0, 0, 0)`** | `37.3352° N, -121.8812° W` (7th Street Plaza / Tower Lawn heart). The ground there is at about `y = -0.29` since the 3 m LiDAR heights |
 | **Bounding Box `(S, W, N, E)`** | `37.3145, -121.8940, 37.3430, -121.8580` |
 | **Area Size** | ~3.15 km (North–South) × ~3.19 km (East–West) |
 | **Coordinate System** | Equirectangular local metres (`+x` east, `+z` south, `+y` up) |
@@ -117,6 +117,8 @@ The world uses clean, stylized low-poly geometry with flat colors, soft vertical
   Overpass API (OSM) ──┐
   Elevation (DEM)    ──┼─> tools/fetch_campus.py ─> data/sjsu.json
   SJSU Metadata/Lore ──┘   tools/pack.py         ─> data/pack/*.gz + manifest.json
+  USGS 3DEP LiDAR    ────> tools/lidar_enrich.py ─> heights, trees and ground in data/sjsu.json
+  OSM tags + LiDAR   ────> tools/fetch_streets.py + tools/measure_curbs.py ─> data/streets.json
 
 [Static Web Client (Cloudflare Pages)]
   index.html (inline loader + HUD + building banner + touch controls)
@@ -125,8 +127,11 @@ The world uses clean, stylized low-poly geometry with flat colors, soft vertical
     look.js          — shared palette, lighting uniforms, time-of-day keyframes, fog
     terrain.js       — heightmap mesh + CPU/GPU matched bilinear heightAt(x, z)
     ground.js        — painted land-cover canvas + roads/paseos + tree-free mask
+    paths_geom.js    — crisp walks, roads and plaza edges as real geometry over the painted ground
+    street_edges.js  — campus streets at their measured width: curbs, sidewalks, crosswalks
+    grass.js         — instanced grass tufts on the lawns near the camera
     buildings.js     — 250 m spatial chunks, shared procedural facade shader, pads
-    landmarks/       — Top 8 hand-built landmark builders registered by OSM ID
+    landmarks/       — hand-built landmark builders registered by OSM ID
     trees.js         — instanced species prototypes + LOD tiers (mesh / impostor / blob)
     player.js        — walk, sprint, jump, 2D footprint collision, bike & e-scooter modes
     place_banner.js  — spatial grid lookup + top building notification bar + SJSU lore data
@@ -267,9 +272,11 @@ After V1 ships, accuracy and visual craft improve in four targeted waves—run l
   - [x] Accuracy pass on KING, SCI, and YUH: library name letters, bamboo culms, a wider pyramid pad, the Science Building brick apron and white blossom crowns, and Uchida Hall's west terrace. The amphitheater is an interior classroom. Hommage à Archimède stands in the quad by Tower Hall, not at the Science Building entrance.
   - [x] Accuracy pass on SRAC & Connected Aquatics Complex: unified concrete deck connecting the small lap/leisure pools to the big 50m east Olympic competition pool, north/south aquatics pavilions (`w1078136776`, `w1078136777`), tall white + wood-louver walls along CV2 & south promenade, S 8th St gates, daylight silver-grey gym clerestory, SW corner & south facade details, palm row, benches, lamps, and hedges.
   - [x] West Garage (`w25774765`) and Duncan Hall (`w25774763`) walkable pass. Landmarks can now return `ceilAt` and `resolveCollision`, and `floorAt(x, z, y)` gets the player height, so a building can have decks and ramps. Duncan Hall has a walkable south-to-north tunnel, a courtyard, a raised terrace with stairs, and an east ADA ramp.
-  - [ ] Wave 3 Main Campus halls: Sweeney Hall (`SH`), Campus Village (`CVA`/`CVB`/`CVC`/`CV2`), Boccardo Business Center (`BBC`)
-  - The current building plan (11 waves of five) is in [docs/building-waves.md](docs/building-waves.md) and replaces this list.
-  - [ ] Detailed plaza paving, crosswalks, court lines, and campus-wide per-building style table
+  - [x] Sweeney Hall (`SH`), Campus Village (`CVA`/`CVB`/`CVC`/`CV2`) and Boccardo Business Center (`BBC`)
+  - The current plan (11 building waves with ground steps between them) and its status are in [docs/building-waves.md](docs/building-waves.md) and replace this list.
+  - [x] 3 m LiDAR ground heights for the main campus and one block around it (Ground 1)
+  - [x] Campus streets at their measured width, with curbs, sidewalks and crosswalks (Ground 2, PR #90)
+  - [ ] Detailed plaza paving, court lines, and campus-wide per-building style table
 - **M11 — Optional Social / Live Features (P2):**
   - [ ] Live multiplayer students & petitioner-dodge leaderboard via Cloudflare Workers + Durable Objects + D1/KV
   - [ ] Custom domain cutover and submission to `https://stanfordsimulator.com/world`
