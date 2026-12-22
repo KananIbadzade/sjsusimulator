@@ -21,6 +21,20 @@ if (!existsSync(join(DIST, 'index.html'))) {
   process.exit(1);
 }
 
+// Parse global /* headers from dist/_headers so headless Chrome enforces the production CSP.
+const globalHeaders = {};
+if (existsSync(join(DIST, '_headers'))) {
+  let inGlobal = false;
+  for (const line of readFileSync(join(DIST, '_headers'), 'utf8').split('\n')) {
+    if (!line.trim()) { inGlobal = false; continue; }
+    if (!/^\s/.test(line)) { inGlobal = line.trim() === '/*'; continue; }
+    if (inGlobal) {
+      const i = line.indexOf(':');
+      if (i > 0) globalHeaders[line.slice(0, i).trim()] = line.slice(i + 1).trim();
+    }
+  }
+}
+
 const server = createServer((req, res) => {
   const clean = decodeURIComponent((req.url || '/').split('?')[0]);
   const rel = clean === '/' ? 'index.html' : clean.replace(/^\/+/, '');
@@ -28,7 +42,7 @@ const server = createServer((req, res) => {
   if (!full.startsWith(DIST) || !existsSync(full) || statSync(full).isDirectory()) {
     res.writeHead(404); res.end('not found'); return;
   }
-  res.writeHead(200, { 'Content-Type': MIME[extname(full)] || 'application/octet-stream' });
+  res.writeHead(200, { ...globalHeaders, 'Content-Type': MIME[extname(full)] || 'application/octet-stream' });
   res.end(readFileSync(full));
 });
 
