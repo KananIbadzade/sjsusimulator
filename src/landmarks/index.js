@@ -26,6 +26,7 @@ import cefcuStadium, { spartanAthletics } from './cefcu_stadium.js';
 import spartanVillage from './spartan_village.js';
 import eventCenter from './event_center.js';
 import centralPlant from './central_plant.js';
+import corporationYardOffices from './corporation_yard_offices.js';
 import clarkHall from './clark_hall.js';
 import macquarrieHall from './macquarrie_hall.js';
 import dudleyMoorheadHall from './dudley_moorhead_hall.js';
@@ -79,6 +80,7 @@ export const LANDMARKS = {
   w25774723: eventCenter,    // Provident Credit Union Event Center (PCUEC)
   w973338163: null,          // Unnamed OSM arena inner polygon inside Event Center (skip extrusion)
   w25774697: centralPlant, // Central Plant (CP)
+  w25790948: corporationYardOffices, // Corporation Yard Offices (CYA)
   w411542659: clarkHall,     // Robert D. Clark Hall (CL)
   w25774678: macquarrieHall, // MacQuarrie Hall (MH)
   w25774770: dudleyMoorheadHall, // Dudley Moorhead Hall (DMH); the IRC wing is a plain shell
