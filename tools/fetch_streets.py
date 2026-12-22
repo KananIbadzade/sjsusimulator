@@ -144,7 +144,7 @@ def main():
     path = os.path.join(OUT, 'streets.json')
     if os.path.isfile(path):
         with open(path) as f: before = json.load(f)
-        streets.update({k: before[k] for k in ('blocks', 'islands') if k in before})
+        streets.update({k: before[k] for k in ('blocks', 'islands', 'radii', 'pads') if k in before})
         marks = {w['id']: w['m'] for w in before['ways'] if 'm' in w}
         for w in streets['ways']:
             if w['id'] in marks: w['m'] = marks[w['id']]

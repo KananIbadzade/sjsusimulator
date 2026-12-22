@@ -172,18 +172,45 @@ WALKS = {
     ('7th', 'San Salvador', 'end', 'l'): ('none', 'UPD overhead'),
     ('7th', 'San Salvador', 'end', 'r'): ('strip', 'UPD overhead, gates/sj-national-bank-gate'),
 }
-# Crossings with no crossing:markings tag whose stripes were seen in a picture: way id -> (marking, source).
-MARKS = {i: ('lines' if '2018' in src else 'zebra', src) for src, ids in {
+# Crossings with no crossing:markings tag whose stripes were seen in a picture: way id -> (marking, source). The newest
+# clear picture counts. 834049057 and 834049058 (8th and San Salvador, north and west) were not seen: ramps only.
+MARKS = {i: ('zebra', src) for src, ids in {
     'WPG overhead': (623237455, 623237456), 'NPG overhead': (547322515, 547322516, 547322519, 547322521, 547322523, 547322525),
     'BT overhead': (547322527, 547322528), 'CVB overhead': (547336928, 547336930), 'UPD overhead': (547336892, 547336894, 547336899),
-    'Mapillary 2018-06, two lines': (547336938, 547336940),
+    'Mapillary 2026-02-06': (547322510, 547322511, 547322512, 547322522, 547322524), 'Mapillary 2026-10-19': (547336938, 547336940),
+    'Mapillary 2023-04-15': (547336925,), 'Mapillary 2023-01-18': (547336935,), 'Mapillary 2022-12-01': (544199338, 623237458, 547322529),
+    'Mapillary 2021-01-18': (547336897, 547336902, 834049055, 547336933),
 }.items() for i in ids}
-# Curb offsets that replace a bad fit, with the reason.
-OVERRIDES = {}
+# Curb offsets that replace a bad fit, with the reason. A window of the tracker is 16 m long, so it cannot place a short
+# curb extension or a jump to better than that.
+OVERRIDES = {
+    ('San Fernando', '9th', '10th', 'l'): ([[0, 8.9], [17.5, 8.9], [19.5, 13.27], [93, 12.31]], 'Mapillary 2026-02-06: the curb extension at 9th ends at the garage driveway'),
+    ('San Salvador', '4th', '5th', 'l'): ([[18, 6.15], [61, 6.15], [63, 11.5], [93, 11.5]], 'bus bay: gutter 9 to 11 m out in the LiDAR, mapped bike lane at 10.2, Mapillary 2026-02-07'),
+    ('San Salvador', '5th', '6th', 'l'): ([[18, 11.4], [35, 11.4], [39, 6.65], [93, 6.65]], 'bus bay: lowest LiDAR ground 11 m out, mapped bike lane at 10.6, Mapillary 2026-02-07'),
+}
+# Driveways given by hand for one block side: [[metre, width], ...]. The garage door in the model is 18 to 25.4 m along,
+# the mapped way enters at 27 m and the NPG overhead shows the drop at 24 to 30 m: one drop that serves them all.
+DRIVES = {('San Fernando', '9th', '10th', 'l'): [[25, 9]]}
 # Driveways that no map way shows: x, z, width, source.
 SEEN_DRIVEWAYS = [(-418.4, -35.5, 5, 'Paseo Villas garage gate, Mapillary 2025-01 and 2020-01; position good to 2 m')]
-# Planted medians in the road: x, z of both ends and width. UPD overhead: one long bed inside the S 7th Street U-turn.
-ISLANDS = [[90.8, 157.2, 84.7, 146.6, 3.0]]
+# Raised islands in the road: x, z of both ends, width, 1 if paved (else planted), source. Ends are good to 1 to 3 m, so
+# they stop short of the crosswalks; only the corner island at 10th and San Fernando is where crossings end.
+ISLANDS = [
+    (90.8, 157.2, 84.7, 146.6, 3.0, 0, 'UPD overhead: one long bed inside the S 7th Street U-turn'),
+    (127.6, -394.4, 130.6, -395.6, 3.2, 1, '10th and San Fernando, corner island: mapped traffic island, NPG overhead, Mapillary 2026-02-06'),
+    (113.9, -388.5, 123.4, -393.9, 0.8, 1, 'San Fernando west of 10th, strip beside the bike lane: Mapillary 2026-02-06'),
+    (-68.5, 353.6, -45.3, 340.2, 2.2, 1, 'Duncan Hall bus boarding island: DH overhead, Mapillary 2026-02-07'),
+    (-40.1, 337.3, -29.0, 331.5, 1.8, 1, 'Duncan Hall bus bay, island east of the crossing: Mapillary 2026-02-07'),
+    (420.2, 83.8, 428.4, 97.5, 2.0, 1, '10th south of San Salvador, bus boarding island: Mapillary 2023-04-15; length inferred'),
+    (-177.0, -227.0, -160.1, -236.8, 2.0, 1, 'San Fernando west of 7th, bus boarding island: Mapillary 2026-02-06; ends inferred'),
+    (-256.4, 251.2, -319.5, 287.4, 5.0, 0, 'San Carlos west of 4th, median with trees: Mapillary 2022-12-01, LiDAR step 2 to 3 m out, two mapped carriageways'),
+    (381.2, 19.0, 393.4, 39.7, 0.45, 1, '10th north of San Salvador, bike lane separator: Mapillary 2023-04-15'),
+    (395.0, 42.3, 406.7, 62.0, 0.45, 1, '10th north of San Salvador, bike lane separator: Mapillary 2023-04-15'),
+]
+# Paving that runs on into a building, four corners x, z: a driveway up to its door.
+PADS = [[43.96, -374.53, 51.0, -378.74, 49.2, -381.74, 42.16, -377.54]]  # North Parking Garage, the 3 m deep car entry on San Fernando
+# Corners whose curve is clearly not the usual 5 m: x, z of the corner of the straight curbs, radius, source.
+RADII = [(120.8, -414.0, 10, '10th and San Fernando, north-west: NPG overhead, Mapillary 2026-02-06, mapped curb point 5.5 m inside the corner')]
 HALF_WALK = 1.3
 
 
@@ -288,6 +315,7 @@ def main():
             for dx, dz, dw, _ in SEEN_DRIVEWAYS:
                 s, t, _ = along(ax, np.array([dx]), np.array([dz]))
                 if 5 < s[0] < L - 5 and abs(t[0] * side - interp(prof, s[0])) < 2: drive.append([round(float(s[0]), 1), dw])
+            drive = DRIVES.get((name, p, to, key), drive)
             b[key] = {'c': prof, 'z': zones, 'd': sorted(drive), 'q': [round(step * 100), round(cost, 3), n]}
             if line: b[key]['o'] = line
             rows.append((name, p, to, key, L, prof, f[key] if f else None, med, step, cost, n, how, zones, line, gap, src or 'map', drive))
@@ -295,7 +323,7 @@ def main():
     for w in streets['ways']:
         w.pop('m', None)
         if w['id'] in MARKS: w['m'] = MARKS[w['id']][0]
-    streets['blocks'], streets['islands'] = blocks, ISLANDS
+    streets['blocks'], streets['islands'], streets['radii'], streets['pads'] = blocks, [[*v[:5], 1] if v[5] else v[:5] for v in ISLANDS], [v[:3] for v in RADII], PADS
     with open(STREETS, 'w') as f: json.dump(streets, f, separators=(',', ':'), ensure_ascii=False)
     prof = lambda v: ' '.join(f'{b:.2f}@{a:.0f}' for a, b in v) if len(v) > 1 else f'{v[0][1]:.2f}'
     print('| Block | Side | Curb offset (m, @ metres along) | Whole-block fit | Step cm | Cost | Points | How | Behind the curb | Walk line - 1.3 - curb | Source | Driveways |'); print('|' + '---|' * 12)
