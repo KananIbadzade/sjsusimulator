@@ -1,25 +1,26 @@
-// landmarks/spartan_memorial.js: Spartan Memorial Chapel (SPM, OSM w25780815, built 1952).
+// landmarks/spartan_memorial.js: Spartan Memorial Chapel / NAISSC (SPM, OSM w25780815, built 1952).
 //
-// Modeled directly from real ground-level photographs of SJSU's Spartan Memorial Chapel
-// (NW gable end & NE stacked-stone entry wing; SE full-height gable glass sanctuary wall &
-// redwood grove approach) plus architectural continuation on the flanking NE/SW side walls:
-// - Mapped onto the exact 8-vertex OSM footprint in its native NW->SE axis frame (u = SE, v = SW),
-//   sunk -0.60 m below building.base and merged into ONE vertex-colored mesh (1 draw call, <= 8k tris).
-// - Main 1-story California Mid-Century Craftsman sanctuary:
-//     * Low-pitched wide-overhang gable roof (ridge ~5.45 m, main wall eave ~3.43 m, catslide eaves
-//       sweeping down over both the NE stone entry wing and the SW projecting sanctuary bay) clad in
-//       weathered dark cedar-shake brown with subtle shingle course lines, bold dark timber ridge beam,
-//       thick gable bargeboards, protruding purlin lookouts, and exposed timber rafter tails.
-//     * Rich dark California redwood vertical board-and-batten siding with crisp proud vertical battens.
-//     * Stacked warm tan/ochre California ledgestone masonry on the NW-NE projecting entry wing, the
-//       projecting NW front window planter box, and the SE/SW masonry corner piers, articulated with
-//       layered horizontal stone courses and dressed stone coping caps.
-//     * Signature SE floor-to-roof gable glass sanctuary wall divided by heavy dark timber vertical
-//       posts, centered NW 4-bay recessed chapel window over the stone planter box, punched stone-wing
-//       timber windows, and rhythmic NE/SW sanctuary side windows — all painted with warm night glow
-//       via paintLit so the chapel glows like a lantern at night.
-//     * Recessed NE stone-wing entry doorway with light painted trim, concrete walkway apron pad,
-//       sconce lantern, and recessed SE timber-and-glass double entry doors.
+// Verified and updated for Wave 7 against:
+// - USGS 3DEP 2020 LiDAR (51 Class 6 roof returns over w25780815): symmetric gable roof peaking at
+//   4.90 m above building.base (slope ~0.315 / 17.5 deg, main eaves ~3.00 m, NE catslide ~2.53 m).
+// - Local overhead campus map illustration (data-images/main-campus/SPM/spartan-memorial.jpg and
+//   NAISSC/native-american-indigenous-student-success-center.jpg): warm russet/terracotta-cedar
+//   tiled roof, SE full-height gable glazing + solid dark wood NE half, open covered SW-SE entry
+//   portico framed by two corner stone piers where the accessible route enters, NE catslide wing.
+// - SJSU Newsroom daylight ground-level exterior photos (blogs.sjsu.edu/newsroom/files/2026/11/
+//   IMG_6919.jpg, IMG_6920.jpg, IMG_6928.jpg): SE gable SW stacked grey-tan ledgestone corner pier,
+//   continuous floor-to-roof dark glass sanctuary wall with slender vertical taupe-brown wood
+//   mullions (no mid-height horizontal transom bar), low pale concrete base curb, thick dark
+//   taupe-brown bargeboard/soffit, bold protruding timber purlins, and russet curved tile edge.
+// - SJSU Newsroom interior photo (blogs.sjsu.edu/newsroom/files/2026/11/IMG_4677.jpg): pipe organ
+//   occupying the solid NE half of the SE gable wall (confirming no SE doors there) and tall
+//   continuous SW side sanctuary windows.
+// - Inferred (no direct ground photo loaded; preserved from prior model, scaled to LiDAR eaves):
+//   NW gable 4-bay window & stone planter, NE stacked-stone wing side door & punched windows,
+//   and NE sanctuary side window bays.
+//
+// Geometry: mapped onto the exact 8-vertex OSM footprint in its native NW->SE axis frame
+// (u = SE, v = SW), sunk -0.60 m below building.base, merged into ONE vertex-colored mesh (1 draw call).
 
 export default function spartanMemorial({ THREE, building, paint, mergeGeometries, material }) {
   const y0 = building.base;
@@ -63,38 +64,40 @@ export default function spartanMemorial({ THREE, building, paint, mergeGeometrie
   // Exact aligned footprint bounds (verified against w25780815 in data/sjsu.json):
   //   Main hall: u = -11.35..+11.35 (22.70 m NW->SE), v = -5.89..+6.33 (12.22 m NE->SW)
   //   NE stone entry wing: u = -11.30..-4.57, v = -7.47..-5.89
-  //   SW projecting sanctuary bay: u = +1.57..+11.30, v = +6.33..+7.45
+  //   SW projecting covered entry portico: u = +1.57..+11.30, v = +6.33..+7.45
   const U_NW = -11.35, U_SE = 11.35;
   const V_NE = -5.89, V_SW = 6.33;
-  const V_RIDGE = 0.22; // exact centerline of main sanctuary hall
+  const V_RIDGE = 0.14; // aligned to 2020 LiDAR ridge fit (RMSE 0.043 m across 51 Class 6 points)
   const U_NE_W0 = -11.30, U_NE_W1 = -4.57, V_NE_W = -7.47;
   const U_SW_W0 = 1.57, U_SW_W1 = 11.30, V_SW_W = 7.45;
 
-  // Low-pitched California Mid-Century Craftsman gable roof profile
-  const H_RIDGE = 5.45;
-  const ROOF_SLOPE = 0.33; // ~18.3 deg (4:12 pitch)
+  // Low-pitched California Mid-Century Craftsman gable roof profile calibrated to USGS 3DEP 2020 LiDAR:
+  //   roof top = roofY(v) + 0.11 -> 4.90 m at ridge, ~3.00 m at main eaves, ~2.54 m over NE wing
+  const H_RIDGE = 4.79;
+  const ROOF_SLOPE = 0.315; // ~17.5 deg (matches LiDAR 17.53 deg fit)
   const roofY = v => H_RIDGE - Math.abs(v - V_RIDGE) * ROOF_SLOPE;
 
-  // Palette calibrated from daylight ground-level photographs of Spartan Memorial Chapel
+  // Palette calibrated from SJSU Newsroom daylight exterior photos (IMG_6919/6920/6928) & overhead map
   const C = {
-    redwood: '#5a3d2b',       // warm dark California redwood vertical siding
-    redwoodBatten: '#4a3122', // proud vertical board-and-batten ribs
-    timberDark: '#3b271b',    // heavy structural timber posts, mullions, bargeboards & rafter tails
-    timberMid: '#4f3626',     // secondary timber trim & purlin undersides
-    stoneBase: '#c9ae84',     // stacked warm tan/ochre California ledgestone masonry
-    stoneLight: '#dac39d',    // pale buff sandstone ledgestone accent courses
-    stoneWarm: '#b69468',     // deeper ochre-tan horizontal stone courses
-    stoneJoint: '#9b7d56',    // mortar shadow reveals & plinth base shadow
-    stoneCap: '#d6c3a1',      // dressed stone coping cap on planters & sills
-    roof: '#523e32',          // weathered dark cedar-shake / shingle brown roof
-    roofShade: '#443227',     // shingle course ridges, ridge cap & roof soffit deck
-    glass: '#36505c',         // deep reflective chapel vision glass (glows warm at night)
-    glassSanctuary: '#425e6b',// full-height SE sanctuary gable glass
-    glassBack: '#212d34',     // opaque interior shadow backing behind glazing
-    doorCream: '#e2dacb',     // light painted door trim on NE stone wing entry
-    doorWood: '#6b4a33',      // warm wood entry doors
-    concrete: '#cfc8bb',      // concrete foundation plinth, walkway apron pads & steps
-    concreteDark: '#bcb4a6',  // concrete step risers & sill curb shadow
+    redwood: '#53392a',       // warm weathered California redwood vertical siding
+    redwoodBatten: '#442e22', // proud vertical board-and-batten ribs
+    timberDark: '#4a3d34',    // weathered dark taupe-brown fascia, bargeboards, purlins & frames
+    timberMid: '#5d4e42',     // vertical glass mullions & secondary timber trim
+    stoneBase: '#9b8f7e',     // muted weathered grey-tan California ledgestone masonry
+    stoneLight: '#afa493',    // pale weathered buff-grey ledgestone accent courses
+    stoneWarm: '#8a7e6e',     // deeper warm-taupe horizontal stone courses
+    stoneJoint: '#6e6457',    // mortar shadow reveals & plinth base shadow
+    stoneCap: '#b9afa0',      // dressed stone coping cap on planters & sills
+    roof: '#8c5a46',          // warm weathered russet/terracotta-cedar tiled roof (overhead & IMG_6919)
+    roofRidge: '#754938',     // tile course lines & ridge cap
+    roofSoffit: '#493c33',    // dark weathered timber roof soffit underside (IMG_6919/6920)
+    glass: '#2f4550',         // deep reflective chapel vision glass (glows warm at night)
+    glassSanctuary: '#364f5b',// full-height SE sanctuary gable glass
+    glassBack: '#1d282f',     // opaque interior shadow backing behind glazing
+    doorCream: '#ded6c7',     // light painted door trim on NE stone wing entry
+    doorWood: '#634632',      // warm wood entry doors
+    concrete: '#cbc4b7',      // concrete foundation plinth, curb & walkway pads
+    concreteDark: '#b6afa2',  // concrete step risers & sill curb shadow
     shrub: '#3d5c33',         // trimmed dark-green evergreen planter shrubs
     shrubLight: '#4e7040',    // sunlit upper foliage trim
     lantern: '#e6c989',       // warm entry sconce lantern lens
@@ -145,7 +148,7 @@ export default function spartanMemorial({ THREE, building, paint, mergeGeometrie
   // axis = 'u' (face at fixed u, spanning v0..v1) or 'v' (face at fixed v, spanning u0..u1)
   // cutouts = optional array of [sMin, sMax, yMin, yMax] openings to keep clear of stone relief
   function stoneCourses(axis, pos, dir, span0, span1, yBot, yTopFn, seed = 0, cutouts = []) {
-    const courseH = 0.22;
+    const courseH = 0.17;
     const tones = [C.stoneLight, C.stoneWarm, C.stoneBase, C.stoneWarm, C.stoneLight];
     const emitBlock = (a, b, y0c, y1c, thick, col) => {
       // Subtract any overlapping cutout spans horizontally
@@ -297,17 +300,16 @@ export default function spartanMemorial({ THREE, building, paint, mergeGeometrie
   // ============================================================================
   // 1. FOUNDATION PLINTH (EXACT 8-VERTEX FOOTPRINT, SUNK -0.60 m) & APRON PADS
   // ============================================================================
-  prismUV(ringUV, -0.60, 0.16, C.concrete);
+  prismUV(ringUV, -0.60, 0.12, C.concrete);
   // Subtle darker perimeter foundation curb shadow band
-  box(U_NW - 0.05, U_SE + 0.05, -0.58, 0.15, V_NE - 0.04, V_SW + 0.04, C.concreteDark);
+  box(U_NW - 0.05, U_SE + 0.05, -0.58, 0.13, V_NE - 0.04, V_SW + 0.04, C.concreteDark);
 
-  // Concrete walkway apron pad leading into the NE stacked-stone entry door (Photo 2 left)
+  // Concrete walkway apron pad leading into the NE stacked-stone entry door
   box(U_NE_W0 - 0.20, U_NE_W0 + 4.30, -0.45, 0.05, V_NE_W - 1.55, V_NE_W + 0.04, C.concrete);
-  box(U_NE_W0 + 1.05, U_NE_W0 + 3.25, 0.05, 0.14, V_NE_W - 0.45, V_NE_W + 0.04, C.concreteDark);
+  box(U_NE_W0 + 1.05, U_NE_W0 + 3.25, 0.05, 0.12, V_NE_W - 0.45, V_NE_W + 0.04, C.concreteDark);
 
-  // Warm concrete entry terrace pad & low sill apron along the SE sanctuary gable (Photo 1)
-  box(U_SE - 0.04, U_SE + 1.15, -0.45, 0.06, -4.40, 0.10, C.concrete);
-  box(U_SE - 0.04, U_SE + 0.55, -0.45, 0.14, -1.05, V_SW_W - 1.05, C.concrete);
+  // Paved concrete entry porch apron extending cleanly flush with the SW-SE portico plinth
+  box(U_SW_W0 - 0.20, U_SW_W1 + 0.10, -0.45, 0.115, V_SW_W - 0.04, V_SW_W + 0.65, C.concrete);
 
   // ============================================================================
   // 2. MAIN 1-STORY REDWOOD SANCTUARY MASS (GABLE CROSS-SECTION ALONG u)
@@ -325,18 +327,18 @@ export default function spartanMemorial({ THREE, building, paint, mergeGeometrie
   extrudeAlongU(mainSection, U_NW, U_SE - 0.45, C.redwood);
 
   // SE gable end wall (u = U_SE - 0.45 .. U_SE) split cleanly:
-  //   NE solid redwood section (v = V_NE .. -0.95) reaches all the way to U_SE;
-  //   SW glass sanctuary section (v = -0.95 .. V_SW) stays recessed at U_SE - 0.45 for the full-height glazing.
+  //   NE solid redwood section (v = V_NE .. -0.60, backing the interior pipe organ) reaches U_SE;
+  //   SW glass sanctuary section (v = -0.60 .. V_SW) stays recessed at U_SE - 0.45 for full-height glazing.
   const seSolidSection = [
     [V_NE, 0.14],
-    [-0.95, 0.14],
-    [-0.95, roofY(-0.95) - 0.04],
+    [-0.60, 0.14],
+    [-0.60, roofY(-0.60) - 0.04],
     [V_NE, roofY(V_NE) - 0.04],
   ];
   extrudeAlongU(seSolidSection, U_SE - 0.45, U_SE, C.redwood);
 
   // ============================================================================
-  // 3. NW-NE STACKED TAN/OCHRE LEDGESTONE ENTRY WING (Photo 2 Left Wing!)
+  // 3. NW-NE STACKED GREY-TAN LEDGESTONE ENTRY WING
   //    u = -11.30..-4.57, v = -7.47..-5.89, roof catslide sweeps smoothly over it
   // ============================================================================
   const neWingSection = [
@@ -348,88 +350,104 @@ export default function spartanMemorial({ THREE, building, paint, mergeGeometrie
   extrudeAlongU(neWingSection, U_NE_W0, U_NE_W1, C.stoneBase);
 
   // Layered horizontal California ledgestone courses wrapping NW, NE, and SE-return of wing
-  const uDoor0 = -10.10, uDoor1 = -8.50, yDoorTop = 2.24;
-  stoneCourses('u', U_NE_W0, -1, V_NE_W + 0.02, V_NE - 0.02, 0.10, roofY, 1, [[-7.16, -6.16, 1.08, 2.40]]);
+  const uDoor0 = -10.10, uDoor1 = -8.50, yDoorTop = 2.12;
+  stoneCourses('u', U_NE_W0, -1, V_NE_W + 0.02, V_NE - 0.02, 0.10, roofY, 1, [[-7.16, -6.16, 0.98, 2.22]]);
   stoneCourses('v', V_NE_W, -1, U_NE_W0 + 0.02, U_NE_W1 - 0.02, 0.10, () => roofY(V_NE_W), 3, [
-    [uDoor0 - 0.10, uDoor1 + 0.10, 0.08, yDoorTop + 0.12],
-    [-6.62, -5.42, 1.10, 2.34],
+    [uDoor0 - 0.10, uDoor1 + 0.10, 0.08, yDoorTop + 0.10],
+    [-6.62, -5.42, 0.98, 2.12],
   ]);
   stoneCourses('u', U_NE_W1, 1, V_NE_W + 0.02, V_NE - 0.02, 0.10, roofY, 5);
 
-  // Punched dark-timber vertical window in NW stone face (exact match to Photo 2!)
-  chapelWindowU(U_NE_W0, -1, -7.08, -6.24, 1.15, 2.34, 1, { depth: 0.16, glow: 0.80, sillOut: 0.21 });
+  // Punched dark-timber vertical window in NW stone face
+  chapelWindowU(U_NE_W0, -1, -7.08, -6.24, 1.04, 2.16, 1, { depth: 0.15, glow: 0.80, sillOut: 0.20 });
 
-  // Side entry doorway on NE stone face (visible on far left edge of Photo 2!)
-  // Mounted cleanly outside V_NE_W inside a deep crisp cream-painted portal surround
+  // Side entry doorway on NE stone face inside a crisp cream-painted portal surround
   box(uDoor0 - 0.08, uDoor0 + 0.08, 0.12, yDoorTop + 0.08, V_NE_W - 0.17, V_NE_W + 0.02, C.doorCream);
   box(uDoor1 - 0.08, uDoor1 + 0.08, 0.12, yDoorTop + 0.08, V_NE_W - 0.17, V_NE_W + 0.02, C.doorCream);
   box(uDoor0 - 0.08, uDoor1 + 0.08, yDoorTop - 0.08, yDoorTop + 0.08, V_NE_W - 0.17, V_NE_W + 0.02, C.doorCream);
   // Warm wood entry door leaf + glowing upper glass lite
   box(uDoor0 + 0.08, uDoor1 - 0.08, 0.14, yDoorTop - 0.08, V_NE_W - 0.055, V_NE_W - 0.005, C.doorWood);
-  box(uDoor0 + 0.28, uDoor1 - 0.28, 1.12, yDoorTop - 0.20, V_NE_W - 0.08, V_NE_W - 0.045, C.glass, 0.78);
+  box(uDoor0 + 0.28, uDoor1 - 0.28, 1.04, yDoorTop - 0.18, V_NE_W - 0.08, V_NE_W - 0.045, C.glass, 0.78);
   // Entry wall sconce lantern next to NE doorway
-  box(uDoor1 + 0.24, uDoor1 + 0.42, 1.72, 2.02, V_NE_W - 0.16, V_NE_W - 0.02, C.timberDark);
-  box(uDoor1 + 0.27, uDoor1 + 0.39, 1.76, 1.98, V_NE_W - 0.18, V_NE_W - 0.05, C.lantern, 0.95);
+  box(uDoor1 + 0.24, uDoor1 + 0.42, 1.56, 1.84, V_NE_W - 0.16, V_NE_W - 0.02, C.timberDark);
+  box(uDoor1 + 0.27, uDoor1 + 0.39, 1.60, 1.80, V_NE_W - 0.18, V_NE_W - 0.05, C.lantern, 0.95);
 
   // Secondary punched window in NE stone wing face (closer to SE end of stone wing)
-  chapelWindowV(V_NE_W, -1, -6.55, -5.50, 1.18, 2.28, 1, { depth: 0.15, glow: 0.80, sillOut: 0.20 });
+  chapelWindowV(V_NE_W, -1, -6.55, -5.50, 1.04, 2.06, 1, { depth: 0.14, glow: 0.80, sillOut: 0.19 });
 
   // ============================================================================
-  // 4. SE-SW PROJECTING SANCTUARY BAY (u = +1.57..+11.30, v = +6.33..+7.45)
-  //    Redwood + stacked-stone corner piers & wide sanctuary glass bay
+  // 4. SE-SW COVERED ENTRY PORTICO (u = +1.57..+11.30, v = +6.33..+7.45)
+  //    Open covered porch under catslide roof framed by two stacked-stone piers
+  //    (matching spartan-memorial.jpg accessible entry route & IMG_6919/6920 SW stone pier)
   // ============================================================================
-  const swBaySection = [
-    [V_SW - 0.06, -0.58],
-    [V_SW_W, -0.58],
-    [V_SW_W, roofY(V_SW_W) - 0.04],
-    [V_SW - 0.06, roofY(V_SW) - 0.04],
-  ];
-  extrudeAlongU(swBaySection, U_SW_W0, U_SW_W1, C.redwood);
-
-  // Stacked ledgestone corner piers framing both ends of the SW bay (SE pier visible in Photo 1 left!)
   const swStoneSection = [
     [V_SW - 0.10, -0.58],
     [V_SW_W + 0.02, -0.58],
     [V_SW_W + 0.02, roofY(V_SW_W) - 0.04],
     [V_SW - 0.10, roofY(V_SW) - 0.04],
   ];
-  extrudeAlongU(swStoneSection, U_SW_W1 - 1.18, U_SW_W1 + 0.02, C.stoneBase);
-  extrudeAlongU(swStoneSection, U_SW_W0 - 0.02, U_SW_W0 + 1.15, C.stoneBase);
+  // SE-SW corner stone pier (seen directly in IMG_6919 & IMG_6920) and NW portico stone pier
+  const swPierNW1 = U_SW_W0 + 1.18;
+  const swPierSE0 = U_SW_W1 - 1.24;
+  extrudeAlongU(swStoneSection, swPierSE0, U_SW_W1 + 0.02, C.stoneBase);
+  extrudeAlongU(swStoneSection, U_SW_W0 - 0.02, swPierNW1, C.stoneBase);
+  // Ledgestone courses on all exposed faces of both portico piers
   stoneCourses('u', U_SW_W1 + 0.02, 1, V_SW - 0.06, V_SW_W, 0.10, roofY, 2);
-  stoneCourses('v', V_SW_W + 0.02, 1, U_SW_W1 - 1.18, U_SW_W1, 0.10, () => roofY(V_SW_W), 4);
+  stoneCourses('u', swPierSE0, -1, V_SW + 0.02, V_SW_W, 0.10, roofY, 5);
+  stoneCourses('v', V_SW_W + 0.02, 1, swPierSE0, U_SW_W1, 0.10, () => roofY(V_SW_W), 4);
   stoneCourses('u', U_SW_W0 - 0.02, -1, V_SW - 0.06, V_SW_W, 0.10, roofY, 6);
-  stoneCourses('v', V_SW_W + 0.02, 1, U_SW_W0, U_SW_W0 + 1.15, 0.10, () => roofY(V_SW_W), 1);
+  stoneCourses('u', swPierNW1, 1, V_SW + 0.02, V_SW_W, 0.10, roofY, 3);
+  stoneCourses('v', V_SW_W + 0.02, 1, U_SW_W0, swPierNW1, 0.10, () => roofY(V_SW_W), 1);
 
-  // Wide 4-bay vertical sanctuary glass wall along SW bay exterior (v = V_SW_W)
-  // Sitting on a low stacked-stone base wall (y = -0.50..0.68)
-  box(U_SW_W0 + 1.15, U_SW_W1 - 1.18, -0.50, 0.68, V_SW_W - 0.25, V_SW_W + 0.04, C.stoneBase);
-  box(U_SW_W0 + 1.12, U_SW_W1 - 1.15, 0.65, 0.74, V_SW_W - 0.08, V_SW_W + 0.10, C.stoneCap);
-  stoneCourses('v', V_SW_W + 0.04, 1, U_SW_W0 + 1.18, U_SW_W1 - 1.20, 0.10, () => 0.66, 2);
-  chapelWindowV(V_SW_W, 1, U_SW_W0 + 1.45, U_SW_W1 - 1.45, 0.74, roofY(V_SW_W) - 0.24, 4, {
-    depth: 0.19,
+  // Recessed main SW portico wall at v = V_SW between the two stone piers (u = swPierNW1 .. swPierSE0)
+  const ySwPorticoTop = roofY(V_SW) - 0.06;
+  // Recessed NAISSC / chapel double timber-and-glass entrance doors (where accessible route enters)
+  const swD0 = U_SW_W0 + 1.75, swD1 = U_SW_W0 + 3.75, swDH = 2.38;
+  const swDMid = (swD0 + swD1) / 2;
+  box(swD0 - 0.10, swD0 + 0.08, 0.10, swDH + 0.08, V_SW - 0.02, V_SW + 0.18, C.timberDark);
+  box(swD1 - 0.08, swD1 + 0.10, 0.10, swDH + 0.08, V_SW - 0.02, V_SW + 0.18, C.timberDark);
+  box(swD0 - 0.10, swD1 + 0.10, swDH - 0.08, swDH + 0.08, V_SW - 0.02, V_SW + 0.18, C.timberDark);
+  box(swD0 + 0.08, swD1 - 0.08, 0.14, 2.02, V_SW + 0.005, V_SW + 0.055, C.doorWood);
+  box(swD0 + 0.20, swDMid - 0.10, 0.88, 1.90, V_SW + 0.04, V_SW + 0.08, C.glass, 0.80);
+  box(swDMid + 0.10, swD1 - 0.20, 0.88, 1.90, V_SW + 0.04, V_SW + 0.08, C.glass, 0.80);
+  box(swDMid - 0.045, swDMid + 0.045, 0.14, 2.04, V_SW + 0.03, V_SW + 0.12, C.timberDark);
+  box(swD0 + 0.06, swD1 - 0.06, 2.00, 2.08, V_SW + 0.02, V_SW + 0.14, C.timberDark);
+  box(swD0 + 0.08, swD1 - 0.08, 2.08, swDH - 0.08, V_SW + 0.03, V_SW + 0.075, C.glass, 0.82);
+  // Warm sconce lantern beside SW portico doors
+  box(swD0 - 0.36, swD0 - 0.18, 1.56, 1.84, V_SW + 0.02, V_SW + 0.15, C.timberDark);
+  box(swD0 - 0.33, swD0 - 0.21, 1.60, 1.80, V_SW + 0.05, V_SW + 0.17, C.lantern, 0.95);
+
+  // Tall 3-bay sanctuary glazing along recessed SW portico wall east of the doors (matching IMG_4677 interior)
+  box(swD1 + 0.25, swPierSE0 - 0.02, 0.08, 0.62, V_SW - 0.06, V_SW + 0.08, C.stoneBase);
+  box(swD1 + 0.22, swPierSE0, 0.60, 0.68, V_SW - 0.06, V_SW + 0.12, C.stoneCap);
+  stoneCourses('v', V_SW + 0.08, 1, swD1 + 0.28, swPierSE0 - 0.06, 0.12, () => 0.60, 2);
+  chapelWindowV(V_SW, 1, swD1 + 0.45, swPierSE0 - 0.28, 0.68, ySwPorticoTop - 0.20, 3, {
+    depth: 0.16,
     glassCol: C.glassSanctuary,
-    glow: 0.88,
+    glow: 0.86,
   });
+  battensV(V_SW, 1, swPierNW1 + 0.12, swD0 - 0.14, 0.14, ySwPorticoTop - 0.04, 0.56);
+  battensV(V_SW, 1, swD0 - 0.06, swD1 + 0.06, swDH + 0.10, ySwPorticoTop - 0.04, 0.56);
 
   // ============================================================================
-  // 5. NW GABLE FACADE (Photo 2! Redwood Board-and-Batten + 4-Bay Window + Stone Planter)
+  // 5. NW GABLE FACADE (Redwood Board-and-Batten + 4-Bay Window + Stone Planter)
   // ============================================================================
   // Proud vertical redwood battens across NW gable wall left, right, and upper gable triangle
   battensU(U_NW, -1, V_NE + 0.18, -2.55, 0.16, roofY, 0.58);
   battensU(U_NW, -1, 2.75, V_SW - 0.18, 0.16, roofY, 0.58);
-  battensU(U_NW, -1, -2.35, 2.55, 3.60, roofY, 0.58);
+  battensU(U_NW, -1, -2.35, 2.55, 3.28, roofY, 0.58);
 
-  // Centered 4-bay vertical chapel window in heavy dark timber frame (exact match to Photo 2!)
-  chapelWindowU(U_NW, -1, -2.35, 2.55, 0.88, 3.56, 4, {
-    depth: 0.21,
+  // Centered 4-bay vertical chapel window in dark taupe-brown timber frame
+  chapelWindowU(U_NW, -1, -2.35, 2.55, 0.86, 3.22, 4, {
+    depth: 0.20,
     glassCol: C.glass,
     glow: 0.86,
-    sillOut: 0.25,
+    sillOut: 0.24,
   });
 
-  // Projecting stacked tan/ochre ledgestone planter box directly beneath NW window bay (Photo 2!)
+  // Projecting stacked ledgestone planter box directly beneath NW window bay
   const pU0 = U_NW - 0.82, pU1 = U_NW + 0.05;
-  const pV0 = -2.58, pV1 = 2.78, pH = 0.84;
+  const pV0 = -2.58, pV1 = 2.78, pH = 0.82;
   box(pU0, pU1, -0.50, pH, pV0, pV1, C.stoneBase);
   stoneCourses('u', pU0, -1, pV0 + 0.02, pV1 - 0.02, 0.08, () => pH, 0);
   stoneCourses('v', pV0, -1, pU0 + 0.02, pU1 - 0.04, 0.08, () => pH, 2);
@@ -443,202 +461,184 @@ export default function spartanMemorial({ THREE, building, paint, mergeGeometrie
   box(pU0 + 0.20, pU1 - 0.24, pH + 0.30, pH + 0.42, pV1 - 1.15, pV1 - 0.30, C.shrubLight);
 
   // ============================================================================
-  // 6. SE GABLE FACADE (Photo 1! Signature Full-Height Gable Glass Sanctuary Wall + Entry)
+  // 6. SE GABLE FACADE (IMG_6919/6920/6928 & spartan-memorial.jpg!)
+  //    Full-height floor-to-roof sanctuary glass wall (no mid transom bar) + solid NE redwood wall
   // ============================================================================
-  // Low concrete & stone sill curb along the SE floor-to-roof glass sanctuary wall
-  const gV0 = -0.95, gV1 = V_SW - 0.08; // 7.20 m dramatic glazed gable sweep (matches Photo 1!)
-  box(U_SE - 0.48, U_SE + 0.04, -0.45, 0.28, gV0, gV1, C.concreteDark);
-  box(U_SE - 0.46, U_SE + 0.08, 0.26, 0.34, gV0 - 0.04, gV1 + 0.04, C.stoneCap);
+  // Low flush pale concrete sill curb along the SE floor-to-roof glass sanctuary wall (IMG_6919/6928)
+  const gV0 = -0.60, gV1 = V_SW - 0.08;
+  box(U_SE - 0.46, U_SE + 0.04, -0.45, 0.18, gV0, gV1, C.concreteDark);
+  box(U_SE - 0.44, U_SE + 0.08, 0.16, 0.23, gV0 - 0.04, gV1 + 0.04, C.concrete);
 
   // Opaque interior backing behind SE full-height gable glass
   const seGlassBack = [
-    [gV0 + 0.06, 0.34],
-    [gV1 - 0.06, 0.34],
-    [gV1 - 0.06, roofY(gV1 - 0.06) - 0.16],
-    [V_RIDGE, H_RIDGE - 0.16],
-    [gV0 + 0.06, roofY(gV0 + 0.06) - 0.16],
+    [gV0 + 0.05, 0.23],
+    [gV1 - 0.05, 0.23],
+    [gV1 - 0.05, roofY(gV1 - 0.05) - 0.15],
+    [V_RIDGE, H_RIDGE - 0.15],
+    [gV0 + 0.05, roofY(gV0 + 0.05) - 0.15],
   ];
   extrudeAlongU(seGlassBack, U_SE - 0.44, U_SE - 0.34, C.glassBack);
 
-  // Full-height floor-to-roof sloped chapel glass curtain wall (glows warmly at night!)
+  // Full-height floor-to-roof sloped chapel glass curtain wall (continuous vertical panes, no mid transom!)
   const seGlassSheet = [
-    [gV0 + 0.04, 0.34],
-    [gV1 - 0.04, 0.34],
-    [gV1 - 0.04, roofY(gV1 - 0.04) - 0.14],
-    [V_RIDGE, H_RIDGE - 0.14],
-    [gV0 + 0.04, roofY(gV0 + 0.04) - 0.14],
+    [gV0 + 0.04, 0.23],
+    [gV1 - 0.04, 0.23],
+    [gV1 - 0.04, roofY(gV1 - 0.04) - 0.13],
+    [V_RIDGE, H_RIDGE - 0.13],
+    [gV0 + 0.04, roofY(gV0 + 0.04) - 0.13],
   ];
   extrudeAlongU(seGlassSheet, U_SE - 0.34, U_SE - 0.26, C.glassSanctuary, 0.90);
 
-  // Heavy dark timber vertical posts dividing the SE gable glass into 5 rhythmic bays (Photo 1!)
+  // Slender vertical taupe-brown wood posts & fine pane seam dividers (directly matching IMG_6919 & IMG_6928)
   const nSeBays = 5;
   for (let i = 0; i <= nSeBays; i++) {
     const v = gV0 + (gV1 - gV0) * (i / nSeBays);
-    const yTop = roofY(v) - 0.06;
-    const halfW = (i === 0 || i === nSeBays) ? 0.11 : 0.095;
-    // Bold vertical structural timber post proud of the glass
-    box(U_SE - 0.38, U_SE - 0.04, 0.28, yTop, v - halfW, v + halfW, C.timberDark);
-    // Slender secondary center muntin inside each bay for fine Mid-Century chapel scale
+    const yTop = roofY(v) - 0.05;
+    const halfW = (i === 0 || i === nSeBays) ? 0.095 : 0.068;
+    box(U_SE - 0.36, U_SE - 0.10, 0.20, yTop, v - halfW, v + halfW, C.timberMid);
     if (i < nSeBays) {
       const vMidBay = v + (gV1 - gV0) / (nSeBays * 2);
-      const yMidTop = roofY(vMidBay) - 0.12;
-      box(U_SE - 0.30, U_SE - 0.18, 0.32, yMidTop, vMidBay - 0.025, vMidBay + 0.025, C.timberMid);
+      const yMidTop = roofY(vMidBay) - 0.11;
+      box(U_SE - 0.29, U_SE - 0.21, 0.22, yMidTop, vMidBay - 0.018, vMidBay + 0.018, C.timberMid);
     }
   }
-  // Low horizontal timber sill rail & mid transom rail across SE sanctuary glazing
-  box(U_SE - 0.36, U_SE - 0.08, 0.32, 0.42, gV0, gV1, C.timberDark);
-  box(U_SE - 0.32, U_SE - 0.14, 2.55, 2.64, gV0, gV1, C.timberDark);
+  // Low horizontal timber sill rail only (no mid-height horizontal bar per IMG_6919/6928)
+  box(U_SE - 0.35, U_SE - 0.12, 0.21, 0.29, gV0, gV1, C.timberDark);
 
-  // Right (NE) side of SE gable (v = V_NE .. -0.95): redwood board-and-batten + East stone corner pier + recessed double entry doors
-  // Stacked-stone East corner pier (visible on far right edge of Photo 1!)
-  const ePierV0 = V_NE - 0.02, ePierV1 = V_NE + 1.15;
+  // Right (NE) half of SE gable (v = V_NE .. -0.60): solid redwood board-and-batten (backs pipe organ)
+  // plus East stacked-stone corner pier (matching spartan-memorial.jpg)
+  const ePierV0 = V_NE - 0.02, ePierV1 = V_NE + 1.05;
   const ePierSection = [
     [ePierV0, -0.58],
     [ePierV1, -0.58],
     [ePierV1, roofY(ePierV1) - 0.04],
     [ePierV0, roofY(ePierV0) - 0.04],
   ];
-  extrudeAlongU(ePierSection, U_SE - 1.28, U_SE + 0.03, C.stoneBase);
+  extrudeAlongU(ePierSection, U_SE - 1.22, U_SE + 0.03, C.stoneBase);
   stoneCourses('u', U_SE + 0.03, 1, ePierV0 + 0.02, ePierV1 - 0.02, 0.10, roofY, 3);
-  stoneCourses('v', ePierV0, -1, U_SE - 1.26, U_SE + 0.01, 0.10, () => roofY(ePierV0), 1);
+  stoneCourses('v', ePierV0, -1, U_SE - 1.20, U_SE + 0.01, 0.10, () => roofY(ePierV0), 1);
 
-  // Redwood battens on SE solid section between stone corner pier and glass wall
-  battensU(U_SE, 1, ePierV1 + 0.15, -3.95, 0.16, roofY, 0.56);
-  battensU(U_SE, 1, -1.75, -1.05, 0.16, roofY, 0.56);
-  battensU(U_SE, 1, -3.90, -1.80, 2.75, roofY, 0.56);
-
-  // Timber-and-glass double sanctuary entry doors on SE facade (v = -3.85..-1.85), proud of solid backing
-  const seD0 = -3.85, seD1 = -1.85, seDH = 2.68;
-  // Heavy dark timber portal surround projecting 0.20 m proud of SE wall
-  box(U_SE - 0.02, U_SE + 0.20, 0.10, seDH + 0.08, seD0 - 0.10, seD0 + 0.08, C.timberDark);
-  box(U_SE - 0.02, U_SE + 0.20, 0.10, seDH + 0.08, seD1 - 0.08, seD1 + 0.10, C.timberDark);
-  box(U_SE - 0.02, U_SE + 0.20, seDH - 0.08, seDH + 0.10, seD0 - 0.10, seD1 + 0.10, C.timberDark);
-  // Twin warm-wood & glass chapel doors + glowing glass transom
-  const seDMid = (seD0 + seD1) / 2;
-  box(U_SE + 0.005, U_SE + 0.06, 0.14, 2.16, seD0 + 0.08, seD1 - 0.08, C.doorWood);
-  box(U_SE + 0.045, U_SE + 0.085, 0.95, 2.02, seD0 + 0.22, seDMid - 0.12, C.glass, 0.80);
-  box(U_SE + 0.045, U_SE + 0.085, 0.95, 2.02, seDMid + 0.12, seD1 - 0.22, C.glass, 0.80);
-  box(U_SE + 0.04, U_SE + 0.13, 0.14, 2.18, seDMid - 0.045, seDMid + 0.045, C.timberDark);
-  box(U_SE + 0.02, U_SE + 0.16, 2.14, 2.24, seD0 + 0.06, seD1 - 0.06, C.timberDark);
-  box(U_SE + 0.03, U_SE + 0.075, 2.24, seDH - 0.08, seD0 + 0.08, seD1 - 0.08, C.glass, 0.82);
-  // Warm sconce lantern beside SE chapel doors
-  box(U_SE + 0.02, U_SE + 0.16, 1.75, 2.06, seD0 - 0.36, seD0 - 0.18, C.timberDark);
-  box(U_SE + 0.05, U_SE + 0.18, 1.79, 2.02, seD0 - 0.33, seD0 - 0.21, C.lantern, 0.95);
+  // Continuous vertical redwood board-and-batten across NE half of SE gable (no doors per spartan-memorial.jpg & IMG_4677)
+  battensU(U_SE, 1, ePierV1 + 0.16, gV0 - 0.12, 0.16, roofY, 0.54);
 
   // ============================================================================
   // 7. NE & SW MAIN SIDE ELEVATIONS (Redwood Battens + Rhythmic Chapel Windows + Stone Plinth)
   // ============================================================================
-  // NE main wall (v = V_NE, u = U_NE_W1..-4.57 .. U_SE - 1.28)
+  // NE main wall (v = V_NE, u = U_NE_W1..-4.57 .. U_SE - 1.22)
   const yNeWall = roofY(V_NE) - 0.06;
   // Low stacked-stone base plinth running cleanly between the NE stone wing and East corner pier
-  box(U_NE_W1, U_SE - 1.26, -0.50, 0.78, V_NE - 0.06, V_NE + 0.10, C.stoneBase);
-  box(U_NE_W1 - 0.02, U_SE - 1.24, 0.75, 0.84, V_NE - 0.10, V_NE + 0.08, C.stoneCap);
-  stoneCourses('v', V_NE - 0.06, -1, U_NE_W1 + 0.06, U_SE - 1.30, 0.12, () => 0.76, 3);
+  box(U_NE_W1, U_SE - 1.20, -0.50, 0.72, V_NE - 0.06, V_NE + 0.10, C.stoneBase);
+  box(U_NE_W1 - 0.02, U_SE - 1.18, 0.69, 0.78, V_NE - 0.10, V_NE + 0.08, C.stoneCap);
+  stoneCourses('v', V_NE - 0.06, -1, U_NE_W1 + 0.06, U_SE - 1.24, 0.12, () => 0.70, 3);
   // Three rhythmic 2-bay recessed chapel side windows along the NE sanctuary wall
   const neWins = [[-3.30, -0.40], [1.10, 4.00], [5.50, 8.40]];
   for (const [wu0, wu1] of neWins) {
-    chapelWindowV(V_NE, -1, wu0, wu1, 0.86, yNeWall - 0.26, 2, { depth: 0.18, glow: 0.85 });
+    chapelWindowV(V_NE, -1, wu0, wu1, 0.80, yNeWall - 0.20, 2, { depth: 0.17, glow: 0.85 });
   }
   // Vertical redwood battens between NE windows
-  battensV(V_NE, -1, U_NE_W1 + 0.15, -3.45, 0.84, yNeWall - 0.05, 0.56);
-  battensV(V_NE, -1, -0.25, 0.95, 0.84, yNeWall - 0.05, 0.56);
-  battensV(V_NE, -1, 4.15, 5.35, 0.84, yNeWall - 0.05, 0.56);
-  battensV(V_NE, -1, 8.55, U_SE - 1.40, 0.84, yNeWall - 0.05, 0.56);
+  battensV(V_NE, -1, U_NE_W1 + 0.15, -3.45, 0.78, yNeWall - 0.05, 0.56);
+  battensV(V_NE, -1, -0.25, 0.95, 0.78, yNeWall - 0.05, 0.56);
+  battensV(V_NE, -1, 4.15, 5.35, 0.78, yNeWall - 0.05, 0.56);
+  battensV(V_NE, -1, 8.55, U_SE - 1.34, 0.78, yNeWall - 0.05, 0.56);
 
   // SW main wall NW segment (v = V_SW, u = U_NW .. U_SW_W0)
   const ySwWall = roofY(V_SW) - 0.06;
-  box(U_NW, U_SW_W0, -0.50, 0.78, V_SW - 0.10, V_SW + 0.06, C.stoneBase);
-  box(U_NW - 0.02, U_SW_W0 + 0.02, 0.75, 0.84, V_SW - 0.08, V_SW + 0.10, C.stoneCap);
-  stoneCourses('v', V_SW + 0.06, 1, U_NW + 0.06, U_SW_W0 - 0.06, 0.12, () => 0.76, 5);
+  box(U_NW, U_SW_W0, -0.50, 0.72, V_SW - 0.10, V_SW + 0.06, C.stoneBase);
+  box(U_NW - 0.02, U_SW_W0 + 0.02, 0.69, 0.78, V_SW - 0.08, V_SW + 0.10, C.stoneCap);
+  stoneCourses('v', V_SW + 0.06, 1, U_NW + 0.06, U_SW_W0 - 0.06, 0.12, () => 0.70, 5);
   // Two rhythmic 2-bay recessed chapel side windows on the SW NW-segment
   const swWins = [[-9.40, -6.40], [-4.50, -1.50]];
   for (const [wu0, wu1] of swWins) {
-    chapelWindowV(V_SW, 1, wu0, wu1, 0.86, ySwWall - 0.26, 2, { depth: 0.18, glow: 0.85 });
+    chapelWindowV(V_SW, 1, wu0, wu1, 0.80, ySwWall - 0.20, 2, { depth: 0.17, glow: 0.85 });
   }
-  battensV(V_SW, 1, U_NW + 0.18, -9.55, 0.84, ySwWall - 0.05, 0.56);
-  battensV(V_SW, 1, -6.25, -4.65, 0.84, ySwWall - 0.05, 0.56);
-  battensV(V_SW, 1, -1.35, U_SW_W0 - 0.18, 0.84, ySwWall - 0.05, 0.56);
+  battensV(V_SW, 1, U_NW + 0.18, -9.55, 0.78, ySwWall - 0.05, 0.56);
+  battensV(V_SW, 1, -6.25, -4.65, 0.78, ySwWall - 0.05, 0.56);
+  battensV(V_SW, 1, -1.35, U_SW_W0 - 0.18, 0.78, ySwWall - 0.05, 0.56);
 
   // ============================================================================
   // 8. LOW-PITCHED WIDE-OVERHANG CALIFORNIA CRAFTSMAN GABLE ROOF & TIMBERWORK
   // ============================================================================
-  const U_ROOF0 = U_NW - 0.92; // -12.27 (deep NW gable rake overhang)
-  const U_ROOF1 = U_SE + 0.92; // +12.27 (deep SE gable rake overhang)
-  const V_EAVE_NE_MAIN = V_NE - 0.88;     // -6.77
-  const V_EAVE_NE_WING = V_NE_W - 0.86;   // -8.33 (catslide over NE stone wing)
-  const V_EAVE_SW_MAIN = V_SW + 0.88;     // +7.21
-  const V_EAVE_SW_BAY  = V_SW_W + 0.86;   // +8.31 (catslide over SW sanctuary bay)
+  const U_ROOF0 = U_NW - 0.90; // -12.25 (deep NW gable rake overhang)
+  const U_ROOF1 = U_SE + 0.90; // +12.25 (deep SE gable rake overhang)
+  const V_EAVE_NE_MAIN = V_NE - 0.85;     // -6.74
+  const V_EAVE_NE_WING = V_NE_W - 0.82;   // -8.29 (catslide over NE stone wing)
+  const V_EAVE_SW_MAIN = V_SW + 0.85;     // +7.18
+  const V_EAVE_SW_BAY  = V_SW_W + 0.80;   // +8.25 (catslide over SW covered portico)
 
-  // Main continuous gable roof slopes (soffit deck + weathered dark cedar-shingle top surface)
+  // Main continuous gable roof slopes (dark timber soffit deck + warm russet/terracotta tiled roof top)
   // NE slope (v from V_EAVE_NE_MAIN to V_RIDGE, full length U_ROOF0..U_ROOF1)
-  roofSlopeSlab(U_ROOF0, U_ROOF1, V_EAVE_NE_MAIN, V_RIDGE, -0.14, 0.00, C.roofShade);
+  roofSlopeSlab(U_ROOF0, U_ROOF1, V_EAVE_NE_MAIN, V_RIDGE, -0.14, 0.00, C.roofSoffit);
   roofSlopeSlab(U_ROOF0, U_ROOF1, V_EAVE_NE_MAIN, V_RIDGE, 0.00, 0.11, C.roof);
-  // NE catslide roof extension sweeping smoothly over the NW-NE stacked-stone wing (meets cleanly at V_EAVE_NE_MAIN)
-  roofSlopeSlab(U_ROOF0, U_NE_W1 + 0.72, V_EAVE_NE_WING, V_EAVE_NE_MAIN, -0.14, 0.00, C.roofShade);
-  roofSlopeSlab(U_ROOF0, U_NE_W1 + 0.72, V_EAVE_NE_WING, V_EAVE_NE_MAIN, 0.00, 0.11, C.roof);
+  // NE catslide roof extension sweeping smoothly over the NW-NE stacked-stone wing
+  roofSlopeSlab(U_ROOF0, U_NE_W1 + 0.68, V_EAVE_NE_WING, V_EAVE_NE_MAIN, -0.14, 0.00, C.roofSoffit);
+  roofSlopeSlab(U_ROOF0, U_NE_W1 + 0.68, V_EAVE_NE_WING, V_EAVE_NE_MAIN, 0.00, 0.11, C.roof);
 
   // SW slope (v from V_RIDGE to V_EAVE_SW_MAIN, full length U_ROOF0..U_ROOF1)
-  roofSlopeSlab(U_ROOF0, U_ROOF1, V_RIDGE, V_EAVE_SW_MAIN, -0.14, 0.00, C.roofShade);
+  roofSlopeSlab(U_ROOF0, U_ROOF1, V_RIDGE, V_EAVE_SW_MAIN, -0.14, 0.00, C.roofSoffit);
   roofSlopeSlab(U_ROOF0, U_ROOF1, V_RIDGE, V_EAVE_SW_MAIN, 0.00, 0.11, C.roof);
-  // SW catslide roof extension sweeping smoothly over the SE-SW sanctuary bay (meets cleanly at V_EAVE_SW_MAIN)
-  roofSlopeSlab(U_SW_W0 - 0.72, U_ROOF1, V_EAVE_SW_MAIN, V_EAVE_SW_BAY, -0.14, 0.00, C.roofShade);
-  roofSlopeSlab(U_SW_W0 - 0.72, U_ROOF1, V_EAVE_SW_MAIN, V_EAVE_SW_BAY, 0.00, 0.11, C.roof);
+  // SW catslide roof extension sweeping smoothly over the SE-SW covered portico
+  roofSlopeSlab(U_SW_W0 - 0.68, U_ROOF1, V_EAVE_SW_MAIN, V_EAVE_SW_BAY, -0.14, 0.00, C.roofSoffit);
+  roofSlopeSlab(U_SW_W0 - 0.68, U_ROOF1, V_EAVE_SW_MAIN, V_EAVE_SW_BAY, 0.00, 0.11, C.roof);
 
-  // Subtle horizontal cedar-shingle course ridges on both slopes for sunlit roof texture
-  for (let k = 1; k <= 5; k++) {
-    const dv = k * 1.25;
+  // Subtle horizontal tile/shake course ridges on both slopes for sunlit roof texture
+  for (let k = 1; k <= 6; k++) {
+    const dv = k * 1.15;
     const vN = V_RIDGE - dv, vS = V_RIDGE + dv;
-    if (vN > V_EAVE_NE_MAIN + 0.20) {
-      roofSlopeSlab(U_ROOF0 + 0.04, U_ROOF1 - 0.04, vN - 0.08, vN, 0.10, 0.145, C.roofShade);
+    if (vN > V_EAVE_NE_MAIN + 0.18) {
+      roofSlopeSlab(U_ROOF0 + 0.04, U_ROOF1 - 0.04, vN - 0.07, vN, 0.10, 0.14, C.roofRidge);
+    } else if (vN > V_EAVE_NE_WING + 0.18) {
+      roofSlopeSlab(U_ROOF0 + 0.04, U_NE_W1 + 0.64, vN - 0.07, vN, 0.10, 0.14, C.roofRidge);
     }
-    if (vS < V_EAVE_SW_MAIN - 0.20) {
-      roofSlopeSlab(U_ROOF0 + 0.04, U_ROOF1 - 0.04, vS, vS + 0.08, 0.10, 0.145, C.roofShade);
+    if (vS < V_EAVE_SW_MAIN - 0.18) {
+      roofSlopeSlab(U_ROOF0 + 0.04, U_ROOF1 - 0.04, vS, vS + 0.07, 0.10, 0.14, C.roofRidge);
+    } else if (vS < V_EAVE_SW_BAY - 0.18) {
+      roofSlopeSlab(U_SW_W0 - 0.64, U_ROOF1 - 0.04, vS, vS + 0.07, 0.10, 0.14, C.roofRidge);
     }
   }
 
   // Bold dark timber ridge beam protruding past both gables + crisp roof ridge cap
-  box(U_ROOF0 - 0.22, U_ROOF1 + 0.22, H_RIDGE - 0.34, H_RIDGE - 0.06, V_RIDGE - 0.11, V_RIDGE + 0.11, C.timberDark);
-  box(U_ROOF0 - 0.06, U_ROOF1 + 0.06, H_RIDGE + 0.04, H_RIDGE + 0.20, V_RIDGE - 0.16, V_RIDGE + 0.16, C.roofShade);
+  box(U_ROOF0 - 0.22, U_ROOF1 + 0.22, H_RIDGE - 0.30, H_RIDGE - 0.05, V_RIDGE - 0.10, V_RIDGE + 0.10, C.timberDark);
+  box(U_ROOF0 - 0.06, U_ROOF1 + 0.06, H_RIDGE + 0.04, H_RIDGE + 0.18, V_RIDGE - 0.15, V_RIDGE + 0.15, C.roofRidge);
 
-  // Thick dark timber gable bargeboards (rake fascia boards) on NW and SE gable ends
+  // Thick dark taupe-brown timber gable bargeboards (rake fascia boards) on NW and SE gable ends
   // NW bargeboard (covers NE wing catslide to SW main eave)
   roofSlopeSlab(U_ROOF0 - 0.05, U_ROOF0 + 0.10, V_EAVE_NE_WING, V_RIDGE, -0.26, 0.12, C.timberDark);
   roofSlopeSlab(U_ROOF0 - 0.05, U_ROOF0 + 0.10, V_RIDGE, V_EAVE_SW_MAIN, -0.26, 0.12, C.timberDark);
-  // SE bargeboard (covers NE main eave to SW bay catslide)
+  // SE bargeboard (covers NE main eave to SW portico catslide)
   roofSlopeSlab(U_ROOF1 - 0.10, U_ROOF1 + 0.05, V_EAVE_NE_MAIN, V_RIDGE, -0.26, 0.12, C.timberDark);
   roofSlopeSlab(U_ROOF1 - 0.10, U_ROOF1 + 0.05, V_RIDGE, V_EAVE_SW_BAY, -0.26, 0.12, C.timberDark);
 
-  // Exposed protruding dark timber purlin lookout beams under both NW and SE gable rakes (Photo 1 & Photo 2!)
-  const purlinVs = [-6.60, -4.55, -2.35, 2.75, 4.95, 6.95];
+  // Exposed protruding dark timber purlin lookout beams under both NW and SE gable rakes (IMG_6919!)
+  const purlinVs = [-6.55, -4.45, -2.25, 2.55, 4.75, 6.95];
   for (const pv of purlinVs) {
     const py = roofY(pv);
-    // NW rake purlins (skip outer SW bay purlin on NW end where main eave ends at +7.21)
+    // NW rake purlins (skip outer SW portico purlin on NW end where main eave ends at +7.18)
     if (pv <= V_SW + 0.20) {
-      box(U_ROOF0 - 0.14, U_NW + 0.08, py - 0.30, py - 0.10, pv - 0.075, pv + 0.075, C.timberDark);
+      box(U_ROOF0 - 0.14, U_NW + 0.08, py - 0.30, py - 0.10, pv - 0.08, pv + 0.08, C.timberDark);
     }
-    // SE rake purlins (skip outer NE wing purlin on SE end where main eave ends at -6.77)
+    // SE rake purlins (skip outer NE wing purlin on SE end where main eave ends at -6.74)
     if (pv >= V_NE - 0.20) {
-      box(U_SE - 0.08, U_ROOF1 + 0.14, py - 0.30, py - 0.10, pv - 0.075, pv + 0.075, C.timberDark);
+      box(U_SE - 0.08, U_ROOF1 + 0.14, py - 0.30, py - 0.10, pv - 0.08, pv + 0.08, C.timberDark);
     }
   }
 
   // Eave fascia boards along NE & SW eaves
-  box(U_ROOF0, U_NE_W1 + 0.72, roofY(V_EAVE_NE_WING) - 0.20, roofY(V_EAVE_NE_WING) + 0.09, V_EAVE_NE_WING - 0.04, V_EAVE_NE_WING + 0.06, C.timberDark);
-  box(U_NE_W1 + 0.68, U_ROOF1, roofY(V_EAVE_NE_MAIN) - 0.20, roofY(V_EAVE_NE_MAIN) + 0.09, V_EAVE_NE_MAIN - 0.04, V_EAVE_NE_MAIN + 0.06, C.timberDark);
-  box(U_ROOF0, U_SW_W0 - 0.68, roofY(V_EAVE_SW_MAIN) - 0.20, roofY(V_EAVE_SW_MAIN) + 0.09, V_EAVE_SW_MAIN - 0.06, V_EAVE_SW_MAIN + 0.04, C.timberDark);
-  box(U_SW_W0 - 0.72, U_ROOF1, roofY(V_EAVE_SW_BAY) - 0.20, roofY(V_EAVE_SW_BAY) + 0.09, V_EAVE_SW_BAY - 0.06, V_EAVE_SW_BAY + 0.04, C.timberDark);
+  box(U_ROOF0, U_NE_W1 + 0.68, roofY(V_EAVE_NE_WING) - 0.20, roofY(V_EAVE_NE_WING) + 0.09, V_EAVE_NE_WING - 0.04, V_EAVE_NE_WING + 0.06, C.timberDark);
+  box(U_NE_W1 + 0.64, U_ROOF1, roofY(V_EAVE_NE_MAIN) - 0.20, roofY(V_EAVE_NE_MAIN) + 0.09, V_EAVE_NE_MAIN - 0.04, V_EAVE_NE_MAIN + 0.06, C.timberDark);
+  box(U_ROOF0, U_SW_W0 - 0.64, roofY(V_EAVE_SW_MAIN) - 0.20, roofY(V_EAVE_SW_MAIN) + 0.09, V_EAVE_SW_MAIN - 0.06, V_EAVE_SW_MAIN + 0.04, C.timberDark);
+  box(U_SW_W0 - 0.68, U_ROOF1, roofY(V_EAVE_SW_BAY) - 0.20, roofY(V_EAVE_SW_BAY) + 0.09, V_EAVE_SW_BAY - 0.06, V_EAVE_SW_BAY + 0.04, C.timberDark);
 
-  // Exposed dark timber rafter tails under NE and SW overhanging eaves (spacing ~1.25 m, Photo 2!)
+  // Exposed dark timber rafter tails under NE and SW overhanging eaves (spacing ~1.25 m)
   for (let u = U_NW + 0.35; u <= U_SE - 0.30; u += 1.25) {
     // NE eave rafter tails (step out over NE stone wing when u <= U_NE_W1 + 0.4)
     const vNeWall = u <= U_NE_W1 + 0.40 ? V_NE_W : V_NE;
     const vNeTip  = u <= U_NE_W1 + 0.40 ? V_EAVE_NE_WING - 0.02 : V_EAVE_NE_MAIN - 0.02;
-    roofSlopeSlab(u - 0.045, u + 0.045, vNeTip, vNeWall + 0.06, -0.25, -0.10, C.timberDark);
+    roofSlopeSlab(u - 0.045, u + 0.045, vNeTip, vNeWall + 0.06, -0.24, -0.10, C.timberDark);
 
-    // SW eave rafter tails (step out over SW sanctuary bay when u >= U_SW_W0 - 0.4)
-    const vSwWall = u >= U_SW_W0 - 0.40 ? V_SW_W : V_SW;
+    // SW eave rafter tails (span full portico soffit from V_SW out to V_EAVE_SW_BAY over the open porch!)
+    const vSwWall = V_SW;
     const vSwTip  = u >= U_SW_W0 - 0.40 ? V_EAVE_SW_BAY + 0.02 : V_EAVE_SW_MAIN + 0.02;
-    roofSlopeSlab(u - 0.045, u + 0.045, vSwWall - 0.06, vSwTip, -0.25, -0.10, C.timberDark);
+    roofSlopeSlab(u - 0.045, u + 0.045, vSwWall - 0.06, vSwTip, -0.24, -0.10, C.timberDark);
   }
 
   // ============================================================================
