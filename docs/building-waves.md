@@ -6,7 +6,8 @@ Each wave goes through the same steps: build, review the five together, then one
 **Status (22 Dec 2026):** Waves 1 and 2 are built and merged into `initial_version`, one pull request per building (#73 to
 #77 and #79 to #83). Ground 1 is in `initial_version`. Wave 3 is merged, one pull request per building
 (#84 to #88). Ground 2 is merged (#90). Wave 4 is merged, one pull request per building (#92 to #96). Ground 3 is merged
-(#97 to #99). Wave 5 is merged, one pull request per building (#100 to #104). Wave 6 has not started.
+(#97 to #99). Wave 5 is merged, one pull request per building (#100 to #104). Ground 4 is merged (#106). Wave 6 is
+merged, one pull request per building (#107 to #111). Ground 5 has not started.
 
 ## Order of work
 
@@ -33,10 +34,10 @@ Five ground steps go between the building waves:
      if each is a sign or painted teeth.
    - The car entrance of the North Parking Garage model may stand about 5 m too far west. The curb drop serves both places.
 6. Wave 5 (merged, #100 to #104). The Dining Commons stairs stay where they were measured. They stand on the current road and west sidewalk until Ground 4. The space under the Dining Commons stays open.
-7. **Ground 4, lawns and plazas.** Sharp paving at the spawn, the paved Hammer Theatre plaza, asphalt parking lots, the
+7. **Ground 4, lawns and plazas (merged, #106).** Sharp paving at the spawn, the paved Hammer Theatre plaza, asphalt parking lots, the
    service courts of Industrial Studies, the paved forecourt of the University Theatre, and the Campus Village B ramp court.
    Also a paved apron at the foot of the Dining Commons stairs, with the road and sidewalk going around it.
-8. Wave 6.
+8. Wave 6 (merged, #107 to #111).
 9. **Ground 5, one block outside.** Shared building styles and ground colors, no new landmarks.
 10. Waves 7 to 11, then the later detail milestone.
 
@@ -45,6 +46,8 @@ are in the local `data-images/main-campus/<CODE>/` folders, which are not in Git
 placement can guide the model, but facade and door details still need a ground photo. `S`: a street or archive view found
 online and viewed without a login (Mapillary, Calisphere). It is a reference only: no picture goes into the game. Links and image numbers are in the header of the landmark file.
 Look there first for a building that has only an overhead.
+
+Do not wait only on the local photos. When a wall, roof, stair, or street detail is missing, look it up in free sources: the cached USGS LiDAR, OpenStreetMap, Mapillary, Calisphere, and other public pages that need no login. Use what you see to check or finish the model. Record the source. Do not put those pictures into the game.
 
 ## Rules for every building
 
@@ -108,7 +111,7 @@ Look there first for a building that has only an overhead.
 | CVA — Campus Village A | O + G | Yes · `w25774741` | Match the southwest corner’s brick base and window bays, and check the street-side entry ramp. |
 | SRAC — Spartan Recreation and Aquatic Center | O + approach notes | Yes · `w1078136775` and two pavilions | Check the gym roof, pool enclosure, gates, and exit toward the gradual dorm rise. |
 
-## Wave 6
+## Wave 6 (merged)
 
 | Building | Evidence | Model before the wave / OSM id | Work |
 |---|---|---|---|
