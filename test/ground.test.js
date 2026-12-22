@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { lowGeometryMask } from '../src/grass.js';
 import { makeHeightField, buildTerrain } from '../src/terrain.js';
+import { outsideZone } from '../src/ground.js';
+import { archetype, inferredRoof } from '../src/buildings.js';
+import { palette } from '../src/look.js';
 
 const flat = () => 0;
 const triangleGroup = (pts, y) => {
@@ -31,4 +34,22 @@ test('every terrain build shares one grain texture', () => {
   const a = grainOf(buildTerrain(field, null)), b = grainOf(buildTerrain(field, null));
   assert.ok(a.isDataTexture);
   assert.equal(a, b);
+});
+
+test('outsideZone separates main campus, downtown blocks, and surrounding neighborhood', () => {
+  assert.equal(outsideZone(0, 0), 'campus');
+  assert.equal(outsideZone(-416, 63), 'downtown', 'Paseo Plaza west of 4th St');
+  assert.equal(outsideZone(-432, -132), 'downtown', '4th Street Garage north of San Fernando');
+  assert.equal(outsideZone(323, -151), 'neighborhood', 'East of 10th St residential');
+  assert.equal(outsideZone(120, 340), 'neighborhood', 'South of San Salvador residential');
+});
+
+test('outer-block archetypes and inferred roofs stay inside the shared palette', () => {
+  const house = { id: 'w1', kind: 'house', h: 7.2 };
+  const rect = [[0, 0], [10, 0], [10, 14], [0, 14]];
+  assert.ok(['hipped', 'gabled'].includes(inferredRoof(house, rect, [rect], 'neighborhood', 0.3)));
+  assert.equal(inferredRoof(house, rect, [rect], 'campus', 0.3), null);
+  assert.equal(inferredRoof({ id: 'w2', kind: 'garage', h: 4.5 }, rect, [rect], 'neighborhood', 0.3), null);
+  assert.equal(archetype({ id: 'w39020116', name: '4th Street Garage', kind: 'parking', h: 27 }, false, 0.5, 'downtown').wall, palette.wallGarage);
+  assert.equal(archetype({ id: 'r11369677', name: 'Paseo Plaza', kind: 'apartments', h: 20.8 }, false, 0.5, 'downtown').wall, palette.wallDowntown[0]);
 });
