@@ -18,6 +18,7 @@ import mlkLibrary from './mlk_library.js';
 import hammerTheatre from './hammer_theatre.js';
 import engineering from './engineering.js';
 import industrialStudies from './industrial_studies.js';
+import corporationYardTrades from './corporation_yard_trades.js';
 import studentUnion from './student_union.js';
 import internationalHouse from './international_house.js';
 import isb from './isb.js';
@@ -68,6 +69,7 @@ export const LANDMARKS = {
   w26174501: hammerTheatre, // Hammer Theatre Center (HT)
   r22601: engineering,       // Charles W. Davidson College of Engineering (ENG)
   w25774737: industrialStudies, // Industrial Studies (IS)
+  w25790942: corporationYardTrades, // Corporation Yard Trades Building (CYB)
   w25774831: studentUnion,   // Diaz Compean Student Union (SU)
   w359599137: internationalHouse, // International House (IH)
   w1078071070: isb,          // Interdisciplinary Science Building (ISB)
