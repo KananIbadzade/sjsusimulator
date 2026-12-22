@@ -101,7 +101,8 @@ test('one crosswalk for each foot crossing, its bars on the road and apart from 
   const ids = crossings.map(([, x]) => x.id), all = crossings.filter(([, x]) => x.striped || x.lined).map(([J, x]) => bars(J, x));
   assert.equal(new Set(ids).size, ids.length);
   assert.ok(ids.length >= 50 && all.length >= 35, `${ids.length} crossings, ${all.length} marked`);
-  for (const b of all) assert.ok(b.length === 2 || b.length >= 7, `${b.length} bars`);
+  for (const b of all) assert.ok(b.length >= 2, `${b.length} bars`);
+  assert.ok(all.filter(b => b.length < 7).length <= 1, 'only the short crossing at the 10th Street island has few bars');
   assert.ok(all.flat(2).every(p => streets.find(...p)?.kind === 'road'));
   const mid = b => [0, 1].map(h => b.reduce((s, p) => s + p[h], 0) / 4);
   all.forEach((a, i) => all.slice(i + 1).forEach(b => a.forEach(p => b.forEach(q => { if (Math.hypot(p[0][0] - q[0][0], p[0][1] - q[0][1]) < 6) assert.ok(!inside([q], ...mid(p)) && !p.some(c => inside([q], ...c))); }))));

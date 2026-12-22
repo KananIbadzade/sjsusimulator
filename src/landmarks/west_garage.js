@@ -4,7 +4,7 @@
 //   exterior switchback stair towers (4th St central tower, NE Paseo de San Carlos tower, SE San Salvador tower).
 // - Solid North shear wall with ivy bed, benches & bins; clean 2-step NW corner articulation with solid roof caps
 //   and zero floating stick piers; 3-lane 4th St ENTRANCE canopy with ticket kiosks, red/white mechanical barrier arms,
-//   STOP signs, and orange street delineators; vertical-picket stair guardrails & ground chain-link cages;
+//   STOP signs; vertical-picket stair guardrails & ground chain-link cages;
 //   leak-proof full-height stair colliders; aisle lighting, white stall lines, and ~230 instanced sedans & SUVs.
 import { CAR_COLORS, mulberry32, pushOutAABB, buildParkedCars, addBlockText } from './garage_kit.js';
 
@@ -73,7 +73,6 @@ export default function westGarage({ THREE, building, paint, mergeGeometries, ma
     stripe: '#f0eee6',
     yellow: '#e2b636',
     red: '#c63d34',
-    orange: '#e85a2a',
     kioskBlue: '#1f5ea8',
     wood: '#9c6b43',
     binTan: '#bfb6a6',
@@ -354,12 +353,6 @@ export default function westGarage({ THREE, building, paint, mergeGeometries, ma
     emitRect: (s0, s1, ya, yb) => quadU(entU0 - 0.04, ya, yb, s0, s1, -1, C.railDark),
   });
   rampAlongU(-26.8, U_MIN + 0.05, -0.08, Y_L1, -6.2, 9.5, 0.35, C.deckDark);
-  // Concrete street median island with 3 orange flexible traffic delineator bollards on 4th St (New Image 4)
-  box(-29.2, -27.7, -0.25, 0.06, 0.8, 6.2, C.concreteShade);
-  for (const dv of [1.6, 3.5, 5.4]) {
-    box(-28.55, -28.35, 0.06, 0.92, dv - 0.09, dv + 0.09, C.orange);
-    box(-28.56, -28.34, 0.65, 0.78, dv - 0.10, dv + 0.10, C.stripe);
-  }
 
   // =========================================================================
   // 3. INTERNAL RAMPS, COLUMNS & LIGHTING (5 LEVELS)

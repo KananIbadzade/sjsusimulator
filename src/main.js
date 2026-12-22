@@ -158,7 +158,7 @@ export async function main() {
 
   // pre-painted minimap + full map overlay (M) with South Campus Shuttle fast-travel
   const minimap = createMinimap({
-    data, field, playing, miniCanvas: $('minimap'), fullCanvas: $('fullmap'),
+    data, streets, field, playing, miniCanvas: $('minimap'), fullCanvas: $('fullmap'),
     modalEl: $('map-modal'), stopsEl: $('shuttle-stops'),
     onOpen: () => { resetTouch?.(); player.clearInput(); },
     onTravel: (x, z) => { player.go(x, z); banner.update(player.pos, performance.now(), true); },

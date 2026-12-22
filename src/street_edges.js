@@ -21,7 +21,7 @@ import { toPts, inside, closest, Grid } from './geom.js';
 
 const CURB = { height: 0.15, top: 0.25, lip: 0.01 };
 const ROAD = 0.02, BAR = 0.04, TOL = 0.012; // above heightAt; the road follows the ground to TOL, so bars stay on top
-const RADIUS = 5;                   // corner radius (m), judged from photos of the library corner
+const RADIUS = 5;                   // corner radius (m), judged from photos of the library corner; streets.radii has the others
 const RAMP = { depth: 1.5, flare: 1.2, merge: 2.5 }; // run behind the curb, side slopes, joins two ramps closer than this
 const HALF_WALK = 1.3, MIN_WALK = 2.2; // half the sidewalk's width round its mapped line; least depth of paving at a curb
 const OUT = { stop: 19, taper: 10, lift: 0.07, run: 2 }; // an outer street ends 19 m short of its last junction
@@ -62,6 +62,7 @@ export function planStreetEdges({ data, streets }) {
   }
   // A node where only one block ends is the outer end of a street, or a dead end inside campus: its block runs on to it.
   const last = [...nodes.values()].filter(l => l.length === 1).map(([l]) => l);
+  const islands = (streets.islands || []).map(([ax, az, bx, bz, w, paved]) => Object.assign(capsule([ax, az], [bx, bz], w / 2), { paved: !!paved }));
   const junctions = [];
   for (const legs of nodes.values()) if (legs.length > 1) {
     for (const l of legs) {
@@ -71,7 +72,7 @@ export function planStreetEdges({ data, streets }) {
       l.outer = !l.cap;
       l.end = l.block.L - (l.cap ? 0 : l.block.b === 'end' ? 4 : OUT.stop);
     }
-    junctions.push(junction(legs, crossings, data.paths));
+    junctions.push(junction(legs, crossings, data.paths, islands, streets.radii || []));
   }
 
   // Everything drawn, as convex pieces in a grid: which one is under a point, and its height above the ground.
@@ -81,7 +82,6 @@ export function planStreetEdges({ data, streets }) {
     c.box = [Math.min(...x), Math.min(...z), Math.max(...x), Math.max(...z)];
     grid.add(cells.length, ...c.box); cells.push(c);
   };
-  const islands = (streets.islands || []).map(([ax, az, bx, bz, w]) => capsule([ax, az], [bx, bz], w / 2));
   islands.forEach(poly => put({ kind: 'island', poly }));
   for (const J of junctions) {
     for (const c of J.lines) {
@@ -122,7 +122,7 @@ export function planStreetEdges({ data, streets }) {
     }
     paint.push({ ring: J.lines.flatMap(c => c.line.map(s => s.p)), color: palette.road, seam: true });
   }
-  islands.forEach(ring => paint.push({ ring, color: palette.ground }));
+  islands.forEach(ring => paint.push({ ring, color: ring.paved ? palette.sidewalk : palette.ground }));
 
   // The parts of an old way that the new streets do not replace, for ground.js.
   const x = cells.map(c => c.box), region = [Math.min(...x.map(b => b[0])), Math.min(...x.map(b => b[1])), Math.max(...x.map(b => b[2])), Math.max(...x.map(b => b[3]))];
@@ -142,7 +142,7 @@ export function planStreetEdges({ data, streets }) {
   const tree = (x, z, inBuilding) => {
     const at = grid.at(x, z).length ? find(x, z) : null;
     if (!at) return null;
-    if (at.kind === 'island') return { x, z, move: 0 };
+    if (at.kind === 'island') return at.poly.paved ? { why: 'on a paved island' } : { x, z, move: 0 };
     if (!edges) {
       edges = new Grid(8); const pad = 3;
       for (const J of junctions) for (const c of J.lines) for (const g of c.segs) { const [a, b] = [g.p.p, g.q.p]; edges.add({ c, g }, Math.min(a[0], b[0]) - pad, Math.min(a[1], b[1]) - pad, Math.max(a[0], b[0]) + pad, Math.max(a[1], b[1]) + pad); }
@@ -166,7 +166,7 @@ export function planStreetEdges({ data, streets }) {
   let joints = null;
   return {
     junctions, cells, find, lift, covers, paint, outside, tree,
-    draw(kit) { junctions.forEach(j => drawJunction(j, kit)); islands.forEach(r => drawIsland(r, kit)); joints = jointCells(junctions, lift, kit); },
+    draw(kit) { junctions.forEach(j => drawJunction(j, kit)); islands.forEach(r => drawIsland(r, kit)); (streets.pads || []).forEach(p => tools(kit).fill(toPts(p), CURB.height, kit.colour(palette.sidewalk))); joints = jointCells(junctions, lift, kit); },
     get joints() { return joints?.group; },
     update: cam => joints?.update(cam),
   };
@@ -211,10 +211,10 @@ function behind(side, s, zone, paved) {
   return { f, b };
 }
 
-function junction(legs, crossings, old) {
-  const node = legs[0].node, J = { node, legs };
+function junction(legs, crossings, old, islands, radii) {
+  const node = legs[0].node, J = { node, legs, islands };
   legs.sort((a, b) => Math.atan2(a.u[1], a.u[0]) - Math.atan2(b.u[1], b.u[0])); // clockwise on the map
-  J.lines = legs.map((a, i) => corner(J, a, legs[(i + 1) % legs.length], old));
+  J.lines = legs.map((a, i) => corner(J, a, legs[(i + 1) % legs.length], old, radii));
   for (const l of legs) if (l.cap) J.lines.push(cap(l));
   J.crossings = crossings.map(w => crossing(J, w)).filter(Boolean);
   for (const c of J.lines) finish(J, c);
@@ -240,7 +240,7 @@ function junction(legs, crossings, old) {
 }
 
 // The curb line of the block between leg A (on its right) and leg B (on its left).
-function corner({ node }, A, B, old) {
+function corner({ node }, A, B, old, radii) {
   const straight = dot(A.u, B.u) < -0.9; // the far side of a T-junction: no corner
   const sides = [A.sides[1], B.sides[0]].map((d, i) => {
     const l = d.leg, other = i ? A.sides[1] : B.sides[0], oldHalf = l.block.w / 2, e = l.axis(l.end);
@@ -274,11 +274,12 @@ function corner({ node }, A, B, old) {
     const near = [a, b].map(q => { const s = 14, o = q.at(s).p, z = q.d.zone(s); return { u: q.leg.u, curb: dot(sub(o, node), q.n(0)), back: dot(sub(q.back(s, z, true).b, node), q.n(0)) }; });
     const cross = (ka, kb) => { const p = add(node, a.n(0), ka); return add(p, a.leg.u, meet(p, a.leg.u, add(node, b.n(0), kb), b.leg.u)); };
     const K = cross(near[0].curb, near[1].curb), M = cross(near[0].back, near[1].back), half = Math.acos(clamp(dot(a.leg.u, b.leg.u) / 2 + 0.5) * 2 - 1) / 2;
-    const tan = RADIUS / Math.tan(half), O = add(K, unit(add(a.leg.u, b.leg.u, 1)), RADIUS / Math.sin(half));
+    const radius = radii.find(([x, z]) => len(sub(K, [x, z])) < 3)?.[2] ?? RADIUS;
+    const tan = radius / Math.tan(half), O = add(K, unit(add(a.leg.u, b.leg.u, 1)), radius / Math.sin(half));
     for (const q of sides) { q.corner = dot(sub(K, node), q.leg.u); q.from = q.corner + tan; q.own = Math.max(q.from, dot(sub(M, node), q.leg.u)); }
     const ta = sub(a.at(a.from).p, O), a0 = Math.atan2(ta[1], ta[0]), tb = sub(b.at(b.from).p, O);
     let turn = Math.atan2(tb[1], tb[0]) - a0; turn = Math.atan2(Math.sin(turn), Math.cos(turn));
-    const steps = Math.ceil(Math.abs(turn) * RADIUS / 0.8), r0 = len(ta), r1 = len(tb);
+    const steps = Math.ceil(Math.abs(turn) * radius / 0.8), r0 = len(ta), r1 = len(tb);
     for (let k = 1; k < steps; k++) { const t = a0 + turn * k / steps, n = [-Math.cos(t), -Math.sin(t)]; arc.push({ p: add(O, n, -mix(r0, r1, k / steps)), n }); }
     c.M = M;
   }
@@ -327,10 +328,17 @@ function oldEdge(p, u, n, from, back, old) {
 }
 
 // A foot crossing of one leg. OSM ends both crossings of a corner on one shared point, which would lay them over each
-// other; each end is moved out along the street until the crossing is clear of the other street's curb line.
+// other; each end is moved out along the street until the crossing is clear of the other street's curb line. An end on a
+// raised island stays where it is mapped, and a short crossing from an island to the curb is a link, not across the street.
 function crossing(J, w) {
   const a = w.pts[0], b = w.pts[w.pts.length - 1], d = sub(b, a);
   if (Math.min(len(sub(a, J.node)), len(sub(b, J.node))) > 260) return null;
+  const onIsland = [a, b].map(q => J.islands.some(r => r.paved && (inside([r], ...q) || r.some(p => len(sub(p, q)) < 1))));
+  const striped = STRIPED.has(w.m || w.t?.['crossing:markings']);
+  if (onIsland[0] !== onIsland[1] && len(d) < 8 && len(sub(a, J.node)) < 30) {
+    const [p, q] = onIsland[0] ? [a, b] : [b, a], v = unit(sub(q, p));
+    return { id: w.id, a: p, b: add(q, v, 1.5), link: true, width: w.g ? CROSS.width : w.w, moved: [0, 0], striped };
+  }
   for (const l of J.legs) {
     const S = len(sub(mix2(a, b, 0.5), J.node));
     if (S > l.end + 20 || dot(sub(mix2(a, b, 0.5), J.node), l.u) < 2) continue;
@@ -339,16 +347,17 @@ function crossing(J, w) {
     const s = dot(sub(add(a, d, t), J.node), l.u);
     if (s < 0 || s > l.end - 1) continue;
     const width = w.g ? CROSS.width : w.w, sides = [J.lines.find(c => c.sides[1]?.leg === l).sides[1], J.lines.find(c => c.sides[0]?.leg === l && !c.capped).sides[0]];
-    if (len(d) < sides[0].d.curb(s) + sides[1].d.curb(s) - 4) continue; // too short to cross this street: a crossing of a driveway
-    const ends = [a, b].map(q => {
+    if (len(d) < sides[0].d.curb(s) + sides[1].d.curb(s) - 5) continue; // too short to cross this street: a crossing of a driveway
+    const ends = [a, b].map((q, i) => {
+      if (onIsland[i]) return q;
       const o = sub(q, J.node), side = sides[dot(sub(q, e.p), right) > 0 ? 1 : 0];
       return add(q, l.u, side.corner ? Math.max(0, side.corner + CROSS.clear + width / 2 - dot(o, l.u)) : 0);
     });
     // run it past both curbs, so the ramps are found where the mapped line stops short
     const v = unit(sub(ends[1], ends[0])), t0 = dot(sub(ends[0], e.p), right), t1 = dot(sub(ends[1], e.p), right), sign = Math.sign(t1 - t0), k = Math.abs(dot(v, right));
-    const need = [sides[sign > 0 ? 0 : 1], sides[sign > 0 ? 1 : 0]].map(q => q.d.curb(s) + 0.6);
+    const need = [sides[sign > 0 ? 0 : 1], sides[sign > 0 ? 1 : 0]].map((q, i) => (onIsland[i] ? 0 : q.d.curb(s) + 0.6));
     const p = add(ends[0], v, -Math.max(0, need[0] - Math.abs(t0)) / k), q = add(ends[1], v, Math.max(0, need[1] - Math.abs(t1)) / k);
-    return { id: w.id, a: p, b: q, leg: l, s, u: e.u, right, width, moved: [a, b].map((q0, i) => len(sub(q0, ends[i]))), mark: w.t?.['crossing:markings'], striped: STRIPED.has(w.m || w.t?.['crossing:markings']), lined: (w.m || w.t?.['crossing:markings']) === 'lines' };
+    return { id: w.id, a: p, b: q, leg: l, s, u: e.u, right, width, moved: [a, b].map((q0, i) => len(sub(q0, ends[i]))), mark: w.t?.['crossing:markings'], striped, lined: (w.m || w.t?.['crossing:markings']) === 'lines' };
   }
   return null;
 }
@@ -478,11 +487,26 @@ function drawIsland(ring, kit) {
     if (len(sub(p, q)) < 0.01) return;
     face(p, q, CURB.height, CURB.height, -0.05, n, colour(palette.curbFace)); fill([p, q, inner[(i + 1) % ring.length], inner[i]], CURB.height, colour(palette.curbTop));
   });
-  fill(inner, CURB.height, colour(palette.ground));
+  fill(inner, CURB.height, colour(ring.paved ? palette.sidewalk : palette.ground));
 }
 
-// White bars of a crosswalk, each along the street and cut off short of the curb: [[a, b, c, d], ...].
+// White bars of a crosswalk: [[a, b, c, d], ...]. Where two crosswalks of a corner touch, the second one leaves its bar out.
 export function bars(J, x) {
+  const touch = (p, q) => p.some(c => inside([q], ...c)) || q.some(c => inside([p], ...c));
+  return x.bars ||= barsOf(J, x).filter(b => !J.crossings.slice(0, J.crossings.indexOf(x)).some(y => (y.striped || y.lined) && bars(J, y).some(q => touch(b, q))));
+}
+
+// Each bar runs along the street and is cut off short of the curb.
+function barsOf(J, x) {
+  if (x.link) { // from an island to the curb: bars square to the walk, only where the road is clear
+    const v = unit(sub(x.b, x.a)), n = [-v[1], v[0]], h = x.width / 2, out = [], edges = J.lines.flatMap(c => c.line.slice(1).map((s, i) => [...c.line[i].p, ...s.p]));
+    const ok = p => J.road.some(q => inside([q], ...p)) && !J.islands.some(q => inside([q], ...p)) && edges.every(s => closest(...p, ...s)[2] > CROSS.inset ** 2);
+    for (let t = 0; t + CROSS.bar < len(sub(x.b, x.a)); t += CROSS.pitch) {
+      const bar = [[t, -h], [t, h], [t + CROSS.bar, h], [t + CROSS.bar, -h]].map(([k, m]) => add(add(x.a, v, k), n, m));
+      if (bar.every(ok) && ok(mix2(bar[0], bar[2], 0.5))) out.push(bar);
+    }
+    return out;
+  }
   const { u, right: r } = x, d = sub(x.b, x.a), out = [], o = x.leg.axis(x.s).p, sides = x.leg.sides.map(q => q.curb(x.s));
   const t0 = dot(sub(x.a, o), r), t1 = dot(sub(x.b, o), r), lo = Math.min(t0, t1), hi = Math.max(t0, t1), reach = len(d) / 2 + 4, m = mix2(x.a, x.b, 0.5);
   const near = J.lines.flatMap(c => c.line.slice(1).map((s, i) => [...c.line[i].p, ...s.p])).filter(s => closest(...m, ...s)[2] < reach * reach);
@@ -499,6 +523,7 @@ export function bars(J, x) {
     const edge = t > sides[1] - 6 || t < -sides[0] + 6; // only bars near a curb can be cut by it
     let a = edge ? null : -h, b = edge ? null : h;
     if (edge) for (let s = -h; s <= h + 1e-6; s += 0.25) if (side.every(p => clear(add(p, u, s)))) { a ??= s; b = s; }
+    if (J.islands.some(q => [-h, 0, h].some(m => side.some(p => inside([q], ...add(p, u, m)))))) continue;
     if (a !== null && b - a > x.width * 0.6) out.push([add(side[0], u, a), add(side[0], u, b), add(side[1], u, b), add(side[1], u, a)]);
   }
   return out;
