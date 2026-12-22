@@ -53,6 +53,7 @@ import spartanComplex from './spartan_complex.js';
 import spartanMemorial from './spartan_memorial.js';
 import facultyOffices from './faculty_offices.js';
 import dwightBentelHall from './dwight_bentel_hall.js';
+import washburnHall from './washburn_hall.js';
 import itBuilding from './it_building.js';
 import spartanRoseGarden from './spartan_rose_garden.js';
 import centralClassroom, { paseoSanAntonioPlaza } from './central_classroom.js';
@@ -109,6 +110,7 @@ export const LANDMARKS = {
   w25780815: spartanMemorial,  // Spartan Memorial Chapel (SPM)
   w25774806: facultyOffices,   // Faculty Offices Building (FOB)
   w25774647: dwightBentelHall,  // Dwight Bentel Hall (DBH)
+  r10631685: washburnHall,      // Washburn Hall (WSH)
   w25775903: itBuilding,       // Information Technology (IT / University Technology Services)
   w791962171: null,            // IT Building SW mechanical screen enclosure (modeled inside itBuilding)
   w25774674: centralClassroom, // Central Classroom Building (CCB)
