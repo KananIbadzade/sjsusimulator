@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#0055a2"/>
+  <rect x="2.5" y="2.5" width="59" height="59" rx="11.5" fill="none" stroke="#e5a823" stroke-width="2.5"/>
+  <!-- Sweeping gold Spartan helmet plume -->
+  <path d="M13 43 C9 29 14 13 29 9 C39 6 48 10 52 17 L44 21 C41 16 35 14 29 16 C21 19 18 29 21 40 Z" fill="#e5a823"/>
+  <path d="M21 39 C18 28 21 19 29 16 C35 14 40 16 44 20 L41 23 C38 20 34 19 30 20 C24 22 22 29 24 37 Z" fill="#f7cf63"/>
+  <!-- Corinthian helmet dome, brow ridge, nose guard, and tapered cheek guard -->
+  <path d="M22 38 C21 27 26 19 36 19 C44 19 49 24 50 32 L52 36 L47 37 L45 31 L36 31 L36 37 L48 39 L44 52 L35 54 L36 43 L28 45 L30 53 L22 50 C21 46 22 42 22 38 Z" fill="#fffefa"/>
+  <!-- Deep navy visor & face opening -->
+  <path d="M36 31 L45 31 L47 37 L36 37 Z" fill="#082542"/>
+  <path d="M36 43 L35 54 L30 53 L28 45 Z" fill="#082542"/>
+  <!-- Clean gold brow trim -->
+  <path d="M24 28 C27 23 32 21 38 21 C43 21 47 24 49 28 L46 29 C44 26 41 24 37 24 C32 24 28 26 26 30 Z" fill="#e5a823"/>
+</svg>

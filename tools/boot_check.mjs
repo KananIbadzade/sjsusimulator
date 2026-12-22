@@ -14,6 +14,8 @@ const MIME = {
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.gz': 'application/octet-stream',
+  '.svg': 'image/svg+xml',
+  '.jpg': 'image/jpeg',
 };
 
 if (!existsSync(join(DIST, 'index.html'))) {

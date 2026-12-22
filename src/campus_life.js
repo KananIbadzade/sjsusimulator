@@ -93,7 +93,15 @@ export function createSquirrels(heightAt) {
       mesh.computeBoundingSphere();
     }
   }
-  return { mesh, update };
+  function nearest(x, z) {
+    let best = null;
+    for (const a of animals) {
+      const dist = Math.hypot(x - a.x, z - a.z);
+      if (!best || dist < best.dist) best = { dist, curious: a.curious };
+    }
+    return best;
+  }
+  return { mesh, update, nearest };
 }
 
 // Local walking axes along 7th Street and the perpendicular Paseo de San Carlos.

@@ -81,7 +81,9 @@ if (!scriptMatch) {
 const bootScriptHash = createHash('sha256').update(scriptMatch[1]).digest('base64');
 writeFileSync(join(DIST, 'index.html'), html);
 
-// 6. Copy packed gzip datasets only (never raw data/*.json)
+// 6. Copy static site icons/previews and packed gzip datasets only (never raw data/*.json)
+cpSync(join(ROOT, 'favicon.svg'), join(DIST, 'favicon.svg'));
+cpSync(join(ROOT, 'og-preview.jpg'), join(DIST, 'og-preview.jpg'));
 cpSync(packDir, join(DIST, 'data', 'pack'), { recursive: true });
 
 // 7. Write Cloudflare Pages security and cache headers

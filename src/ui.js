@@ -16,27 +16,38 @@ const state = document.body.dataset;
 const settings = $('settings');
 export const playing = () => state.screen === 'play' && !settings.open;
 
-function setupSettings(player, quality) {
-  const slider = $('sensitivity'), hours = $('hours'), qualities = $('qualities');
+function setupSettings(player, quality, ambience) {
+  const slider = $('sensitivity'), hours = $('hours'), qualities = $('qualities'), audio = $('audio');
   let saved;
   try { saved = JSON.parse(localStorage.getItem('sjsu.settings')); } catch { /* Use defaults. */ }
   let hour = TIMES.some(t => t.hour === saved?.hour) ? saved.hour : 14;
   let qual = QUALITY_MODES.some(q => q.id === saved?.quality) ? saved.quality : quality.state().mode;
+  let sfx = saved?.sfx !== false, music = saved?.music !== false;
   if (Number.isFinite(saved?.sensitivity)) slider.value = saved.sensitivity;
+
+  const sfxBtn = document.createElement('button'), musicBtn = document.createElement('button');
+  audio.append(sfxBtn, musicBtn);
 
   function apply(save) {
     player.state.sensitivity = slider.valueAsNumber;
     $('speed').value = `${slider.value}×`;
     setHour(hour);
     quality.setMode(qual);
+    ambience?.setOptions({ sfx, music });
+    sfxBtn.textContent = `Sound: ${sfx ? 'On' : 'Off'}`;
+    sfxBtn.setAttribute('aria-pressed', String(sfx));
+    musicBtn.textContent = `Music: ${music ? 'On' : 'Off'}`;
+    musicBtn.setAttribute('aria-pressed', String(music));
     for (const btn of hours.children) btn.setAttribute('aria-pressed', String(+btn.value === hour));
     for (const btn of qualities.children) btn.setAttribute('aria-pressed', String(btn.value === qual));
     if (save) {
       try {
-        localStorage.setItem('sjsu.settings', JSON.stringify({ hour, quality: qual, sensitivity: player.state.sensitivity }));
+        localStorage.setItem('sjsu.settings', JSON.stringify({ hour, quality: qual, sensitivity: player.state.sensitivity, sfx, music }));
       } catch { /* Settings still work without persistent storage. */ }
     }
   }
+  sfxBtn.onclick = () => { sfx = !sfx; apply(true); };
+  musicBtn.onclick = () => { music = !music; apply(true); };
   for (const time of TIMES) {
     const button = document.createElement('button');
     button.textContent = time.label;
@@ -55,12 +66,12 @@ function setupSettings(player, quality) {
   apply(false);
 }
 
-export function createUI(camera, player, campus, quality) {
+export function createUI(camera, player, campus, quality, ambience) {
   const curtain = $('curtain'), sight = $('sight');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let elapsed = 0, transition = 0;
   state.screen = campus ? 'title' : 'play';
-  setupSettings(player, quality);
+  setupSettings(player, quality, ambience);
   $('title-settings').onclick = $('game-settings').onclick = () => {
     if (transition) return;
     if (document.pointerLockElement) document.exitPointerLock();
