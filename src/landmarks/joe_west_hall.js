@@ -1,22 +1,17 @@
 // landmarks/joe_west_hall.js: Joe West Hall (JWH, OSM w25774755) + Joe West / Dining Commons Blue Skybridge (OSM w1020998411).
 //
-// Modeled directly from Photos 2, 6, 9, 10, and 12:
-// - 12-story iconic mid-century brutalist cream-beige concrete tower (h = 34.3 m, exact 38-vertex OSM footprint).
-// - Warm sandy cream-beige concrete walls (#e4d9c5) with signature deep 3D projecting rectangular concrete window hood
-//   boxes (shroud frames projecting ~0.72 m outward with deeply recessed dark windows & varied warm night glow).
-// - Recessed open-air center balcony stacks on the broad East & West facades with shaded warm-taupe backing wells,
-//   horizontal floor slabs, and crisp balcony railings flanking a central vertical hood-box spine.
-// - Signature rooftop open-air concrete pergola bridge beam with twin rectangular sky-cutouts spanning the East center
-//   bay (Photos 2 & 6), plus central stepped cream mechanical penthouse.
-// - Raised ground-floor concrete entry terrace on the East plaza frontage with wide central concrete entrance stairs,
-//   crisp white metal perimeter guardrails, dark wrought-iron flanking fence, and recessed glazed lobby.
-// - joeWestSkybridge (OSM w1020998411): elevated connector walkway linking Joe West Hall to Dining Commons with its
-//   distinctive bright blue canopy roof (Photos 10 & 12), glazed side walls, and structural concrete columns.
+// Seen: the south-east corner photo (Wikimedia Commons, from E San Salvador Street, looking north-west), the campus overhead
+// picture, an SJSU housing photo of the east side (from the north-east, 2000s) and two archive photos of the architect's model
+// (Calisphere: one of the east side, one of the south and west sides).
+// Measured (2020 LiDAR): roof 34.75, all parapets, corner boxes and the middle box, the recess in each side, the roof beams and
+// their four openings, the west fins, the balconies above the ground floor, the bridge deck, its rails and its canopy.
+// Inferred: window sizes, all details of the north and west walls below the first bedroom floor, the entrance doors, the
+// ground floor under the wings, the bridge pier and posts. All numbers below are world heights and campus-frame metres.
 
-const CAMPUS_T = -0.533;
+const CAMPUS_T = -0.5385;
 const COS_T = Math.cos(CAMPUS_T);
 const SIN_T = Math.sin(CAMPUS_T);
-const Y_SINK = -0.70; // how far walls and piers reach below the pad
+const Y_FOOT = -1.6; // walls and piers reach below the lowest ground here
 
 function uvToXZ(u, v) {
   return [u * COS_T - v * SIN_T, u * SIN_T + v * COS_T];
@@ -141,9 +136,10 @@ function createBuilder(THREE, paint, mergeGeometries, material) {
     for (const e of edges) wallQuad(e, 0, e.len, y0, y1, 0, hex, glow);
   }
 
-  function ringCap(pts, y, hex, glow = 0) {
+  function ringCap(pts, y, hex, glow = 0, holes = []) {
     const contour = pts.map(([x, z]) => new THREE.Vector2(x, z));
-    const tris = THREE.ShapeUtils.triangulateShape(contour, []);
+    const tris = THREE.ShapeUtils.triangulateShape(contour, holes.map(h => h.map(([x, z]) => new THREE.Vector2(x, z))));
+    pts = [...pts, ...holes.flat()];
     const arr = bucket(hex, glow);
     for (const [i0, i1, i2] of tris) {
       const a = pts[i0], b = pts[i1], c = pts[i2];
@@ -153,19 +149,37 @@ function createBuilder(THREE, paint, mergeGeometries, material) {
     }
   }
 
-  // Iconic Joe West Hall 3D projecting rectangular concrete window hood box (shroud frame + dark recessed window!)
-  // Uses just 4 frame slabs (top, bottom, left, right) + recessed glass quad so shadows read sharply like Photo 6!
+  // Deep concrete window box: four slabs around a dark window, with two bars near the front.
   function windowHood(e, sMid, y0, y1, w, depth, frameHex, shadeHex, glassHex, glow) {
     const t = 0.16;
     const s0 = sMid - w * 0.5, s1 = sMid + w * 0.5;
-    // Recessed dark window glass + subtle center mullion
-    wallQuad(e, s0 + t, s1 - t, y0 + t, y1 - t, 0.06, glassHex, glow);
-    wallQuad(e, sMid - 0.04, sMid + 0.04, y0 + t, y1 - t, 0.09, shadeHex);
+    wallQuad(e, s0 + t, s1 - t, y0 + t, y1 - t, depth * 0.4, glassHex, glow);
+    for (const s of [sMid - 0.08, s1 - t - 0.28]) wallQuad(e, s, s + 0.18, y0 + t, y1 - t, depth * 0.7, shadeHex);
     // Projecting 3D concrete hood surround (top eyebrow, bottom sill, left & right cheek fins)
     edgeBox(e, s0, s1, y1 - t, y1, 0.0, depth, frameHex);
     edgeBox(e, s0, s1, y0, y0 + t, 0.0, depth * 0.85, frameHex);
     edgeBox(e, s0, s0 + t, y0 + t, y1 - t, 0.0, depth * 0.92, frameHex, 0, true);
     edgeBox(e, s1 - t, s1, y0 + t, y1 - t, 0.0, depth * 0.92, frameHex, 0, true);
+  }
+
+  // Bar with a sloped top from (u0, y0) to (u1, y1), h thick
+  function slope(u0, y0, u1, y1, v0, v1, h, hex) {
+    const p = (u, y, v) => { const [x, z] = uvToXZ(u, v); return [x, y, z]; }, arr = bucket(hex);
+    const [a, b, c, d] = [p(u0, y0, v0), p(u1, y1, v0), p(u1, y1, v1), p(u0, y0, v1)];
+    const [e, f, g, k] = [a, b, c, d].map(([x, y, z]) => [x, y - h, z]);
+    for (const [q, r, s, t] of [[a, d, c, b], [e, f, g, k], [a, b, f, e], [d, k, g, c], [b, c, g, f], [a, e, k, d]]) { tri(arr, q, r, s); tri(arr, q, s, t); }
+  }
+
+  // Four thin walls around a rectangle: roof openings and the edges of the roof boxes
+  function rim(u0, u1, v0, v1, y0, y1, hex, t = 0.25) {
+    for (const [a, b, c, d] of [[u0, u1, v0, v0 + t], [u0, u1, v1 - t, v1], [u0, u0 + t, v0, v1], [u1 - t, u1, v0, v1]]) uvBox(a, b, y0, y1, c, d, hex);
+  }
+
+  // Railing 1.1 m high along u or v on a floor at y
+  function rail(u0, u1, v0, v1, y, hex) {
+    for (const [a, b] of [[1.02, 1.1], [0.1, 0.16]]) uvBox(u0 - 0.03, u1 + 0.03, y + a, y + b, v0 - 0.03, v1 + 0.03, hex);
+    const n = Math.max(1, Math.round((u1 - u0 + v1 - v0) / 0.45));
+    for (let i = 0; i <= n; i++) { const u = u0 + (u1 - u0) * i / n, v = v0 + (v1 - v0) * i / n; uvBox(u - 0.02, u + 0.02, y, y + 1.02, v - 0.02, v + 0.02, hex, 0, true); }
   }
 
   function finish(cx, y0, cz) {
@@ -185,211 +199,169 @@ function createBuilder(THREE, paint, mergeGeometries, material) {
     return mesh;
   }
 
-  return { wallQuad, box, edgeBox, uvBox, ringWalls, ringCap, windowHood, finish };
+  return { wallQuad, box, edgeBox, uvBox, ringWalls, ringCap, windowHood, slope, rim, rail, finish };
 }
 
-export default function joeWestHall({ THREE, building, paint, mergeGeometries, material }) {
-  const { cx, cz, pts, edges } = prepareFootprint(building);
-  // The hall stands in a sunken yard, but its entry terrace and storeys are level with the walk on the quad side. They hang
-  // from the roof at fixed heights, and only the base reaches down to the yard.
-  const H = 34.3, yBase = building.top - H;
-  const Y_FOOT = Y_SINK + building.base - yBase;
+// Pushes the player out of solid boxes [u0, u1, v0, v1, y0, y1]
+const blockBoxes = boxes => (pos, r) => {
+  let [u, v] = xzToUV(pos.x, pos.z);
+  for (const [u0, u1, v0, v1, y0, y1] of boxes) {
+    if (pos.y > y1 - 0.3 || pos.y + 1.8 < y0) continue;
+    const d = [u - u0 + r, u1 + r - u, v - v0 + r, v1 + r - v], m = Math.min(...d);
+    if (m <= 0) continue;
+    if (m === d[0]) u = u0 - r; else if (m === d[1]) u = u1 + r; else if (m === d[2]) v = v0 - r; else v = v1 + r;
+    [pos.x, pos.z] = uvToXZ(u, v);
+  }
+};
+
+// Outlines, clockwise from the north-west corner. In WALLS the third value describes the wall from this corner to the next one:
+// t tower, w wing, r recess, b balcony shaft, g west window wall; the number is the count of window-box stacks. In ROOF it is the parapet top.
+const WALLS = [[172.6, 203.2], [176.8, 203.2], [176.8, 207.6, 'r2'], [186.7, 207.6], [186.7, 203.3, 't1'], [191, 203.3], [191, 199], [195.2, 199, 't1'],
+  [195.2, 203.6], [197, 203.6, 't1'], [197, 207.8], [197.6, 207.8, 't1'], [197.6, 212.2], [195.4, 212.2, 'w2'], [195.4, 220.8], [190.9, 220.8, 'b'],
+  [190.9, 225], [192.4, 225, 'r1'], [192.4, 233], [190.9, 233, 'b'], [190.9, 237.2], [195.4, 237.2, 'w2'], [195.4, 245.8], [197.6, 245.8, 't1'],
+  [197.6, 250.1], [197, 250.1, 't1'], [197, 254.5], [195.3, 254.5, 't1'], [195.3, 259], [191.1, 259], [191.1, 254.8, 't1'], [186.7, 254.8],
+  [186.7, 250.3, 'r2'], [176.9, 250.3], [176.9, 254.8], [172.5, 254.8, 't1'], [172.5, 250.2], [171.1, 250.2, 't2'], [171.7, 241], [175.5, 241, 'w1'],
+  [175.5, 236.8], [180.4, 236.8, 'b'], [180.4, 232.8], [178.5, 232.8, 'g'], [178.5, 225.1], [180.4, 225.1, 'b'], [180.4, 221.1], [175.5, 221.1, 'w1'],
+  [175.5, 217.1], [171.6, 217.1, 't1'], [171.6, 212.1], [170.9, 212.1, 't1'], [170.9, 207.7], [172.6, 207.7, 't1']];
+const ROOF = [[172.6, 203.2, 36.8], [176.8, 203.2, 36.8], [176.8, 205.9], [186.7, 205.9, 37.4], [186.7, 203.3, 37.4], [191, 203.3, 36.8], [191, 199, 36.8],
+  [195.2, 199, 36.8], [195.2, 203.6, 36.8], [197, 203.6, 36.8], [197, 207.8], [197.6, 207.8], [197.6, 212.2], [196.6, 212.2], [196.6, 245.8], [197.6, 245.8],
+  [197.6, 250.1], [197, 250.1, 36.8], [197, 254.5, 36.8], [195.3, 254.5, 36.8], [195.3, 259, 36.8], [191.1, 259, 36.8], [191.1, 254.8, 37.4], [186.7, 254.8, 37.4],
+  [186.7, 252.1], [176.9, 252.1, 36.8], [176.9, 254.8, 36.8], [172.5, 254.8, 36.8], [172.5, 250.2], [171.1, 250.2], [171.7, 241], [174.5, 241],
+  [174.5, 217.1], [171.6, 217.1], [171.6, 212.1], [170.9, 212.1], [170.9, 207.7], [172.6, 207.7, 36.8]];
+// Below the bedrooms the walls stand further back on the east side (WALLS 13..22) and on the west side (39..48).
+const LOWER = [...WALLS.slice(0, 13), [192.4, 212.2], [192.4, 245.8], ...WALLS.slice(23, 39), [178.6, 241], [178.6, 217.1], ...WALLS.slice(49)];
+const HOLES = [[192.6, 195.6, 222.2, 225], [192.6, 195.6, 233.2, 235.4], [175.6, 178.4, 222.1, 225], [175.6, 178.4, 233, 236.2]];
+const Y_ROOF = 34.75, Y_BEAM = 33.9, Y_UP = 7.3, DECK = 3.8, FLOOR = 2.6;
+
+export default function joeWestHall({ THREE, heightAt, paint, mergeGeometries, material }) {
+  const outline = list => prepareFootprint({ rings: [list.map(([u, v]) => uvToXZ(u, v))], box: [0, 0, 0, 0] });
+  const walls = outline(WALLS), roof = outline(ROOF), lower = outline(LOWER);
   const b = createBuilder(THREE, paint, mergeGeometries, material);
 
   const C = {
-    concrete: '#e4d9c5',      // warm sandy cream-beige concrete (Photos 2, 6, 9, 10)
-    concreteLit: '#efe6d6',   // crisp sunlit hood boxes & rooftop bridge beam
-    concreteShade: '#cbbba3', // subtle floor seams & shaded lower concrete
-    balconyWell: '#ae9d88',   // deep warm-taupe recessed open-air balcony wells (Photo 6!)
-    balconySlab: '#dfd3be',   // balcony floor decks
-    railingWhite: '#ebe7de',  // crisp white ground terrace guardrails (Photo 6!)
-    railingDark: '#363b40',   // dark wrought-iron fence & balcony handrails
+    concrete: '#f4ddd0',      // pink-cream sunlit walls
+    concreteLit: '#fbeadc',   // window boxes
+    concreteShade: '#d6bcae', // window bars, base under the entrance
+    recess: '#d2aa9d', recessBox: '#cba698', // darker pink in the recesses
+    railingWhite: '#ebe7de',  // rails and the fence
     glass: '#293540',         // deeply recessed dark windows inside concrete hoods
-    lobbyGlass: '#324d60',    // ground-floor entry lobby glass
-    stairs: '#c9c2b5',        // wide central concrete entry stairs (Photo 6!)
-    roof: '#ccc4b5',          // flat concrete roof deck
-    pentWall: '#ddd2be',      // central rooftop mechanical penthouse
-    louver: '#464d54',        // mechanical louver bands
+    westGlass: '#4a7396', door: '#2b4a80', // window wall behind the bridge, east door
+    yellow: '#e3c062',        // landing and stair sides
+    stairs: '#c9c2b5', roof: '#968d86',
   };
 
-  const yPodium = 4.2;        // ground entry floor height
-  const yRoof = H - 0.30;
-  const upperFloors = 10;     // 10 upper dorm stories above ground/mezzanine = 12 stories total
-  const floorH = (H - 1.15 - yPodium) / upperFloors;
-
-  // 1. Exact 38-vertex footprint shell (sunk -0.70 m below building.base)
-  b.ringWalls(edges, Y_FOOT, yPodium, C.concreteShade);
-  b.ringWalls(edges, yPodium, H, C.concrete);
-  b.ringCap(pts, yRoof, C.roof);
-
-  // Parapet coping cap along perimeter
-  for (const e of edges) {
-    if (e.len < 0.7) continue;
-    const s0 = e.startConvex ? -0.10 : 0.28;
-    const s1 = e.endConvex ? e.len + 0.10 : e.len - 0.28;
-    if (s1 - s0 > 0.15) b.edgeBox(e, s0, s1, yRoof, H + 0.22, -0.28, 0.10, C.concreteLit);
-  }
-
-  // 2. Facade detailing tailored to Photo 6 (broad East face e#13), Photo 10 (West face e#31), and stepped corner towers
-  for (let ei = 0; ei < edges.length; ei++) {
-    const e = edges[ei];
-    if (e.len < 3.6) continue;
-
-    const isEastBroad = e.nu > 0.8 && e.len > 25.0; // e#13: Main broad East face (Photo 6!)
-    const isWestBroad = e.nu < -0.8 && e.len > 18.0; // e#31: Broad West face facing Dining Commons (Photo 10!)
-    const isBroadCenter = isEastBroad || isWestBroad;
-
-    if (isBroadCenter) {
-      // Broad East & West faces feature TWO recessed open-air balcony stacks flanking a central hood-box column,
-      // plus outer pairs of iconic 3D projecting concrete window hood columns (exact match to Photo 6!)
-      const L = e.len;
-      const mid = L * 0.5;
-      const recW = isEastBroad ? 4.6 : 3.8;
-      const recOff = isEastBroad ? 4.4 : 3.7;
-      const recA0 = mid - recOff - recW * 0.5, recA1 = mid - recOff + recW * 0.5;
-      const recB0 = mid + recOff - recW * 0.5, recB1 = mid + recOff + recW * 0.5;
-
-      // Ground lobby storefront + deep concrete overhang beam
-      b.wallQuad(e, 1.5, L - 1.5, 0.4, yPodium - 0.45, 0.06, C.lobbyGlass, 0.65);
-      b.edgeBox(e, 0.0, L, yPodium - 0.45, yPodium + 0.15, 0.0, 0.85, C.concreteLit);
-
-      // Recessed open-air balcony stacks (warm shaded taupe wells + concrete balcony floor slabs + railings)
-      for (const [r0, r1] of [[recA0, recA1], [recB0, recB1]]) {
-        b.wallQuad(e, r0, r1, yPodium + 0.15, H - 0.65, 0.035, C.balconyWell);
-        for (let fl = 0; fl < upperFloors; fl++) {
-          const fy = yPodium + fl * floorH;
-          b.edgeBox(e, r0, r1, fy, fy + 0.24, 0.0, 0.36, C.balconySlab);
-          b.edgeBox(e, r0 + 0.08, r1 - 0.08, fy + 0.92, fy + 1.00, 0.26, 0.34, C.railingDark);
-        }
-      }
-
-      // Vertical columns of iconic 3D projecting concrete window hood boxes!
-      // On East broad (33.7 m): 2 outer columns left, 1 center spine column, 2 outer columns right = 5 columns!
-      const hoodCols = isEastBroad
-        ? [2.6, 6.2, mid, L - 6.2, L - 2.6]
-        : [2.4, mid, L - 2.4];
-
-      for (let ci = 0; ci < hoodCols.length; ci++) {
-        const sm = hoodCols[ci];
-        const hoodW = isEastBroad && ci === 2 ? 2.15 : 2.25;
-        for (let fl = 0; fl < upperFloors; fl++) {
-          const fy0 = yPodium + fl * floorH;
-          const hv = roomHash(606 + ei * 17, fl, ci);
-          const glow = hv > 0.64 ? 0.54 : hv > 0.38 ? 0.36 : 0.0;
-          b.windowHood(e, sm, fy0 + 0.42, fy0 + floorH - 0.48, hoodW, 0.72, C.concreteLit, C.concreteShade, C.glass, glow);
-        }
-      }
-
-      // SIGNATURE ROOFTOP OPEN-AIR CONCRETE PERGOLA BRIDGE BEAM WITH TWIN SKY-CUTOUTS (Photo 6!)
-      if (isEastBroad) {
-        const yBeamBot = H - 0.55, yBeamTop = H + 0.65;
-        // Outer fascia beam spanning across the recessed bay
-        b.edgeBox(e, 0.0, L, yBeamBot, yBeamTop, 1.45, 2.35, C.concreteLit);
-        // Solid roof bridge over left, center, and right piers — leaving TWO rectangular sky-cutouts over recA & recB!
-        b.edgeBox(e, 0.0, recA0 + 0.2, yBeamBot, yBeamTop, -0.30, 1.50, C.concreteLit);
-        b.edgeBox(e, recA1 - 0.2, recB0 + 0.2, yBeamBot, yBeamTop, -0.30, 1.50, C.concreteLit);
-        b.edgeBox(e, recB1 - 0.2, L, yBeamBot, yBeamTop, -0.30, 1.50, C.concreteLit);
-        // Bold outer end vertical concrete fin walls rising to meet the pergola beam (Photo 6!)
-        b.edgeBox(e, 0.0, 0.85, Y_FOOT, yBeamTop, 0.0, 2.25, C.concrete, 0, true);
-        b.edgeBox(e, L - 0.85, L, Y_FOOT, yBeamTop, 0.0, 2.25, C.concrete, 0, true);
-      }
-      continue;
-    }
-
-    // All other stepped corner tower faces & end faces (4.1 .. 10.0 m): vertical columns of 3D projecting concrete hood boxes!
-    if (e.len < 4.15) continue;
-    const mStart = e.startConvex ? 0.55 : 0.90;
-    const mEnd = e.endConvex ? 0.55 : 0.90;
-    const span = e.len - mStart - mEnd;
-    if (span < 2.2) continue;
-
-    const nCols = Math.max(1, Math.min(2, Math.floor(span / 3.1)));
-    const colW = span / nCols;
-    for (let ci = 0; ci < nCols; ci++) {
-      const sm = mStart + (ci + 0.5) * colW;
-      const hoodW = Math.min(2.15, colW * 0.72);
-      for (let fl = 0; fl < upperFloors; fl++) {
-        const fy0 = yPodium + fl * floorH;
-        const hv = roomHash(612 + ei * 19, fl, ci);
-        const glow = hv > 0.65 ? 0.52 : hv > 0.40 ? 0.34 : 0.0;
-        b.windowHood(e, sm, fy0 + 0.42, fy0 + floorH - 0.48, hoodW, 0.68, C.concreteLit, C.concreteShade, C.glass, glow);
-      }
+  // 1. Lower walls, bedroom walls and the stacks of window boxes
+  b.ringWalls(lower.edges, Y_FOOT, Y_UP + 0.1, C.concrete);
+  for (const e of walls.edges) {
+    const [kind, n] = WALLS[e.index][2] ?? '', inner = kind === 'r' || kind === 'b';
+    b.wallQuad(e, 0, e.len, Y_UP, Y_ROOF, 0, kind === 'g' ? C.westGlass : inner ? C.recess : C.concrete, kind === 'g' ? 0.3 : 0);
+    for (let ci = 0; ci < +(n ?? 0); ci++) for (let fl = kind === 't' ? -1 : 0; fl < 10; fl++) {
+      const y1 = fl < 0 ? 6.1 : 10.3 + fl * FLOOR, hv = roomHash(606 + e.index * 17, fl, ci);
+      const glow = hv > 0.64 ? 0.5 : hv > 0.38 ? 0.34 : 0.0;
+      b.windowHood(e, e.len * (ci + 0.5) / n, y1 - 1.9, y1, 2.2, 0.85, inner ? C.recessBox : C.concreteLit, inner ? C.recess : C.concreteShade, C.glass, glow);
     }
   }
+  for (let fl = 0; fl < 10; fl++) {
+    const y = 8.1 + fl * FLOOR;
+    for (const [u, v0, v1, d] of [[192.3, 220.8, 225, -1], [192.3, 233, 237.2, -1], [178.9, 221.1, 225.1, 1], [178.9, 232.8, 236.8, 1]]) {
+      b.uvBox(Math.min(u, u + d * 1.5), Math.max(u, u + d * 1.5), y - 0.2, y, v0, v1, C.concrete); // balcony with a solid front
+      b.uvBox(u - 0.07, u + 0.07, y - 0.24, y + 0.95, v0, v1, C.concreteLit);
+    }
+    b.uvBox(177.3, 178.6, y - 0.25, y + 0.2, 225.1, 232.8, C.concrete); // floor edges of the west window wall
+  }
+  for (const [u, v, y] of [[175.5, 225.1, Y_FOOT], [176.6, 228.8, Y_UP], [176.6, 232.5, Y_FOOT]]) b.uvBox(u, 178.6, y, Y_ROOF - 0.1, v, v + 0.3, C.concrete);
+  b.uvBox(180.3, 180.38, 8.1, 33.8, 233.8, 235.6, '#5b9fb2', 0.2); // tall blue strip in the south-west shaft
 
-  // 3. Raised East Entry Terrace, Wide Central Entrance Stairs & White Metal Guardrails (Photo 6!)
-  // East broad face sits along u ≈ +10.1, v ∈ [-15.9, +17.8]
-  {
-    const tu0 = 10.1, tu1 = 15.6, tv0 = -16.2, tv1 = 18.2;
-    const yTerr = 1.35;
-    // Raised entry terrace concrete deck
-    b.uvBox(tu0, tu1, Y_FOOT, yTerr, tv0, tv1, C.concreteShade, 0, true);
-    b.uvBox(tu0, tu1 + 0.12, yTerr - 0.14, yTerr + 0.04, tv0 - 0.12, tv1 + 0.12, C.concreteLit);
-    // Wide central concrete entry stairs descending east toward the lawn (v in [-4.0, +4.0])
-    const steps = 6;
-    for (let k = 0; k < steps; k++) {
-      const frac = k / steps;
-      const su1 = tu1 + 0.35 + (k + 1) * 0.46;
-      const sy = yTerr * (1 - (k + 0.5) / steps);
-      b.uvBox(tu1, su1, Y_FOOT, sy, -3.9, 3.9, C.stairs, 0, true);
-    }
-    // Crisp white metal perimeter guardrails along terrace edge flanking the central stairs (Photo 6!)
-    for (const [rv0, rv1] of [[tv0, -4.1], [4.1, tv1]]) {
-      b.uvBox(tu1 - 0.10, tu1 + 0.04, yTerr + 0.92, yTerr + 1.02, rv0, rv1, C.railingWhite);
-      b.uvBox(tu1 - 0.08, tu1 + 0.02, yTerr + 0.48, yTerr + 0.55, rv0, rv1, C.railingWhite);
-      const nPosts = Math.max(3, Math.round((rv1 - rv0) / 2.2));
-      for (let p = 0; p <= nPosts; p++) {
-        const pv = rv0 + (rv1 - rv0) * (p / nPosts);
-        b.uvBox(tu1 - 0.10, tu1 + 0.04, yTerr, yTerr + 1.0, pv - 0.04, pv + 0.04, C.railingWhite, 0, true);
-      }
-    }
-    // Dark wrought-iron fence extending south from the terrace corner (Photo 6 right!)
-    b.uvBox(tu1 - 0.06, tu1 + 0.06, 0.0, 1.35, 18.2, 29.5, C.railingDark, 0, true);
+  // 2. Roof with four openings, beams over the recesses, parapets, corner boxes, middle box
+  b.ringCap(roof.pts, Y_ROOF, C.roof, 0, HOLES.map(([a, c, d, f]) => [[a, d], [c, d], [c, f], [a, f]].map(p => uvToXZ(...p))));
+  for (const e of roof.edges) b.edgeBox(e, 0, e.len, Y_ROOF - 0.2, ROOF[e.index][2] ?? 35.75, -0.3, 0, C.concrete);
+  for (const [a, c, d, f] of HOLES) b.rim(a - 0.25, c + 0.25, d - 0.25, f + 0.25, Y_BEAM, 35.35, C.concrete);
+  for (const q of [[176.8, 186.7, 205.9, 207.7], [176.9, 186.7, 250.2, 252.1], [195.6, 196.6, 212.2, 245.8], [190.8, 192.6, 220.8, 237.2],
+    [192.6, 195.6, 212.2, 222.2], [192.6, 195.6, 225, 233.2], [192.6, 195.6, 235.4, 245.8], [174.5, 175.6, 217.1, 241], [178.4, 180.5, 221.1, 236.8],
+    [175.6, 178.4, 217.1, 222.1], [175.6, 178.4, 225, 233], [175.6, 178.4, 236.2, 241]]) b.uvBox(q[0], q[1], Y_BEAM, Y_ROOF - 0.1, q[2], q[3], C.concrete);
+  for (const [u0, u1, v0, v1, y] of [[192.4, 197.6, 207.8, 212.2, 38], [186.7, 189.4, 206.2, 212.2, 37.4], [171.6, 175.8, 212.1, 217.1, 38], [171.7, 175.8, 241, 245.6, 38],
+    [192.4, 197.6, 245.8, 250.1, 38], [176.9, 192.7, 224.7, 233.4, 39.7], [180, 181.2, 230.8, 231.6, 41.5]]) {
+    b.uvBox(u0, u1, Y_ROOF - 0.1, y - 0.25, v0, v1, C.roof);
+    b.rim(u0 - 0.01, u1 + 0.01, v0 - 0.01, v1 + 0.01, Y_ROOF - 0.1, y, C.concrete, 0.2);
+  }
+  b.uvBox(186.7, 187, Y_ROOF, 37.4, 249.9, 252.1, C.concrete);
+
+  // 3. Under the bedrooms: ceilings, piers, the balconies on the north and south sides, low windows
+  b.uvBox(190.8, 196.1, Y_UP, 8.1, 220.8, 237.2, C.concrete);
+  b.uvBox(178.5, 180.5, Y_UP, 8.1, 221.1, 236.8, C.concrete);
+  for (const [u0, u1, v0, v1] of [[192.3, 195.4, 212.2, 220.8], [192.3, 195.4, 237.2, 245.8], [175.5, 178.7, 217.1, 221.1], [175.5, 178.7, 236.8, 241]]) b.uvBox(u0, u1, Y_UP, Y_UP + 0.2, v0, v1, C.concrete);
+  const piers = [[192.3, 195.4, 215.6, 217.2], [192.3, 195.4, 219.2, 220.8], [192.3, 195.4, 237.2, 238.8], [192.3, 195.4, 241.2, 242.8], [175.5, 177.5, 220.3, 221.1], [175.5, 177.5, 236.8, 237.6]];
+  for (const [u0, u1, v0, v1] of piers) b.uvBox(u0, u1, Y_FOOT, Y_UP + 0.1, v0, v1, C.concrete);
+  for (const [v, d] of [[207.6, -1], [250.3, 1]]) {
+    const box = (u0, u1, y0, y1, o0, o1, hex, glow) => b.uvBox(u0, u1, y0, y1, Math.min(v + d * o0, v + d * o1), Math.max(v + d * o0, v + d * o1), hex, glow);
+    box(176.8, 186.8, 2.5, DECK, 0, 1.75, C.recess);
+    box(176.8, 186.8, Y_FOOT, Y_UP + 0.12, 0, 0.03, C.recess);
+    for (const [u0, u1] of [[177.3, 178.5], [179.3, 183.2], [184, 186.2]]) box(u0, u1, DECK, 6.7, 0, 0.07, C.glass, 0.3);
+    box(180, 181.8, -0.5, 1.3, 0, 0.07, C.glass);
+    b.rail(176.9, 186.6, v + d * 1.65, v + d * 1.65, DECK, C.railingWhite);
+  }
+  b.uvBox(191.7, 193.3, -0.4, 0.7, 258.9, 259.05, C.glass);
+
+  // 4. East entrance: landing at the main floor, stair down to the walk, part of the white fence
+  const S = { u0: 196.6, u1: 200.9, v0: 225.5, v1: 230.5 }, yEnd = heightAt(...uvToXZ(S.u1, 228)), steps = 14;
+  b.uvBox(192.3, 196.1, Y_FOOT, 3.1, 221, 237.1, C.concreteShade);
+  b.uvBox(192.3, S.u0, 3, DECK, 220.9, 237.2, C.yellow);
+  b.uvBox(192.35, S.u0 + 0.02, DECK, DECK + 0.03, 220.88, 237.2, C.stairs);
+  b.uvBox(192.3, 192.47, DECK, 6.9, 222, 236, C.glass, 0.5);
+  for (const v of [224.4, 226.8, 229.2, 233.6]) b.uvBox(192.3, 192.55, DECK, Y_UP, v, v + 0.25, C.concrete);
+  b.uvBox(192.3, 192.52, DECK, 6.6, 230.2, 232.6, C.door);
+  for (let k = 0; k < steps; k++) b.uvBox(S.u0 - 0.1, S.u0 + (S.u1 - S.u0) * (k + 1) / steps, Y_FOOT, DECK - (DECK - yEnd) * (k + 1) / (steps + 1), S.v0, S.v1, C.stairs, 0, true);
+  for (const v of [S.v0, S.v1]) {
+    b.slope(S.u0, DECK + 0.1, S.u1, yEnd + 0.1, v - 0.1, v + 0.1, 0.75, C.yellow);
+    for (const h of [1.1, 0.65]) b.slope(S.u0, DECK + h, S.u1, yEnd + h, v - 0.03, v + 0.03, 0.07, C.railingWhite);
+    for (let i = 0; i <= 10; i++) { const u = S.u0 + 0.43 * i, y = DECK + (yEnd - DECK) * i / 10; b.uvBox(u - 0.02, u + 0.02, y, y + 1.05, v - 0.02, v + 0.02, C.railingWhite); }
+  }
+  const rails = [[196.5, 196.5, 221, 225.5], [196.5, 196.5, 230.5, 237.1], [195.4, 196.5, 221, 221], [195.4, 196.5, 237.1, 237.1]];
+  for (const q of rails) b.rail(...q, DECK, C.railingWhite);
+  const uF = 201.6, ground = v => heightAt(...uvToXZ(uF, v)), gN = ground(232), gS = ground(246);
+  for (let v = 232; v <= 246; v += 2) {
+    const top = gN + (gS - gN) * (v - 232) / 14 + 1.1;
+    b.uvBox(uF - 0.07, uF + 0.07, ground(v) - 0.3, top, v - 0.07, v + 0.07, C.railingWhite);
+    if (v < 246) for (const h of [0.05, 0.55]) b.uvBox(uF - 0.03, uF + 0.03, top - h - 0.16, top - h, v, v + 2, C.railingWhite);
   }
 
-  // 4. Stepped Central Cream Mechanical Penthouse & Wing Stair Overruns (Photos 9 & 10!)
-  b.uvBox(-7.2, 6.8, yRoof, H + 3.4, -12.5, 13.5, C.pentWall, 0, true);
-  b.uvBox(-7.4, 7.0, H + 3.25, H + 3.55, -12.7, 13.7, C.concreteLit);
-  b.uvBox(-6.0, 5.6, H + 1.2, H + 2.4, -12.56, -12.46, C.louver, 0, true);
-  b.uvBox(-6.0, 5.6, H + 1.2, H + 2.4, 13.46, 13.56, C.louver, 0, true);
-  // North & South wing elevator/stair overruns
-  b.uvBox(-5.5, 5.5, yRoof, H + 2.1, -24.0, -17.5, C.pentWall, 0, true);
-  b.uvBox(-5.5, 5.5, yRoof, H + 2.1, 18.0, 24.5, C.pentWall, 0, true);
-
-  return b.finish(cx, yBase, cz);
+  const mesh = b.finish(0, 0, 0);
+  mesh.userData.open = true; // open ground under the wings
+  mesh.userData.collide = [lower.pts];
+  mesh.userData.resolveCollision = blockBoxes([...piers.map(q => [...q, Y_FOOT, Y_UP]), ...rails.map(q => [...q, DECK, 5]), [192.3, 196.6, 220.9, 237.2, Y_FOOT, DECK],
+    [S.u0, S.u1 - 1, S.v0, S.v0 + 0.1, Y_FOOT, 5], [S.u0, S.u1 - 1, S.v1 - 0.1, S.v1, Y_FOOT, 5], [uF, uF, 232, 246, Y_FOOT, 3], [175.5, 178.6, 225, 225.4, Y_FOOT, Y_UP], [176.6, 178.6, 232.5, 232.8, Y_FOOT, Y_UP]]);
+  mesh.userData.floorAt = (x, z, y = DECK) => {
+    const [u, v] = xzToUV(x, z);
+    if (y > DECK - 0.6 && u > 192.3 && u < S.u0 && v > 220.9 && v < 237.2) return DECK;
+    const h = DECK + (yEnd - DECK) * (u - S.u0) / (S.u1 - S.u0);
+    return u >= S.u0 && u < S.u1 && v > S.v0 && v < S.v1 && y > h - 0.6 ? h : -Infinity;
+  };
+  mesh.userData.roofed = (x, y, z) => { const [u, v] = xzToUV(x, z); return y > Y_UP - 0.1 && y < Y_ROOF && u > 174.5 && u < 196.6 && v > 212.2 && v < 245.8; };
+  return mesh;
 }
 
-// Elevated enclosed pedestrian skybridge connecting Joe West Hall to Dining Commons (OSM w1020998411)
-// with its signature bright blue canopy roof clearly visible in Photos 10 & 12!
-export function joeWestSkybridge({ THREE, building, paint, mergeGeometries, material }) {
-  const { cx, cz } = prepareFootprint(building);
-  // A bridge does not follow the ground: deck, glass and canopy hang from the roof level, only the piers reach the pad.
-  const H = 5.5, yBase = building.top - H;
-  const Y_FOOT = Y_SINK + building.base - yBase;
+// Open walkway at the main floor from the Dining Commons to the hall (OSM w1020998411): deck, two railings, and a blue canopy
+// on thin posts over the middle.
+export function joeWestSkybridge({ THREE, paint, mergeGeometries, material }) {
   const b = createBuilder(THREE, paint, mergeGeometries, material);
+  const u0 = 162.4, u1 = 178.5, v0 = 225.4, v1 = 232.3;
+  const C = { concrete: '#dccabd', canopyBlue: '#2f66a8', canopyTrim: '#27507f', post: '#8d9298', rail: '#ebe7de', door: '#33424f' };
 
-  const C = {
-    concrete: '#dcd4c4',
-    canopyBlue: '#2777b8',    // bright blue canopy roof seen in Photo 10 (bottom right) & Photo 12!
-    canopyTrim: '#1c5a8f',
-    glass: '#345266',
-    mullion: '#333b43',
-  };
+  b.uvBox(u0, u1, DECK - 0.5, DECK, v0, v1, C.concrete);
+  for (const v of [226.2, 231.2]) b.uvBox(166, 166.4, Y_FOOT, DECK - 0.45, v, v + 0.4, C.concrete, 0, true);
+  b.uvBox(165.9, 166.5, DECK - 0.8, DECK - 0.45, 225.8, 231.9, C.concrete);
+  for (const v of [v0 + 0.06, v1 - 0.06]) b.rail(u0, 176.6, v, v, DECK, C.rail);
+  for (const u of [163.4, 167.3, 171.2, 175.1]) for (const v of [227.3, 230.9]) b.uvBox(u - 0.05, u + 0.05, DECK, 6.35, v - 0.05, v + 0.05, C.post, 0, true);
+  b.uvBox(u0, u1, 6.3, 6.5, 227, 231.2, C.canopyTrim);
+  b.uvBox(u0 + 0.02, u1, 6.45, 6.72, 227.35, 230.85, C.canopyBlue);
+  b.uvBox(u1 - 0.1, u1 + 0.05, DECK, 6.2, 227.4, 230.8, C.door, 0.4);
 
-  // Structural piers & elevated concrete walkway deck
-  b.uvBox(-6.6, 6.6, 2.2, 2.75, -3.5, 3.5, C.concrete);
-  for (const pu of [-4.8, 0.0, 4.8]) {
-    b.uvBox(pu - 0.35, pu + 0.35, Y_FOOT, 2.25, -3.1, -2.5, C.concrete, 0, true);
-    b.uvBox(pu - 0.35, pu + 0.35, Y_FOOT, 2.25, 2.5, 3.1, C.concrete, 0, true);
-  }
-  // Glazed enclosed skybridge sides
-  b.uvBox(-6.4, 6.4, 2.75, H - 0.45, -3.25, 3.25, C.glass, 0.58);
-  for (let u = -6.0; u <= 6.0; u += 2.0) {
-    b.uvBox(u - 0.07, u + 0.07, 2.75, H - 0.45, -3.32, 3.32, C.mullion);
-  }
-  // Signature bright blue canopy roof + fascia trim
-  b.uvBox(-6.9, 6.9, H - 0.45, H + 0.25, -3.85, 3.85, C.canopyBlue);
-  b.uvBox(-6.95, 6.95, H - 0.50, H - 0.34, -3.90, 3.90, C.canopyTrim);
-
-  return b.finish(cx, yBase, cz);
+  const mesh = b.finish(0, 0, 0);
+  const on = (x, z) => { const [u, v] = xzToUV(x, z); return u > u0 && u < u1 && v > v0 && v < v1; };
+  mesh.userData.open = true;
+  mesh.userData.collide = [];
+  mesh.userData.resolveCollision = blockBoxes([[u0, u1, v0, v0 + 0.1, DECK, 5], [u0, u1, v1 - 0.1, v1, DECK, 5], [166, 166.4, 226.2, 226.6, Y_FOOT, 3], [166, 166.4, 231.2, 231.6, Y_FOOT, 3]]);
+  mesh.userData.floorAt = (x, z, y = -9) => (y > DECK - 0.6 && on(x, z) ? DECK : -Infinity);
+  mesh.userData.ceilAt = (x, z, y) => (on(x, z) ? (y > DECK - 0.6 ? 6.3 : DECK - 0.5) : Infinity);
+  return mesh;
 }
