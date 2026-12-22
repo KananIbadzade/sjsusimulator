@@ -179,7 +179,7 @@ export function createAvatar(mat) {
   streaks.visible = false;
   root.add(streaks);
 
-  let flyBlend = 0, runBlend = 0;
+  let flyFwd = 0, flyRight = 0, runBlend = 0;
 
   function setOutfit({ body: build = 'male', hairStyle = 'short', skin, hair, top, pants = '#2d3748', backpack }) {
     const isFemale = build === 'female';
@@ -195,12 +195,12 @@ export function createAvatar(mat) {
     for (const l of legs) { recolor(l.thigh, { pants }); recolor(l.shin, { pants, shoe: top }); }
   }
 
-  function animate({ mode, speed, boost, ground, phase, dt, time, walkSpeed, yawDelta }) {
+  function animate({ mode, speed, boost, ground, phase, dt, time, walkSpeed, yawDelta, vFwd = 0, vRight = 0 }) {
     const lerp = (a, b, k) => a + (b - a) * Math.min(1, dt * k);
     const moving = speed > 0.35;
-    const targetFly = mode === 'fly' && speed > 2.5 ? 1 : 0;
     const targetRun = mode === 'foot' && ground && boost && speed > walkSpeed * 1.15 ? 1 : 0;
-    flyBlend = lerp(flyBlend, targetFly, 8);
+    flyFwd = lerp(flyFwd, mode === 'fly' ? THREE.MathUtils.clamp(vFwd / 12, -1, 1) : 0, 8);
+    flyRight = lerp(flyRight, mode === 'fly' ? THREE.MathUtils.clamp(vRight / 12, -1, 1) : 0, 8);
     runBlend = lerp(runBlend, targetRun, 10);
 
     // Reset base transforms
@@ -209,6 +209,7 @@ export function createAvatar(mat) {
     headPivot.rotation.set(0, 0, 0);
     body.position.set(0, 0.80, 0);
     body.rotation.set(0, 0, 0);
+    for (let i = 0; i < 2; i++) legs[i].hip.rotation.z = 0;
 
     if (mode === 'foot') {
       const rate = Math.min(1, speed / Math.max(walkSpeed, 1));
@@ -237,23 +238,36 @@ export function createAvatar(mat) {
         }
       }
     } else if (mode === 'fly') {
-      // Hover upright when slow, pitch smoothly into classic Superman pose when flying forward
-      const hoverBob = Math.sin(time * 3.0) * 0.08 * (1 - flyBlend);
-      body.position.y = 0.86 + hoverBob + flyBlend * 0.14;
-      body.rotation.x = -flyBlend * 1.42;
-      body.rotation.z = THREE.MathUtils.clamp(yawDelta * 1.8, -0.45, 0.45) * flyBlend;
-      headPivot.rotation.x = flyBlend * 1.12;
-      const flutter = Math.sin(time * (boost ? 14 : 7)) * 0.06 * flyBlend;
-      // Right arm reaches straight ahead in Superman fist; left arm joins forward on Shift boost or trails heroically
+      // Directional flying: W = Superman forward, S = backward lean, A/D = symmetric left/right bank
+      const fwdAmt = Math.max(0, flyFwd);
+      const backAmt = Math.max(0, -flyFwd);
+      const sideAmt = Math.abs(flyRight);
+      const moveAmt = Math.min(1, Math.hypot(flyFwd, flyRight));
+      const hoverBob = Math.sin(time * 3.0) * 0.08 * (1 - moveAmt);
+      body.position.y = 0.86 + hoverBob + fwdAmt * 0.14;
+      body.rotation.x = -fwdAmt * 1.42 + backAmt * 0.68;
+      body.rotation.z = -flyRight * 0.58;
+      headPivot.rotation.x = fwdAmt * 1.12 - backAmt * 0.36;
+      headPivot.rotation.z = flyRight * 0.22;
+      const flutter = Math.sin(time * (boost ? 14 : 7)) * 0.06 * moveAmt;
+
+      // Arms: Superman reach on W, air-brake spread on S, symmetric bank balance on A/D
       const leftReach = boost ? 3.02 : 0.28;
-      arms[0].shoulder.rotation.set(THREE.MathUtils.lerp(0.18, leftReach, flyBlend), 0, -0.22 * (1 - flyBlend * 0.5));
-      arms[0].elbow.rotation.x = THREE.MathUtils.lerp(0.25, boost ? 0.08 : 0.45, flyBlend);
-      arms[1].shoulder.rotation.set(THREE.MathUtils.lerp(0.25, 3.05, flyBlend), 0, 0.14 * (1 - flyBlend * 0.7));
-      arms[1].elbow.rotation.x = THREE.MathUtils.lerp(0.25, 0.06, flyBlend);
-      legs[0].hip.rotation.x = THREE.MathUtils.lerp(0.15, -0.06 + flutter, flyBlend);
-      legs[0].knee.rotation.x = THREE.MathUtils.lerp(-0.32, -0.05, flyBlend);
-      legs[1].hip.rotation.x = THREE.MathUtils.lerp(-0.18, -0.10 - flutter, flyBlend);
-      legs[1].knee.rotation.x = THREE.MathUtils.lerp(-0.15, -0.08, flyBlend);
+      const lArmX = 0.18 * (1 - fwdAmt - backAmt) + leftReach * fwdAmt + 0.68 * backAmt;
+      const rArmX = 0.22 * (1 - fwdAmt - backAmt) + 3.05 * fwdAmt + 0.68 * backAmt;
+      const bankSpread = sideAmt * 0.28 + backAmt * 0.26;
+      arms[0].shoulder.rotation.set(lArmX, 0, -0.20 * (1 - fwdAmt * 0.5) - bankSpread - flyRight * 0.16);
+      arms[0].elbow.rotation.x = 0.25 * (1 - fwdAmt) + (boost ? 0.08 : 0.45) * fwdAmt + 0.25 * backAmt;
+      arms[1].shoulder.rotation.set(rArmX, 0, 0.20 * (1 - fwdAmt * 0.65) + bankSpread - flyRight * 0.16);
+      arms[1].elbow.rotation.x = 0.25 * (1 - fwdAmt) + 0.06 * fwdAmt + 0.25 * backAmt;
+
+      // Legs: trail back on W, angle forward on S, tuck gently with A/D lean
+      legs[0].hip.rotation.x = 0.14 * (1 - fwdAmt - backAmt) + (-0.06 + flutter) * fwdAmt + 0.46 * backAmt;
+      legs[0].knee.rotation.x = -0.30 * (1 - fwdAmt - backAmt) - 0.05 * fwdAmt - 0.42 * backAmt;
+      legs[1].hip.rotation.x = -0.14 * (1 - fwdAmt - backAmt) + (-0.10 - flutter) * fwdAmt + 0.34 * backAmt;
+      legs[1].knee.rotation.x = -0.16 * (1 - fwdAmt - backAmt) - 0.08 * fwdAmt - 0.32 * backAmt;
+      legs[0].hip.rotation.z = -flyRight * 0.12;
+      legs[1].hip.rotation.z = -flyRight * 0.12;
     } else if (mode === 'bike') {
       root.position.set(0, 0.26, 0.26);
       body.position.y = 0.72;
