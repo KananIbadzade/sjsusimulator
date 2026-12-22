@@ -41,7 +41,11 @@ body:not([data-screen="title"]) #title, body:not([data-screen="play"]) #game { d
 .panel .action:hover { background: var(--blue); color: white; }
 body:not([data-screen="edit"]) #editor { display: none; }
 #colors fieldset { border: none; margin: 0 0 10px; padding: 0; display: flex; justify-content: space-between; }
-#colors legend { padding: 0; font-weight: 650; }
+#colors legend { padding: 0; font-weight: 650; margin-bottom: 4px; }
+#colors fieldset.choice-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(68px, 1fr)); gap: 6px; }
+#colors button.choice-btn { width: auto; height: auto; min-height: 36px; padding: 6px 8px; border-radius: 6px; background: #e2edf8; color: var(--ink); font: 600 13px system-ui; }
+#colors button.choice-btn::before { display: none; }
+#colors button.choice-btn[aria-pressed="true"] { background: var(--blue); color: white; box-shadow: inset 0 -3px var(--gold); }
 #colors button { position: relative; width: 44px; height: 44px; background: transparent; border: none; cursor: pointer; }
 #colors button::before { content: ''; position: absolute; inset: 5px; border-radius: 50%; background: var(--color); box-shadow: inset 0 0 0 1px #08254224; }
 #colors [aria-pressed="true"]::before { outline: 2px solid var(--blue); outline-offset: 2px; }
