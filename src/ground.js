@@ -341,7 +341,7 @@ function paintSjsuPlazas(ctx, field, s, inlays) {
   ctx.fill();
   // North-South concrete tunnel connector stripe through Duncan Hall Central Courtyard
   ctx.fillStyle = '#d4cfc4';
-  poly(rect(-93.1, 299.2, ux, uz, vx, vz, -4.2, 4.2, -13.0, 13.0));
+  poly(rect(-86.5, 295.3, ux, uz, vx, vz, -4.2, 4.2, -13.0, 13.0));
   ctx.fill();
 
   // Hammer Theatre plaza (HT ground-04, ground-05 and ground-plaza-sculptures).
