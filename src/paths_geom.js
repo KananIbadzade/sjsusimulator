@@ -12,6 +12,7 @@
 // - ordinary buildings of 300 m2 or more (not landmarks, which have their own plinths): a 0.9 m concrete apron where
 //   the wall meets lawn, so walls stand on a crisp edge instead of a blurred texel.
 // Strips stop exactly at building footprints, at hard plazas (their own paint stays) and under raised landmark floors.
+// Where street_edges.js has the real street edges (`streets`), it draws them here in place of these strips.
 // Everything is merged into 200 m chunks on one shared solidMaterial and drawn only near the camera; further out the
 // painted canvas looks the same.
 import * as THREE from 'three';
@@ -28,7 +29,7 @@ const CURB = { minWidth: 7, top: 0.25, height: 0.15, probe: 0.6 };
 const BAND = { inside: 0.5, outside: 0.3, probe: 0.9, minArea: 40 };
 const APRON = { width: 0.9, lift: 0.05, probe: 0.4, minArea: 300 };
 
-export function buildPathGeometry({ data, field, heightAt, buildings, ground, floorAt, skipIds = new Set(), range = 360 }) {
+export function buildPathGeometry({ data, field, heightAt, buildings, ground, floorAt, skipIds = new Set(), range = 360, streets = null }) {
   const [bx0, bz0, bx1, bz1] = BOX;
   const inBox = (x, z) => x > bx0 && x < bx1 && z > bz0 && z < bz1;
   const inBuilding = (x, z) => buildings.grid.at(x, z).some(b => inside(b.rings, x, z));
@@ -46,7 +47,7 @@ export function buildPathGeometry({ data, field, heightAt, buildings, ground, fl
     for (const i of plazaGrid.at(x, z)) if (i > last && inside([plazas[i].ring], x, z)) last = i;
     return last >= 0 && plazas[last].hard;
   };
-  const skip = (x, z) => !inBox(x, z) || inBuilding(x, z) || hardPlaza(x, z) || raised(x, z);
+  const skip = (x, z) => !inBox(x, z) || inBuilding(x, z) || hardPlaza(x, z) || raised(x, z) || !!streets?.covers(x, z);
 
   // Every road and path segment near the box, to find where a curb meets another way.
   const segs = [], segGrid = new Grid(16);
@@ -105,7 +106,8 @@ export function buildPathGeometry({ data, field, heightAt, buildings, ground, fl
     }
     return out;
   };
-  const drape = (ch, a, b, c, d, col) => {
+  // `tol`: how far the drawn piece may be off the ground's shape. `keep`: drops pieces it refuses.
+  const drape = (ch, a, b, c, d, col, tol = 0.018, keep = null) => {
     const y = p => heightAt(p[0], p[1]), up = p => [p[0], y(p) + p[2], p[1]];
     const whole = [[a, b, c], [a, c, d]], parts = [];
     let off = 0;
@@ -119,7 +121,7 @@ export function buildPathGeometry({ data, field, heightAt, buildings, ground, fl
       }
       parts.push(...pieces);
     }
-    for (const g of off > 0.018 ? parts : whole) for (let i = 1; i + 1 < g.length; i++) {
+    for (const g of off > tol ? parts : whole) if (!keep || keep(g)) for (let i = 1; i + 1 < g.length; i++) {
       tri(ch, up(g[0]), up(g[i]), up(g[i + 1]), col, UP);
       triangles++;
     }
@@ -240,7 +242,7 @@ export function buildPathGeometry({ data, field, heightAt, buildings, ground, fl
       const n = Math.ceil(L / STEP), S = [];
       for (let k = 0; k <= n; k++) {
         const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n, px = x + nx * BAND.probe, pz = z + nz * BAND.probe;
-        S.push({ x, z, ok: inBox(x, z) && !inBuilding(x, z) && !raised(x, z) && !ground.blocked(px, pz) && !inBuilding(px, pz) });
+        S.push({ x, z, ok: inBox(x, z) && !streets?.covers(x, z) && !inBuilding(x, z) && !raised(x, z) && !ground.blocked(px, pz) && !inBuilding(px, pz) });
       }
       for (let k = 0; k < n; k++) {
         const p = S[k], q = S[k + 1];
@@ -269,7 +271,7 @@ export function buildPathGeometry({ data, field, heightAt, buildings, ground, fl
       for (let k = 0; k <= n; k++) {
         const t = -APRON.width + len * k / n, x = ax + dx * t, z = az + dz * t;
         const mx = x + nx * APRON.width / 2, mz = z + nz * APRON.width / 2, px = x + nx * (APRON.width + APRON.probe), pz = z + nz * (APRON.width + APRON.probe);
-        S.push({ x, z, ok: inBox(x, z) && !raised(mx, mz) && !inBuilding(mx, mz) && !ground.blocked(mx, mz) && !ground.blocked(px, pz) && !inBuilding(px, pz) });
+        S.push({ x, z, ok: inBox(x, z) && !streets?.covers(mx, mz) && !raised(mx, mz) && !inBuilding(mx, mz) && !ground.blocked(mx, mz) && !ground.blocked(px, pz) && !inBuilding(px, pz) });
       }
       for (let k = 0; k < n; k++) {
         const p = S[k], q = S[k + 1];
@@ -281,6 +283,8 @@ export function buildPathGeometry({ data, field, heightAt, buildings, ground, fl
       }
     }
   }
+
+  streets?.draw({ chunkAt, drape, quad, colour, heightAt, inBuilding });
 
   const material = solidMaterial(), group = new THREE.Group(), meshes = [];
   group.name = 'paths-geom';
