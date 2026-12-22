@@ -3,9 +3,10 @@
 Plan for the 61 codes on the main-campus building list: 11 waves of five (55 buildings), plus six codes on hold.
 Each wave goes through the same steps: build, review the five together, then one pull request per building.
 
-**Status (21 Dec 2026):** Waves 1 and 2 are built and merged into `initial_version`, one pull request per building (#73 to
+**Status (22 Dec 2026):** Waves 1 and 2 are built and merged into `initial_version`, one pull request per building (#73 to
 #77 and #79 to #83). Ground 1 is in `initial_version`. Wave 3 is merged, one pull request per building
-(#84 to #88). Ground 2 is merged (#90). Wave 4 is next. Ground 3 waits until Wave 4 is merged.
+(#84 to #88). Ground 2 is merged (#90). Wave 4 is merged, one pull request per building (#92 to #96). Ground 3 is built.
+Wave 5 waits until Ground 3 is reviewed.
 
 ## Order of work
 
@@ -17,15 +18,20 @@ Five ground steps go between the building waves:
 3. **Ground 2, street edges (merged, #90).** Curb lines and street widths measured from the cached LiDAR, sidewalks joined to the
    curbs, flat crosswalks, and the street trees the LiDAR shows. It covers the four edge streets and one block out. The
    data is in `data/streets.json`, apart from the buildings. `tools/fetch_streets.py` and `tools/measure_curbs.py` make it.
-4. Wave 4.
-5. **Ground 3, markings and signs.** Only where a map tag or a photo shows them. `data/streets.json` already has the mapped
-   stop signs and signals. Open points from Ground 2:
-   - 10th and San Fernando: the south crosswalk is slanted. The real one is straight, with small corner islands.
-   - 15 crossings have a ramp and no bars, because no tag or photo shows how they are marked.
-   - The boarding island in the bus bay at Duncan Hall is missing, and the West Garage bollard island stands in S 4th Street.
-   - The corner radius is 5 m everywhere. Most corners were not seen in a photo.
-   - The two San Carlos blocks, west of 4th and east of 10th, have the weakest curb measurements.
-   - The minimap still draws the old street widths.
+4. Wave 4 (merged, #92 to #96).
+5. **Ground 3, markings and signs (built).** Only where a map tag or a photo shows them. Each item is in
+   `data/street_marks.json` with its source. `"guess": 1` means that the item is real and its exact place is inferred. That
+   file is made by hand, so no tool may overwrite it. Island shapes, curb fixes and seen crosswalks are in
+   `tools/measure_curbs.py`. Still open:
+   - Crossings at 8th and San Salvador, north and west legs: not seen in a photo, so they have ramps and no bars.
+   - Streets not seen: 4th, 5th, 7th and 10th north of San Fernando, 4th to 9th south of San Salvador away from the
+     junctions, and San Fernando and San Salvador west of 4th. They have only what the map tags show.
+   - Signals stand only at the approaches that a photo or a tag shows, so most junctions have fewer than the real ones.
+   - One corner has a measured radius (10th and San Fernando, north-west). The other 45 use 5 m.
+   - San Carlos east of 10th still has weak curb measurements.
+   - Three mapped "give way" points (two driveway exits and the 10th Street side road) are not drawn. The tag does not say
+     if each is a sign or painted teeth.
+   - The car entrance of the North Parking Garage model may stand about 5 m too far west. The curb drop serves both places.
 6. Wave 5.
 7. **Ground 4, lawns and plazas.** Sharp paving at the spawn, the paved Hammer Theatre plaza, asphalt parking lots, the
    service courts of Industrial Studies, the paved forecourt of the University Theatre, and the Campus Village B ramp court.
@@ -81,15 +87,15 @@ Look there first for a building that has only an overhead.
 | HGH — Hugh Gillis Hall | O + S | No · `w25774784` | Match the stepped roof blocks and verify the theatre-side entrance before detailing it. |
 | CVB — Campus Village B | O + clock tower photos + S | Yes · `w25774742` | Check the tower, lower wings, and court-facing entrance against the labeled dorm view. |
 
-## Wave 4
+## Wave 4 (built)
 
 | Building | Evidence | Model before the wave / OSM id | Work |
 |---|---|---|---|
-| CYA — Corporation Yard Offices | O | No · `w25790948` | Fit the smaller office block and locate its entrance using the yard and paired pylons as landmarks. |
-| CYB — Corporation Yard Trades Building | O | No · `w25790942` | Model the long trades wing, exterior stairs with blue canopies, and short middle-door ramp. |
-| NPG — North Parking Garage | O + spiral detail | No, shared garage style · `r13509190` | Shape the open decks and 9th Street spiral around the first-floor Student Services entrance. |
-| CDC — AS Childhood Development Center | O | No · unnamed `w363686847` is a shape match | It stands on S 8th Street. Confirm the footprint immediately south of the named garden before fitting the long roof sections and projecting entrance. |
-| SPG — South Parking Garage | O | No, shared garage style · `w25774762` | Match the exterior beside UPD and confirm the deck count before modeling individual decks. |
+| CYA — Corporation Yard Offices | O + S | No · `w25790948` | Fit the smaller office block and locate its entrance using the yard and paired pylons as landmarks. |
+| CYB — Corporation Yard Trades Building | O + S | No · `w25790942` | Model the long trades wing, exterior stairs with blue canopies, and short middle-door ramp. |
+| NPG — North Parking Garage | O + spiral detail + S | No, shared garage style · `r13509190` | Shape the open decks and 9th Street spiral around the first-floor Student Services entrance. |
+| CDC — AS Childhood Development Center | O + S | No · unnamed `w363686847` is a shape match | It stands on S 8th Street. Confirm the footprint immediately south of the named garden before fitting the long roof sections and projecting entrance. |
+| SPG — South Parking Garage | O + S | No, shared garage style · `w25774762` | Match the exterior beside UPD and confirm the deck count before modeling individual decks. |
 
 ## Wave 5
 

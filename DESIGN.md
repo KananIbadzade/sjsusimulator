@@ -119,6 +119,7 @@ The world uses clean, stylized low-poly geometry with flat colors, soft vertical
   SJSU Metadata/Lore ──┘   tools/pack.py         ─> data/pack/*.gz + manifest.json
   USGS 3DEP LiDAR    ────> tools/lidar_enrich.py ─> heights, trees and ground in data/sjsu.json
   OSM tags + LiDAR   ────> tools/fetch_streets.py + tools/measure_curbs.py ─> data/streets.json
+  Tags + street photos ──> by hand               ─> data/street_marks.json (every marking and sign with its source)
 
 [Static Web Client (Cloudflare Pages)]
   index.html (inline loader + HUD + building banner + touch controls)
@@ -129,6 +130,8 @@ The world uses clean, stylized low-poly geometry with flat colors, soft vertical
     ground.js        — painted land-cover canvas + roads/paseos + tree-free mask
     paths_geom.js    — crisp walks, roads and plaza edges as real geometry over the painted ground
     street_edges.js  — campus streets at their measured width: curbs, sidewalks, crosswalks
+    street_markings.js — lane lines, stop lines, bike lanes, arrows and red curbs on those streets
+    street_signs.js  — static signals, signs and flexible posts (instanced)
     grass.js         — instanced grass tufts on the lawns near the camera
     buildings.js     — 250 m spatial chunks, shared procedural facade shader, pads
     landmarks/       — hand-built landmark builders registered by OSM ID
