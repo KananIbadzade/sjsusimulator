@@ -182,6 +182,7 @@ export async function main() {
     if (nearTrees < 3) return false;
     let closeBuildings = 0;
     for (const b of buildings.grid.at(x, z)) {
+      if (!b.box || b.extra) continue;
       const [x0, z0, x1, z1] = b.box;
       if (x >= x0 - 10 && x <= x1 + 10 && z >= z0 - 10 && z <= z1 + 10) closeBuildings++;
     }
