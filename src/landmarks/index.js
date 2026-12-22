@@ -7,6 +7,7 @@
 //                                       may reach outside it (a fence, a railing), the lookup grid is widened to match
 //   userData.floorAt(x, z)              walkable floor height there, or -Infinity (raises the ground for the player)
 //   userData.roofed(x, y, z)            true inside the mass over the passage (keeps the camera under its ceiling)
+//   userData.open = true                the building stands on columns: no foundation wall is drawn along its outline
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { palette, paint, paintLit, solidMaterial, waterMaterial } from '../look.js';
@@ -136,11 +137,12 @@ export function buildLandmarks(records, heightAt, grid) {
       if (ceilAt) ceils.push(ceilAt);
       if (roofed) roofs.push(roofed);
       if (resolveCollision) colliders.push(resolveCollision);
+      rec.open = obj.userData.open;
       group.add(obj);
       built.push(rec.id);
     } catch (e) { console.warn(`landmark ${rec.id} failed to build:`, e); } // a silent failure is easy to miss: check toolkit.info.landmarks
   }
-  const base = foundations(records.filter(r => built.includes(r.id)), heightAt);
+  const base = foundations(records.filter(r => built.includes(r.id) && !r.open), heightAt);
   if (base) group.add(new THREE.Mesh(paint(base, palette.base), solidMaterial()));
   if (records.some(r => r.id === 'w25774628')) {
     const extras = [
