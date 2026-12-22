@@ -1,9 +1,9 @@
 // player.js: third-person student character, walk/sprint/jump, bicycle & e-scooter riding, and orbit camera.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { palette, solidMaterial, paint } from './look.js';
+import { solidMaterial } from './look.js';
 import { inside, closest } from './geom.js';
 import { createBicycleRig, createScooterRig } from './vehicles.js';
+import { createAvatar } from './avatar.js';
 
 const R = 0.38, STRIDE = 1.55, EYE = 1.62;
 const MODES = {
@@ -23,41 +23,11 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
   };
   const keys = new Set();
 
-  // stylized student character (shared solidMaterial)
+  // Articulated stylized student character (shared solidMaterial)
   const mat = solidMaterial();
-  const norm = g => { const n = g.index ? g.toNonIndexed() : g; n.deleteAttribute('uv'); return n; };
-  const parts = [
-    paint(norm(new THREE.BoxGeometry(0.52, 0.62, 0.28)).translate(0, 1.05, 0), palette.accent),
-    paint(norm(new THREE.BoxGeometry(0.40, 0.40, 0.40)).translate(0, 1.62, 0), '#e7c6a5'),
-    paint(norm(new THREE.BoxGeometry(0.42, 0.16, 0.42)).translate(0, 1.84, 0), '#2a2420'),
-    paint(norm(new THREE.BoxGeometry(0.34, 0.40, 0.16)).translate(0, 1.08, 0.22), '#e5a823'),
-  ];
-  const counts = parts.map(g => g.attributes.position.count);
-  for (const x of [-0.08, 0.08]) {
-    parts.push(paint(norm(new THREE.BoxGeometry(0.06, 0.06, 0.04)).translate(x, 1.64, -0.2), '#201a18'));
-  }
-  const torso = new THREE.Mesh(mergeGeometries(parts), mat);
-  const limb = (w, h, d, col) => new THREE.Mesh(paint(norm(new THREE.BoxGeometry(w, h, d)), col), mat);
-  const arms = [limb(0.16, 0.52, 0.16, palette.accent), limb(0.16, 0.52, 0.16, palette.accent)];
-  // Repaint only the selected part's vertex range; keep the merged draw call.
-  function setOutfit({ top, skin, hair, backpack }) {
-    const colors = torso.geometry.attributes.color;
-    let start = 0;
-    [top, skin, hair, backpack].forEach((hex, i) => {
-      const c = new THREE.Color(hex), end = start + counts[i];
-      for (; start < end; start++) colors.setXYZ(start, c.r, c.g, c.b);
-    });
-    colors.needsUpdate = true;
-    const c = new THREE.Color(top);
-    for (const arm of arms) {
-      const attr = arm.geometry.attributes.color;
-      for (let j = 0; j < attr.count; j++) attr.setXYZ(j, c.r, c.g, c.b);
-      attr.needsUpdate = true;
-    }
-  }
-  const legs = [limb(0.18, 0.52, 0.18, '#2d3748'), limb(0.18, 0.52, 0.18, '#2d3748')];
-  const rider = new THREE.Group();
-  rider.add(torso, ...arms, ...legs);
+  const avatar = createAvatar(mat);
+  const { setOutfit } = avatar;
+  let animTime = 0;
 
   const bike = createBicycleRig(mat);
   const scooter = createScooterRig(mat);
@@ -65,7 +35,7 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
   scooter.group.visible = false;
 
   const tilt = new THREE.Group();
-  tilt.add(rider, bike.group, scooter.group);
+  tilt.add(avatar.root, bike.group, scooter.group);
   const rig = new THREE.Group();
   rig.add(tilt);
 
@@ -212,36 +182,10 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
     rig.rotation.y = st.yaw;
     tilt.rotation.z = st.lean;
 
-    if (st.mode === 'foot') {
-      rider.position.set(0, 0, 0);
-      rider.rotation.x = 0;
-      const swing = Math.sin(st.phase * Math.PI * 2) * Math.min(1, moved / Math.max(dt, 1e-3) / cfg.walk);
-      torso.position.y = st.ground ? Math.abs(swing) * 0.05 : 0.04;
-      legs.forEach((l, i) => { const s = i ? swing : -swing; l.position.set(i ? 0.12 : -0.12, 0.30 + Math.max(0, s) * 0.06, -s * 0.22); l.rotation.x = s * 0.55; });
-      arms.forEach((a, i) => { const s = i ? -swing : swing; a.position.set(i ? 0.36 : -0.36, 1.02, -s * 0.14); a.rotation.x = s * 0.5; });
-    } else if (st.mode === 'fly') {
-      rider.position.set(0, 0, 0);
-      rider.rotation.x = -0.85;
-      torso.position.y = 0;
-      arms.forEach((a, i) => { a.position.set(i ? 0.36 : -0.36, 1.15, -0.28); a.rotation.x = -1.35; });
-      legs.forEach((l, i) => { l.position.set(i ? 0.12 : -0.12, 0.28, 0.16); l.rotation.x = 0.35; });
-    } else if (st.mode === 'bike') {
-      rider.position.set(0, 0.34, 0.24);
-      rider.rotation.x = -0.22;
-      torso.position.y = 0;
-      const ped = Math.sin(st.phase * Math.PI * 4);
-      legs.forEach((l, i) => { const s = i ? ped : -ped; l.position.set(i ? 0.15 : -0.15, 0.34 + s * 0.08, -0.14 + s * 0.05); l.rotation.x = -0.55 + s * 0.35; });
-      arms.forEach((a, i) => { a.position.set(i ? 0.24 : -0.24, 0.96, -0.32); a.rotation.x = 0.95; });
-      for (const w of bike.wheels) w.rotation.x -= moved / bike.wheelR;
-    } else {
-      rider.position.set(0, 0.16, 0.06);
-      rider.rotation.x = -0.06;
-      torso.position.y = 0;
-      legs[0].position.set(-0.07, 0.30, -0.10); legs[0].rotation.x = 0;
-      legs[1].position.set(0.07, 0.30, 0.16);   legs[1].rotation.x = 0;
-      arms.forEach((a, i) => { a.position.set(i ? 0.22 : -0.22, 1.0, -0.28); a.rotation.x = 0.85; });
-      for (const w of scooter.wheels) w.rotation.x -= moved / scooter.wheelR;
-    }
+    animTime += dt;
+    avatar.animate({ mode: st.mode, speed, boost: st.boost, ground: st.ground, phase: st.phase, dt, time: animTime, walkSpeed: cfg.walk, yawDelta });
+    if (st.mode === 'bike') for (const w of bike.wheels) w.rotation.x -= moved / bike.wheelR;
+    else if (st.mode === 'scooter') for (const w of scooter.wheels) w.rotation.x -= moved / scooter.wheelR;
 
     // third-person camera with ray pull-in and dynamic speed FOV
     pivot.set(pos.x, pos.y + EYE + (st.mode === 'bike' ? 0.25 : 0), pos.z);
