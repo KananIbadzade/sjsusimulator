@@ -1,24 +1,23 @@
 // landmarks/it_building.js: SJSU Information Technology / University Technology Services Building
-// (OSM w25775903) and its attached SW horizontal-louvered mechanical enclosure (OSM w791962171).
+// (OSM w25775903, labeled CC on the 3D campus map) and its SW mechanical enclosure (OSM w791962171).
 //
-// Modeled directly from ground-level Street View photographs of SJSU's IT Building:
-// - Exact 6-vertex OSM footprint (h = 8.7 m) aligned to the SE facade grid frame (+u = ENE, +v = SSE),
-//   standing cleanly on building.base (sunk -0.55 m below grade) and merged into ONE non-indexed
-//   vertex-colored mesh (1 draw call, <= 12,000 triangles, 0 NaNs).
-// - Two-story massing: horizontally scored cool-grey CMU concrete block lower floor (y = -0.55..4.10 m)
-//   topped by smooth off-white stucco upper floor (y = 4.10..8.70 m) with subtle vertical pilaster ribs
-//   and a flat grey membrane roof inset behind a crisp parapet and metal coping.
-// - Paired narrow vertical upper windows (dark blue-grey glass, silver aluminum frames, night glow = 0.55)
-//   around the SW/W, NW/N, E, and SE facades, exterior steel roof-access ladder on the west upper wall,
-//   and dark mechanical louver vents.
-// - East / SE main entrance facing Clark Hall & Spartan Rose Garden: iconic curved royal-blue awning
-//   (#1458c4), recessed white-framed double glass doors (glow = 0.65), raised concrete accessible landing
-//   and sloped ramp with crisp black tubular steel handrails, and low shrub/flower border.
-// - Reddish-brown slatted privacy chain-link mechanical yard fences (#8d4637 slats, silver posts) around
-//   SE and west utility pipe recesses.
-// - Attached SW off-white horizontal-louvered mechanical screen enclosure covering OSM w791962171
-//   (h = 3.2 m) with tucked rooftop/ground HVAC equipment and ductwork.
-// - Row of 5 small standard rose trees / topiary shrubs in a brown mulch strip along the west/SW CMU wall.
+// Reference sources verified:
+// - Ground photo: data-images/main-campus/IT/ground-front.jpg
+//   (Wikimedia Commons File:University_Technology_Services_(San_José_State_University)_-_DSC03910.JPG,
+//   Daderot, CC0, 2012-02-02) — ENE facade facing Clark Hall: curved dark-navy awning ("University
+//   Technology Services" / "UTS") rising above the CMU/stucco seam, 4-leaf glazed double entrance doors,
+//   accessible concrete landing & ramp with single-bar black handrails (no north steps), windowless
+//   smooth off-white upper stucco with vertical panel joints, finely coursed cool-grey lower CMU block,
+//   and reddish-brown slatted chain-link fence & gate extending south from the SE corner.
+// - Overhead views: data-images/main-campus/IT/information-technology.jpg, information-technology-earlier.jpg,
+//   and data-images/details/plants-and-ground/tower-lawn-north.jpg — clean flat warm-grey membrane roof
+//   (no rooftop HVAC boxes), windowless SSE & WSW walls with subtle vertical structural ribs, concrete-walled
+//   WSW service yard with 3 teal/blue-grey cabinets & service door, solid pale-grey SW utility building
+//   (w791962171), and ADA accessible route entering from the Clark Hall walkway into the ENE facade.
+// - Cached USGS 3DEP 2020 LiDAR (CA_SantaClaraCounty_2020): main roof flat at 8.41–8.54 m (p50 = 8.49 m),
+//   parapet rim at 8.70 m (p95 = 8.71 m), ENE awning protruding 1.6–2.7 m at v = -7.16..-4.71 (h = 2.99–4.53 m),
+//   and WSW concrete service yard walls at u = -21..-16, v = -16.5..-6.8 (h = 1.6–2.4 m).
+// - Inferred (no ground photo): NNW/NE jog walls kept plain windowless matching the rest of the Computer Center.
 
 const SW_ENCLOSURE_RING = [
   [-193.5, -61.2],
@@ -38,7 +37,7 @@ const DEFAULT_IT_RING = [
 
 export default function itBuilding({ THREE, building, heightAt, palette, paint, mergeGeometries, material }) {
   const y0 = building.base;
-  const H = building.h || 8.7;
+  const H = building.h || 8.54;
 
   // Normalize outer footprint ring to array of [x, z] pairs
   const rawRing = building.rings?.[0];
@@ -49,7 +48,8 @@ export default function itBuilding({ THREE, building, heightAt, palette, paint, 
     : DEFAULT_IT_RING;
 
   // Local frame anchored at midpoint of SE facade (p0=[-197.3,-65.3] -> p5=[-169.9,-81.8]):
-  //   +u = ENE along SE facade, +v = SSE outward toward Spartan Rose Garden & w791962171.
+  //   +u = ENE along SE facade (ENE entrance facade sits at u ≈ +15.97, facing Clark Hall)
+  //   +v = SSE outward toward Spartan Rose Garden & w791962171
   const seA = outerW[0] || DEFAULT_IT_RING[0];
   const seB = outerW[outerW.length - 1] || DEFAULT_IT_RING[5];
   const ox = (seA[0] + seB[0]) / 2;
@@ -69,7 +69,7 @@ export default function itBuilding({ THREE, building, heightAt, palette, paint, 
   };
   const toXZ = (u, v) => [ox + u * cosR + v * sinR, oz - u * sinR + v * cosR];
 
-  // Local ground elevation relative to building.base so site features never float on terrain slope
+  // Local ground elevation relative to building.base so site features sit cleanly on terrain slope
   const gy = (u, v) => {
     if (!heightAt) return 0;
     const [wx, wz] = toXZ(u, v);
@@ -77,7 +77,6 @@ export default function itBuilding({ THREE, building, heightAt, palette, paint, 
     return Number.isFinite(h) ? h - y0 : 0;
   };
 
-  // Ensure polygon winding is CCW in (u, v) where outward normal of edge a->b is (+dv/L, -du/L)
   function signedArea2D(pts) {
     let a = 0;
     for (let i = 0; i < pts.length; i++) {
@@ -92,47 +91,41 @@ export default function itBuilding({ THREE, building, heightAt, palette, paint, 
   let encUV = SW_ENCLOSURE_RING.map(toUV);
   if (signedArea2D(encUV) < 0) encUV = [...encUV].reverse();
 
-  // Calibrated daylight palette from ground-level photos of SJSU IT Building
+  // Calibrated daylight palette from ground-front.jpg and overhead campus map
   const C = {
-    cmu: '#c2c6ca',          // lower floor horizontally scored cool-grey CMU concrete block
-    cmuMortar: '#aeb3b8',    // horizontal mortar courses on lower floor CMU
-    belt: '#cfd3d6',         // mid-floor transition band between CMU and upper stucco
-    stucco: '#e7e9e8',       // upper floor clean smooth off-white stucco
-    pilaster: '#dcdfde',     // subtle vertical upper stucco pilaster ribs
-    parapetCap: '#d4d7d6',   // crisp flat parapet coping
-    roof: '#b0b2ae',         // flat grey membrane roof inset behind parapet
-    glass: '#334555',        // paired narrow vertical upper windows (dark blue-grey glass)
-    doorGlass: '#304352',    // recessed SE entrance double glass doors
-    alum: '#b8bec4',         // silver-grey aluminum window frames & mullions
-    doorFrame: '#e3e6e7',    // crisp white-framed entrance surround & stiles
-    awningBlue: '#1458c4',   // iconic curved royal-blue entrance awning
-    awningSide: '#114cad',   // shaded awning end cheeks
-    awningTrim: '#0e4194',   // front valance stripe on awning
-    concrete: '#d4d0c7',     // accessible concrete entry landing, ramp & stairs
-    concreteDark: '#bdb8ae', // concrete curb sides & base footings
-    railBlack: '#24292e',    // crisp black tubular steel handrails & ladder anchors
-    ladderSteel: '#6f777f',  // exterior steel roof-access ladder
-    louverFrame: '#4a5258',  // mechanical louver outer frames
-    louverSlat: '#2f353b',   // dark recessed louver vent blades
-    fenceSlat: '#8d4637',    // reddish-brown vertical privacy slats on chain-link yard fence
-    fenceSlatAlt: '#7c3c2f', // subtle alternating slat depth variation
-    fencePost: '#9aa2aa',    // galvanized silver metal fence posts & rails
-    pipeGrey: '#7a828a',     // utility conduits & pipes behind fence
-    pipeDark: '#505860',     // valves, junction boxes & chiller details
-    screenPanel: '#dfe2e4',  // SW white horizontal-louvered mechanical screen enclosure
-    screenSlat: '#c4c8cc',   // horizontal shadow slats on SW mechanical screen
-    screenPost: '#cfd4d8',   // structural vertical frame posts & top rail on SW screen
-    hvacBody: '#a8afb5',     // rooftop & enclosure HVAC casing
-    hvacDark: '#4d555c',     // HVAC fan grille & intake vents
-    mulch: '#5c4636',        // rich dark brown mulch beds
-    bark: '#6b5341',         // slender rose tree trunks
-    leaf: '#3e6d30',         // standard rose tree & border shrub foliage
-    leafLight: '#4f803d',    // sunlit upper foliage highlights
-    roseRed: '#c83442',      // crimson rose blooms
-    rosePink: '#e37591',     // pink rose blooms
-    roseCream: '#f2e2c4',    // cream rose blooms
-    flowerGold: '#e8c24a',   // entrance border gold flower accent
-    downlight: '#ffe4a8',    // warm entrance awning soffit downlight
+    cmu: '#c1c5c2',          // lower floor cool-grey CMU concrete block
+    cmuMortar: '#adb2af',    // fine horizontal CMU mortar courses
+    seam: '#9fa4a1',         // crisp CMU/stucco transition shadow seam
+    stucco: '#e5e5de',       // upper floor smooth warm off-white stucco (windowless)
+    joint: '#cfd0c9',        // subtle vertical upper-wall panel control joints
+    pilaster: '#dadad3',     // subtle narrow structural pilasters on SSE & WSW walls
+    parapetCap: '#c4c7c4',   // thin metallic roof flashing / coping
+    roof: '#9c948d',         // clean flat warm-grey membrane roof
+    doorGlass: '#2d3e4a',    // entrance glazed double doors
+    doorFrame: '#dcdbd2',    // warm cream-white door surround, stiles & mid lock-rails
+    alum: '#b8bec4',         // silver door pull handles & metal conduit
+    awningBlue: '#163d7a',   // deep SJSU navy-blue curved bullnose entrance awning
+    awningSide: '#102f5e',   // shaded closed awning end cheeks
+    awningTrim: '#0e2952',   // awning lower valance & underside shadow
+    concrete: '#d3cfc6',     // accessible entry landing, ADA ramp & walk apron
+    concreteDark: '#b8b3a8', // concrete retaining curb sides & footings
+    railBlack: '#1f2328',    // black tubular steel handrails & card reader
+    louverFrame: '#6a7177',  // small wall mechanical louver frame
+    louverSlat: '#3d444a',   // recessed louver blades
+    fenceSlat: '#8a4433',    // reddish-brown slatted chain-link fence at SE corner
+    fenceSlatAlt: '#793a2b', // alternating vertical privacy slat relief
+    fencePost: '#9aa2aa',    // galvanized steel fence posts, rails & gate frame
+    yardWall: '#d4d6d3',     // WSW concrete service yard perimeter wall
+    yardCap: '#dfe1de',      // WSW service yard wall coping
+    yardSlab: '#cbc8c0',     // WSW concrete service yard floor
+    binTeal: '#6c97a1',      // 3 teal/blue-grey utility cabinets / bins in WSW yard
+    binDark: '#4b6f78',      // cabinet lids & recesses
+    serviceDoor: '#8d9499',  // flush grey steel service doors
+    serviceFrame: '#686f75', // steel service door frames
+    shedWall: '#d9dbd8',     // SW utility building (w791962171) solid pale-grey walls
+    shedBand: '#c7cac7',     // subtle horizontal architectural reveal on SW utility building
+    plaqueBlue: '#2c5b96',   // small ADA / building sign plaque by entrance
+    downlight: '#ffe4a8',    // warm soffit downlight tucked beneath blue awning
   };
 
   const parts = [];
@@ -142,7 +135,6 @@ export default function itBuilding({ THREE, building, heightAt, palette, paint, 
     parts.push(paint(ng, col, glow));
   };
 
-  // Axis-aligned box in local (u, y, v)
   const box = (u0, u1, yA, yB, v0, v1, col, glow = 0) => {
     const a0 = Math.min(u0, u1), a1 = Math.max(u0, u1);
     const b0 = Math.min(yA, yB), b1 = Math.max(yA, yB);
@@ -155,14 +147,12 @@ export default function itBuilding({ THREE, building, heightAt, palette, paint, 
     );
   };
 
-  // Vertical cylinder at (u, v) from yA to yB
   const cyl = (u, v, yA, yB, rTop, rBot, segs, col, glow = 0) => {
     const h = yB - yA;
     if (h < 0.004) return;
     push(new THREE.CylinderGeometry(rTop, rBot, h, segs).translate(u, (yA + yB) / 2, v), col, glow);
   };
 
-  // Tube connecting 3D point A to B (for sloped handrails & conduits)
   const UP = new THREE.Vector3(0, 1, 0);
   function tube(ax, ay, az, bx, by, bz, r, segs, col, glow = 0) {
     const dx = bx - ax, dy = by - ay, dz = bz - az;
@@ -174,7 +164,6 @@ export default function itBuilding({ THREE, building, heightAt, palette, paint, 
     push(g, col, glow);
   }
 
-  // Vertical prism extruded from a 2D (u, v) polygon from yA to yB
   function prismUV(pts, yA, yB, col, glow = 0) {
     const h = yB - yA;
     if (h < 0.004) return;
@@ -187,13 +176,11 @@ export default function itBuilding({ THREE, building, heightAt, palette, paint, 
     push(g, col, glow);
   }
 
-  // Outward 2D normal for CCW polygon edge a->b in (u, v)
   const edgeOut = (a, b) => {
     const du = b[0] - a[0], dv = b[1] - a[1], L = Math.hypot(du, dv) || 1;
     return [dv / L, -du / L];
   };
 
-  // Miter-inset a CCW 2D polygon inward by d metres (negative d offsets outward)
   function offsetPoly(pts, d) {
     const n = pts.length;
     return pts.map((p, i) => {
@@ -207,24 +194,17 @@ export default function itBuilding({ THREE, building, heightAt, palette, paint, 
     });
   }
 
-  // Hollow polygon ring wall (parapet or coping) between outer and inner polygons from yA to yB
   function ringWall(outer, inner, yA, yB, col, glow = 0) {
     const pos = [];
-    const quad = (p0, p1, p2, p3) => {
-      pos.push(...p0, ...p1, ...p2, ...p0, ...p2, ...p3);
-    };
+    const quad = (p0, p1, p2, p3) => { pos.push(...p0, ...p1, ...p2, ...p0, ...p2, ...p3); };
     const n = outer.length;
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n;
       const oa = outer[i], ob = outer[j];
       const ia = inner[i], ib = inner[j];
-      // Outer vertical face (outward normal = edgeOut)
       quad([ob[0], yA, ob[1]], [oa[0], yA, oa[1]], [oa[0], yB, oa[1]], [ob[0], yB, ob[1]]);
-      // Inner vertical face (inward normal = -edgeOut)
       quad([ia[0], yA, ia[1]], [ib[0], yA, ib[1]], [ib[0], yB, ib[1]], [ia[0], yB, ia[1]]);
-      // Top cap face (+y normal)
       quad([oa[0], yB, oa[1]], [ia[0], yB, ia[1]], [ib[0], yB, ib[1]], [ob[0], yB, ob[1]]);
-      // Bottom face (-y normal)
       quad([oa[0], yA, oa[1]], [ob[0], yA, ob[1]], [ib[0], yA, ib[1]], [ia[0], yA, ia[1]]);
     }
     const g = new THREE.BufferGeometry();
@@ -232,22 +212,17 @@ export default function itBuilding({ THREE, building, heightAt, palette, paint, 
     push(g, col, glow);
   }
 
-  // Oriented box mounted in an arbitrary polygon edge frame (a -> b):
-  //   s0..s1: distance along edge from a toward b
-  //   d0..d1: offset outward along edge normal (0 = flush on wall, >0 = proud outside)
   function edgeBox(a, b, s0, s1, yA, yB, d0, d1, col, glow = 0) {
     const du = b[0] - a[0], dv = b[1] - a[1], L = Math.hypot(du, dv);
     if (L < 0.01) return;
     const len = s1 - s0, h = yB - yA, thk = d1 - d0;
     if (len < 0.004 || h < 0.004 || thk < 0.004) return;
     const tu = du / L, tv = dv / L;
-    const nu = tv, nv = -tu; // outward normal for CCW ring
+    const nu = tv, nv = -tu;
     const sm = (s0 + s1) / 2;
     const dm = (d0 + d1) / 2;
     const cx = a[0] + tu * sm + nu * dm;
     const cz = a[1] + tv * sm + nv * dm;
-    // Box local +x = tangent (tu, tv), local +z = outward normal (nu, nv)
-    // rotateY(angle) maps (+1,0,0) -> (cos a, 0, -sin a), so angle = atan2(-tv, tu)
     const ang = Math.atan2(-tv, tu);
     const g = new THREE.BoxGeometry(len, h, thk);
     g.rotateY(ang);
@@ -255,88 +230,47 @@ export default function itBuilding({ THREE, building, heightAt, palette, paint, 
     push(g, col, glow);
   }
 
-  // ============================================================================
-  // 1. MAIN 2-STORY BUILDING MASSING (EXACT 6-VERTEX OSM FOOTPRINT)
-  // ============================================================================
-  const Y_FOOT = -0.55;
-  const Y_MID  = 4.10;         // lower CMU floor top / upper stucco floor base
-  const Y_ROOF = H - 0.50;     // recessed flat grey membrane roof (8.20 m)
-  const Y_PAR  = H;            // crisp parapet top (8.70 m)
-
-  // Lower floor: cool-grey CMU concrete block (y = -0.55..4.10 m)
-  prismUV(ringUV, Y_FOOT, Y_MID, C.cmu);
-
-  // Mid-floor belt course separating scored concrete block from smooth upper stucco
-  const beltOuter = offsetPoly(ringUV, -0.04);
-  const beltInner = offsetPoly(ringUV, 0.08);
-  ringWall(beltOuter, beltInner, Y_MID - 0.07, Y_MID + 0.05, C.belt);
-
-  // Upper floor: clean smooth off-white stucco (y = 4.10..Y_ROOF)
-  prismUV(ringUV, Y_MID, Y_ROOF, C.stucco);
-
-  // Recessed flat grey membrane roof + crisp perimeter parapet wall + metal coping
-  const roofInner = offsetPoly(ringUV, 0.36);
-  prismUV(roofInner, Y_ROOF - 0.04, Y_ROOF + 0.05, C.roof);
-  ringWall(ringUV, roofInner, Y_ROOF, Y_PAR, C.stucco);
-  ringWall(offsetPoly(ringUV, -0.03), offsetPoly(ringUV, 0.39), Y_PAR, Y_PAR + 0.09, C.parapetCap);
-
-  // Subtle low rooftop HVAC units & exhaust stacks tucked cleanly on flat roof membrane
-  box(-9.5, -4.5, Y_ROOF + 0.04, Y_ROOF + 1.15, -12.5, -8.5, C.hvacBody);
-  box(-9.54, -4.46, Y_ROOF + 1.15, Y_ROOF + 1.22, -12.54, -8.46, C.parapetCap);
-  box(-8.9, -5.1, Y_ROOF + 0.25, Y_ROOF + 0.96, -8.52, -8.45, C.hvacDark);
-  box(4.5, 9.2, Y_ROOF + 0.04, Y_ROOF + 1.05, -13.5, -10.2, C.hvacBody);
-  box(4.46, 9.24, Y_ROOF + 1.05, Y_ROOF + 1.12, -13.54, -10.16, C.parapetCap);
-  box(5.1, 8.6, Y_ROOF + 0.24, Y_ROOF + 0.88, -10.22, -10.15, C.hvacDark);
-  cyl(-1.0, -14.8, Y_ROOF + 0.04, Y_ROOF + 0.72, 0.28, 0.28, 8, C.hvacBody);
-  cyl(-1.0, -14.8, Y_ROOF + 0.72, Y_ROOF + 0.82, 0.36, 0.38, 8, C.hvacDark);
-
-  // ============================================================================
-  // 2. FACADE ARTICULATION: HORIZONTAL CMU MORTAR COURSES, VERTICAL UPPER PILASTERS,
-  //    PAIRED NARROW VERTICAL UPPER WINDOWS, MECHANICAL LOUVERS & WEST ROOF LADDER
-  // ============================================================================
-  // Helper: paired narrow vertical upper window mounted on edge a->b centered at distance sMid
-  function pairedUpperWindow(a, b, sMid, yBot = 5.05, yTop = 7.55, glow = 0.55) {
-    const paneW = 0.62;
-    const pierW = 0.24;
-    const halfSpan = paneW + pierW * 0.5; // total pair width = 1.48 m
-    const s0 = sMid - halfSpan;
-    const s1 = sMid + halfSpan;
-    // Outer silver-grey aluminum perimeter frame (proud by 4.5 cm)
-    edgeBox(a, b, s0, s1, yBot, yBot + 0.07, 0.0, 0.065, C.alum);
-    edgeBox(a, b, s0, s1, yTop - 0.06, yTop, 0.0, 0.055, C.alum);
-    edgeBox(a, b, s0, s0 + 0.055, yBot, yTop, 0.0, 0.055, C.alum);
-    edgeBox(a, b, s1 - 0.055, s1, yBot, yTop, 0.0, 0.055, C.alum);
-    // Center vertical pier dividing the paired narrow vertical windows
-    edgeBox(a, b, sMid - pierW * 0.5, sMid + pierW * 0.5, yBot + 0.05, yTop - 0.05, 0.0, 0.055, C.alum);
-    // Two narrow vertical dark blue-grey glass panes (night-lit glow = 0.55)
-    edgeBox(a, b, s0 + 0.055, sMid - pierW * 0.5, yBot + 0.07, yTop - 0.06, 0.008, 0.032, C.glass, glow);
-    edgeBox(a, b, sMid + pierW * 0.5, s1 - 0.055, yBot + 0.07, yTop - 0.06, 0.008, 0.032, C.glass, glow);
-    // Crisp horizontal transom mullion across both narrow panes
-    const yTr = yBot + (yTop - yBot) * 0.66;
-    edgeBox(a, b, s0 + 0.04, s1 - 0.04, yTr - 0.028, yTr + 0.028, 0.02, 0.05, C.alum);
-  }
-
-  // Helper: dark slatted mechanical louver vent mounted on edge a->b
   function louverVent(a, b, sMid, w, yBot, yTop) {
     const s0 = sMid - w / 2, s1 = sMid + w / 2;
-    edgeBox(a, b, s0, s1, yBot, yTop, 0.0, 0.05, C.louverFrame);
-    edgeBox(a, b, s0 + 0.06, s1 - 0.06, yBot + 0.06, yTop - 0.06, 0.03, 0.062, C.louverSlat);
-    const nBlades = Math.max(3, Math.floor((yTop - yBot - 0.14) / 0.16));
+    edgeBox(a, b, s0, s1, yBot, yTop, 0.0, 0.045, C.louverFrame);
+    edgeBox(a, b, s0 + 0.05, s1 - 0.05, yBot + 0.05, yTop - 0.05, 0.025, 0.055, C.louverSlat);
+    const nBlades = Math.max(3, Math.floor((yTop - yBot - 0.12) / 0.15));
     for (let i = 1; i < nBlades; i++) {
-      const ly = yBot + 0.07 + ((yTop - yBot - 0.14) * i) / nBlades;
-      edgeBox(a, b, s0 + 0.05, s1 - 0.05, ly - 0.018, ly + 0.018, 0.055, 0.078, C.louverFrame);
+      const ly = yBot + 0.06 + ((yTop - yBot - 0.12) * i) / nBlades;
+      edgeBox(a, b, s0 + 0.04, s1 - 0.04, ly - 0.015, ly + 0.015, 0.048, 0.068, C.louverFrame);
     }
   }
 
-  // Identify edges of the 6-vertex ring by their outward normal / midpoint in local (u, v):
-  //   In CCW order:
-  //   - SE entrance facade: v ≈ 0, outward normal ≈ (0, +1), going from p0 (-16, 0) to p5 (+16, 0) (L ≈ 32.0 m)
-  //   - East facade (facing Clark Hall): u ≈ +16, outward normal ≈ (+1, 0), L ≈ 18.1 m
-  //   - NE diagonal facade: outward normal ≈ (+0.27, -0.96), L ≈ 16.2 m
-  //   - North jog facade: outward normal ≈ (-0.96, -0.26), L ≈ 4.7 m
-  //   - NW facade: v ≈ -18.1, outward normal ≈ (0, -1), L ≈ 15.2 m
-  //   - West / SW facade (facing Hugh Gillis / Library): u ≈ -16, outward normal ≈ (-1, 0), L ≈ 18.2 m
-  const ENTRANCE_U = 9.2; // SE entrance center along u (+v facade, facing Clark Hall / Rose Garden)
+  // ============================================================================
+  // 1. MAIN 2-STORY WINDOWLESS MASSING (EXACT 6-VERTEX OSM FOOTPRINT)
+  //    Calibrated to baked h = 8.54 m & 2020 LiDAR (roof 8.41–8.54 m, parapet 8.70 m)
+  // ============================================================================
+  const Y_FOOT = -0.55;
+  const Y_MID  = 4.25;         // 21 courses of 8" CMU block (ground-front.jpg)
+  const Y_ROOF = H - 0.14;     // ~8.40 m recessed flat warm-grey membrane roof
+  const Y_PAR  = H + 0.16;     // ~8.70 m crisp parapet top (LiDAR p95 = 8.71 m)
+
+  // Lower floor: cool-grey CMU concrete block
+  prismUV(ringUV, Y_FOOT, Y_MID, C.cmu);
+
+  // Crisp flush shadow transition seam between CMU block and smooth upper stucco
+  ringWall(offsetPoly(ringUV, -0.018), offsetPoly(ringUV, 0.04), Y_MID - 0.02, Y_MID + 0.02, C.seam);
+
+  // Upper floor: smooth warm off-white windowless stucco
+  prismUV(ringUV, Y_MID, Y_ROOF, C.stucco);
+
+  // Recessed clean flat warm-grey membrane roof + parapet + thin metal roof flashing
+  const roofInner = offsetPoly(ringUV, 0.34);
+  prismUV(roofInner, Y_ROOF - 0.04, Y_ROOF + 0.05, C.roof);
+  ringWall(ringUV, roofInner, Y_ROOF, Y_PAR, C.stucco);
+  ringWall(offsetPoly(ringUV, -0.025), offsetPoly(ringUV, 0.36), Y_PAR, Y_PAR + 0.06, C.parapetCap);
+
+  // ============================================================================
+  // 2. FACADE ARTICULATION: FINELY COURSED LOWER CMU, WINDOWLESS UPPER STUCCO
+  //    PANEL JOINTS, SUBTLE SSE/WSW PILASTERS & SSE LOUVER VENT
+  // ============================================================================
+  // ENE entrance spans v = -6.55..-2.65 along the East (ENE) edge (a≈[15.94,-18.13] -> b≈[15.99,0])
+  const ENT_V_CENTER = -4.60;
 
   for (let i = 0; i < ringUV.length; i++) {
     const a = ringUV[i];
@@ -344,278 +278,259 @@ export default function itBuilding({ THREE, building, heightAt, palette, paint, 
     const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
     if (L < 0.5) continue;
     const [nu, nv] = edgeOut(a, b);
-    const isSE = nv > 0.85 && L > 25;
-    const isWest = nu < -0.85 && L > 12;
-    const isNW = nv < -0.85 && L > 10;
-    const isNE = nv < -0.7 && nu > 0.15 && L > 10;
+    const isSE   = nv > 0.85 && L > 25;
     const isEast = nu > 0.85 && L > 12;
+    const isWest = nu < -0.85 && L > 12;
 
-    // 2a. Lower floor horizontally scored CMU concrete block mortar courses (y = 0.35..3.85 m)
-    const tu = (b[0] - a[0]) / L;
-    for (let my = 0.45; my <= 3.75; my += 0.55) {
-      if (isSE) {
-        // Leave clean gap around the SE recessed entrance doorway (u = ENTRANCE_U ± 1.95)
-        const sDoorMid = (ENTRANCE_U - a[0]) * tu;
-        const sA = Math.max(0.12, sDoorMid - 1.95);
-        const sB = Math.min(L - 0.12, sDoorMid + 1.95);
-        if (sA > 0.25) edgeBox(a, b, 0.12, sA, my, my + 0.042, 0.0, 0.016, C.cmuMortar);
-        if (L - sB > 0.25) edgeBox(a, b, sB, L - 0.12, my, my + 0.042, 0.0, 0.016, C.cmuMortar);
+    // 2a. Refined horizontal CMU mortar courses on lower half (every ~0.27 m, matching ground-front.jpg)
+    for (let my = 0.28; my <= 4.06; my += 0.27) {
+      if (isEast) {
+        // Leave clean opening around the ENE recessed entrance doorway (v = -6.55..-2.65)
+        const tv = (b[1] - a[1]) / L;
+        const sDoorA = Math.min(((-6.55) - a[1]) / tv, ((-2.65) - a[1]) / tv);
+        const sDoorB = Math.max(((-6.55) - a[1]) / tv, ((-2.65) - a[1]) / tv);
+        if (my > 2.85) {
+          edgeBox(a, b, 0.08, L - 0.08, my, my + 0.022, 0.0, 0.014, C.cmuMortar);
+        } else {
+          if (sDoorA > 0.18) edgeBox(a, b, 0.08, sDoorA, my, my + 0.022, 0.0, 0.014, C.cmuMortar);
+          if (L - sDoorB > 0.18) edgeBox(a, b, sDoorB, L - 0.08, my, my + 0.022, 0.0, 0.014, C.cmuMortar);
+        }
+      } else if (isWest) {
+        // Leave clean gap around WSW service door inside yard (v = -13.65..-12.35)
+        const tv = (b[1] - a[1]) / L;
+        const sDoorA = Math.min(((-13.65) - a[1]) / tv, ((-12.35) - a[1]) / tv);
+        const sDoorB = Math.max(((-13.65) - a[1]) / tv, ((-12.35) - a[1]) / tv);
+        if (my > 2.35) {
+          edgeBox(a, b, 0.08, L - 0.08, my, my + 0.022, 0.0, 0.014, C.cmuMortar);
+        } else {
+          if (sDoorA > 0.18) edgeBox(a, b, 0.08, sDoorA, my, my + 0.022, 0.0, 0.014, C.cmuMortar);
+          if (L - sDoorB > 0.18) edgeBox(a, b, sDoorB, L - 0.08, my, my + 0.022, 0.0, 0.014, C.cmuMortar);
+        }
       } else {
-        edgeBox(a, b, 0.12, L - 0.12, my, my + 0.042, 0.0, 0.016, C.cmuMortar);
+        edgeBox(a, b, 0.08, L - 0.08, my, my + 0.022, 0.0, 0.014, C.cmuMortar);
       }
     }
 
-    // 2b. Upper floor subtle vertical pilaster ribs (y = 4.15..8.68 m)
-    const nPil = Math.max(1, Math.round(L / 4.2));
-    for (let k = 1; k < nPil; k++) {
-      const sp = (L * k) / nPil;
-      edgeBox(a, b, sp - 0.11, sp + 0.11, Y_MID + 0.05, Y_PAR - 0.02, 0.0, 0.045, C.pilaster);
+    // 2b. Subtle thin vertical control joints on smooth upper stucco (matching ground-front.jpg)
+    if (isEast) {
+      // ENE facade: wide unbroken stucco panel above the awning; vertical joints just north of awning
+      const tv = (b[1] - a[1]) / L;
+      for (const jv of [-8.2, -13.4]) {
+        const sp = (jv - a[1]) / tv;
+        if (sp > 0.5 && sp < L - 0.5) {
+          edgeBox(a, b, sp - 0.02, sp + 0.02, Y_MID + 0.02, Y_PAR - 0.02, 0.0, 0.012, C.joint);
+        }
+      }
+    } else {
+      const nBays = Math.max(1, Math.round(L / 4.55));
+      for (let k = 1; k < nBays; k++) {
+        const sp = (L * k) / nBays;
+        edgeBox(a, b, sp - 0.02, sp + 0.02, Y_MID + 0.02, Y_PAR - 0.02, 0.0, 0.012, C.joint);
+      }
     }
 
-    // 2c. Paired narrow vertical upper windows + mechanical louver vents per facade
-    if (isWest) {
-      // West/SW facade facing Hugh Gillis & Library (s=0 is SW corner, s=18.2 is NW corner)
-      const nWin = 4;
-      for (let k = 0; k < nWin; k++) {
-        const sw = 2.6 + k * 3.75;
-        if (sw < L - 2.4) pairedUpperWindow(a, b, sw, 5.05, 7.55, 0.55);
+    // 2c. Overhead-confirmed subtle vertical structural ribs & small louver vent on SSE & WSW facades
+    if (isSE) {
+      // Two narrow structural pilasters visible on SSE facade in information-technology.jpg
+      for (const frac of [0.33, 0.67]) {
+        const sp = L * frac;
+        edgeBox(a, b, sp - 0.16, sp + 0.16, Y_FOOT + 0.50, Y_PAR - 0.05, 0.0, 0.09, C.pilaster);
       }
-      // Small dark mechanical louver vents on lower west wall
-      louverVent(a, b, 13.8, 1.35, 1.55, 2.85);
-      louverVent(a, b, 2.2, 1.15, 2.15, 3.15);
-
-      // Exterior steel roof-access ladder on the west upper wall (near NW end s ≈ 16.5 m)
-      const sLad = L - 1.65;
-      const railSpan = 0.22;
-      edgeBox(a, b, sLad - railSpan - 0.025, sLad - railSpan + 0.025, 3.35, Y_PAR + 0.65, 0.16, 0.21, C.ladderSteel);
-      edgeBox(a, b, sLad + railSpan - 0.025, sLad + railSpan + 0.025, 3.35, Y_PAR + 0.65, 0.16, 0.21, C.ladderSteel);
-      // Standoff wall brackets
-      for (const by of [3.55, 5.35, 7.15, 8.60]) {
-        edgeBox(a, b, sLad - railSpan - 0.02, sLad - railSpan + 0.02, by - 0.025, by + 0.025, 0.0, 0.18, C.railBlack);
-        edgeBox(a, b, sLad + railSpan - 0.02, sLad + railSpan + 0.02, by - 0.025, by + 0.025, 0.0, 0.18, C.railBlack);
-      }
-      // Ladder rungs every 0.34 m
-      for (let ry = 3.55; ry <= Y_PAR + 0.35; ry += 0.34) {
-        edgeBox(a, b, sLad - railSpan, sLad + railSpan, ry - 0.015, ry + 0.015, 0.17, 0.20, C.ladderSteel);
-      }
-      // Safety cage hoops around upper portion of ladder (y = 5.6..8.9 m)
-      for (const cy of [5.85, 7.25, 8.65]) {
-        edgeBox(a, b, sLad - 0.36, sLad + 0.36, cy - 0.02, cy + 0.02, 0.62, 0.66, C.ladderSteel);
-        edgeBox(a, b, sLad - 0.36, sLad - 0.32, cy - 0.02, cy + 0.02, 0.18, 0.65, C.ladderSteel);
-        edgeBox(a, b, sLad + 0.32, sLad + 0.36, cy - 0.02, cy + 0.02, 0.18, 0.65, C.ladderSteel);
-      }
-      edgeBox(a, b, sLad - 0.02, sLad + 0.02, 5.85, 8.65, 0.63, 0.66, C.ladderSteel);
-    } else if (isNW) {
-      // NW facade facing Hugh Gillis / Paseo corridor
-      for (const sw of [2.8, 7.2, 11.6]) {
-        if (sw < L - 1.4) pairedUpperWindow(a, b, sw, 5.05, 7.55, 0.55);
-      }
-      louverVent(a, b, 5.0, 1.50, 1.65, 2.95);
-    } else if (isNE) {
-      // NE angled facade
-      for (const sw of [3.2, 7.8, 12.4]) {
-        if (sw < L - 1.4) pairedUpperWindow(a, b, sw, 5.05, 7.55, 0.55);
-      }
-      louverVent(a, b, 10.0, 1.35, 1.85, 3.05);
-    } else if (isEast) {
-      // East facade facing Clark Hall
-      for (const sw of [3.1, 7.4, 11.7, 15.2]) {
-        if (sw < L - 1.4) pairedUpperWindow(a, b, sw, 5.05, 7.55, 0.55);
-      }
-      louverVent(a, b, 5.2, 1.40, 1.75, 2.95);
-    } else if (isSE) {
-      // SE entrance facade facing Clark Hall & Spartan Rose Garden
-      for (let k = 0; k < 6; k++) {
-        const sw = 3.2 + k * 5.05;
-        if (sw < L - 2.0) pairedUpperWindow(a, b, sw, 5.05, 7.55, 0.55);
-      }
-      // Subtle lower louver vent west of the entrance behind the SE utility yard (u ~ -3.3 -> s ~ 19.3)
-      louverVent(a, b, 19.3, 1.45, 1.75, 2.95);
+      // Small flush grey louver vent on SSE wall visible in information-technology.jpg
+      louverVent(a, b, L * 0.24, 0.95, 4.95, 5.55);
+      louverVent(a, b, L * 0.78, 0.95, 4.95, 5.55);
+    } else if (isWest) {
+      // Subtle structural pilaster near SW end of WSW wall visible in information-technology.jpg
+      edgeBox(a, b, 3.1, 3.42, Y_FOOT + 0.50, Y_PAR - 0.05, 0.0, 0.09, C.pilaster);
     }
   }
 
   // ============================================================================
-  // 3. EAST / SE MAIN ENTRANCE FACING CLARK HALL (Edge 5, v = 0, centered at u = +9.2)
-  //    Curved royal-blue awning (#1458c4), recessed white-framed double glass doors,
-  //    raised concrete landing + sloped ADA ramp with black tubular steel handrails,
-  //    and low flower/shrub border at the base.
+  // 3. ENE MAIN ENTRANCE FACING CLARK HALL (u ≈ +15.97, v = -7.20..-2.00)
+  //    Matched directly to ground-front.jpg (DSC03910) & 2020 LiDAR:
+  //    - Curved dark-navy awning overlapping above the 4.25 m CMU/stucco seam
+  //    - Two pairs of cream-framed glass double doors (4 leaves, mid lock-rail, no transom)
+  //    - Raised concrete entry landing (no north steps) + ADA ramp ascending from SE
+  //    - Flush walk connector to Clark Hall walkway + single-bar black handrails
   // ============================================================================
+  const uEastAt = v => 15.99 + (15.94 - 15.99) * (-v / 18.13);
+  const gEnt = gy(17.5, ENT_V_CENTER);
+  const yLand = gEnt + 0.42;
+
+  const V_LAND_N = -6.95; // north end of landing (clean vertical drop to grass, no steps)
+  const V_LAND_S = -2.05; // south end of flat landing / top of ADA ramp
+  const V_RAMP_S = 2.60;  // foot of ADA ramp meeting flush walkway apron
+  const U_LAND_E = 18.58; // outer east edge of concrete landing & ramp
+  const gRampS = gy(17.5, V_RAMP_S);
+  const yRampBot = gRampS + 0.03;
+
   {
-    const eu = ENTRANCE_U; // +9.2 m along SE facade (v = 0, outward is +v)
-    const gEnt = gy(eu, 1.2);
-    const yLand = gEnt + 0.44; // raised concrete accessible entry landing top
+    const uW = uEastAt(ENT_V_CENTER); // ~15.977
 
-    // --- 3a. Recessed white-framed double glass entrance doors (y = yLand..3.05 m) ---
-    const d0 = eu - 1.55, d1 = eu + 1.55;
-    const yDoorTop = 2.68, yTransomTop = 3.08;
-    // Crisp white outer portal casing framing the recessed glass vestibule
-    box(d0 - 0.14, d0 + 0.04, yLand - 0.02, yTransomTop + 0.08, -0.02, 0.16, C.doorFrame);
-    box(d1 - 0.04, d1 + 0.14, yLand - 0.02, yTransomTop + 0.08, -0.02, 0.16, C.doorFrame);
-    box(d0 - 0.14, d1 + 0.14, yTransomTop - 0.02, yTransomTop + 0.10, -0.02, 0.16, C.doorFrame);
-    // Double glass entrance doors + flanking sidelites & transom (warm night glow = 0.65)
-    box(d0 + 0.04, d1 - 0.04, yLand + 0.22, yDoorTop - 0.04, 0.01, 0.06, C.doorGlass, 0.65);
-    box(d0 + 0.04, d1 - 0.04, yDoorTop + 0.06, yTransomTop - 0.02, 0.01, 0.06, C.doorGlass, 0.58);
-    // White aluminum stiles, transom bar, kickplate & push bars
-    box(d0 + 0.04, d1 - 0.04, yLand, yLand + 0.24, 0.02, 0.10, C.doorFrame);          // bottom kickplate
-    box(d0 + 0.04, d1 - 0.04, yDoorTop - 0.05, yDoorTop + 0.07, 0.02, 0.11, C.doorFrame); // transom bar
-    for (const su of [eu - 0.92, eu - 0.04, eu + 0.04, eu + 0.92]) {
-      box(su - 0.035, su + 0.035, yLand, yTransomTop, 0.03, 0.11, C.doorFrame);
+    // --- 3a. Two paired double glass entrance doors (4 glazed leaves, v = -6.36..-2.84) ---
+    const dN = ENT_V_CENTER - 1.76; // -6.36
+    const dS = ENT_V_CENTER + 1.76; // -2.84
+    const yDoorTop = yLand + 2.26;  // ~2.68 m above base, tucked under awning valance
+
+    // Outer cream-white aluminum/steel portal surround
+    box(uW - 0.06, uW + 0.14, yLand - 0.02, yDoorTop + 0.08, dN - 0.10, dN + 0.04, C.doorFrame);
+    box(uW - 0.06, uW + 0.14, yLand - 0.02, yDoorTop + 0.08, dS - 0.04, dS + 0.10, C.doorFrame);
+    box(uW - 0.06, uW + 0.14, yDoorTop - 0.04, yDoorTop + 0.08, dN - 0.10, dS + 0.10, C.doorFrame);
+
+    // Center mullion dividing the two double-door pairs
+    box(uW - 0.02, uW + 0.12, yLand, yDoorTop, ENT_V_CENTER - 0.055, ENT_V_CENTER + 0.055, C.doorFrame);
+
+    // 4 glazed leaves (each leaf: kickplate, lower pane, mid lock-rail, upper pane, outer stiles)
+    const leafRanges = [
+      [dN + 0.04, ENT_V_CENTER - 0.90],
+      [ENT_V_CENTER - 0.88, ENT_V_CENTER - 0.055],
+      [ENT_V_CENTER + 0.055, ENT_V_CENTER + 0.88],
+      [ENT_V_CENTER + 0.90, dS - 0.04],
+    ];
+    const yKick = yLand + 0.28;
+    const yMidA = yLand + 0.96;
+    const yMidB = yLand + 1.12;
+
+    for (const [lv0, lv1] of leafRanges) {
+      // Lower & upper recessed dark reflective glass panes (warm interior glow at night)
+      box(uW - 0.01, uW + 0.05, yKick, yMidA, lv0 + 0.08, lv1 - 0.08, C.doorGlass, 0.58);
+      box(uW - 0.01, uW + 0.05, yMidB, yDoorTop - 0.10, lv0 + 0.08, lv1 - 0.08, C.doorGlass, 0.65);
+      // Leaf perimeter stiles, kickplate, mid lock-rail & top rail
+      box(uW, uW + 0.095, yLand, yKick, lv0, lv1, C.doorFrame);
+      box(uW, uW + 0.095, yMidA, yMidB, lv0, lv1, C.doorFrame);
+      box(uW, uW + 0.095, yDoorTop - 0.10, yDoorTop, lv0, lv1, C.doorFrame);
+      box(uW, uW + 0.095, yLand, yDoorTop, lv0, lv0 + 0.085, C.doorFrame);
+      box(uW, uW + 0.095, yLand, yDoorTop, lv1 - 0.085, lv1, C.doorFrame);
     }
-    // Silver horizontal push bars across both door leaves
-    box(eu - 0.80, eu - 0.14, yLand + 0.98, yLand + 1.05, 0.09, 0.15, C.alum);
-    box(eu + 0.14, eu + 0.80, yLand + 0.98, yLand + 1.05, 0.09, 0.15, C.alum);
-    // Warm overhead soffit downlight tucked beneath awning above doorway
-    box(eu - 0.34, eu + 0.34, 2.94, 3.00, 0.45, 0.85, C.downlight, 0.90);
 
-    // --- 3b. Iconic curved royal-blue entrance awning (#1458c4) ---
-    // ~4.4 m wide (u = eu - 2.20..eu + 2.20) x 1.80 m deep (v = 0..1.80) x 1.45 m arched height (y = 2.70..4.15)
-    const awHalfW = 2.20;
-    const awDepth = 1.80;
-    const yAwBot = 2.70;
-    const yAwTop = 4.15;
-    const awH = yAwTop - yAwBot; // 1.45 m
-    const awSegs = 10;
+    // Vertical silver pull handles on the meeting stiles of both door pairs
+    for (const hv of [ENT_V_CENTER - 0.96, ENT_V_CENTER - 0.82, ENT_V_CENTER + 0.82, ENT_V_CENTER + 0.96]) {
+      box(uW + 0.095, uW + 0.145, yMidA - 0.02, yMidB + 0.16, hv - 0.014, hv + 0.014, C.alum);
+    }
 
-    // Build smooth quarter-arch curved canopy profile in (v, y) extruded along u
+    // Small dark intercom / card-reader box & ADA plaque right (north) of door frame (ground-front.jpg)
+    box(uW, uW + 0.09, yLand + 1.02, yLand + 1.24, dN - 0.36, dN - 0.20, C.railBlack);
+    box(uW, uW + 0.03, yLand + 1.32, yLand + 1.54, dN - 0.34, dN - 0.18, C.plaqueBlue);
+    box(uW, uW + 0.03, yLand + 1.30, yLand + 1.56, dN - 0.62, dN - 0.42, C.concreteDark);
+
+    // Thin vertical galvanized conduit pipe on CMU wall north of entrance (ground-front.jpg)
+    cyl(uEastAt(-8.05) + 0.035, -8.05, gEnt - 0.10, 3.65, 0.018, 0.018, 6, C.alum);
+
+    // Warm overhead soffit downlight & twin dark vertical awning bracket stubs above doors
+    box(uW + 0.55, uW + 0.95, yDoorTop + 0.06, yDoorTop + 0.11, ENT_V_CENTER - 0.35, ENT_V_CENTER + 0.35, C.downlight, 0.85);
+    for (const bv of [ENT_V_CENTER - 0.90, ENT_V_CENTER + 0.90]) {
+      cyl(uW + 0.40, bv, yDoorTop + 0.06, yDoorTop + 0.38, 0.035, 0.035, 6, C.railBlack);
+    }
+
+    // --- 3b. Iconic curved dark-navy bullnose awning (v = -7.20..-2.00, y = 2.68..4.65 m) ---
+    // Rises ~0.40 m above the 4.25 m CMU/stucco seam (matching ground-front.jpg & 2020 LiDAR)
+    const vAw0 = -7.20;
+    const vAw1 = -2.00;
+    const awWidth = vAw1 - vAw0; // 5.20 m
+    const awDepth = 2.05;        // projects u ≈ 15.98 -> 18.03 (LiDAR 17.56..18.72)
+    const yAwBot = yDoorTop;     // ~2.68 m
+    const yAwSkirt = yAwBot + 0.22;
+    const yAwTop = 4.65;         // clears Y_MID = 4.25 by 0.40 m
+    const awSegs = 12;
+
     const awShape = new THREE.Shape();
-    // Shape coords (-v, y) so rotateY(+PI/2) maps (-v, y, z) -> (z, y, +v)
     awShape.moveTo(0, yAwBot);
-    awShape.lineTo(-awDepth, yAwBot);
+    awShape.lineTo(awDepth, yAwBot);
     for (let k = 0; k <= awSegs; k++) {
       const ang = (k / awSegs) * (Math.PI / 2);
-      const pv = Math.cos(ang) * awDepth;
-      const py = yAwBot + 0.22 + Math.sin(ang) * (awH - 0.22);
-      awShape.lineTo(-pv, py);
+      const px = Math.cos(ang) * awDepth;
+      const py = yAwSkirt + Math.sin(ang) * (yAwTop - yAwSkirt);
+      awShape.lineTo(px, py);
     }
-    awShape.lineTo(0, yAwTop);
     awShape.closePath();
 
-    const awGeo = new THREE.ExtrudeGeometry(awShape, { depth: awHalfW * 2, bevelEnabled: false, curveSegments: 1 });
-    awGeo.rotateY(Math.PI / 2);
-    awGeo.translate(eu - awHalfW, 0, 0);
+    const awGeo = new THREE.ExtrudeGeometry(awShape, { depth: awWidth, bevelEnabled: false, curveSegments: 1 });
+    awGeo.translate(uW - 0.06, 0, vAw0);
     push(awGeo, C.awningBlue);
 
-    // Crisp darker-blue front valance hem strip along bottom front edge of awning
-    box(eu - awHalfW - 0.015, eu + awHalfW + 0.015, yAwBot - 0.03, yAwBot + 0.24, awDepth - 0.02, awDepth + 0.025, C.awningTrim);
-    // Subtle end-cheek outline plates to accentuate the quarter-arch silhouette
-    const cheekShape = new THREE.Shape();
-    cheekShape.moveTo(0, yAwBot);
-    cheekShape.lineTo(-awDepth, yAwBot);
-    for (let k = 0; k <= awSegs; k++) {
-      const ang = (k / awSegs) * (Math.PI / 2);
-      cheekShape.lineTo(-Math.cos(ang) * awDepth, yAwBot + 0.22 + Math.sin(ang) * (awH - 0.22));
-    }
-    cheekShape.closePath();
-    for (const sideU of [eu - awHalfW - 0.02, eu + awHalfW]) {
-      const cg = new THREE.ExtrudeGeometry(cheekShape, { depth: 0.025, bevelEnabled: false, curveSegments: 1 });
-      cg.rotateY(Math.PI / 2);
-      cg.translate(sideU, 0, 0);
+    // Shaded closed end cheeks & crisp dark bottom valance / underside frame
+    for (const sideV of [vAw0 - 0.02, vAw1]) {
+      const cg = new THREE.ExtrudeGeometry(awShape, { depth: 0.022, bevelEnabled: false, curveSegments: 1 });
+      cg.translate(uW - 0.06, 0, sideV);
       push(cg, C.awningSide);
     }
-    // Two dark tubular steel diagonal support struts tucked under awning ends
-    for (const su of [eu - awHalfW + 0.22, eu + awHalfW - 0.22]) {
-      tube(su, yAwBot - 0.45, 0.06, su, yAwBot + 0.06, awDepth * 0.72, 0.025, 6, C.railBlack);
-    }
+    box(uW - 0.04, uW + awDepth - 0.04, yAwBot - 0.03, yAwBot + 0.03, vAw0 - 0.01, vAw1 + 0.01, C.awningTrim);
 
-    // --- 3c. Raised concrete accessible entry landing + sloped ramp + 2 east steps ---
-    const uLand0 = eu - 2.60; // +6.60
-    const uLand1 = eu + 2.75; // +11.95
-    const vLand  = 2.25;
-    box(uLand0, uLand1, gEnt - 0.50, yLand, 0.0, vLand, C.concrete);
-    box(uLand0 - 0.04, uLand1 + 0.04, gEnt - 0.50, yLand - 0.04, vLand, vLand + 0.08, C.concreteDark);
+    // --- 3c. Raised concrete entry landing (no north steps) + ADA ramp + walk apron ---
+    box(uW - 0.08, U_LAND_E - 0.10, gEnt - 0.45, yLand, V_LAND_N + 0.10, V_LAND_S, C.concrete);
+    // Non-overlapping concrete retaining curb faces on east & north sides of landing
+    box(U_LAND_E - 0.10, U_LAND_E + 0.04, gEnt - 0.45, yLand + 0.01, V_LAND_N - 0.04, V_LAND_S, C.concreteDark);
+    box(uW - 0.08, U_LAND_E - 0.10, gEnt - 0.45, yLand + 0.01, V_LAND_N - 0.04, V_LAND_N + 0.10, C.concreteDark);
 
-    // 2 crisp concrete steps on east side of landing (u = 11.95..12.65)
-    box(uLand1, uLand1 + 0.36, gEnt - 0.45, gEnt + 0.29, 0.15, vLand - 0.15, C.concrete);
-    box(uLand1 + 0.36, uLand1 + 0.72, gEnt - 0.45, gEnt + 0.14, 0.15, vLand - 0.15, C.concrete);
-
-    // Gently sloped ADA ramp descending westward along the SE wall (u = +0.60..+6.60, v = 0.0..1.55)
-    const uRamp0 = 0.60;
-    const uRamp1 = uLand0; // +6.60
-    const vRamp  = 1.55;
-    const gRamp0 = gy(uRamp0, 0.8);
-    const yRampBot = gRamp0 + 0.03;
+    // Sloped ADA ramp descending south from V_LAND_S (-2.05) to V_RAMP_S (+2.60)
+    const rampW = (U_LAND_E - 0.10) - (uW - 0.08);
     const rampShape = new THREE.Shape();
-    rampShape.moveTo(uRamp0, gRamp0 - 0.45);
-    rampShape.lineTo(uRamp1, gEnt - 0.45);
-    rampShape.lineTo(uRamp1, yLand);
-    rampShape.lineTo(uRamp0, yRampBot);
+    rampShape.moveTo(-V_RAMP_S, gRampS - 0.45);
+    rampShape.lineTo(-V_LAND_S, gEnt - 0.45);
+    rampShape.lineTo(-V_LAND_S, yLand);
+    rampShape.lineTo(-V_RAMP_S, yRampBot);
     rampShape.closePath();
-    const rampGeo = new THREE.ExtrudeGeometry(rampShape, { depth: vRamp, bevelEnabled: false, curveSegments: 1 });
+    const rampGeo = new THREE.ExtrudeGeometry(rampShape, { depth: rampW, bevelEnabled: false, curveSegments: 1 });
+    rampGeo.rotateY(Math.PI / 2);
+    rampGeo.translate(uW - 0.08, 0, 0);
     push(rampGeo, C.concrete);
-    // Low concrete ramp curb rail along outer edge
+
+    // Outer east concrete retaining curb along sloped ramp (cleanly abutting landing curb at V_LAND_S)
     const curbShape = new THREE.Shape();
-    curbShape.moveTo(uRamp0, yRampBot - 0.02);
-    curbShape.lineTo(uRamp1, yLand - 0.02);
-    curbShape.lineTo(uRamp1, yLand + 0.08);
-    curbShape.lineTo(uRamp0, yRampBot + 0.08);
+    curbShape.moveTo(-V_RAMP_S, gRampS - 0.45);
+    curbShape.lineTo(-V_LAND_S, gEnt - 0.45);
+    curbShape.lineTo(-V_LAND_S, yLand + 0.01);
+    curbShape.lineTo(-V_RAMP_S, yRampBot + 0.01);
     curbShape.closePath();
-    const curbGeo = new THREE.ExtrudeGeometry(curbShape, { depth: 0.12, bevelEnabled: false, curveSegments: 1 });
-    curbGeo.translate(0, 0, vRamp - 0.12);
+    const curbGeo = new THREE.ExtrudeGeometry(curbShape, { depth: 0.14, bevelEnabled: false, curveSegments: 1 });
+    curbGeo.rotateY(Math.PI / 2);
+    curbGeo.translate(U_LAND_E - 0.10, 0, 0);
     push(curbGeo, C.concreteDark);
 
-    // --- 3d. Crisp black tubular steel handrails (#24292e) along ramp & landing ---
-    const rH = 0.90;  // top handrail height above slab
-    const rM = 0.48;  // mid guard rail height
-    const vRailR = vRamp - 0.08;
-    const vRailL = vLand - 0.08;
+    // Flush concrete connecting walkway from bottom of ramp (u=18.62) to Clark Hall path (u=22.70)
+    const gWalk = gy(20.6, 1.7);
+    box(U_LAND_E + 0.04, 22.70, gWalk - 0.30, gWalk + 0.035, 0.55, V_RAMP_S + 0.15, C.concrete);
 
-    // Sloped ramp top & mid rails + vertical posts
-    tube(uRamp0 + 0.08, yRampBot + rH, vRailR, uRamp1 + 0.02, yLand + rH, vRailR, 0.024, 6, C.railBlack);
-    tube(uRamp0 + 0.08, yRampBot + rM, vRailR, uRamp1 + 0.02, yLand + rM, vRailR, 0.018, 6, C.railBlack);
-    // Inner wall-side ramp handrail
-    tube(uRamp0 + 0.12, yRampBot + rH, 0.14, uRamp1, yLand + rH, 0.14, 0.022, 6, C.railBlack);
-    for (let k = 0; k <= 4; k++) {
-      const t = k / 4;
-      const pu = uRamp0 + 0.08 + (uRamp1 - uRamp0 - 0.08) * t;
+    // --- 3d. Single-bar black tubular steel handrails (no mid-rail, matching ground-front.jpg) ---
+    const rH = 0.90;
+    const uRailE = U_LAND_E - 0.09;
+    const uRailW = uW + 0.16;
+
+    // Outer east sloped rail along ramp + level rail along landing + 90-degree north return to wall
+    tube(uRailE, yRampBot + rH, V_RAMP_S - 0.06, uRailE, yLand + rH, V_LAND_S, 0.025, 6, C.railBlack);
+    tube(uRailE, yLand + rH, V_LAND_S, uRailE, yLand + rH, V_LAND_N + 0.08, 0.025, 6, C.railBlack);
+    tube(uRailE, yLand + rH, V_LAND_N + 0.08, uEastAt(V_LAND_N) + 0.02, yLand + rH, V_LAND_N + 0.08, 0.025, 6, C.railBlack);
+
+    // Vertical posts along ramp (4 intervals) and landing
+    for (let k = 0; k <= 3; k++) {
+      const t = k / 3;
+      const pv = V_RAMP_S - 0.06 + (V_LAND_S - (V_RAMP_S - 0.06)) * t;
       const py = yRampBot + (yLand - yRampBot) * t;
-      cyl(pu, vRailR, py, py + rH + 0.02, 0.022, 0.024, 6, C.railBlack);
+      cyl(uRailE, pv, py, py + rH + 0.015, 0.022, 0.024, 6, C.railBlack);
     }
-    // Return rail turning from ramp edge out to landing front corner
-    tube(uLand0 + 0.02, yLand + rH, vRailR, uLand0 + 0.02, yLand + rH, vRailL, 0.024, 6, C.railBlack);
-    tube(uLand0 + 0.02, yLand + rM, vRailR, uLand0 + 0.02, yLand + rM, vRailL, 0.018, 6, C.railBlack);
-    // Front landing railing (stopping cleanly before the east step opening)
-    const uRailEnd = uLand1 - 0.12;
-    tube(uLand0 + 0.02, yLand + rH, vRailL, uRailEnd, yLand + rH, vRailL, 0.024, 6, C.railBlack);
-    tube(uLand0 + 0.02, yLand + rM, vRailL, uRailEnd, yLand + rM, vRailL, 0.018, 6, C.railBlack);
-    for (const pu of [uLand0 + 0.02, eu - 1.1, eu + 0.5, uRailEnd]) {
-      cyl(pu, vRailL, yLand, yLand + rH + 0.02, 0.022, 0.024, 6, C.railBlack);
+    for (const pv of [-3.65, -5.25, V_LAND_N + 0.08]) {
+      cyl(uRailE, pv, yLand, yLand + rH + 0.015, 0.022, 0.024, 6, C.railBlack);
     }
-    // East step handrail
-    tube(uLand1, yLand + rH, vRailL, uLand1 + 0.72, gEnt + rH + 0.04, vRailL, 0.022, 6, C.railBlack);
-    cyl(uLand1 + 0.72, vRailL, gEnt, gEnt + rH + 0.05, 0.022, 0.024, 6, C.railBlack);
+    cyl((uRailE + uW) * 0.5, V_LAND_N + 0.08, yLand, yLand + rH + 0.015, 0.022, 0.024, 6, C.railBlack);
 
-    // --- 3e. Low flower / shrub border at the base of the landing & ramp ---
-    const gBed = gy(5.5, 2.35);
-    box(0.85, uLand0 - 0.05, gBed - 0.25, gBed + 0.05, vRamp + 0.02, 2.48, C.mulch);
-    box(uLand0 - 0.05, uLand1 + 0.15, gBed - 0.25, gBed + 0.05, vLand + 0.05, 3.05, C.mulch);
-    const borderPlants = [
-      [1.6, 2.02, 0.36, C.rosePink],
-      [2.8, 2.02, 0.40, C.flowerGold],
-      [4.1, 2.02, 0.38, C.roseRed],
-      [5.4, 2.02, 0.42, C.roseCream],
-      [7.4, 2.66, 0.38, C.rosePink],
-      [8.8, 2.68, 0.42, C.flowerGold],
-      [10.2, 2.66, 0.36, C.roseRed],
-      [11.4, 2.66, 0.38, C.roseCream],
-    ];
-    borderPlants.forEach(([pu, pv, r, bloomCol], idx) => {
-      const g = gy(pu, pv);
-      const bush = new THREE.IcosahedronGeometry(r, 0).scale(1.18, 0.78, 1.05);
-      bush.rotateY(idx * 1.4);
-      bush.translate(pu, g + r * 0.55, pv);
-      push(bush, idx % 2 === 0 ? C.leaf : C.leafLight);
-      for (let b = 0; b < 3; b++) {
-        const ang = idx * 1.1 + b * 2.1;
-        const fl = new THREE.IcosahedronGeometry(0.11, 0);
-        fl.translate(pu + Math.cos(ang) * r * 0.55, g + r * 0.92, pv + Math.sin(ang) * r * 0.45);
-        push(fl, bloomCol);
-      }
-    });
+    // Inner (west/south) handrail along open section of ramp beside SE corner & slatted fence
+    const vInEnd = -0.15;
+    const tIn = (V_RAMP_S - vInEnd) / (V_RAMP_S - V_LAND_S);
+    const yInEnd = yRampBot + (yLand - yRampBot) * tIn;
+    tube(uRailW, yRampBot + rH, V_RAMP_S - 0.06, uRailW, yInEnd + rH, vInEnd, 0.024, 6, C.railBlack);
+    tube(uRailW, yInEnd + rH, vInEnd, uEastAt(vInEnd) + 0.01, yInEnd + rH, vInEnd, 0.024, 6, C.railBlack);
+    for (let k = 0; k <= 2; k++) {
+      const t = k / 2;
+      const pv = V_RAMP_S - 0.06 + (vInEnd - (V_RAMP_S - 0.06)) * t;
+      const py = yRampBot + (yInEnd - yRampBot) * t;
+      cyl(uRailW, pv, py, py + rH + 0.015, 0.022, 0.024, 6, C.railBlack);
+    }
   }
 
   // ============================================================================
-  // 4. REDDISH-BROWN SLATTED CHAIN-LINK MECHANICAL YARD FENCES (#8d4637)
-  //    Enclosing utility pipes along the SE and west utility recesses.
+  // 4. SE REDDISH-BROWN SLATTED CHAIN-LINK FENCE & GATE (ground-front.jpg left)
+  //    Extends south from SE corner (u = 15.95, v = 0.05..5.45), stopping cleanly
+  //    before the Spartan Rose Garden north boxwood hedge (v ≈ 6.2).
   // ============================================================================
   function buildSlattedFenceRun(u0, v0, u1, v1, hFence = 2.15) {
     const du = u1 - u0, dv = v1 - v0, L = Math.hypot(du, dv);
@@ -623,30 +538,25 @@ export default function itBuilding({ THREE, building, heightAt, palette, paint, 
     const ang = Math.atan2(-dv, du);
     const gm = gy((u0 + u1) / 2, (v0 + v1) / 2);
 
-    // Main reddish-brown slatted privacy fabric panel
     const panel = new THREE.BoxGeometry(L, hFence - 0.14, 0.045);
     panel.rotateY(ang);
     panel.translate((u0 + u1) / 2, gm + 0.08 + (hFence - 0.14) / 2, (v0 + v1) / 2);
     push(panel, C.fenceSlat);
 
-    // Subtle vertical privacy slat relief strips along the panel
     const nSlats = Math.max(2, Math.floor(L / 0.34));
     for (let k = 1; k < nSlats; k++) {
       const t = k / nSlats;
-      const sx = u0 + du * t, sz = v0 + dv * t;
-      const rib = new THREE.BoxGeometry(0.06, hFence - 0.18, 0.064);
+      const rib = new THREE.BoxGeometry(0.055, hFence - 0.18, 0.062);
       rib.rotateY(ang);
-      rib.translate(sx, gm + 0.08 + (hFence - 0.14) / 2, sz);
+      rib.translate(u0 + du * t, gm + 0.08 + (hFence - 0.14) / 2, v0 + dv * t);
       push(rib, C.fenceSlatAlt);
     }
 
-    // Galvanized silver metal top & bottom horizontal rails
     for (const ry of [gm + 0.12, gm + hFence - 0.04]) {
       tube(u0, ry, v0, u1, ry, v1, 0.028, 6, C.fencePost);
     }
 
-    // Galvanized silver corner & intermediate vertical posts
-    const nPosts = Math.max(1, Math.round(L / 2.6));
+    const nPosts = Math.max(1, Math.round(L / 2.2));
     for (let k = 0; k <= nPosts; k++) {
       const t = k / nPosts;
       const px = u0 + du * t, pz = v0 + dv * t;
@@ -655,150 +565,102 @@ export default function itBuilding({ THREE, building, heightAt, palette, paint, 
     }
   }
 
-  // 4a. SE utility yard fence tucked cleanly between SW enclosure (u ≈ -6.9) and entrance ramp (u ≈ +0.5)
   {
-    const fU0 = -6.20, fU1 = -0.35, fV = 2.05;
-    const gY = gy(-3.3, 1.0);
-    box(fU0, fU1, gY - 0.30, gY + 0.06, 0.0, fV, C.concreteDark);
-    buildSlattedFenceRun(fU0, 0.05, fU0, fV, 2.15);
-    buildSlattedFenceRun(fU0, fV, fU1, fV, 2.15);
-    buildSlattedFenceRun(fU1, fV, fU1, 0.05, 2.15);
-    // Enclosed utility pipes, electrical cabinet & manifold behind the SE slatted fence
-    box(-5.4, -3.9, gY + 0.06, gY + 1.65, 0.15, 0.95, C.pipeGrey);
-    box(-5.3, -4.0, gY + 0.30, gY + 1.45, 0.94, 0.99, C.pipeDark);
-    for (const pu of [-2.9, -2.35, -1.65, -1.10]) {
-      cyl(pu, 0.55, gY + 0.06, gY + 2.45, 0.085, 0.085, 7, C.pipeGrey);
-      tube(pu, gY + 2.35, 0.55, pu, gY + 2.35, 0.0, 0.08, 6, C.pipeGrey);
-    }
-    tube(-3.1, gY + 1.15, 0.95, -0.95, gY + 1.15, 0.95, 0.065, 6, C.pipeDark);
-  }
-
-  // 4b. East-side utility recess fence along East wall (u = 16.0..17.65, v = -5.4..-0.7)
-  {
-    const eU0 = 15.98, eU1 = 17.65, eV0 = -5.30, eV1 = -0.80;
-    const gE = gy(16.8, -3.0);
-    box(eU0, eU1, gE - 0.30, gE + 0.06, eV0, eV1, C.concreteDark);
-    buildSlattedFenceRun(eU0, eV0, eU1, eV0, 2.10);
-    buildSlattedFenceRun(eU1, eV0, eU1, eV1, 2.10);
-    buildSlattedFenceRun(eU1, eV1, eU0, eV1, 2.10);
-    // Utility risers & transformer box inside East fence
-    box(eU0 + 0.12, eU1 - 0.35, gE + 0.06, gE + 1.55, -4.6, -3.2, C.pipeGrey);
-    for (const pv of [-2.5, -1.95, -1.45]) {
-      cyl(eU0 + 0.55, pv, gE + 0.06, gE + 2.35, 0.075, 0.075, 7, C.pipeGrey);
-      tube(eU0 + 0.55, gE + 2.25, pv, eU0, gE + 2.25, pv, 0.07, 6, C.pipeGrey);
-    }
-  }
-
-  // 4c. West utility recess fence near NW corner (u = -17.75..-16.12, v = -17.6..-12.4)
-  {
-    const wU0 = -17.75, wU1 = -16.12, wV0 = -17.60, wV1 = -12.40;
-    const gW = gy(-16.9, -15.0);
-    box(wU0, wU1, gW - 0.30, gW + 0.06, wV0, wV1, C.concreteDark);
-    buildSlattedFenceRun(wU1, wV0, wU0, wV0, 2.15);
-    buildSlattedFenceRun(wU0, wV0, wU0, wV1, 2.15);
-    buildSlattedFenceRun(wU0, wV1, wU1, wV1, 2.15);
-    // Vertical utility pipes & backflow manifold inside west yard
-    box(wU0 + 0.30, wU1 - 0.12, gW + 0.06, gW + 1.65, -16.9, -15.4, C.pipeGrey);
-    for (const pv of [-14.7, -14.0, -13.2]) {
-      cyl(wU1 - 0.55, pv, gW + 0.06, gW + 2.40, 0.08, 0.08, 7, C.pipeGrey);
-      tube(wU1 - 0.55, gW + 2.30, pv, wU1, gW + 2.30, pv, 0.075, 6, C.pipeGrey);
-    }
+    const fU = 15.95;
+    buildSlattedFenceRun(fU, 0.05, fU, 5.45, 2.15);
+    // Framed gate leaf next to SE building corner (visible at far left of ground-front.jpg)
+    const gGate = gy(fU, 1.2);
+    tube(fU + 0.03, gGate + 0.15, 0.25, fU + 0.03, gGate + 2.08, 0.25, 0.025, 6, C.fencePost);
+    tube(fU + 0.03, gGate + 0.15, 2.05, fU + 0.03, gGate + 2.08, 2.05, 0.025, 6, C.fencePost);
+    tube(fU + 0.03, gGate + 1.12, 0.25, fU + 0.03, gGate + 1.12, 2.05, 0.020, 6, C.fencePost);
   }
 
   // ============================================================================
-  // 5. ATTACHED SW WHITE HORIZONTAL-LOUVERED MECHANICAL SCREEN ENCLOSURE (w791962171)
-  //    Exact polygon [-193.5,-61.2]..[-186.7,-65.3], h = 3.2 m, off-white louvers + HVAC
+  // 5. WSW CONCRETE-WALLED SERVICE YARD (information-technology.jpg,
+  //    tower-lawn-north.jpg, & 2020 LiDAR: u = -20.9..-16.1, v = -16.6..-6.8)
+  //    Clears SW tree trunk at (-17.96, -5.27) and west walkway at u = -22.9.
+  // ============================================================================
+  const YARD_U0 = -20.90;
+  const YARD_U1 = -16.02;
+  const YARD_V0 = -16.60;
+  const YARD_V1 = -6.80;
+  {
+    const gYard = gy(-18.5, -11.7);
+    const hWall = 2.05;
+    const tWall = 0.22;
+
+    // Concrete service yard floor slab inset cleanly inside perimeter walls (zero coplanar z-fighting)
+    box(YARD_U0 + tWall, YARD_U1, gYard - 0.35, gYard + 0.06, YARD_V0 + tWall, YARD_V1 - tWall, C.yardSlab);
+
+    // Non-overlapping perimeter light-grey concrete screen walls (north, west, south) + crisp coping cap
+    box(YARD_U0, YARD_U1 + 0.08, gYard - 0.35, gYard + hWall, YARD_V0, YARD_V0 + tWall, C.yardWall);
+    box(YARD_U0, YARD_U0 + tWall, gYard - 0.35, gYard + hWall, YARD_V0 + tWall, YARD_V1 - tWall, C.yardWall);
+    box(YARD_U0, YARD_U1 + 0.08, gYard - 0.35, gYard + hWall, YARD_V1 - tWall, YARD_V1, C.yardWall);
+
+    box(YARD_U0 - 0.03, YARD_U1 + 0.08, gYard + hWall, gYard + hWall + 0.07, YARD_V0 - 0.03, YARD_V0 + tWall + 0.03, C.yardCap);
+    box(YARD_U0 - 0.03, YARD_U0 + tWall + 0.03, gYard + hWall, gYard + hWall + 0.07, YARD_V0 + tWall + 0.03, YARD_V1 - tWall - 0.03, C.yardCap);
+    box(YARD_U0 - 0.03, YARD_U1 + 0.08, gYard + hWall, gYard + hWall + 0.07, YARD_V1 - tWall - 0.03, YARD_V1 + 0.03, C.yardCap);
+
+    // 3 teal/blue-grey utility bins / cabinets lined along NW end of yard (information-technology.jpg)
+    for (let k = 0; k < 3; k++) {
+      const bu0 = YARD_U0 + 0.38 + k * 1.28;
+      const bu1 = bu0 + 1.06;
+      const bv0 = YARD_V0 + 0.35;
+      const bv1 = bv0 + 1.25;
+      box(bu0, bu1, gYard + 0.06, gYard + 1.32, bv0, bv1, C.binTeal);
+      box(bu0 - 0.03, bu1 + 0.03, gYard + 1.32, gYard + 1.44, bv0 - 0.03, bv1 + 0.03, C.binDark);
+    }
+
+    // Recessed grey steel service door on WSW building wall inside yard (information-technology.jpg)
+    const uWSW = -16.10;
+    box(uWSW - 0.07, uWSW + 0.04, gYard + 0.06, gYard + 2.26, -13.60, -12.40, C.serviceFrame);
+    box(uWSW - 0.05, uWSW + 0.02, gYard + 0.10, gYard + 2.18, -13.52, -12.48, C.serviceDoor);
+  }
+
+  // ============================================================================
+  // 6. SW SOLID PALE-GREY UTILITY BUILDING (OSM w791962171)
+  //    Exact baked polygon [-193.5,-61.2]..[-186.7,-65.3], h = 3.30 m (below IT's
+  //    4.25 m CMU line per information-technology.jpg; flat inset roof + SW door).
   // ============================================================================
   {
-    // Compute local ground elevation under enclosure center
     let ecu = 0, ecv = 0;
     for (const [u, v] of encUV) { ecu += u; ecv += v; }
     ecu /= encUV.length; ecv /= encUV.length;
     const gEnc = gy(ecu, ecv);
-    const H_ENC = 3.20;
+    const H_ENC = 3.30;
+    const yEncRoof = gEnc + H_ENC - 0.28;
+    const yEncPar  = gEnc + H_ENC;
 
-    // Concrete equipment pad sunk -0.45 m below grade
-    prismUV(offsetPoly(encUV, -0.08), gEnc - 0.45, gEnc + 0.14, C.concreteDark);
+    // Solid pale-grey utility walls sunk cleanly below terrain (no outward overhang toward Rose Garden hedge)
+    prismUV(encUV, gEnc - 0.45, yEncRoof, C.shedWall);
 
-    // Off-white horizontal-louvered perimeter screen walls (4 sides of encUV)
-    const encInner = offsetPoly(encUV, 0.14);
-    ringWall(encUV, encInner, gEnc + 0.14, gEnc + H_ENC - 0.10, C.screenPanel);
-    // Crisp top coping rail
-    ringWall(offsetPoly(encUV, -0.04), offsetPoly(encUV, 0.18), gEnc + H_ENC - 0.10, gEnc + H_ENC + 0.02, C.screenPost);
+    // Inset flat warm-grey membrane roof + crisp parapet + thin metal cap
+    const encInner = offsetPoly(encUV, 0.22);
+    prismUV(encInner, yEncRoof - 0.04, yEncRoof + 0.04, C.roof);
+    ringWall(encUV, encInner, yEncRoof, yEncPar, C.shedWall);
+    ringWall(offsetPoly(encUV, -0.015), offsetPoly(encUV, 0.24), yEncPar, yEncPar + 0.05, C.parapetCap);
 
-    // Horizontal shadow louver slats & vertical structural divider posts on all 4 faces
+    // Subtle horizontal reveal bands + SW service door + east louver vent
     for (let i = 0; i < encUV.length; i++) {
       const a = encUV[i], b = encUV[(i + 1) % encUV.length];
       const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      // Corner & mid structural posts
-      const nBays = L > 5 ? 3 : 1;
-      for (let k = 0; k <= nBays; k++) {
-        const sp = (L * k) / nBays;
-        edgeBox(a, b, Math.max(0, sp - 0.08), Math.min(L, sp + 0.08), gEnc + 0.14, gEnc + H_ENC, 0.0, 0.048, C.screenPost);
-      }
-      // Crisp horizontal shadow slats every 0.25 m vertically
-      for (let ly = gEnc + 0.34; ly <= gEnc + H_ENC - 0.24; ly += 0.25) {
-        edgeBox(a, b, 0.08, L - 0.08, ly, ly + 0.075, 0.0, 0.036, C.screenSlat);
-      }
-    }
-
-    // HVAC chiller unit & galvanized ductwork tucked inside behind the screen
-    box(ecu - 3.1, ecu - 0.3, gEnc + 0.14, gEnc + 2.45, ecv - 0.95, ecv + 0.85, C.hvacBody);
-    box(ecu - 3.0, ecu - 0.4, gEnc + 2.45, gEnc + 2.75, ecv - 0.85, ecv + 0.75, C.hvacDark);
-    cyl(ecu - 2.2, ecv - 0.05, gEnc + 2.75, gEnc + 2.95, 0.48, 0.52, 10, C.pipeDark);
-    cyl(ecu - 1.0, ecv - 0.05, gEnc + 2.75, gEnc + 2.95, 0.48, 0.52, 10, C.pipeDark);
-    box(ecu + 0.4, ecu + 2.8, gEnc + 0.14, gEnc + 2.15, ecv - 0.85, ecv + 0.75, C.hvacBody);
-    box(ecu + 0.55, ecu + 2.65, gEnc + 1.55, gEnc + 2.05, ecv - 0.88, ecv - 0.82, C.hvacDark);
-    // Insulated steel duct bridge running from enclosure back into IT building's south CMU wall
-    box(ecu - 0.65, ecu + 0.35, gEnc + 1.45, gEnc + 2.25, 0.0, ecv - 0.90, C.screenPost);
-    cyl(ecu - 0.15, 1.30, gEnc - 0.20, gEnc + 1.50, 0.07, 0.07, 6, C.fencePost);
-  }
-
-  // ============================================================================
-  // 6. ROW OF 5 SMALL STANDARD ROSE TREES / TOPIARY SHRUBS ALONG WEST/SW CMU WALL
-  //    In a brown mulch strip along Edge 0 ([-197.3,-65.3] -> [-206.8,-80.8])
-  // ============================================================================
-  {
-    const bedU0 = -17.55, bedU1 = -16.05;
-    const bedV0 = -11.80, bedV1 = -0.60;
-    const gStrip = gy(-16.8, -6.2);
-    // Continuous dark brown mulch strip with low concrete edging along the west CMU wall
-    box(bedU0, bedU1, gStrip - 0.28, gStrip + 0.06, bedV0, bedV1, C.mulch);
-    box(bedU0 - 0.10, bedU0, gStrip - 0.28, gStrip + 0.10, bedV0 - 0.06, bedV1 + 0.06, C.concreteDark);
-
-    const bloomPalette = [C.roseRed, C.rosePink, C.roseCream, C.roseRed, C.rosePink];
-    for (let i = 0; i < 5; i++) {
-      const tv = -10.5 + i * 2.15;
-      const tu = -16.82;
-      const g = gy(tu, tv);
-      const bloomCol = bloomPalette[i % bloomPalette.length];
-
-      // Slender single wooden trunk + support collar rising cleanly from mulch
-      cyl(tu, tv, g - 0.12, g + 0.95, 0.042, 0.058, 6, C.bark);
-      // Neat rounded topiary green rose crown (layered icosahedrons)
-      const crown = new THREE.IcosahedronGeometry(0.54, 1).scale(1.06, 0.92, 1.06);
-      crown.rotateY(i * 1.3);
-      crown.translate(tu, g + 1.34, tv);
-      push(crown, C.leaf);
-      const crownTop = new THREE.IcosahedronGeometry(0.38, 0).scale(1.05, 0.85, 1.05);
-      crownTop.rotateY(i * 2.1 + 0.5);
-      crownTop.translate(tu + 0.04, g + 1.62, tv - 0.04);
-      push(crownTop, C.leafLight);
-
-      // 6 clustered vibrant rose blooms dotting the topiary crown
-      for (let b = 0; b < 6; b++) {
-        const ang = i * 0.9 + (b / 6) * Math.PI * 2;
-        const elev = (b % 2 === 0) ? 0.26 : 0.04;
-        const rad = (b % 2 === 0) ? 0.36 : 0.48;
-        const fl = new THREE.IcosahedronGeometry(0.11, 0);
-        fl.translate(tu + Math.cos(ang) * rad, g + 1.38 + elev, tv + Math.sin(ang) * rad);
-        push(fl, bloomCol);
+      if (L < 0.4) continue;
+      const [nu, nv] = edgeOut(a, b);
+      edgeBox(a, b, 0.06, L - 0.06, gEnc + 1.55, gEnc + 1.60, 0.0, 0.015, C.shedBand);
+      edgeBox(a, b, 0.06, L - 0.06, yEncPar - 0.24, yEncPar - 0.20, 0.0, 0.015, C.shedBand);
+      if (nu < -0.7) {
+        // SW-facing utility door visible in information-technology.jpg
+        const sMid = L * 0.5;
+        edgeBox(a, b, sMid - 0.56, sMid + 0.56, gEnc + 0.02, gEnc + 2.18, 0.0, 0.04, C.serviceFrame);
+        edgeBox(a, b, sMid - 0.48, sMid + 0.48, gEnc + 0.06, gEnc + 2.10, 0.02, 0.055, C.serviceDoor);
+      } else if (nu > 0.7) {
+        louverVent(a, b, L * 0.5, 1.05, gEnc + 1.75, gEnc + 2.65);
       }
     }
   }
 
   // ============================================================================
-  // 7. MERGE INTO ONE SINGLE NON-INDEXED MESH (1 DRAW CALL) + COLLISION RINGS
+  // 7. MERGE INTO ONE SINGLE NON-INDEXED MESH (1 DRAW CALL) + COLLISION & RAMP FLOOR
   // ============================================================================
   const clean = parts.map(g => {
     const ni = g.index ? g.toNonIndexed() : g;
@@ -812,9 +674,37 @@ export default function itBuilding({ THREE, building, heightAt, palette, paint, 
   const mesh = new THREE.Mesh(geo, material);
   mesh.position.set(ox, y0, oz);
   mesh.rotation.y = rotY;
+
+  const yardCollide = [
+    toXZ(YARD_U0, YARD_V0),
+    toXZ(YARD_U0, YARD_V1),
+    toXZ(YARD_U1, YARD_V1),
+    toXZ(YARD_U1, YARD_V0),
+  ];
+  const seFenceCollide = [
+    toXZ(15.80, 0.02),
+    toXZ(15.80, 5.48),
+    toXZ(16.12, 5.48),
+    toXZ(16.12, 0.02),
+  ];
   mesh.userData.collide = [
     outerW.map(([x, z]) => [x, z]),
     SW_ENCLOSURE_RING.map(([x, z]) => [x, z]),
+    yardCollide,
+    seFenceCollide,
   ];
+
+  // Walkable surface on ENE concrete ADA ramp and entry landing
+  mesh.userData.floorAt = (wx, wz) => {
+    const [u, v] = toUV([wx, wz]);
+    if (u < 15.95 || u > U_LAND_E) return -Infinity;
+    if (v >= V_LAND_N && v <= V_LAND_S) return y0 + yLand;
+    if (v > V_LAND_S && v <= V_RAMP_S) {
+      const t = (V_RAMP_S - v) / (V_RAMP_S - V_LAND_S);
+      return y0 + yRampBot + (yLand - yRampBot) * t;
+    }
+    return -Infinity;
+  };
+
   return mesh;
 }
