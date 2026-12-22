@@ -1,11 +1,11 @@
 // landmarks/west_garage.js: SJSU West Garage (OSM w25774765, 4th St & E San Salvador St).
-// Multi-level walkable 5-deck parking structure built from exact OSM footprint & 13 ground-level Street View photos:
-// - Level 1..4 covered decks + Level 5 open rooftop, connected by 4 gentle walkable interior ramps & 3 walkable
-//   exterior switchback stair towers (4th St central tower, NE Paseo de San Carlos tower, SE San Salvador tower).
-// - Solid North shear wall with ivy bed, benches & bins; clean 2-step NW corner articulation with solid roof caps
-//   and zero floating stick piers; 3-lane 4th St ENTRANCE canopy with ticket kiosks, red/white mechanical barrier arms,
-//   STOP signs; vertical-picket stair guardrails & ground chain-link cages;
-//   leak-proof full-height stair colliders; aisle lighting, white stall lines, and ~230 instanced sedans & SUVs.
+// Five walkable decks, three inner ramps, a dip in the top deck that reaches deck 4, and three stair towers.
+// Seen in photos: the north-west corner, from S 4th St at the Boccardo Gate (February 2012) and from the path beside the
+//   gate (April 2019): stepped corner, spandrels with a slit and a thin beam below, open bays on the north side, ivy bank.
+// Seen in the campus map drawing: the open south-west corner, the closed south wall with flat panels, the rail in the top deck.
+// Measured (April 2020 LiDAR): top deck, dip, parapets, corner steps, tower tops, lamp posts, depth and height of the canopy.
+// Inferred: how deck 4 joins the dip, and the bay widths. Decks 1 to 4 keep the levels of an earlier version (deck 4 is too high).
+// From an earlier version, not checked again: kiosks, barrier arms, STOP signs, lettering, benches, stair cages, stair layout.
 import { CAR_COLORS, mulberry32, pushOutAABB, buildParkedCars, addBlockText } from './garage_kit.js';
 
 export default function westGarage({ THREE, building, paint, mergeGeometries, material }) {
@@ -29,35 +29,47 @@ export default function westGarage({ THREE, building, paint, mergeGeometries, ma
   // Key structural extents in local (u, v) metres
   const U_MIN = -18.78, U_MAX = 18.57;
   const V_MIN = -78.20, V_MAX = 79.20;
-  const NW_STEP_U = -5.50; // clean 2-step NW articulation only nearest 4th St; East/North shear wall stays full height
+  const STEP_A = -13.0, STEP_B = -9.0; // u of the steps at the open corners
+  const SOUTH_CLOSED_U = -2.7;         // the south wall is closed from here to the south-east tower
   const WALL_T = 0.52;
 
   // 5 decks cleanly above max south terrain (+0.60 m local at v = +79)
   const Y_L1 = 0.76;
-  const FLOOR_H = 3.20;
   const SLAB_T = 0.48;
-  const Y_DECK = [0, 1, 2, 3, 4].map(i => +(Y_L1 + i * FLOOR_H).toFixed(2)); // [0.76, 3.96, 7.16, 10.36, 13.56]
-  const Y_TOWER_TOP = 17.00;
+  const Y_DECK = [0.76, 3.96, 7.16, 10.36, 12.84];
+  const Y_TOWER_TOP = 15.70;
   const Y_FOOT = -1.25;
 
-  // Clean 2-step NW corner articulation (New Image 2); full V_MAX along South edge (no SW notch)
+  // Open corners: north-west on decks 4 and 5, south-west on decks 4 and 5
   const vMinAt = (lvl, u) => {
-    if (u >= NW_STEP_U) return V_MIN;
-    if (lvl <= 1) return V_MIN;    // L1, L2
-    if (lvl === 2) return -72.80;  // L3
-    return -67.40;                 // L4, L5
+    if (lvl < 3 || u >= STEP_B || (lvl === 3 && u >= STEP_A)) return V_MIN;
+    if (lvl === 3) return -72.80;
+    return u < STEP_A ? -67.90 : -72.40;
   };
+  const vMaxAt = (lvl, u) => (lvl >= 3 && u < STEP_A ? 74.0 : V_MAX);
 
-  // 4 internal ramps in center-east bay u in [0.35, 5.85]
+  // 3 internal ramps in center-east bay u in [0.35, 5.85]
   const RAMP_U0 = 0.35, RAMP_U1 = 5.85;
   const RAMPS = [
     { from: 0, to: 1, v0: -38.0, v1: -10.0 },
     { from: 1, to: 2, v0: 16.0, v1: 44.0 },
-    { from: 2, to: 3, v0: -38.0, v1: -10.0 },
-    { from: 3, to: 4, v0: 16.0, v1: 44.0 },
+    { from: 2, to: 3, v0: -72.0, v1: -49.0 },
   ];
+  // The east half of the top deck dips to deck 4: [v, y] along the slope. No headroom on deck 4 below it, so it is walled off there.
+  const DIP = [[-42.4, Y_DECK[4]], [-5.5, 10.84], [-2.5, Y_DECK[3]], [2.5, Y_DECK[3]], [5.5, 10.84], [44.6, Y_DECK[4]]];
+  const DIP_V0 = DIP[0][0], DIP_V1 = DIP[5][0];
+  const inDip = v => v > DIP_V0 - 1.5 && v < DIP_V1 + 1.5;
+  const SLOPES = RAMPS.map(r => ({ u1: RAMP_U1, v0: r.v0, v1: r.v1, y0: Y_DECK[r.from], y1: Y_DECK[r.to] }));
+  for (const i of [0, 1, 3, 4]) SLOPES.push({ u1: U_MAX, v0: DIP[i][0], v1: DIP[i + 1][0], y0: DIP[i][1], y1: DIP[i + 1][1] });
+  const dipY = (v) => {
+    const i = Math.max(1, DIP.findIndex(p => p[0] >= v)), [a, ya] = DIP[i - 1], [b, yb] = DIP[i];
+    return ya + ((v - a) / (b - a)) * (yb - ya);
+  };
+  // Openings in each deck: [u0, u1, v0, v1]
+  const HOLES = [0, 1, 2, 3, 4].map(lvl => (lvl ? [[12.0, U_MAX, 73.0, V_MAX]] : []).concat(
+    RAMPS.filter(r => r.to === lvl).map(r => [RAMP_U0, RAMP_U1, r.v0, r.v1]), lvl === 4 ? [[RAMP_U0, U_MAX, DIP_V0, DIP_V1]] : []));
 
-  // Palette matched to user's SJSU West Garage Street View photos
+  // Palette
   const C = {
     concrete: '#e4dfd5',
     concreteHi: '#ede9e0',
@@ -131,31 +143,28 @@ export default function westGarage({ THREE, building, paint, mergeGeometries, ma
 
   const hasDeckAt = (lvl, u, v) => {
     if (u < U_MIN - 0.05 || u > U_MAX + 0.05) return false;
-    if (v < vMinAt(lvl, u) - 0.05 || v > V_MAX + 0.05) return false;
-    const rampIn = RAMPS.find(r => r.to === lvl);
-    if (rampIn && u > RAMP_U0 && u < RAMP_U1 && v > rampIn.v0 && v < rampIn.v1) return false;
-    return true;
+    if (v < vMinAt(lvl, u) - 0.05 || v > vMaxAt(lvl, u) + 0.05) return false;
+    return !HOLES[lvl].some(h => u > h[0] && u < h[1] && v > h[2] && v < h[3]);
   };
 
   const emitDeckSlab = (lvl) => {
     const yTop = Y_DECK[lvl], yBot = yTop - SLAB_T;
-    const rampCut = RAMPS.find(r => r.to === lvl);
-    const vNw = vMinAt(lvl, U_MIN + 1.0);
     const buildRegion = (uA, uB, vA, vB) => {
       if (uB - uA < 0.05 || vB - vA < 0.05) return;
-      if (rampCut && uA < RAMP_U1 && uB > RAMP_U0 && vA < rampCut.v1 && vB > rampCut.v0) {
-        if (uA < RAMP_U0) buildRegion(uA, RAMP_U0, vA, vB);
-        if (uB > RAMP_U1) buildRegion(RAMP_U1, uB, vA, vB);
-        const cu0 = Math.max(uA, RAMP_U0), cu1 = Math.min(uB, RAMP_U1);
-        if (vA < rampCut.v0) buildRegion(cu0, cu1, vA, rampCut.v0);
-        if (vB > rampCut.v1) buildRegion(cu0, cu1, rampCut.v1, vB);
+      const h = HOLES[lvl].find(q => uA < q[1] && uB > q[0] && vA < q[3] && vB > q[2]);
+      if (h) {
+        const cu0 = Math.max(uA, h[0]), cu1 = Math.min(uB, h[1]);
+        buildRegion(uA, h[0], vA, vB);
+        buildRegion(h[1], uB, vA, vB);
+        buildRegion(cu0, cu1, vA, h[2]);
+        buildRegion(cu0, cu1, h[3], vB);
         return;
       }
       box(uA, uB, yBot, yTop, vA, vB, C.deck);
-      if (lvl > 0) box(uA, uB, yBot - 0.02, yBot + 0.08, vA, vB, C.concreteShade);
+      if (lvl > 0) box(uA, uB, yBot - 0.02, yBot, vA, vB, C.concreteShade);
     };
-    buildRegion(U_MIN, NW_STEP_U, vNw, V_MAX);
-    buildRegion(NW_STEP_U, U_MAX, V_MIN, V_MAX);
+    const e = 0.06; // the slab edge stays behind the face of the walls
+    for (const [a, b] of [[U_MIN, STEP_A], [STEP_A, STEP_B], [STEP_B, U_MAX - 2 * e]]) buildRegion(a + e, b + e, vMinAt(lvl, a + 1) + e, vMaxAt(lvl, a + 1) - e);
   };
 
   // Colliders: fullHeight = true checks all elevations [Y_FOOT..Y_TOWER_TOP]; otherwise filtered by levelFromY
@@ -168,113 +177,83 @@ export default function westGarage({ THREE, building, paint, mergeGeometries, ma
   };
 
   // =========================================================================
-  // 1. DECK SLABS, CLEAN STEPPED NW ROOF CAPS & ZERO-STICK FACADE PIERS
+  // 1. DECK SLABS, SPANDRELS, PIERS & STEPPED CORNERS
   // =========================================================================
+  // One spandrel with a light sill, and the thin beam and slit below it
+  const rim = (lvl, u0, u1, v0, v1) => {
+    const yD = Y_DECK[lvl], yb = yD - SLAB_T - 0.03;
+    addWall(lvl, lvl, u0, u1, v0, v1, C.concrete, yb, yD + 1.15);
+    box(u0 - 0.04, u1 + 0.04, yD + 1.05, yD + 1.23, v0 - 0.04, v1 + 0.04, C.concreteHi);
+    box(u0 + 0.10, u1 - 0.10, yb - 0.46, yb - 0.30, v0 + 0.10, v1 - 0.10, C.concrete);
+  };
   for (let lvl = 0; lvl < 5; lvl++) {
-    const yD = Y_DECK[lvl];
+    const yD = Y_DECK[lvl], T = WALL_T;
     emitDeckSlab(lvl);
-
-    const vNw = vMinAt(lvl, U_MIN + 1.0);
-    const spandrelH = 1.15;
-    const isTop = lvl === 4;
-    const ySpTop = yD + spandrelH;
-
-    // A. West (4th St) facade spandrel & piers
-    if (lvl === 0) {
-      addWall(0, 0, U_MIN, U_MIN + WALL_T, V_MIN, -6.50, C.concrete, Y_FOOT, yD + 1.25);
-      addWall(0, 0, U_MIN, U_MIN + WALL_T, 14.94, V_MAX, C.concrete, Y_FOOT, yD + 1.25);
-      box(U_MIN + 0.14, U_MIN + 0.34, yD + 1.25, Y_DECK[1] - SLAB_T, V_MIN + 1.5, -7.2, C.mesh);
-      box(U_MIN + 0.14, U_MIN + 0.34, yD + 1.25, Y_DECK[1] - SLAB_T, 15.6, V_MAX - 1.5, C.mesh);
-    } else {
-      addWall(lvl, lvl, U_MIN, U_MIN + WALL_T, vNw, 9.85, C.concrete, yD - 0.12, ySpTop);
-      addWall(lvl, lvl, U_MIN, U_MIN + WALL_T, 12.60, V_MAX, C.concrete, yD - 0.12, ySpTop);
-      if (isTop) {
-        box(U_MIN - 0.04, U_MIN + WALL_T + 0.04, ySpTop - 0.12, ySpTop + 0.08, vNw - 0.04, 9.85, C.concreteHi);
-        box(U_MIN - 0.04, U_MIN + WALL_T + 0.04, ySpTop - 0.12, ySpTop + 0.08, 12.60, V_MAX + 0.04, C.concreteHi);
-      }
-    }
-    // West vertical piers — clamped cleanly if no deck exists directly above!
-    for (let v = -78.2; v <= V_MAX + 0.2; v += 7.8) {
-      const vp = Math.min(V_MAX - 0.35, Math.max(vNw + 0.35, v));
-      if (vp < vNw + 0.30) continue;
-      if (lvl === 0 && vp > -7.2 && vp < 15.5) continue;
-      const hasUp = lvl < 4 && hasDeckAt(lvl + 1, U_MIN + 1.0, vp);
-      const pTop = hasUp ? Y_DECK[lvl + 1] - 0.10 : ySpTop;
-      box(U_MIN - 0.03, U_MIN + WALL_T + 0.05, yD, pTop, vp - 0.32, vp + 0.32, C.concrete);
-    }
-
-    // B. East facade (facing Duncan Hall) spandrel & piers
+    const vA = vMinAt(lvl, U_MIN + 1), vB = vMinAt(lvl, STEP_A + 1), vS = vMaxAt(lvl, U_MIN + 1);
+    const pierTop = (u, v) => (lvl < 4 && hasDeckAt(lvl + 1, u, v) ? Y_DECK[lvl + 1] - 0.10 : yD + 1.15);
     const eastEnd = 72.50;
-    if (lvl === 0) {
-      addWall(0, 0, U_MAX - WALL_T, U_MAX, V_MIN, eastEnd, C.concrete, Y_FOOT, yD + 1.25);
-      box(U_MAX - 0.34, U_MAX - 0.14, yD + 1.25, Y_DECK[1] - SLAB_T, V_MIN + 1.5, eastEnd - 1.0, C.mesh);
-    } else {
-      addWall(lvl, lvl, U_MAX - WALL_T, U_MAX, V_MIN, eastEnd, C.concrete, yD - 0.12, ySpTop);
-      if (isTop) box(U_MAX - WALL_T - 0.04, U_MAX + 0.04, ySpTop - 0.12, ySpTop + 0.08, V_MIN - 0.04, eastEnd, C.concreteHi);
-    }
-    for (let v = -78.0; v <= eastEnd - 0.5; v += 7.8) {
-      const pTop = lvl < 4 ? Y_DECK[lvl + 1] - 0.10 : ySpTop;
-      box(U_MAX - WALL_T - 0.05, U_MAX + 0.03, yD, pTop, v - 0.32, v + 0.32, C.concrete);
-    }
-    box(U_MAX - WALL_T - 0.04, U_MAX + 0.04, yD, lvl < 4 ? Y_DECK[lvl + 1] - 0.10 : ySpTop, 10.5, 16.5, C.concrete);
 
-    // C. South facade (E San Salvador St) spandrel & piers
     if (lvl === 0) {
-      addWall(0, 0, U_MIN, 11.50, V_MAX - WALL_T, V_MAX, C.concrete, Y_FOOT, yD + 1.25);
-      box(U_MIN + 1.0, 11.2, yD + 1.25, Y_DECK[1] - SLAB_T, V_MAX - 0.34, V_MAX - 0.14, C.mesh);
+      const wall = (u0, u1, v0, v1) => addWall(0, 0, u0, u1, v0, v1, C.concrete, Y_FOOT, yD + 1.25);
+      const m0 = yD + 1.25, m1 = Y_DECK[1] - SLAB_T;
+      wall(U_MIN, U_MIN + T, V_MIN, -6.50);
+      wall(U_MIN, U_MIN + T, 14.94, V_MAX);
+      wall(U_MAX - T, U_MAX, V_MIN, eastEnd);
+      wall(U_MIN, SOUTH_CLOSED_U, V_MAX - T, V_MAX);
+      wall(U_MIN, 8.98, V_MIN, V_MIN + T);
+      wall(16.53, U_MAX, V_MIN, V_MIN + T);
+      box(U_MIN + 0.14, U_MIN + 0.34, m0, m1, V_MIN + 1.5, -7.2, C.mesh);
+      box(U_MIN + 0.14, U_MIN + 0.34, m0, m1, 15.6, V_MAX - 1.5, C.mesh);
+      box(U_MAX - 0.34, U_MAX - 0.14, m0, m1, V_MIN + 1.5, eastEnd - 1.0, C.mesh);
+      box(U_MIN + 1.0, SOUTH_CLOSED_U, m0, m1, V_MAX - 0.34, V_MAX - 0.14, C.mesh);
+      box(U_MIN + 1.0, 8.9, m0, m1, V_MIN + 0.14, V_MIN + 0.34, C.mesh);
     } else {
-      addWall(lvl, lvl, U_MIN, 11.50, V_MAX - WALL_T, V_MAX, C.concrete, yD - 0.12, ySpTop);
-      if (isTop) box(U_MIN - 0.04, 11.50, ySpTop - 0.12, ySpTop + 0.08, V_MAX - WALL_T - 0.04, V_MAX + 0.04, C.concreteHi);
+      rim(lvl, U_MIN, U_MIN + T, vA, 9.85);
+      rim(lvl, U_MIN, U_MIN + T, 14.94, vS);
+      rim(lvl, U_MAX - T, U_MAX, V_MIN, eastEnd);
+      // North side, with the returns of the stepped corner
+      rim(lvl, U_MIN, vA > vB ? STEP_A + T : STEP_A, vA, vA + T);
+      rim(lvl, STEP_A, vB > V_MIN ? STEP_B + T : STEP_B, vB, vB + T);
+      rim(lvl, STEP_B, 8.98, V_MIN, V_MIN + T);
+      rim(lvl, 16.53, U_MAX, V_MIN, V_MIN + T);
+      if (vA > vB) rim(lvl, STEP_A, STEP_A + T, vB, vA + T);
+      if (vB > V_MIN) rim(lvl, STEP_B, STEP_B + T, V_MIN, vB + T);
+      // South side, with the open corner
+      rim(lvl, U_MIN, STEP_A + T, vS - T, vS);
+      if (vS < V_MAX) rim(lvl, STEP_A, STEP_A + T, vS - T, V_MAX);
+      rim(lvl, STEP_A, SOUTH_CLOSED_U, V_MAX - T, V_MAX);
     }
-    for (let u = U_MIN + 0.4; u <= 11.0; u += 7.5) {
-      const pTop = lvl < 4 ? Y_DECK[lvl + 1] - 0.10 : ySpTop;
-      box(u - 0.32, u + 0.32, yD, pTop, V_MAX - WALL_T - 0.05, V_MAX + 0.03, C.concrete);
+    // West and east piers
+    for (let v = -78.2; v <= V_MAX + 0.2; v += 7.8) {
+      const vp = Math.min(vS - 0.35, v);
+      if (vp < vA + 1.0 || (lvl === 0 && vp > -7.2 && vp < 15.5)) continue;
+      box(U_MIN - 0.03, U_MIN + T + 0.05, yD, pierTop(U_MIN + 1.0, vp), vp - 0.32, vp + 0.32, C.concrete);
     }
-
-    // D. North facade (Paseo de San Carlos):
-    //    - Solid monolithic concrete shear wall on u in [NW_STEP_U, +8.98] (New Image 1!)
-    //    - Open parking bays on u in [16.53, U_MAX] east of NE stair core
-    //    - Clean 2-step NW corner on u in [U_MIN, NW_STEP_U] with solid roof caps (no floating stick piers!)
-    if (lvl === 0) {
-      addWall(0, 0, U_MIN, NW_STEP_U, V_MIN, V_MIN + WALL_T, C.concrete, Y_FOOT, yD + 1.25);
-      addWall(0, 0, 16.53, U_MAX, V_MIN, V_MIN + WALL_T, C.concrete, Y_FOOT, yD + 1.25);
-      box(U_MIN + 1.5, NW_STEP_U - 0.5, yD + 1.25, Y_DECK[1] - SLAB_T, V_MIN + 0.14, V_MIN + 0.34, C.mesh);
-    } else {
-      addWall(lvl, lvl, U_MIN, NW_STEP_U, vNw, vNw + WALL_T, C.concrete, yD - 0.12, ySpTop);
-      addWall(lvl, lvl, 16.53, U_MAX, V_MIN, V_MIN + WALL_T, C.concrete, yD - 0.12, ySpTop);
-      if (vNw > V_MIN) {
-        // Side return wall along u = NW_STEP_U bridging back to V_MIN
-        addWall(lvl, lvl, NW_STEP_U - WALL_T, NW_STEP_U, V_MIN, vNw + WALL_T, C.concrete, yD - 0.12, ySpTop);
-        box(NW_STEP_U - WALL_T - 0.04, NW_STEP_U + 0.04, ySpTop - 0.12, ySpTop + 0.08, V_MIN - 0.04, vNw + WALL_T + 0.04, C.concreteHi);
-      }
-      if (isTop) {
-        box(U_MIN - 0.04, NW_STEP_U + 0.04, ySpTop - 0.12, ySpTop + 0.08, vNw - 0.04, vNw + WALL_T + 0.04, C.concreteHi);
-        box(16.50, U_MAX + 0.04, ySpTop - 0.12, ySpTop + 0.08, V_MIN - 0.04, V_MIN + WALL_T + 0.04, C.concreteHi);
-      }
+    const eastTop = lvl < 4 ? Y_DECK[lvl + 1] - 0.10 : yD + 1.15;
+    for (let v = -78.0; v <= eastEnd - 0.5; v += 7.8) box(U_MAX - T - 0.05, U_MAX + 0.03, yD, eastTop, v - 0.32, v + 0.32, C.concrete);
+    box(U_MAX - T - 0.04, U_MAX + 0.04, yD, eastTop, 10.5, 16.5, C.concrete);
+    // Wide corner piers at each step of the north side, then the plain piers
+    for (const [u, w] of [[U_MIN, 1.4], [STEP_A, 1.4], [STEP_B, 1.4], [-0.6, 0.64], [7.9, 1.08]]) {
+      const v = vMinAt(lvl, u + 0.5), top = pierTop(u + 0.7, v + 0.3);
+      box(u - 0.03, u + w, yD, top, v - 0.03, v + T + 0.05, C.concrete);
+      if (u === U_MIN || (u < 0 && v < vMinAt(lvl, u - 0.5))) box(u - 0.03, u + T + 0.05, yD, top, v - 0.03, v + 1.4, C.concrete);
     }
-    for (const u of [U_MIN + 0.4, -12.1]) {
-      const hasUp = lvl < 4 && hasDeckAt(lvl + 1, u, vNw + 0.5);
-      const pTop = hasUp ? Y_DECK[lvl + 1] - 0.10 : ySpTop;
-      box(u - 0.32, u + 0.32, yD, pTop, vNw - 0.03, vNw + WALL_T + 0.05, C.concrete);
+    for (const [u, w] of [[U_MIN + 0.7, 0.73], [STEP_A + 0.7, 0.73], [-3.05, 0.32]]) {
+      const v = vMaxAt(lvl, u);
+      box(u - w, u + w, yD, pierTop(u, v - 0.3), v - T - 0.05, v + 0.03, C.concrete);
     }
   }
 
-  // Solid full-height North shear wall west of NE stair tower (u in [NW_STEP_U, +8.98], New Image 1)
-  addWall(0, 4, NW_STEP_U, 8.98, V_MIN, V_MIN + WALL_T, C.concrete, Y_FOOT, Y_DECK[4] + 1.15, true);
-  box(NW_STEP_U - 0.04, 9.02, Y_DECK[4] + 1.03, Y_DECK[4] + 1.23, V_MIN - 0.04, V_MIN + WALL_T + 0.04, C.concreteHi);
+  // Closed south wall with flat panels
+  addWall(0, 4, SOUTH_CLOSED_U, 11.60, V_MAX - WALL_T, V_MAX, C.concrete, Y_FOOT, Y_DECK[4] + 1.15, true);
+  box(SOUTH_CLOSED_U, 11.60, Y_DECK[4] + 1.05, Y_DECK[4] + 1.23, V_MAX - WALL_T - 0.04, V_MAX + 0.04, C.concreteHi);
+  for (const u of [0.85, 4.4, 7.95]) box(u - 0.03, u + 0.03, Y_L1, Y_DECK[4] + 1.0, V_MAX, V_MAX + 0.015, C.concreteShade);
+  for (const y of [Y_DECK[1], Y_DECK[2], Y_DECK[3]]) box(SOUTH_CLOSED_U + 0.3, 11.5, y - 0.03, y + 0.03, V_MAX, V_MAX + 0.02, C.concreteShade);
 
-  // Clean flat solid roof caps & parapet coping over the 2 NW corner step-backs (New Image 2)
-  box(U_MIN, NW_STEP_U, Y_DECK[2] - SLAB_T, Y_DECK[2], -78.20, -72.80, C.deck);
-  box(U_MIN - 0.04, NW_STEP_U + 0.04, Y_DECK[2] - 0.12, Y_DECK[2] + 0.08, -78.24, -77.66, C.concreteHi);
-  box(U_MIN - 0.04, U_MIN + WALL_T + 0.04, Y_DECK[2] - 0.12, Y_DECK[2] + 0.08, -78.24, -72.76, C.concreteHi);
-  box(U_MIN, NW_STEP_U, Y_DECK[3] - SLAB_T, Y_DECK[3], -72.80, -67.40, C.deck);
-  box(U_MIN - 0.04, NW_STEP_U + 0.04, Y_DECK[3] - 0.12, Y_DECK[3] + 0.08, -72.84, -72.26, C.concreteHi);
-  box(U_MIN - 0.04, U_MIN + WALL_T + 0.04, Y_DECK[3] - 0.12, Y_DECK[3] + 0.08, -72.84, -67.36, C.concreteHi);
-
-  // North facade sloped ivy planter, benches & concrete trash bins along shear wall (New Image 1)
-  box(-4.8, 8.2, Y_FOOT, -0.15, V_MIN - 2.6, V_MIN, C.ivy);
-  box(-4.8, 8.2, -0.15, 0.25, V_MIN - 1.8, V_MIN, C.ivyHi);
-  box(-5.0, 8.4, Y_FOOT, -0.10, V_MIN - 2.75, V_MIN - 2.55, C.concreteShade);
+  // North ivy bank, benches and trash bins
+  box(-17.5, 8.2, Y_FOOT, -0.15, V_MIN - 2.6, V_MIN, C.ivy);
+  box(-17.5, 8.2, -0.15, 0.25, V_MIN - 1.8, V_MIN, C.ivyHi);
+  box(-17.7, 8.4, Y_FOOT, -0.10, V_MIN - 2.75, V_MIN - 2.55, C.concreteShade);
   for (const bu of [-2.4, 2.2]) {
     box(bu - 0.95, bu + 0.95, -0.52, -0.42, V_MIN - 3.65, V_MIN - 3.05, C.wood);
     box(bu - 0.95, bu + 0.95, -0.42, -0.04, V_MIN - 3.12, V_MIN - 3.04, C.wood);
@@ -283,76 +262,76 @@ export default function westGarage({ THREE, building, paint, mergeGeometries, ma
   }
   box(5.0, 5.75, -0.88, -0.05, V_MIN - 3.60, V_MIN - 2.95, C.binTan);
 
-  // NW Corner Level 2 Spandrel Sign ("SAN JOSE STATE UNIVERSITY / WEST GARAGE")
+  // Sign on the deck 3 spandrel at the NW corner ("SAN JOSE STATE UNIVERSITY / WEST GARAGE")
   addBlockText('SAN JOSE STATE UNIVERSITY', {
-    sCenter: -68.5, yCenter: Y_DECK[1] + 0.78, letterH: 0.28, maxW: 11.8,
+    sCenter: -68.5, yCenter: Y_DECK[2] + 0.72, letterH: 0.28, maxW: 11.8,
     emitRect: (s0, s1, ya, yb) => quadU(U_MIN - 0.04, ya, yb, s0, s1, -1, C.railDark),
   });
   addBlockText('WEST GARAGE', {
-    sCenter: -68.5, yCenter: Y_DECK[1] + 0.36, letterH: 0.34, maxW: 11.8,
+    sCenter: -68.5, yCenter: Y_DECK[2] + 0.30, letterH: 0.34, maxW: 11.8,
     emitRect: (s0, s1, ya, yb) => quadU(U_MIN - 0.04, ya, yb, s0, s1, -1, C.railDark),
   });
 
   // =========================================================================
-  // 2. 4TH ST IVY BANKS, 3-LANE ENTRANCE CANOPY, TICKET KIOSKS & BARRIER GATES (New Images 3 & 4)
+  // 2. 4TH ST IVY BANKS, 3-LANE ENTRANCE CANOPY, TICKET KIOSKS & BARRIER GATES
   // =========================================================================
-  for (const [va, vb] of [[-77.0, -7.2], [15.6, 77.5]]) {
+  for (const [va, vb] of [[-75.5, -7.2], [15.6, 77.5]]) {
     box(U_MIN - 2.4, U_MIN, Y_FOOT, Y_L1 - 0.35, va, vb, C.ivy);
     box(U_MIN - 1.5, U_MIN, Y_L1 - 0.35, Y_L1 + 0.25, va, vb, C.ivyHi);
     colliders.push({ minL: 0, maxL: 0, u0: U_MIN - 2.4, u1: U_MIN, v0: va, v1: vb });
   }
 
-  const entU0 = -23.60;
-  box(entU0, U_MIN + 0.1, Y_L1 + 3.10, Y_L1 + 4.18, -6.50, 9.85, C.concrete);
-  box(entU0 - 0.05, U_MIN + 0.1, Y_L1 + 4.10, Y_L1 + 4.24, -6.55, 9.90, C.concreteHi);
-  addWall(0, 0, entU0, entU0 + 0.72, -6.50, -5.60, C.concrete, Y_FOOT, Y_L1 + 3.12);
-  addWall(0, 0, entU0, entU0 + 0.72, 9.05, 9.85, C.concrete, Y_FOOT, Y_L1 + 3.12);
+  const entU0 = -21.05;
+  box(entU0, U_MIN + 0.1, Y_L1 + 2.86, Y_L1 + 3.60, -6.50, 9.85, C.concrete);
+  box(entU0 - 0.05, U_MIN + 0.1, Y_L1 + 3.54, Y_L1 + 3.66, -6.55, 9.90, C.concreteHi);
+  addWall(0, 0, entU0, entU0 + 0.72, -6.50, -5.60, C.concrete, Y_FOOT, Y_L1 + 2.88);
+  addWall(0, 0, entU0, entU0 + 0.72, 9.05, 9.85, C.concrete, Y_FOOT, Y_L1 + 2.88);
 
   // Two median islands dividing 3 vehicle bays (Entrance north, Middle, Exit south) + kiosks & barrier gate arms
   for (const [iv0, iv1, openArm] of [[-1.25, -0.25, true], [4.20, 5.20, false]]) {
-    addWall(0, 0, -23.3, -18.3, iv0, iv1, C.concreteShade, Y_FOOT, Y_L1 + 0.22);
-    box(-23.35, -18.3, Y_L1 + 0.05, Y_L1 + 0.24, iv0 - 0.04, iv0 + 0.04, C.red);
-    box(-23.35, -18.3, Y_L1 + 0.05, Y_L1 + 0.24, iv1 - 0.04, iv1 + 0.04, C.red);
-    box(-22.7, -22.1, Y_L1 + 0.22, Y_L1 + 3.12, iv0 + 0.12, iv1 - 0.12, C.concrete);
+    addWall(0, 0, -20.40, -15.40, iv0, iv1, C.concreteShade, Y_FOOT, Y_L1 + 0.22);
+    box(-20.45, -15.40, Y_L1 + 0.05, Y_L1 + 0.24, iv0 - 0.04, iv0 + 0.04, C.red);
+    box(-20.45, -15.40, Y_L1 + 0.05, Y_L1 + 0.24, iv1 - 0.04, iv1 + 0.04, C.red);
+    box(-19.80, -19.20, Y_L1 + 0.22, Y_L1 + 2.88, iv0 + 0.12, iv1 - 0.12, C.concrete);
     // Blue-and-white automated ticket dispenser kiosk
-    box(-21.7, -20.8, Y_L1 + 0.22, Y_L1 + 1.48, iv0 + 0.14, iv1 - 0.14, C.concreteHi);
-    box(-21.65, -20.85, Y_L1 + 0.85, Y_L1 + 1.38, iv0 + 0.10, iv1 - 0.10, C.kioskBlue);
+    box(-18.80, -17.90, Y_L1 + 0.22, Y_L1 + 1.48, iv0 + 0.14, iv1 - 0.14, C.concreteHi);
+    box(-18.75, -17.95, Y_L1 + 0.85, Y_L1 + 1.38, iv0 + 0.10, iv1 - 0.10, C.kioskBlue);
     // Gate arm motor housing & red/white striped barrier arm
-    box(-20.1, -19.5, Y_L1 + 0.22, Y_L1 + 1.15, iv0 + 0.16, iv1 - 0.16, C.yellow);
+    box(-17.20, -16.60, Y_L1 + 0.22, Y_L1 + 1.15, iv0 + 0.16, iv1 - 0.16, C.yellow);
     if (openArm) {
-      // North Entrance arm raised open (~65 deg) so player walks/rides straight inside!
+      // North Entrance arm raised open so player walks/rides straight inside!
       const arm = new THREE.BoxGeometry(0.10, 0.12, 3.20);
-      arm.rotateX(1.12);
-      arm.translate(-19.8, Y_L1 + 2.35, iv0 - 0.85);
+      arm.rotateX(0.70);
+      arm.translate(-16.90, Y_L1 + 1.65, iv0 - 1.32);
       push(arm, C.red);
     } else {
       // Exit lane lowered striped horizontal barrier arm
       for (let s = 0; s < 6; s++) {
         const av0 = iv1 + 0.1 + s * 0.58, av1 = av0 + 0.56;
-        box(-19.88, -19.72, Y_L1 + 0.92, Y_L1 + 1.04, av0, av1, s % 2 === 0 ? C.red : C.stripe);
+        box(-16.98, -16.82, Y_L1 + 0.92, Y_L1 + 1.04, av0, av1, s % 2 === 0 ? C.red : C.stripe);
       }
     }
     // Red octagonal STOP sign on post facing 4th St
-    box(-22.92, -22.84, Y_L1 + 0.22, Y_L1 + 2.25, iv0 + 0.45, iv0 + 0.53, C.pole);
-    box(-22.96, -22.82, Y_L1 + 1.88, Y_L1 + 2.48, iv0 + 0.20, iv0 + 0.78, C.red);
+    box(-20.02, -19.94, Y_L1 + 0.22, Y_L1 + 2.25, iv0 + 0.45, iv0 + 0.53, C.pole);
+    box(-20.06, -19.92, Y_L1 + 1.88, Y_L1 + 2.48, iv0 + 0.20, iv0 + 0.78, C.red);
   }
   // Middle lane lowered barrier arm + white STOP pavement bars
   for (let s = 0; s < 6; s++) {
     const av0 = -0.15 + s * 0.70, av1 = av0 + 0.68;
-    box(-19.88, -19.72, Y_L1 + 0.92, Y_L1 + 1.04, av0, av1, s % 2 === 0 ? C.red : C.stripe);
+    box(-16.98, -16.82, Y_L1 + 0.92, Y_L1 + 1.04, av0, av1, s % 2 === 0 ? C.red : C.stripe);
   }
   for (const bv of [-5.2, -1.45, 0.0, 4.0, 5.4, 8.7]) {
-    box(-23.4, -23.1, Y_L1 - 0.1, Y_L1 + 0.95, bv - 0.12, bv + 0.12, C.yellow);
+    box(-20.50, -20.20, Y_L1 - 0.1, Y_L1 + 0.95, bv - 0.12, bv + 0.12, C.yellow);
   }
   addBlockText('ENTRANCE', {
-    sCenter: -3.1, yCenter: Y_L1 + 3.64, letterH: 0.40, maxW: 5.0,
+    sCenter: -3.1, yCenter: Y_L1 + 3.22, letterH: 0.40, maxW: 5.0,
     emitRect: (s0, s1, ya, yb) => quadU(entU0 - 0.04, ya, yb, s0, s1, -1, C.railDark),
   });
   addBlockText('CLEARANCE 6-6', {
-    sCenter: 2.2, yCenter: Y_L1 + 3.55, letterH: 0.22, maxW: 3.8,
+    sCenter: 2.2, yCenter: Y_L1 + 3.20, letterH: 0.22, maxW: 3.8,
     emitRect: (s0, s1, ya, yb) => quadU(entU0 - 0.04, ya, yb, s0, s1, -1, C.railDark),
   });
-  rampAlongU(-26.8, U_MIN + 0.05, -0.08, Y_L1, -6.2, 9.5, 0.35, C.deckDark);
+  rampAlongU(-24.0, U_MIN + 0.05, -0.05, Y_L1, -6.2, 9.5, 0.35, C.deckDark);
 
   // =========================================================================
   // 3. INTERNAL RAMPS, COLUMNS & LIGHTING (5 LEVELS)
@@ -368,6 +347,13 @@ export default function westGarage({ THREE, building, paint, mergeGeometries, ma
     addWall(r.to, r.to, RAMP_U0 - 0.22, RAMP_U1 + 0.22, r.v0 - 0.24, r.v0 + 0.04, C.concrete, yTopL, yTopL + 1.05);
   }
 
+  // Slopes of the top deck, the parapet along them, and the walls that close deck 4 below
+  for (const q of SLOPES.slice(3)) rampGeo(RAMP_U0, U_MAX - 0.06, q.y0, q.y1, q.v0, q.v1, 0.36, C.deck);
+  addWall(4, 4, 0.05, 0.35, DIP_V0, DIP_V1, C.concrete, Y_DECK[4] - SLAB_T - 0.03, Y_DECK[4] + 1.15);
+  box(0.01, 0.39, Y_DECK[4] + 1.05, Y_DECK[4] + 1.23, DIP_V0 - 0.04, DIP_V1 + 0.04, C.concreteHi);
+  for (const [a, b] of [[DIP_V0, DIP[2][0]], [DIP[3][0], DIP_V1]]) addWall(3, 3, 0.07, 0.33, a, b, C.concreteShade, Y_DECK[3], Y_DECK[4] - SLAB_T);
+  for (const v of [DIP_V0, DIP_V1 - 0.3]) addWall(3, 3, 0.33, U_MAX - WALL_T, v, v + 0.3, C.concreteShade, Y_DECK[3], Y_DECK[4] - 0.40);
+
   const colVs = [-63.0, -47.0, -31.0, -15.0, 1.0, 17.0, 33.0, 49.0, 65.0];
   for (let lvl = 0; lvl < 4; lvl++) {
     const yD = Y_DECK[lvl], yCeil = Y_DECK[lvl + 1] - SLAB_T;
@@ -376,21 +362,21 @@ export default function westGarage({ THREE, building, paint, mergeGeometries, ma
       if (cv < vNw + 3.0) continue;
       if (!(lvl === 0 && cv > -6 && cv < 10)) addWall(lvl, lvl, -13.25, -12.75, cv - 0.25, cv + 0.25, C.concreteShade, yD, yCeil);
       if (!(lvl === 0 && cv > -6 && cv < 10)) addWall(lvl, lvl, -0.60, -0.10, cv - 0.25, cv + 0.25, C.concreteShade, yD, yCeil);
-      addWall(lvl, lvl, 12.65, 13.15, cv - 0.25, cv + 0.25, C.concreteShade, yD, yCeil);
+      if (lvl < 3 || !inDip(cv)) addWall(lvl, lvl, 12.65, 13.15, cv - 0.25, cv + 0.25, C.concreteShade, yD, yCeil);
     }
     for (let lv = vNw + 8; lv <= 68; lv += 11.5) {
       box(-9.8, -9.4, yCeil - 0.12, yCeil - 0.01, lv - 1.8, lv + 1.8, C.lightBar, 0.88);
-      box(9.2, 9.6, yCeil - 0.12, yCeil - 0.01, lv - 1.8, lv + 1.8, C.lightBar, 0.88);
+      if (lvl < 3 || !inDip(lv)) box(9.2, 9.6, yCeil - 0.12, yCeil - 0.01, lv - 1.8, lv + 1.8, C.lightBar, 0.88);
     }
   }
 
-  for (const pv of [-42, -12, 18, 48]) {
+  for (const pv of [-63.4, -44.6, -24.4, -5.0, 5.6, 25.6, 44.6, 62.6]) {
     const yR = Y_DECK[4];
     box(-0.45, -0.20, yR, yR + 0.55, pv - 0.25, pv + 0.25, C.concreteHi);
-    box(-0.38, -0.27, yR + 0.55, yR + 5.60, pv - 0.06, pv + 0.06, C.pole);
-    box(-1.35, 0.70, yR + 5.52, yR + 5.66, pv - 0.06, pv + 0.06, C.pole);
-    box(-1.45, -0.95, yR + 5.38, yR + 5.52, pv - 0.16, pv + 0.16, C.lightBar, 0.92);
-    box(0.30, 0.80, yR + 5.38, yR + 5.52, pv - 0.16, pv + 0.16, C.lightBar, 0.92);
+    box(-0.38, -0.27, yR + 0.55, yR + 10.30, pv - 0.06, pv + 0.06, C.pole);
+    box(-1.35, 0.70, yR + 10.22, yR + 10.36, pv - 0.06, pv + 0.06, C.pole);
+    box(-1.45, -0.95, yR + 10.08, yR + 10.22, pv - 0.16, pv + 0.16, C.lightBar, 0.92);
+    box(0.30, 0.80, yR + 10.08, yR + 10.22, pv - 0.16, pv + 0.16, C.lightBar, 0.92);
   }
 
   // =========================================================================
@@ -451,11 +437,10 @@ export default function westGarage({ THREE, building, paint, mergeGeometries, ma
     }
   };
 
-  // A. SE Corner Stair Tower & Wall Sign (u in [11.50, 18.57], v in [72.50, 79.20]) — New Images 5 & 6
+  // A. SE Corner Stair Tower & Wall Sign (u in [11.50, 18.57], v in [72.50, 79.20])
   {
     const tu0 = 11.50, tu1 = U_MAX, tv0 = 72.50, tv1 = V_MAX;
-    // Solid cream-concrete south wing panel west of SE stairs (New Image 5)
-    addWall(0, 4, 7.60, tu0 + 0.55, tv0, tv1, C.concrete, Y_FOOT, Y_TOWER_TOP, true);
+    addWall(0, 4, tu0, tu0 + 0.55, tv0, tv1, C.concrete, Y_FOOT, Y_TOWER_TOP, true);
     // Solid East shear wall (2 cm proud of slab edge to prevent z-fighting) + full-height colliders
     addWall(0, 4, tu1 - 0.52, tu1 + 0.02, tv0, tv1, C.concrete, Y_FOOT, Y_TOWER_TOP, true);
     // North wall with open doorway u in [12.05, 14.55] on Levels 1-5
@@ -487,7 +472,7 @@ export default function westGarage({ THREE, building, paint, mergeGeometries, ma
     box(12.4, 14.4, Y_L1 + 2.65, Y_L1 + 2.75, tv0 + 1.0, tv0 + 2.2, C.lightBar, 0.85);
 
     for (let lvl = 0; lvl < 4; lvl++) {
-      const yA = Y_DECK[lvl], yMid = yA + FLOOR_H * 0.5, yB = Y_DECK[lvl + 1];
+      const yA = Y_DECK[lvl], yB = Y_DECK[lvl + 1], yMid = (yA + yB) / 2;
       box(tu0 + 0.55, tu1 - 0.52, yB - 0.24, yB, tv0 + 0.52, tv0 + 2.35, C.deck);
       landings.push({ u0: tu0 + 0.55, u1: tu1 - 0.52, v0: tv0 + 0.52, v1: tv0 + 2.35, y: yB });
       box(tu0 + 0.55, tu1 - 0.52, yMid - 0.22, yMid, tv1 - 1.65, tv1, C.deck);
@@ -501,14 +486,14 @@ export default function westGarage({ THREE, building, paint, mergeGeometries, ma
     colliders.push({ minL: 0, maxL: 4, u0: tu0 + 0.55, u1: tu1 - 0.52, v0: tv1 - 0.12, v1: tv1 + 0.18, skipL0: true, fullHeight: true });
   }
 
-  // B. 4th St Central Stair Tower (u in [-21.95, -18.78], v in [9.85, 14.94]) — New Images 3 & 4
+  // B. 4th St Central Stair Tower (u in [-21.95, -18.78], v in [9.85, 14.94])
   {
     const tu0 = -21.95, tu1 = U_MIN, tv0 = 9.85, tv1 = 14.94;
     addWall(0, 4, tu0, tu1 + 0.20, tv0, tv0 + 0.52, C.concrete, Y_FOOT, Y_TOWER_TOP, true);
-    addWall(0, 4, tu0, tu1 + 0.20, tv1 - 0.52, tv1, C.concrete, Y_FOOT, Y_TOWER_TOP, true);
-    addWall(0, 4, tu1 - 0.48, tu1 + 0.15, 12.60, tv1, C.concrete, Y_FOOT, Y_TOWER_TOP, true);
+    addWall(0, 4, tu0, tu1 + 0.97, tv1 - 0.52, tv1, C.concrete, Y_FOOT, Y_TOWER_TOP, true);
+    addWall(0, 4, tu1 + 0.45, tu1 + 0.97, 12.60, tv1, C.concrete, Y_FOOT, Y_TOWER_TOP, true);
     box(tu1 - 0.48, tu1 + 0.15, Y_DECK[4] + 2.50, Y_TOWER_TOP, tv0, tv1, C.concrete);
-    colliders.push({ minL: 0, maxL: 4, u0: tu0 + 1.05, u1: tu1 - 0.40, v0: tv0 + 2.38, v1: tv0 + 2.60, fullHeight: true });
+    colliders.push({ minL: 0, maxL: 4, u0: tu0 + 1.05, u1: tu1 - 0.55, v0: tv0 + 2.38, v1: tv0 + 2.60, fullHeight: true });
 
     box(tu0, tu1 + 0.2, Y_FOOT, Y_L1, tv0 + 0.52, tv1 - 0.52, C.deck);
     landings.push({ u0: tu0, u1: tu1 + 0.2, v0: tv0 + 0.52, v1: tv1 - 0.52, y: Y_L1 });
@@ -519,7 +504,7 @@ export default function westGarage({ THREE, building, paint, mergeGeometries, ma
     box(tu0 + 0.8, tu0 + 1.8, Y_L1 + 2.65, Y_L1 + 2.75, 10.6, 12.2, C.lightBar, 0.85);
 
     for (let lvl = 0; lvl < 4; lvl++) {
-      const yA = Y_DECK[lvl], yMid = yA + FLOOR_H * 0.5, yB = Y_DECK[lvl + 1];
+      const yA = Y_DECK[lvl], yB = Y_DECK[lvl + 1], yMid = (yA + yB) / 2;
       box(tu1 - 0.42, tu1 + 0.45, yB - 0.22, yB, tv0 + 0.52, tv1 - 0.52, C.deck);
       landings.push({ u0: tu1 - 0.42, u1: tu1 + 0.45, v0: tv0 + 0.52, v1: tv1 - 0.52, y: yB });
       box(tu0, tu0 + 1.00, yMid - 0.20, yMid, tv0 + 0.52, tv1 - 0.52, C.deck);
@@ -533,14 +518,14 @@ export default function westGarage({ THREE, building, paint, mergeGeometries, ma
     colliders.push({ minL: 0, maxL: 4, u0: tu0 - 0.18, u1: tu0 + 0.12, v0: tv0 + 0.52, v1: tv1 - 0.52, skipL0: true, fullHeight: true });
   }
 
-  // C. NE / North Stair Core & Raised Paseo Terrace (u in [8.98, 16.53], v in [-81.60, -77.84]) — New Image 1
+  // C. NE / North Stair Core & Raised Paseo Terrace (u in [8.98, 16.53], v in [-81.60, -77.84])
   //    Facing South: Left (+U, [13.50..15.38]) = lit entry hall + flat guardrails; Center ([13.08..13.50]) = divider fin;
   //    Right (-U, [10.13..13.08]) = open zig-zag stairs + ground chain-link cage!
   {
     const tu0 = 8.98, tu1 = 16.53, tv0 = -81.60, tv1 = V_MIN;
     addWall(0, 4, tu0, tu0 + 1.15, tv0, tv1 + 0.25, C.concrete, Y_FOOT, Y_TOWER_TOP, true);
     addWall(0, 4, tu1 - 1.15, tu1, tv0, tv1 + 0.25, C.concrete, Y_FOOT, Y_TOWER_TOP, true);
-    // Center vertical concrete fin splitting entry bay (left/+U) and stair bay (right/-U) on North face (New Image 1)
+    // Center vertical concrete fin splitting entry bay (left/+U) and stair bay (right/-U) on North face
     addWall(0, 4, 13.08, 13.50, tv0, tv0 + 0.52, C.concrete, Y_FOOT, Y_TOWER_TOP, true);
     // Divider rail collider between stair flights (Flight 1 [10.15..11.55] and Flight 2 [11.65..13.06])
     colliders.push({ minL: 0, maxL: 4, u0: 11.48, u1: 11.72, v0: tv0 + 1.15, v1: tv1 - 1.15, fullHeight: true });
@@ -559,7 +544,7 @@ export default function westGarage({ THREE, building, paint, mergeGeometries, ma
       box(hu - 0.03, hu + 0.03, -0.88, Y_L1 + 0.84, tv0 - 4.55, tv0 - 4.49, C.rail);
       box(hu - 0.03, hu + 0.03, Y_L1, Y_L1 + 0.84, tv0 - 2.65, tv0 - 2.59, C.rail);
     }
-    // East-side (left on screen in New Image 1!) ADA ramp descending east (u = 16.5 -> 25.2) with silver picket rail
+    // East-side (left on screen) ADA ramp descending east (u = 16.5 -> 25.2) with silver picket rail
     rampAlongU(16.50, 25.20, Y_L1, -0.88, tv0 - 2.6, tv0 - 1.0, 0.30, C.deck);
     stairs.push({ u0: 16.50, u1: 25.20, v0: tv0 - 2.6, v1: tv0 - 1.0, evalY: u => Y_L1 - ((u - 16.50) / 8.70) * (Y_L1 + 0.88) });
     addPicketRail('u', tv0 - 2.58, 16.50, 25.20, -0.10, 1.05, 0.90);
@@ -571,7 +556,7 @@ export default function westGarage({ THREE, building, paint, mergeGeometries, ma
     colliders.push({ minL: 0, maxL: 0, u0: tu0 + 1.15, u1: 13.08, v0: tv0 - 0.15, v1: tv0 + 0.25 });
 
     for (let lvl = 0; lvl < 4; lvl++) {
-      const yA = Y_DECK[lvl], yMid = yA + FLOOR_H * 0.5, yB = Y_DECK[lvl + 1];
+      const yA = Y_DECK[lvl], yB = Y_DECK[lvl + 1], yMid = (yA + yB) / 2;
       // Upper arrival landing at yB across full inner width (connects into Level lvl+1)
       box(tu0 + 1.15, tu1 - 1.15, yB - 0.22, yB, tv1 - 1.10, tv1 + 0.45, C.deck);
       landings.push({ u0: tu0 + 1.15, u1: tu1 - 1.15, v0: tv1 - 1.10, v1: tv1 + 0.45, y: yB });
@@ -625,10 +610,14 @@ export default function westGarage({ THREE, building, paint, mergeGeometries, ma
           if (rampOut && vc > rampOut.v0 - 5.5 && vc < rampOut.v1 + 2.0) continue;
           if (rampIn && vc > rampIn.v0 - 2.0 && vc < rampIn.v1 + 5.5) continue;
         }
+        if (lvl === 3 && (row.name === 'E' || row.name === 'CE') && inDip(vc)) continue;
+        if (lvl === 3 && row.name === 'CW' && vc > -50.5 && vc < -41) continue; // lane from the ramp to the west aisle
         if (row.name === 'E' && vc > 67.5) continue;
         if (row.name === 'W' && vc > 8.5 && vc < 16.5) continue;
 
-        flatQuad(row.u0 + 0.15, row.u1 - 0.15, yD + 0.015, v - 0.06, v + 0.06, C.stripe);
+        const slope = lvl === 4 && row.u0 > 0 && vc > DIP_V0 && vc < DIP_V1;
+        const yS = slope ? dipY(vc) : yD;
+        flatQuad(row.u0 + 0.15, row.u1 - 0.15, (slope ? dipY(v) : yD) + 0.02, v - 0.06, v + 0.06, C.stripe);
 
         if (rand() < occProb) {
           const backedIn = rand() < 0.28;
@@ -637,8 +626,8 @@ export default function westGarage({ THREE, building, paint, mergeGeometries, ma
           const yaw = row.yaw + (backedIn ? Math.PI : 0) + (rand() - 0.5) * 0.07;
           const kind = rand() < 0.38 ? 'suv' : 'sedan';
           const colorHex = CAR_COLORS[Math.floor(rand() * CAR_COLORS.length)];
-          spots.push({ u: cu, v: cv, y: yD, yaw, kind, colorHex });
-          carBoxes.push({ lvl, u0: cu - 2.25, u1: cu + 2.25, v0: cv - 0.96, v1: cv + 0.96 });
+          spots.push({ u: cu, v: cv, y: yS, yaw, kind, colorHex });
+          carBoxes.push({ y: yS, u0: cu - 2.25, u1: cu + 2.25, v0: cv - 0.96, v1: cv + 0.96 });
         }
       }
     }
@@ -685,15 +674,15 @@ export default function westGarage({ THREE, building, paint, mergeGeometries, ma
     for (let lvl = 0; lvl < 5; lvl++) {
       if (Y_DECK[lvl] <= maxRel && hasDeckAt(lvl, u, v)) best = Math.max(best, Y_DECK[lvl]);
     }
-    for (const r of RAMPS) {
-      if (u >= RAMP_U0 && u <= RAMP_U1 && v >= r.v0 && v <= r.v1) {
-        const yR = Y_DECK[r.from] + ((v - r.v0) / (r.v1 - r.v0)) * (Y_DECK[r.to] - Y_DECK[r.from]);
+    for (const q of SLOPES) {
+      if (u >= RAMP_U0 && u <= q.u1 && v >= q.v0 && v <= q.v1) {
+        const yR = q.y0 + ((v - q.v0) / (q.v1 - q.v0)) * (q.y1 - q.y0);
         if (yR <= maxRel) best = Math.max(best, yR);
       }
     }
-    if (u >= -26.8 && u <= U_MIN + 0.2 && v >= -6.4 && v <= 9.6) {
-      const t = Math.max(0, Math.min(1, (u + 26.8) / (U_MIN - (-26.8))));
-      const yE = -0.08 + t * (Y_L1 + 0.08);
+    if (u >= -24.0 && u <= U_MIN + 0.2 && v >= -6.4 && v <= 9.6) {
+      const t = Math.max(0, Math.min(1, (u + 24.0) / (U_MIN + 24.0)));
+      const yE = -0.05 + t * (Y_L1 + 0.05);
       if (yE <= maxRel) best = Math.max(best, yE);
     }
     for (const st of stairs) {
@@ -718,8 +707,8 @@ export default function westGarage({ THREE, building, paint, mergeGeometries, ma
       const yUnder = Y_DECK[lvl] - SLAB_T;
       if (yUnder > yRel + 0.45 && hasDeckAt(lvl, u, v)) best = Math.min(best, yUnder);
     }
-    if (u >= entU0 && u <= U_MIN && v >= -6.5 && v <= 9.85 && Y_L1 + 3.10 > yRel + 0.45) {
-      best = Math.min(best, Y_L1 + 3.10);
+    if (u >= entU0 && u <= U_MIN && v >= -6.5 && v <= 9.85 && Y_L1 + 2.86 > yRel + 0.45) {
+      best = Math.min(best, Y_L1 + 2.86);
     }
     return best === Infinity ? Infinity : y0 + best;
   };
@@ -733,7 +722,7 @@ export default function westGarage({ THREE, building, paint, mergeGeometries, ma
       // the slab only: from just under its soffit up to the deck surface, never the air a player stands in
       if (yRel >= Y_DECK[lvl] - SLAB_T - 0.15 && yRel < Y_DECK[lvl] && hasDeckAt(lvl, u, v)) return true;
     }
-    if (u >= entU0 && u <= U_MIN && v >= -6.5 && v <= 9.85 && yRel >= Y_L1 + 3.05 && yRel <= Y_L1 + 4.25) return true;
+    if (u >= entU0 && u <= U_MIN && v >= -6.5 && v <= 9.85 && yRel >= Y_L1 + 2.80 && yRel <= Y_L1 + 3.65) return true;
     return false;
   };
 
@@ -753,7 +742,7 @@ export default function westGarage({ THREE, building, paint, mergeGeometries, ma
       pushOutAABB(pt, r, c.u0, c.u1, c.v0, c.v1);
     }
     for (const car of carBoxes) {
-      if (car.lvl !== lvl || Math.abs(yRel - Y_DECK[car.lvl]) > 1.2) continue;
+      if (Math.abs(yRel - car.y) > 1.2) continue;
       pushOutAABB(pt, r, car.u0, car.u1, car.v0, car.v1);
     }
 
