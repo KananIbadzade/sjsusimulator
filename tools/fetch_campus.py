@@ -261,6 +261,10 @@ def bake(osm, proj, bbox, name, grid, heights_fn=elevation_grid):
             if rs:
                 a = {'k': k, 'rings': [flat(r) for r in rs]}
                 if tags.get('name'): a['name'] = tags['name']
+                # Keep the paving mask. Assume asphalt for surface lots without a material tag.
+                if (k == 'paving' and tags.get('amenity') == 'parking' and tags.get('parking') in (None, 'surface')
+                        and tags.get('surface') in (None, 'asphalt', 'paved')):
+                    a['lot'] = 1
                 areas.append(a)
 
     for wid, wy in ways.items():

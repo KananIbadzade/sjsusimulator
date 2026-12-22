@@ -68,6 +68,20 @@ test('no building stands on a road', () => {
   }
 });
 
+test('8th Street leaves a continuous paved walk in front of the Dining Commons stairs', () => {
+  // Campus axes of dining_commons.js. The first step begins at u = 111.9 and rises to y = 1.31.
+  const point = (u, v) => [0.8585 * u + 0.5128 * v, -0.5128 * u + 0.8585 * v];
+  for (let v = 224; v <= 234; v += 0.5) {
+    assert.equal(top(...point(109, v)).name, 'road');
+    for (const u of [110.35, 111, 111.75]) {
+      const p = point(u, v), hit = top(...p);
+      assert.equal(hit.name, 'sidewalk');
+      assert.ok(Math.abs(hit.y - heightAt(...p) - streets.lift(...p)) < 0.02);
+      if (u === 111.75) assert.ok(hit.y < 1.24);
+    }
+  }
+});
+
 test('the player stands on the drawn surface', () => {
   let worst = [0], high = 0;
   for (const c of lines) for (let i = 0; i + 1 < c.line.length; i++) for (const v of [-2, -0.4, 0.1, 0.6, 1.2, 2.1]) {

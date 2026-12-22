@@ -263,7 +263,19 @@ function corner({ node }, A, B, old, radii) {
     return { leg: l, d, n, at, back, from: 0, corner: 0, own: 0, stations: [], end: l.end };
   });
   const [a, b] = sides, c = { sides, ramps: [], straight };
+  // At the Dining Commons the terrain already reaches the first riser (1.17 m). Ease the walk down
+  // over the two 2 m tapers, keeping the curb up but leaving only the road lift under the stairs.
+  let apron;
+  for (const { d, leg } of sides) {
+    const zones = d.d.z, i = zones.findIndex(z => z[1] === 'apron');
+    if (i >= 0) apron = { u: leg.u, start: zones[i][0], end: zones[i + 1][0] };
+  }
   c.base = p => { // the back of the paving, lowered at the outer ends
+    if (apron) {
+      const s = dot(sub(p, node), apron.u);
+      const depth = Math.min(s - apron.start, apron.end - s);
+      if (depth > 0) return mix(CURB.height, ROAD, clamp(depth / 2));
+    }
     let t = 0;
     for (const { leg: l } of sides) if (l.outer) { const e = l.far ||= l.axis(l.end), k = dot(sub(p, e.p), e.u) + OUT.run; if (k > 0 && len(sub(p, e.p)) < 40) t = Math.max(t, clamp(k / OUT.run)); }
     return mix(CURB.height, OUT.lift, t);
@@ -406,6 +418,7 @@ function finish(J, c) {
     if (p.cap) { seg.bp = add(p.p, p.n, MIN_WALK); seg.bq = add(q.p, q.n, MIN_WALK); }
     else if (onLeg) {
       const zone = side.d.zone((p.s + q.s) / 2), get = s => side.back(s.s, zone, isPaved);
+      seg.apron = zone[1] === 'apron';
       const bp = get(p), bq = get(q); seg.bp = bp.b; seg.bq = bq.b; if (bp.f && bq.f) { seg.fp = bp.f; seg.fq = bq.f; }
       if (bp.b && len(sub(bp.b, p.p)) < CURB.top + 0.05) seg.bare = true;
     } else { seg.bp = add(p.p, p.n, V * p.k); seg.bq = add(q.p, q.n, V * q.k); seg.inner = true; }
@@ -447,7 +460,7 @@ function drawJunction(J, kit) {
   for (const r of J.road) drape(mid(r[0], r[2]), at(r[0], ROAD), at(r[1], ROAD), at(r[2], ROAD), at(r[3] || r[2], ROAD), road, TOL);
   for (const c of J.lines) {
     const low = (s, v, p) => liftAt(c, s.u, v, c.base(p));
-    for (const { p, q, bp, bq, fp, fq, bare, red } of c.segs) {
+    for (const { p, q, bp, bq, fp, fq, bare, red, apron } of c.segs) {
       const ch = mid(p.p, q.p), row = (s, v) => { const x = add(s.p, s.n, v * s.k); return at(x, low(s, v, x)); };
       face(p.p, q.p, low(p, 0, p.p), low(q, 0, q.p), -0.05, [-p.n[0], -p.n[1]], red ? redCol : faceCol);
       drape(ch, row(p, 0), row(q, 0), row(q, CURB.top), row(p, CURB.top), red ? redCol : curbCol, TOL);
@@ -457,7 +470,7 @@ function drawJunction(J, kit) {
         drape(ch, row(p, CURB.top), row(q, CURB.top), at(fq, c.base(fq)), at(fp, c.base(fp)), lawn, TOL);
         drape(ch, at(fp, c.base(fp)), at(fq, c.base(fq)), Bq, Bp, walkCol, TOL, open);
       } else {
-        const sloped = c.ramps.some(r => p.u < r.b + RAMP.flare && q.u > r.a - RAMP.flare), full = Math.min(vp, vq) >= V - 0.01, at2 = (s, b, v) => (full ? row(s, V) : at(b, low(s, v, b)));
+        const sloped = apron || c.ramps.some(r => p.u < r.b + RAMP.flare && q.u > r.a - RAMP.flare), full = Math.min(vp, vq) >= V - 0.01, at2 = (s, b, v) => (full ? row(s, V) : at(b, low(s, v, b)));
         drape(ch, row(p, CURB.top), row(q, CURB.top), row(q, CURB.top + JOINT), row(p, CURB.top + JOINT), jointCol, TOL);
         if (sloped) { drape(ch, row(p, CURB.top + JOINT), row(q, CURB.top + JOINT), at2(q, bq, vq), at2(p, bp, vp), walkCol, TOL, open); if (full) drape(ch, row(p, V), row(q, V), Bq, Bp, walkCol, TOL, open); }
         else drape(ch, row(p, CURB.top + JOINT), row(q, CURB.top + JOINT), Bq, Bp, walkCol, TOL, open);

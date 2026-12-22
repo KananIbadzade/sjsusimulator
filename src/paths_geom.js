@@ -223,11 +223,17 @@ export function buildPathGeometry({ data, field, heightAt, buildings, ground, fl
     }
   });
 
+  // Split the thin joints at every terrain triangle so they never dip into the paving.
+  for (const { ring, color } of ground.inlays || []) {
+    const [a, b, c, d] = ring.map(([x, z]) => [x, z, 0.015]);
+    drape(chunkAt(a[0], a[1]), a, b, c, d, colour(color), 0);
+  }
+
   // Plaza borders: a band in the plaza's own colour across each edge that meets open ground, so the plaza ends on a
   // crisp line instead of a blurred texel. Edges against other paving, a path or a building get no band. OSM paving
   // areas come first and sit 5 mm lower, as on the canvas, where ground.js paints them before the plazas.
   const edged = [
-    ...data.areas.filter(a => a.k === 'paving').map(a => ({ ring: toPts(a.rings[0]), color: palette.paving, hard: true, lift: LIFT.band - 0.005 })),
+    ...data.areas.filter(a => a.k === 'paving').map(a => ({ ring: toPts(a.rings[0]), color: a.lot ? palette.road : palette.paving, hard: true, lift: LIFT.band - 0.005 })),
     ...plazas,
   ];
   for (const pl of edged) {

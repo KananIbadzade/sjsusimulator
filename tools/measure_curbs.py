@@ -149,7 +149,7 @@ def tidy(at, q):
 # ---- choices from pictures ------------------------------------------------------------------------------------------
 # Key: street, from, to, side. "walk": how the ground behind the curb is laid out:
 #   curb: the walk starts at the curb; strip: a planted strip first; full: paved from the curb to the building;
-#   none: no walk. A list splits the block: [(from metre, walk), ...]. Everything else follows the mapped sidewalk line.
+#   apron: pavement slopes down to a stair; none: no walk. A list splits the block: [(from metre, walk), ...].
 WALKS = {
     ('4th', 'San Fernando', 'San Carlos', 'l'): ([(0, 'full'), (56, 'curb'), (338, 'curb', 14.2)], 'KING ground-14, Mapillary 2025-01; SCI, WSQ, YUH overheads'),
     ('4th', 'San Fernando', 'San Carlos', 'r'): ([(0, 'full'), (97, None)], 'Mapillary 2025-01, 2020-01 (Paseo Villas)'),
@@ -171,6 +171,7 @@ WALKS = {
     ('San Salvador', '9th', '10th', 'l'): ('curb', 'CVA, CVB overheads'),
     ('7th', 'San Salvador', 'end', 'l'): ('none', 'UPD overhead'),
     ('7th', 'San Salvador', 'end', 'r'): ('strip', 'UPD overhead, gates/sj-national-bank-gate'),
+    ('8th', 'San Salvador', 'end', 'r'): ([(0, 'curb'), (39, 'apron', 13.2), (56, 'curb')], 'DC overhead: paving up to the lift beside the stairs'),
 }
 # Crossings with no crossing:markings tag whose stripes were seen in a picture: way id -> (marking, source). The newest
 # clear picture counts. 834049057 and 834049058 (8th and San Salvador, north and west) were not seen: ramps only.
@@ -187,6 +188,9 @@ OVERRIDES = {
     ('San Fernando', '9th', '10th', 'l'): ([[0, 8.9], [17.5, 8.9], [19.5, 13.27], [93, 12.31]], 'Mapillary 2026-02-06: the curb extension at 9th ends at the garage driveway'),
     ('San Salvador', '4th', '5th', 'l'): ([[18, 6.15], [61, 6.15], [63, 11.5], [93, 11.5]], 'bus bay: gutter 9 to 11 m out in the LiDAR, mapped bike lane at 10.2, Mapillary 2026-02-07'),
     ('San Salvador', '5th', '6th', 'l'): ([[18, 11.4], [35, 11.4], [39, 6.65], [93, 6.65]], 'bus bay: lowest LiDAR ground 11 m out, mapped bike lane at 10.6, Mapillary 2026-02-07'),
+    # The DC stairs start 5.6 m right of the axis, 44.4 to 50.4 m along (2020 USGS LiDAR, dining_commons.js).
+    # Gutter returns at 7.94 m right just south and 6.94 m north. Infer the short tapers and leave 2 m at the foot.
+    ('8th', 'San Salvador', 'end', 'r'): ([[39, 8], [41, 3.5], [42, 3.5], [53, 3.5], [54, 3.5], [56, 7], [64, 8]], 'DC/dining-commons.jpg, USGS LiDAR 2020'),
 }
 # Driveways given by hand for one block side: [[metre, width], ...]. The garage door in the model is 18 to 25.4 m along,
 # the mapped way enters at 27 m and the NPG overhead shows the drop at 24 to 30 m: one drop that serves them all.
