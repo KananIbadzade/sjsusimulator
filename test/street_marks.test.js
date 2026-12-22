@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { planStreetEdges, bars } from '../src/street_edges.js';
 import { planMarkings } from '../src/street_markings.js';
+import { planSigns, SIGNS } from '../src/street_signs.js';
 import { roadRings } from '../src/minimap.js';
 import { inside } from '../src/geom.js';
 
 const json = name => JSON.parse(readFileSync(new URL(`../data/${name}.json`, import.meta.url)));
 const data = json('sjsu'), baked = json('streets'), marks = json('street_marks');
 const streets = planStreetEdges({ data, streets: baked }), { junctions } = streets, crossings = junctions.flatMap(J => J.crossings.map(x => [J, x]));
-const plan = planMarkings(streets, marks, baked), road = p => streets.find(...p)?.kind === 'road';
+const plan = planMarkings(streets, marks, baked), signs = planSigns(plan.frames, marks), road = p => streets.find(...p)?.kind === 'road';
 
 test('the south crosswalk of 10th and San Fernando is straight and ends at the corner island', () => {
   const [J, x] = crossings.find(([, c]) => c.id === 547322523), d = [x.b[0] - x.a[0], x.b[1] - x.a[1]], L = Math.hypot(...d);
@@ -39,7 +40,7 @@ test('the curb drop at the North Garage lines up with its entrance', () => {
 });
 
 test('every item has a source and draws something; a photo has its date', () => {
-  const drawn = new Set([...plan.shapes.map(s => s.item), ...junctions.flatMap(J => J.lines.flatMap(c => c.segs.map(s => s.red)))]);
+  const drawn = new Set([...plan.shapes.map(s => s.item), ...signs.map(s => s.item), ...junctions.flatMap(J => J.lines.flatMap(c => c.segs.map(s => s.red)))]);
   for (const [k, [kind, date]] of Object.entries(marks.sources)) assert.ok(['tag', 'photo', 'drawing'].includes(kind) && (kind !== 'photo' || /^20\d\d-\d\d-\d\d$/.test(date)), k);
   for (const i of marks.items) assert.ok(i.src.length && i.src.every(s => marks.sources[s]) && drawn.has(i), JSON.stringify(i));
 });
@@ -51,6 +52,18 @@ test('paint lies on the road, clear of the crosswalk bars', () => {
     assert.ok(poly.every(road), JSON.stringify(item));
     for (const b of all) if (Math.hypot(b[0][0] - poly[0][0], b[0][1] - poly[0][1]) < 12) assert.ok(!poly.some(p => inside([b], ...p)) && !b.some(p => inside([poly], ...p)), JSON.stringify(item));
   }
+});
+
+test('no sign or signal stands in a road, crossing, ramp or driveway, and every signal arm reaches over a road', () => {
+  const posts = signs.filter(s => !s.type.startsWith('posts'));
+  assert.ok(posts.length > 40);
+  for (const { x, z, yaw, arm, item } of posts) {
+    const at = streets.find(x, z), note = JSON.stringify(item);
+    assert.ok(SIGNS[item.k] && at?.kind !== 'road', note);
+    if (at) assert.ok(streets.lift(x, z) > 0.13, `${note} on a ramp`);
+    if (arm) assert.ok(road([x - Math.cos(yaw) * arm, z + Math.sin(yaw) * arm]), `${note} arm`);
+  }
+  assert.ok(signs.filter(s => s.type.startsWith('posts')).every(s => road([s.x, s.z])), 'flexible posts stand on the paint');
 });
 
 test('the minimap draws the measured road widths', () => {

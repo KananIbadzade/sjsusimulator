@@ -9,6 +9,7 @@ import { makeHeightField, buildTerrain } from './terrain.js';
 import { paintGround } from './ground.js';
 import { planStreetEdges } from './street_edges.js';
 import { planMarkings } from './street_markings.js';
+import { buildStreetSigns } from './street_signs.js';
 import { buildPathGeometry } from './paths_geom.js';
 import { buildGrass } from './grass.js';
 import { buildBuildings } from './buildings.js';
@@ -129,6 +130,8 @@ export async function main() {
   scene.add(docks.mesh);
   const props = name === 'sjsu' ? buildStreetProps(heightAt, ground, buildings) : null;
   if (props) scene.add(props.group);
+  const signs = streets ? buildStreetSigns({ frames: markings.frames, marks, heightAt, streets }) : null;
+  if (signs) scene.add(signs.group);
   const squirrels = name === 'sjsu' ? createSquirrels(heightAt) : null;
   const petitioners = name === 'sjsu' ? createPetitioners(heightAt, $('dodges')) : null;
   if (squirrels) scene.add(squirrels.mesh, petitioners.group);
@@ -142,7 +145,7 @@ export async function main() {
   };
   const floorAt = streets ? (x, z, y) => Math.max(landmarks.floorAt(x, z, y), heightAt(x, z) + streets.lift(x, z)) : landmarks.floorAt;
   const player = createPlayer({ camera, dom: canvas, heightAt, buildings, docks, onMode: syncModeUI, playing,
-    floorAt, ceilAt: landmarks.ceilAt, roofed: landmarks.roofed, resolveCollision: landmarks.resolveCollision });
+    floorAt, ceilAt: landmarks.ceilAt, roofed: landmarks.roofed, resolveCollision: (pos, r) => { landmarks.resolveCollision?.(pos, r); signs?.resolveCollision(pos, r); } });
   scene.add(player.rig);
   modeBtns.forEach(b => b.addEventListener('click', () => player.setMode(b.dataset.mode)));
   syncModeUI('foot');
