@@ -1,36 +1,28 @@
-// landmarks/music_building.js: SJSU Music Complex — Music Building / Concert Hall (MT, OSM w25774728)
+// landmarks/music_building.js: SJSU Music Complex — Music Building / Concert Hall (MUS, OSM w25774728)
 // and attached Music Annex (OSM w25790802).
 //
-// Modeled from ground-level Street View photographs (7th St Paseo Concert Hall portico at aim (6.3, 5.3, -29.2)
-// and North/Left side wing entrance at aim (16.2, 1.2, -72.5)) and SJSU's 1953 Stanton Willard mid-century
-// Music Complex architecture:
+// Sources viewed (reference only; no images imported):
+// - data-images/main-campus/MUS/ground-front.jpg (Daderot, Wikimedia Commons DSC03931, 2012-02-02):
+//   Concert Hall west portico — 4 smooth cream piers, stepped cream entablature/eave, 3 entrance bays
+//   with white-framed double glass doors, sidelights, 4x2 glazed transoms with interior dome lamps,
+//   coral-terracotta panels (center bay signed white "MUSIC" + small relief medallions), 3-course cream
+//   geometric fretwork screens over dark terracotta backing, recessed soffit lights, red-brown brick
+//   landing, central brick ramp flanked by level grey concrete cheek walls and dark pipe handrails, and
+//   flanking 4-riser brick stairs with low outer concrete curbs and dark handrails.
+// - data-images/details/accessibility/music-ramp.jpg: railed ramp approach from 7th St Paseo, stepped
+//   portico, lower 1-story flanking west lobby wings, and auditorium clerestory band.
+// - data-images/main-campus/MUS/music-building.jpg & music-plaza.jpg: stepped roof massing of both
+//   buildings — 1-story west lobby wings & auditorium side aisles, stepped portico, taller Concert Hall
+//   auditorium with clerestory windows and rooftop solar arrays, raised transverse stagehouse block over
+//   the auditorium-east bar junction, 2-story N-S east classroom bar with solar arrays, south end entry
+//   bay, and Music Annex (shallow hipped main hall roof, lower south wing with upper court notch,
+//   1-story far-south wing, enclosed connector bridge, and small terracotta-roofed utility shed).
+// - USGS 3DEP Santa Clara County 2020 LiDAR (cached in scratch/lidar-cache): verified landing elevation
+//   (~0.26 m world, ~7 m ramp run) and roof levels for every stepped volume on w25774728 & w25790802.
 //
-// 1. default export `musicBuilding` (OSM w25774728, H = 11.2 m, 15-vertex footprint):
-//    - Warm cream-white stucco massing (#e8e4d9), darker concrete plinth/trim (#cfc9bc), warm terracotta-red
-//      brick accent panels (#a4523f / #8f4434), dark bronze/aluminum frames (#303a42), deep tinted glazing
-//      (#364b5c, night glow 0.50 / 0.65 on entrance doors), recessed gravel roof (#adaaa2), dark coping (#565c62).
-//    - Monumental Concert Hall (MT) West/SW Portico facing 7th St Paseo: 4 full-height fluted square cream
-//      pilasters framing 3 tall deep-set vertical entrance bays (~10.8 m high), terracotta-red brick recessed
-//      spandrels, tall glazed foyer curtain windows, 3 pairs of glass double doors, broad stepped concrete
-//      entry stairs with cheek walls and dark handrails.
-//    - North / Left Side Wing Entrance (along [15.7,-72.6]->[32.1,-82.2] & [25.1,-56.7]->[15.7,-72.6]):
-//      tall recessed vertical stairwell/entry window slot with terracotta-red brick spandrels, crisp flat
-//      projecting concrete entry canopy over white-framed double glass doors, concrete landing & steps, plus
-//      secondary recessed side courtyard double glass doorway tucked in the NW notch.
-//    - East/Central performance & practice wings: exact 15-vertex footprint (-0.6..H), recessed flat roof +
-//      parapet coping, taller Concert Hall stagehouse / fly-tower volume (+3.2 m above main roof) with
-//      horizontal acoustic louver screens, rhythmic mid-century vertical strip windows with concrete eyebrow
-//      sunshades, and terracotta brick base accents.
-//    - Budget: 1 draw call, <= 14,000 triangles, 0 NaNs.
-//
-// 2. named export `musicAnnex` (OSM w25790802, H = 8.9 m, 16-vertex footprint joined east at [52.4,-48.2]):
-//    - Cohesive 1950s SJSU Music Complex mid-century architecture: exact 16-vertex footprint (-0.6..H),
-//      warm cream-white stucco (#e5e1d6), warm terracotta-red brick lower base course & vertical end piers
-//      (#a4523f), 2 stories of horizontal ribbon/punched practice-room windows (glow 0.45) shaded by crisp
-//      0.45 m concrete eyebrow sunshades, recessed covered entrance alcoves with flat canopies & glass double
-//      doors facing the north, south, and west Music/Art courtyards, inset flat gravel roof with dark coping,
-//      and subtle rooftop acoustic mechanical penthouse screens.
-//    - Budget: 1 draw call, <= 10,000 triangles, 0 NaNs.
+// Inferred (not directly seen in a ground photo): exact fretwork bar dimensions, rail post count,
+// north end and east courtyard window rhythms of MUS, and east/north facade openings of Music Annex.
+import { addBlockText } from './garage_kit.js';
 
 const DEFAULT_MUSIC_RING = [
   [52.4, -48.2], [65.6, -26.1], [49.2, -16.5], [39.7, -32.4], [27.3, -25.1],
@@ -71,7 +63,6 @@ function edgeOut(a, b) {
   return [dv / L, -du / L];
 }
 
-// Miter-offset a CCW 2D polygon inward by d metres (negative d offsets outward).
 function offsetPoly(pts, d) {
   const n = pts.length;
   return pts.map((p, i) => {
@@ -85,7 +76,6 @@ function offsetPoly(pts, d) {
   });
 }
 
-// Deterministic hash in [0, 1) for natural night-time studio/practice-room glow variation
 function hash01(a, b = 0, c = 0) {
   const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453;
   return s - Math.floor(s);
@@ -116,7 +106,6 @@ function makeBuilder({ THREE, ox, oz, y0, heightAt, paint, mergeGeometries, mate
     parts.push(paint(ng, col, glow));
   };
 
-  // Axis-aligned box in local (u, y, v)
   const box = (u0, u1, yA, yB, v0, v1, col, glow = 0) => {
     const a0 = Math.min(u0, u1), a1 = Math.max(u0, u1);
     const b0 = Math.min(yA, yB), b1 = Math.max(yA, yB);
@@ -129,8 +118,6 @@ function makeBuilder({ THREE, ox, oz, y0, heightAt, paint, mergeGeometries, mate
     );
   };
 
-  // Box aligned strictly to polygon edge a->b:
-  //   s0..s1 along edge tangent (from a toward b), yA..yB vertical, d0..d1 along outward normal (d > 0 proud).
   const edgeBox = (a, b, s0, s1, yA, yB, d0, d1, col, glow = 0) => {
     const w = Math.abs(s1 - s0);
     const h = Math.abs(yB - yA);
@@ -138,7 +125,7 @@ function makeBuilder({ THREE, ox, oz, y0, heightAt, paint, mergeGeometries, mate
     if (w < 0.004 || h < 0.004 || dep < 0.004) return;
     const du = b[0] - a[0], dv = b[1] - a[1], L = Math.hypot(du, dv) || 1;
     const tu = du / L, tv = dv / L;
-    const nu = tv, nv = -tu; // outward normal for CCW edge in (u, v)
+    const nu = tv, nv = -tu;
     const sMid = (s0 + s1) * 0.5;
     const yMid = (yA + yB) * 0.5;
     const dMid = (d0 + d1) * 0.5;
@@ -150,14 +137,12 @@ function makeBuilder({ THREE, ox, oz, y0, heightAt, paint, mergeGeometries, mate
     push(g, col, glow);
   };
 
-  // Point along edge a->b at tangent distance s and outward offset d
   const edgePt = (a, b, s, d = 0) => {
     const du = b[0] - a[0], dv = b[1] - a[1], L = Math.hypot(du, dv) || 1;
     const tu = du / L, tv = dv / L;
     return [a[0] + tu * s + tv * d, a[1] + tv * s - tu * d];
   };
 
-  // Tube connecting two 3D points in local (u, y, v) (for handrails & canopy rods)
   const UP = new THREE.Vector3(0, 1, 0);
   const tube = (au, ay, av, bu, by, bv, r, segs, col, glow = 0) => {
     const dx = bu - au, dy = by - ay, dz = bv - av;
@@ -169,7 +154,6 @@ function makeBuilder({ THREE, ox, oz, y0, heightAt, paint, mergeGeometries, mate
     push(g, col, glow);
   };
 
-  // Extruded solid vertical prism from a CCW 2D (u, v) polygon
   const prismUV = (pts, yA, yB, col, glow = 0) => {
     const h = yB - yA;
     if (h < 0.004) return;
@@ -182,14 +166,29 @@ function makeBuilder({ THREE, ox, oz, y0, heightAt, paint, mergeGeometries, mate
     push(g, col, glow);
   };
 
-  // Clean mitered hollow ring band (zero overlapping corners, outward-facing winding)
-  // Between CCW outerPts and innerPts from yA to yB.
+  // Shallow hipped roof over rectangle [u0..u1] x [v0..v1] with N-S ridge along uMid from vR0..vR1
+  const hipRoof = (u0, u1, v0, v1, yEave, yRidge, insetV, col) => {
+    const uM = (u0 + u1) * 0.5;
+    const vR0 = v0 + insetV;
+    const vR1 = v1 - insetV;
+    const a = [u0, yEave, v0], b = [u1, yEave, v0], c = [u1, yEave, v1], d = [u0, yEave, v1];
+    const r0 = [uM, yRidge, vR0], r1 = [uM, yRidge, vR1];
+    const pos = [];
+    const tri = (p0, p1, p2) => pos.push(...p0, ...p1, ...p2);
+    // Outward-upward winding in (x=u, y, z=v)
+    tri(a, r0, b);                   // North hip
+    tri(c, r1, d);                   // South hip
+    tri(a, d, r1); tri(a, r1, r0);   // West slope
+    tri(b, r0, r1); tri(b, r1, c);   // East slope
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    push(g, col, 0);
+  };
+
   const ringBand = (outerPts, innerPts, yA, yB, col, { top = true, bottom = false, inner = true, outer = true } = {}) => {
     const n = outerPts.length;
     const pos = [];
-    const tri = (p0, p1, p2) => {
-      pos.push(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2], p2[0], p2[1], p2[2]);
-    };
+    const tri = (p0, p1, p2) => pos.push(...p0, ...p1, ...p2);
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n;
       const oa = outerPts[i], ob = outerPts[j];
@@ -198,49 +197,52 @@ function makeBuilder({ THREE, ox, oz, y0, heightAt, paint, mergeGeometries, mate
       const oA1 = [oa[0], yB, oa[1]], oB1 = [ob[0], yB, ob[1]];
       const iA0 = [ia[0], yA, ia[1]], iB0 = [ib[0], yA, ib[1]];
       const iA1 = [ia[0], yB, ia[1]], iB1 = [ib[0], yB, ib[1]];
-      if (outer) {
-        tri(oA0, oA1, oB1);
-        tri(oA0, oB1, oB0);
-      }
-      if (inner) {
-        tri(iA0, iB0, iB1);
-        tri(iA0, iB1, iA1);
-      }
-      if (top) {
-        tri(oA1, iA1, iB1);
-        tri(oA1, iB1, oB1);
-      }
-      if (bottom) {
-        tri(oA0, oB0, iB0);
-        tri(oA0, iB0, iA0);
-      }
+      if (outer) { tri(oA0, oA1, oB1); tri(oA0, oB1, oB0); }
+      if (inner) { tri(iA0, iB0, iB1); tri(iA0, iB1, iA1); }
+      if (top) { tri(oA1, iA1, iB1); tri(oA1, iB1, oB1); }
+      if (bottom) { tri(oA0, oB0, iB0); tri(oA0, iB0, iA0); }
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     push(g, col, 0);
   };
 
-  // Build crisp recessed flat roof, mitered parapet wall, dark coping, and concrete plinth base
-  const buildShell = (ringUV, H, colors, plinthH = 0.72, parapetInset = 0.34, parapetH = 0.56) => {
-    const yRoof = H - parapetH;
-    const innerRoof = offsetPoly(ringUV, parapetInset);
-    const outerCoping = offsetPoly(ringUV, -0.05);
-    const innerCoping = offsetPoly(ringUV, parapetInset + 0.04);
-    const outerPlinth = offsetPoly(ringUV, -0.045);
-
-    // 1. Main stucco massing up to roof membrane datum
-    prismUV(ringUV, -0.60, yRoof, colors.stucco);
-    // 2. Inset architectural gravel roof membrane
-    prismUV(innerRoof, yRoof - 0.02, yRoof + 0.03, colors.roof);
-    // 3. Mitered stucco parapet wall (outer flush with facade, inner facing roof)
-    ringBand(ringUV, innerRoof, yRoof, H, colors.stucco, { top: false, inner: true, outer: true });
-    // 4. Crisp dark parapet coping overhanging slightly on both faces
-    ringBand(outerCoping, innerCoping, H, H + 0.14, colors.coping, { top: true, bottom: true, inner: true, outer: true });
-    // 5. Continuous architectural concrete base plinth sunk below grade
-    ringBand(outerPlinth, ringUV, -0.60, plinthH, colors.plinth, { top: true, inner: false, outer: true });
+  // Flat-roofed rectangular parapet rim + inset roof membrane (zero overlap with walls below yTop)
+  const addFlatCap = (u0, u1, v0, v1, yTop, parapetH, t, wallCol, roofCol, trimCol) => {
+    const yM = yTop - parapetH;
+    box(u0 + t, u1 - t, yM, yM + 0.05, v0 + t, v1 - t, roofCol);
+    box(u0, u1, yM, yTop, v0, v0 + t, wallCol);
+    box(u0, u1, yM, yTop, v1 - t, v1, wallCol);
+    box(u0, u0 + t, yM, yTop, v0 + t, v1 - t, wallCol);
+    box(u1 - t, u1, yM, yTop, v0 + t, v1 - t, wallCol);
+    if (trimCol) {
+      box(u0 - 0.04, u1 + 0.04, yTop, yTop + 0.08, v0 - 0.04, v0 + t + 0.03, trimCol);
+      box(u0 - 0.04, u1 + 0.04, yTop, yTop + 0.08, v1 - t - 0.03, v1 + 0.04, trimCol);
+      box(u0 - 0.04, u0 + t + 0.03, yTop, yTop + 0.08, v0 + t + 0.03, v1 - t - 0.03, trimCol);
+      box(u1 - t - 0.03, u1 + 0.04, yTop, yTop + 0.08, v0 + t + 0.03, v1 - t - 0.03, trimCol);
+    }
   };
 
-  // Reusable mid-century horizontal/vertical window bay along an edge with eyebrow sunshade & mullions
+  // Low-poly rooftop solar panel array (tilted thin navy strips on pale frame)
+  const addSolarArray = (u0, u1, v0, v1, yRoof, rows, alongU, solarCol, frameCol) => {
+    const gap = 0.35;
+    if (alongU) {
+      const stripV = (v1 - v0 - gap * (rows - 1)) / rows;
+      for (let i = 0; i < rows; i++) {
+        const va = v0 + i * (stripV + gap), vb = va + stripV;
+        box(u0, u1, yRoof + 0.04, yRoof + 0.14, va, vb, frameCol);
+        box(u0 + 0.08, u1 - 0.08, yRoof + 0.14, yRoof + 0.19, va + 0.06, vb - 0.06, solarCol);
+      }
+    } else {
+      const stripU = (u1 - u0 - gap * (rows - 1)) / rows;
+      for (let i = 0; i < rows; i++) {
+        const ua = u0 + i * (stripU + gap), ub = ua + stripU;
+        box(ua, ub, yRoof + 0.04, yRoof + 0.14, v0, v1, frameCol);
+        box(ua + 0.06, ub - 0.06, yRoof + 0.14, yRoof + 0.19, v0 + 0.08, v1 - 0.08, solarCol);
+      }
+    }
+  };
+
   const addWindowBand = (a, b, s0, s1, yBot, yTop, opts) => {
     const {
       bayW = 2.4,
@@ -250,57 +252,25 @@ function makeBuilder({ THREE, ox, oz, y0, heightAt, paint, mergeGeometries, mate
       shadeCol,
       glowBase = 0.45,
       eyebrow = true,
-      eyebrowD = 0.44,
-      eyebrowT = 0.13,
+      eyebrowD = 0.32,
+      eyebrowT = 0.11,
       seed = 1,
-      ribbon = false,
       sillCol = null,
       spandrelCol = null,
       spandrelBot = null,
-      mullionSub = 2,
+      pierCol = null,
     } = opts;
     const span = s1 - s0;
-    if (span < 1.2) return;
+    if (span < 1.0) return;
 
-    if (ribbon) {
-      // Continuous horizontal ribbon window band framed in dark bronze/aluminum with regular mullions
-      const count = Math.max(2, Math.round(span / bayW));
-      const step = span / count;
-      // Outer top & bottom continuous frame rails
-      edgeBox(a, b, s0, s1, yTop - 0.09, yTop + 0.02, 0.01, 0.13, frameCol);
-      edgeBox(a, b, s0, s1, yBot - 0.02, yBot + 0.09, 0.01, 0.13, frameCol);
-      if (sillCol) {
-        edgeBox(a, b, s0 - 0.06, s1 + 0.06, yBot - 0.11, yBot - 0.01, 0.01, 0.22, sillCol);
-      }
-      // Vertical end jambs & bay mullions + glowing glass panes
-      for (let i = 0; i <= count; i++) {
-        const ms = s0 + i * step;
-        edgeBox(a, b, ms - 0.055, ms + 0.055, yBot - 0.02, yTop + 0.02, 0.01, 0.14, frameCol);
-        if (i < count) {
-          const gVal = hash01(seed + i * 1.7, yBot, span) > 0.36 ? glowBase : glowBase * 0.22;
-          edgeBox(a, b, ms + 0.055, ms + step - 0.055, yBot + 0.08, yTop - 0.08, 0.01, 0.075, glassCol, gVal);
-          // Slim center mullion & transom bar
-          if (mullionSub >= 2 && step > 1.5) {
-            const midS = ms + step * 0.5;
-            edgeBox(a, b, midS - 0.025, midS + 0.025, yBot + 0.08, yTop - 0.08, 0.04, 0.11, frameCol);
-          }
-        }
-      }
-      if (eyebrow) {
-        edgeBox(a, b, s0 - 0.18, s1 + 0.18, yTop + 0.02, yTop + 0.02 + eyebrowT, 0.01, eyebrowD, shadeCol);
-      }
-      return;
-    }
-
-    // Rhythmic mid-century punched / vertical strip windows centered along [s0, s1]
     const count = Math.max(1, Math.floor(span / bayW));
     const used = count * bayW;
     const start = s0 + (span - used) * 0.5;
-    const eb0 = start + (bayW - winW) * 0.5 - 0.16;
-    const eb1 = start + used - (bayW - winW) * 0.5 + 0.16;
+    const eb0 = start + (bayW - winW) * 0.5 - 0.12;
+    const eb1 = start + used - (bayW - winW) * 0.5 + 0.12;
 
     if (sillCol) {
-      edgeBox(a, b, eb0 + 0.08, eb1 - 0.08, yBot - 0.10, yBot, 0.01, 0.21, sillCol);
+      edgeBox(a, b, eb0 + 0.06, eb1 - 0.06, yBot - 0.09, yBot, 0.01, 0.18, sillCol);
     }
     for (let i = 0; i < count; i++) {
       const cx = start + (i + 0.5) * bayW;
@@ -308,18 +278,20 @@ function makeBuilder({ THREE, ox, oz, y0, heightAt, paint, mergeGeometries, mate
       const w1 = cx + winW * 0.5;
       const gVal = hash01(seed + i * 2.3, yBot, cx) > 0.34 ? glowBase : glowBase * 0.2;
 
-      // Single crisp dark frame backing + recessed-look glass inset 8 cm inside frame perimeter
-      edgeBox(a, b, w0, w1, yBot, yTop, 0.01, 0.085, frameCol);
-      edgeBox(a, b, w0 + 0.08, w1 - 0.08, yBot + 0.08, yTop - 0.08, 0.085, 0.112, glassCol, gVal);
+      edgeBox(a, b, w0, w1, yBot, yTop, 0.01, 0.075, frameCol);
+      edgeBox(a, b, w0 + 0.07, w1 - 0.07, yBot + 0.07, yTop - 0.07, 0.075, 0.105, glassCol, gVal);
 
-      // Horizontal mid-transom bar (characteristic 1950s steel/aluminum sash)
-      const yMid = yBot + (yTop - yBot) * 0.58;
-      edgeBox(a, b, w0 + 0.06, w1 - 0.06, yMid - 0.032, yMid + 0.032, 0.112, 0.148, frameCol);
-      if (winW > 1.35) {
-        edgeBox(a, b, cx - 0.028, cx + 0.028, yBot + 0.06, yTop - 0.06, 0.112, 0.144, frameCol);
+      const yMid = yBot + (yTop - yBot) * 0.56;
+      edgeBox(a, b, w0 + 0.05, w1 - 0.05, yMid - 0.028, yMid + 0.028, 0.105, 0.135, frameCol);
+      if (winW > 1.25) {
+        edgeBox(a, b, cx - 0.026, cx + 0.026, yBot + 0.05, yTop - 0.05, 0.105, 0.132, frameCol);
       }
-      if (spandrelCol && spandrelBot !== null && spandrelBot < yBot - 0.12) {
-        edgeBox(a, b, w0 + 0.02, w1 - 0.02, spandrelBot, yBot - 0.10, 0.01, 0.07, spandrelCol);
+      if (spandrelCol && spandrelBot !== null && spandrelBot < yBot - 0.10) {
+        edgeBox(a, b, w0 + 0.02, w1 - 0.02, spandrelBot, yBot - 0.09, 0.01, 0.065, spandrelCol);
+      }
+      if (pierCol && i < count - 1) {
+        const px = start + (i + 1) * bayW;
+        edgeBox(a, b, px - 0.14, px + 0.14, yBot - 0.08, yTop + 0.10, 0.01, 0.16, pierCol);
       }
     }
     if (eyebrow) {
@@ -327,17 +299,16 @@ function makeBuilder({ THREE, ox, oz, y0, heightAt, paint, mergeGeometries, mate
     }
   };
 
-  // Reusable flat-canopy glass double-door entrance alcove with landing, steps & handrails
   const addCanopyEntrance = (a, b, sCenter, opts) => {
     const {
-      alcoveW = 3.6,
+      alcoveW = 3.5,
       doorW = 2.15,
-      doorH = 2.55,
-      canopyY = 3.05,
-      canopyD = 1.95,
-      canopyT = 0.26,
+      doorH = 2.45,
+      canopyY = 2.95,
+      canopyD = 1.85,
+      canopyT = 0.24,
       landingY = 0.34,
-      landingD = 1.65,
+      landingD = 1.55,
       steps = 2,
       frameCol,
       glassCol,
@@ -347,7 +318,7 @@ function makeBuilder({ THREE, ox, oz, y0, heightAt, paint, mergeGeometries, mate
       concreteCol,
       concreteDark,
       lightCol = '#ffe4a8',
-      doorGlow = 0.65,
+      doorGlow = 0.62,
       sideCheeks = true,
       handrails = true,
     } = opts;
@@ -357,46 +328,36 @@ function makeBuilder({ THREE, ox, oz, y0, heightAt, paint, mergeGeometries, mate
     const d0 = sCenter - doorW * 0.5;
     const d1 = sCenter + doorW * 0.5;
 
-    // Ground grade right in front of the entrance
     const [gu, gv] = edgePt(a, b, sCenter, landingD + steps * 0.36 + 0.3);
     const gLocal = Math.min(0.05, gy(gu, gv));
 
-    // Recessed shadow surround & flanking terracotta brick entry piers
     edgeBox(a, b, s0, s1, landingY, canopyY, 0.01, 0.07, '#283038');
     if (sideCheeks && brickCol) {
-      edgeBox(a, b, s0, d0 - 0.04, landingY, canopyY, 0.01, 0.28, brickCol);
-      edgeBox(a, b, d1 + 0.04, s1, landingY, canopyY, 0.01, 0.28, brickCol);
+      edgeBox(a, b, s0, d0 - 0.04, landingY, canopyY, 0.01, 0.24, brickCol);
+      edgeBox(a, b, d1 + 0.04, s1, landingY, canopyY, 0.01, 0.24, brickCol);
     }
 
-    // Glazed double entrance doors + sidelights + crisp frame
     const yDoorTop = landingY + doorH;
-    // Left & right door leaves
     edgeBox(a, b, d0 + 0.08, sCenter - 0.045, landingY + 0.14, yDoorTop - 0.08, 0.04, 0.11, glassCol, doorGlow);
     edgeBox(a, b, sCenter + 0.045, d1 - 0.08, landingY + 0.14, yDoorTop - 0.08, 0.04, 0.11, glassCol, doorGlow);
-    // Transom glass above doors
-    if (canopyY - yDoorTop > 0.22) {
+    if (canopyY - yDoorTop > 0.20) {
       edgeBox(a, b, d0 + 0.08, d1 - 0.08, yDoorTop + 0.06, canopyY - 0.08, 0.04, 0.11, glassCol, doorGlow * 0.78);
     }
-    // Outer frame, center meeting stiles, kickplates & horizontal push-bars
     edgeBox(a, b, d0, d0 + 0.08, landingY, canopyY, 0.04, 0.16, frameCol);
     edgeBox(a, b, d1 - 0.08, d1, landingY, canopyY, 0.04, 0.16, frameCol);
     edgeBox(a, b, sCenter - 0.045, sCenter + 0.045, landingY, yDoorTop, 0.04, 0.16, frameCol);
     edgeBox(a, b, d0, d1, yDoorTop - 0.08, yDoorTop + 0.06, 0.04, 0.16, frameCol);
     edgeBox(a, b, d0, d1, canopyY - 0.08, canopyY, 0.04, 0.16, frameCol);
     edgeBox(a, b, d0, d1, landingY, landingY + 0.15, 0.04, 0.16, frameCol);
-    // Door horizontal push bars
     edgeBox(a, b, d0 + 0.16, sCenter - 0.12, landingY + 1.02, landingY + 1.08, 0.10, 0.18, frameCol);
     edgeBox(a, b, sCenter + 0.12, d1 - 0.16, landingY + 1.02, landingY + 1.08, 0.10, 0.18, frameCol);
 
-    // Crisp flat projecting concrete entry canopy + fascia trim + warm soffit downlight
-    const canW0 = s0 - 0.35, canW1 = s1 + 0.35;
+    const canW0 = s0 - 0.30, canW1 = s1 + 0.30;
     edgeBox(a, b, canW0, canW1, canopyY, canopyY + canopyT, 0.01, canopyD, canopyCol);
-    edgeBox(a, b, canW0 - 0.03, canW1 + 0.03, canopyY + canopyT - 0.07, canopyY + canopyT + 0.03, 0.01, canopyD + 0.04, trimCol);
-    // Warm recessed soffit light bar
-    edgeBox(a, b, d0 + 0.25, d1 - 0.25, canopyY - 0.03, canopyY + 0.01, 0.55, 0.85, lightCol, 0.82);
+    edgeBox(a, b, canW0 - 0.03, canW1 + 0.03, canopyY + canopyT - 0.06, canopyY + canopyT + 0.03, 0.01, canopyD + 0.04, trimCol);
+    edgeBox(a, b, d0 + 0.25, d1 - 0.25, canopyY - 0.03, canopyY + 0.01, 0.55, 0.85, lightCol, 0.80);
 
-    // Concrete landing & steps sunk safely below local grade
-    const landW0 = s0 - 0.25, landW1 = s1 + 0.25;
+    const landW0 = s0 - 0.22, landW1 = s1 + 0.22;
     const baseFoot = Math.min(-0.45, gLocal - 0.25);
     edgeBox(a, b, landW0, landW1, baseFoot, landingY, 0.01, landingD, concreteCol);
     const tread = 0.36;
@@ -405,16 +366,14 @@ function makeBuilder({ THREE, ox, oz, y0, heightAt, paint, mergeGeometries, mate
       const sy = Math.max(gLocal + 0.03, landingY - k * riser);
       edgeBox(a, b, landW0, landW1, baseFoot, sy, landingD + (k - 1) * tread, landingD + k * tread, concreteCol);
     }
-    // Low concrete side curbs
-    edgeBox(a, b, landW0 - 0.16, landW0, baseFoot, landingY + 0.10, 0.01, landingD + steps * tread, concreteDark);
-    edgeBox(a, b, landW1, landW1 + 0.16, baseFoot, landingY + 0.10, 0.01, landingD + steps * tread, concreteDark);
+    edgeBox(a, b, landW0 - 0.15, landW0, baseFoot, landingY + 0.08, 0.01, landingD + steps * tread, concreteDark);
+    edgeBox(a, b, landW1, landW1 + 0.15, baseFoot, landingY + 0.08, 0.01, landingD + steps * tread, concreteDark);
 
-    // Crisp dark tubular steel handrails
     if (handrails) {
       const dEnd = landingD + steps * tread - 0.08;
       const yEnd = Math.max(gLocal + 0.04, landingY - steps * riser);
       for (const sRail of [landW0 + 0.12, landW1 - 0.12]) {
-        const [uTop, vTop] = edgePt(a, b, sRail, landingD - 0.12);
+        const [uTop, vTop] = edgePt(a, b, sRail, landingD - 0.10);
         const [uBot, vBot] = edgePt(a, b, sRail, dEnd);
         tube(uTop, landingY, vTop, uTop, landingY + 0.90, vTop, 0.025, 6, trimCol);
         tube(uBot, yEnd, vBot, uBot, yEnd + 0.90, vBot, 0.025, 6, trimCol);
@@ -423,7 +382,6 @@ function makeBuilder({ THREE, ox, oz, y0, heightAt, paint, mergeGeometries, mate
     }
   };
 
-  // Merge all collected non-indexed geometries into ONE single mesh (1 draw call)
   const finalize = (collideRing) => {
     const clean = parts.map(g => {
       const ni = g.index ? g.toNonIndexed() : g;
@@ -442,48 +400,56 @@ function makeBuilder({ THREE, ox, oz, y0, heightAt, paint, mergeGeometries, mate
     return mesh;
   };
 
-  return { toUV, toXZ, gy, push, box, edgeBox, edgePt, tube, prismUV, ringBand, buildShell, addWindowBand, addCanopyEntrance, finalize };
+  return {
+    toUV, toXZ, gy, push, box, edgeBox, edgePt, tube, prismUV, hipRoof, ringBand,
+    addFlatCap, addSolarArray, addWindowBand, addCanopyEntrance, finalize,
+  };
 }
 
 // ============================================================================
-// 1. MUSIC BUILDING / CONCERT HALL (MT, OSM w25774728, H = 11.2 m)
+// 1. MUSIC BUILDING / CONCERT HALL (MUS, OSM w25774728)
 // ============================================================================
 export default function musicBuilding({ THREE, building, heightAt, palette, paint, mergeGeometries, material }) {
   const outerW = normalizeRing(building?.rings?.[0], DEFAULT_MUSIC_RING);
   const ox = 30.0;
   const oz = -45.0;
   const y0 = building?.base ?? (heightAt ? heightAt(ox, oz) : 0);
-  const H = building?.h || 11.2;
+  const H = building?.h || 11.28;
 
   const B = makeBuilder({ THREE, ox, oz, y0, heightAt, paint, mergeGeometries, material });
   let ringUV = outerW.map(B.toUV);
   if (signedArea2D(ringUV) < 0) ringUV = [...ringUV].reverse();
 
-  // Calibrated SJSU 1953 Stanton Willard Concert Hall daylight palette
+  // Calibrated daylight palette from ground-front.jpg & music-building.jpg
   const C = {
-    stucco: '#e8e4d9',       // smooth warm cream-white stucco
-    stuccoShade: '#dad5c8',  // shaded recessed fascia / pilaster flute reveals
-    plinth: '#cfc9bc',       // darker architectural concrete plinth & trim
-    eyebrow: '#dcd6c9',      // projecting concrete eyebrow sunshades & sills
-    brick: '#a4523f',        // warm terracotta-red brick accent panels
-    brickDark: '#8f4434',    // deeper terracotta brick spandrels & shadow courses
-    frame: '#303a42',        // dark bronze/aluminum glass entry & window frames
-    whiteFrame: '#f2eee5',   // crisp white-framed double doors on North side wing
-    glass: '#364b5c',        // deep tinted architectural glazing (glow 0.50 / 0.65)
-    roof: '#adaaa2',         // flat architectural gravel roof membrane
-    coping: '#565c62',       // crisp dark parapet coping
-    louverFrame: '#6a7076',  // stagehouse acoustic louver surround
-    louverSlat: '#3e444a',   // dark horizontal acoustic louver blades
-    concrete: '#d6d1c6',     // broad Concert Hall entry stairs & landings
-    concreteDark: '#bdb7aa', // stair cheek walls & step risers
-    downlight: '#ffe4a8',    // warm entrance portico soffit downlights
-    hvac: '#9ea5ab',         // tucked rooftop mechanical equipment
+    stucco: '#e8e3d6',       // warm cream stucco
+    stuccoShade: '#d9d3c4',  // recessed fascia / shadow trim
+    plinth: '#cbc5b8',       // architectural concrete base plinth & sills
+    eyebrow: '#dcd6c8',      // subtle window brows & lintels
+    coral: '#b45642',        // coral-terracotta portico panel (ground-front.jpg)
+    brick: '#a04e3c',        // warm terracotta brick accents & end stairwell spandrels
+    brickDark: '#6b2c20',    // deep recessed dark terracotta backing behind fretwork screen
+    brickPave: '#935540',    // red-brown brick paving on ramp, landing & flanking stairs
+    brickNose: '#b17358',    // lighter brick step nosing highlights
+    frame: '#313a42',        // dark bronze/steel window frames & ramp handrails
+    whiteFrame: '#f2efe7',   // crisp white-framed doors, transoms & "MUSIC" lettering
+    glass: '#3b5062',        // tinted architectural glazing
+    roof: '#aca69c',         // clean light tan-grey architectural roof membrane
+    roofTrim: '#cfc9bc',     // light parapet coping matching music-building.jpg
+    copingDark: '#5b6066',   // dark trim on secondary flat canopies
+    concrete: '#c6c1b7',     // grey concrete ramp cheek walls & stair curbs
+    concreteDark: '#b2aca1', // secondary step curbs
+    downlight: '#ffe4a8',    // warm recessed portico soffit & interior transom dome lamps
+    solar: '#27314a',        // rooftop solar panels (music-building.jpg)
+    solarFrame: '#9aa0a8',   // solar array rack trim
   };
 
-  // --------------------------------------------------------------------------
-  // A. EXACT 15-VERTEX SHELL, RECESSED FLAT ROOF, DARK COPING & CONCRETE PLINTH
-  // --------------------------------------------------------------------------
-  B.buildShell(ringUV, H, C, 0.72, 0.34, 0.56);
+  // USGS LiDAR-measured roof elevations (converted from world metres to local y above y0)
+  const hLow = 4.95 - y0;    // 1-story west flanking lobby wings & auditorium side aisles (~5.03 m)
+  const hPort = 9.38 - y0;   // Concert Hall west portico roof (~9.46 m)
+  const hEast = 9.25 - y0;   // 2-story N-S east classroom & practice bar eaves (~9.33 m)
+  const hAud = Math.max(H, 11.25 - y0); // Concert Hall main auditorium roof (~11.33 m)
+  const hFly = 13.20 - y0;   // Raised transverse stagehouse over auditorium-east bar junction (~13.28 m)
 
   const edge = i => [ringUV[i], ringUV[(i + 1) % ringUV.length]];
   const edgeLen = i => {
@@ -492,600 +458,575 @@ export default function musicBuilding({ THREE, building, heightAt, palette, pain
   };
 
   // --------------------------------------------------------------------------
-  // B. MONUMENTAL CONCERT HALL (MT) WEST/SW PORTICO FACING 7TH ST PASEO
-  //    Edge e06: [16.1,-12.6] -> [2.0,-35.0] (L = 26.47 m), centered at aim1 (6.3, 5.3, -29.2)
-  //    aim1 sits at s = 19.27 m along e06; portico spans s = 12.2..26.0 m (13.8 m wide).
+  // A. STEPPED MASSING MATCHING 15-VERTEX FOOTPRINT, OVERHEAD & USGS LIDAR
   // --------------------------------------------------------------------------
+  // 1. Exact 15-vertex ground-story shell from -0.60 up to hLow (no leaks along any edge)
+  B.prismUV(ringUV, -0.60, hLow, C.stucco);
+  const outerPlinth = offsetPoly(ringUV, -0.04);
+  B.ringBand(outerPlinth, ringUV, -0.60, 0.56, C.plinth, { top: true, inner: false, outer: true });
+
+  // Clean seamless L-shaped roof surfaces & low cream parapets on the 1-story north & south lobby wings / side aisles
+  const capLowPoly = (pts) => {
+    const inner = offsetPoly(pts, 0.24);
+    const trimOut = offsetPoly(pts, -0.03);
+    const trimIn = offsetPoly(pts, 0.25);
+    B.prismUV(inner, hLow - 0.02, hLow + 0.04, C.roof);
+    B.ringBand(pts, inner, hLow, hLow + 0.24, C.stucco, { top: false, inner: true, outer: true });
+    B.ringBand(trimOut, trimIn, hLow + 0.24, hLow + 0.30, C.roofTrim, { top: true, bottom: true, inner: true, outer: true });
+  };
+  // South 1-story L-shaped wing + auditorium side aisle (CCW in UV)
+  capLowPoly([
+    [1.87, 8.50], [1.87, 15.75], [-12.50, 15.70], [-12.49, 20.73], [-28.54, 20.69], [-28.82, 8.50],
+  ]);
+  // North 1-story L-shaped wing + auditorium side aisle (CCW in UV)
+  capLowPoly([
+    [-28.64, -5.68], [-28.64, -17.57], [-12.51, -17.48], [-12.51, -12.60], [1.83, -12.56], [1.83, -5.68],
+  ]);
+
+  // 2. Long 2-story N-S East classroom & practice bar (exact east footprint vertices, hLow..hEast)
+  const eastPoly = [ringUV[0], ringUV[1], ringUV[2], ringUV[3], ringUV[12], ringUV[13], ringUV[14]];
+  const eastInner = offsetPoly(eastPoly, 0.26);
+  const eastTrimOut = offsetPoly(eastPoly, -0.04);
+  const eastTrimIn = offsetPoly(eastPoly, 0.28);
+  B.prismUV(eastPoly, hLow, hEast - 0.24, C.stucco);
+  B.prismUV(eastInner, hEast - 0.26, hEast - 0.20, C.roof);
+  B.ringBand(eastPoly, eastInner, hEast - 0.24, hEast, C.stucco, { top: false, inner: true, outer: true });
+  B.ringBand(eastTrimOut, eastTrimIn, hEast, hEast + 0.12, C.roofTrim, { top: true, bottom: true, inner: true, outer: true });
+  // Four rooftop solar panel banks sitting cleanly on the flat East bar roof (music-building.jpg)
+  B.addSolarArray(3.4, 9.8, -28.0, -13.0, hEast - 0.20, 4, false, C.solar, C.solarFrame);
+  B.addSolarArray(12.2, 18.6, -28.0, -13.0, hEast - 0.20, 4, false, C.solar, C.solarFrame);
+  B.addSolarArray(3.4, 9.8, 13.5, 31.0, hEast - 0.20, 4, false, C.solar, C.solarFrame);
+  B.addSolarArray(12.2, 18.6, 13.5, 31.0, hEast - 0.20, 4, false, C.solar, C.solarFrame);
+
+  // 3. Tall Concert Hall Auditorium (u = -21.6..+8.2, v = -6.2..+8.5, rising cleanly above side aisles & east bar)
+  B.box(-21.6, 1.87, hLow, hAud - 0.34, -6.2, 8.5, C.stucco);
+  B.box(1.87, 8.2, hEast, hAud - 0.34, -6.2, 8.5, C.stucco);
+  B.addFlatCap(-21.6, 8.2, -6.2, 8.5, hAud, 0.34, 0.30, C.stucco, C.roof, C.roofTrim);
+  // Two solar panel arrays on the Concert Hall auditorium roof (music-building.jpg)
+  B.addSolarArray(-19.5, 6.4, -4.8, 0.6, hAud - 0.30, 3, true, C.solar, C.solarFrame);
+  B.addSolarArray(-19.5, 6.4, 2.0, 7.2, hAud - 0.30, 3, true, C.solar, C.solarFrame);
+  // Row of small dark clerestory windows along South & North upper auditorium walls (music-building.jpg & music-ramp.jpg)
+  for (const [vFace, dir] of [[8.5, 1], [-6.2, -1]]) {
+    const d0 = dir > 0 ? vFace + 0.01 : vFace - 0.10;
+    const d1 = dir > 0 ? vFace + 0.10 : vFace - 0.01;
+    const yC0 = hAud - 1.42, yC1 = hAud - 0.72;
+    // Continuous recessed clerestory band trim
+    B.box(-20.8, 1.2, yC0 - 0.07, yC0, dir > 0 ? vFace : vFace - 0.16, dir > 0 ? vFace + 0.16 : vFace, C.plinth);
+    B.box(-20.8, 1.2, yC1, yC1 + 0.07, dir > 0 ? vFace : vFace - 0.16, dir > 0 ? vFace + 0.16 : vFace, C.eyebrow);
+    for (let u = -20.2; u <= 0.2; u += 1.75) {
+      B.box(u, u + 1.10, yC0, yC1, d0, d1, C.frame);
+      B.box(u + 0.08, u + 1.02, yC0 + 0.08, yC1 - 0.08,
+        dir > 0 ? vFace + 0.07 : vFace - 0.12, dir > 0 ? vFace + 0.12 : vFace - 0.07, C.glass, 0.38);
+    }
+  }
+
+  // 4. Raised Transverse Stagehouse / Fly-Tower over auditorium-east bar junction (LiDAR: ~13.2 m, music-building.jpg)
+  B.box(8.2, 15.2, hEast, hFly - 0.32, -8.6, 10.6, C.stucco);
+  B.addFlatCap(8.2, 15.2, -8.6, 10.6, hFly, 0.32, 0.28, C.stucco, C.roof, C.roofTrim);
+
+  // --------------------------------------------------------------------------
+  // B. CONCERT HALL WEST/SW PORTICO & RAILED BRICK RAMP (ground-front.jpg, music-ramp.jpg)
+  //    Edge e06: [16.1,-12.6] -> [2.0,-35.0] (L = 26.47 m), portico s = 12.20..26.00 m
+  // --------------------------------------------------------------------------
+  const barriers = [];
+  let entryFloor;
   {
     const [a, b] = edge(6);
     const sP0 = 12.20, sP1 = 26.00;
     const portW = sP1 - sP0; // 13.80 m
-    const pilW = 1.12;       // 4 monumental square fluted pilasters
-    const pilD = 1.16;       // deep sculptural projection
-    const bayClear = (portW - 4 * pilW) / 3; // ~3.10 m clear entrance bay width
-    const yLand = 0.56;
-    const yPilTop = 10.48;   // rising ~10.8 m including plinth & entablature
+    const pilW = 1.06;       // 4 smooth cream square/rectangular piers (ground-front.jpg)
+    const pilD = 1.02;       // deep portico reveal
+    const bayClear = (portW - 4 * pilW) / 3; // ~3.19 m clear bay width
+    const barrier = (s0, s1, d0, d1) => {
+      const corners = [[s0, d0], [s1, d0], [s1, d1], [s0, d1]];
+      barriers.push(corners.map(([s, d]) => B.toXZ(...B.edgePt(a, b, s, d))));
+    };
 
-    // Recessed portico backing panel & warm terracotta-red brick spandrel wall
-    B.edgeBox(a, b, sP0 + 0.05, sP1 - 0.05, yLand, yPilTop, 0.01, 0.08, C.brickDark);
+    // Portico volume rising from hLow up to hPort (flush with e06, reaching back into auditorium at d = -7.6)
+    const yLand = 0.26 - y0; // LiDAR landing elevation (~0.34 m local = 0.26 m world)
+    const ySoffit = hPort - 1.06; // ~8.40 m local
+    B.edgeBox(a, b, sP0, sP1, hLow, hPort - 0.24, -7.6, 0.0, C.stucco);
+    // Clean portico roof cap & shallow cream parapet behind front cornice
+    B.edgeBox(a, b, sP0 + 0.24, sP1 - 0.24, hPort - 0.26, hPort - 0.20, -7.4, -0.1, C.roof);
+    B.edgeBox(a, b, sP0, sP0 + 0.24, hPort - 0.24, hPort, -7.5, 0.0, C.stucco);
+    B.edgeBox(a, b, sP1 - 0.24, sP1, hPort - 0.24, hPort, -7.5, 0.0, C.stucco);
 
-    // 4 Monumental full-height square fluted cream pilasters (rising from concrete bases to entablature)
+    // Recessed portico backing panel behind the 3 entrance bays
+    B.edgeBox(a, b, sP0 + 0.04, sP1 - 0.04, yLand, ySoffit, 0.01, 0.08, C.brickDark);
+
+    // 4 Smooth monumental cream piers (ground-front.jpg shows smooth stucco piers without fluting)
     for (let i = 0; i < 4; i++) {
       const p0 = sP0 + i * (pilW + bayClear);
       const p1 = p0 + pilW;
-      // Stepped concrete pedestal base
-      B.edgeBox(a, b, p0 - 0.06, p1 + 0.06, yLand - 0.04, yLand + 0.44, 0.01, pilD + 0.08, C.plinth);
-      // Main cream pilaster shaft
-      B.edgeBox(a, b, p0, p1, yLand + 0.44, yPilTop - 0.26, 0.01, pilD, C.stucco);
-      // Crisp vertical fluting ribs (4 projecting cream arris ribs on front face creating 3 shadow flutes)
-      for (let f = 0; f < 4; f++) {
-        const fs = p0 + 0.09 + f * ((pilW - 0.18) / 3);
-        B.edgeBox(a, b, fs - 0.045, fs + 0.045, yLand + 0.52, yPilTop - 0.34, pilD, pilD + 0.055, C.stucco);
-      }
-      // Subtle side flute ribs on inner/outer cheeks
-      for (const dRib of [0.36, 0.78]) {
-        B.edgeBox(a, b, p0 - 0.03, p0, yLand + 0.52, yPilTop - 0.34, dRib - 0.045, dRib + 0.045, C.stuccoShade);
-        B.edgeBox(a, b, p1, p1 + 0.03, yLand + 0.52, yPilTop - 0.34, dRib - 0.045, dRib + 0.045, C.stuccoShade);
-      }
-      // Clean square capital necking
-      B.edgeBox(a, b, p0 - 0.06, p1 + 0.06, yPilTop - 0.26, yPilTop, 0.01, pilD + 0.08, C.plinth);
+      barrier(p0 - 0.04, p1 + 0.04, 0.01, pilD + 0.04);
+      B.edgeBox(a, b, p0, p1, yLand - 0.04, ySoffit, 0.01, pilD, C.stucco);
+      // Subtle plinth reveal at pier foot
+      B.edgeBox(a, b, p0 - 0.02, p1 + 0.02, yLand - 0.04, yLand + 0.14, 0.01, pilD + 0.03, C.plinth);
     }
 
-    // Bold horizontal portico entablature / fascia header tying all 4 pilasters together (~10.5..11.28 m)
-    B.edgeBox(a, b, sP0 - 0.14, sP1 + 0.14, yPilTop, H + 0.06, 0.01, pilD + 0.22, C.stucco);
-    B.edgeBox(a, b, sP0 - 0.10, sP1 + 0.10, yPilTop - 0.06, yPilTop + 0.02, 0.08, pilD + 0.14, C.stuccoShade);
-    B.edgeBox(a, b, sP0 - 0.18, sP1 + 0.18, H + 0.06, H + 0.19, 0.01, pilD + 0.27, C.coping);
+    // Stepped cream entablature header & crisp projecting eaves overhang (ground-front.jpg)
+    B.edgeBox(a, b, sP0 - 0.08, sP1 + 0.08, ySoffit, ySoffit + 0.44, 0.01, pilD + 0.06, C.stucco);
+    B.edgeBox(a, b, sP0 - 0.12, sP1 + 0.12, ySoffit + 0.44, ySoffit + 0.84, 0.01, pilD + 0.16, C.stucco);
+    B.edgeBox(a, b, sP0 - 0.08, sP1 + 0.08, ySoffit + 0.40, ySoffit + 0.46, pilD + 0.02, pilD + 0.14, C.stuccoShade);
+    B.edgeBox(a, b, sP0 - 0.24, sP1 + 0.24, ySoffit + 0.84, hPort + 0.06, 0.01, pilD + 0.34, C.stucco);
+    B.edgeBox(a, b, sP0 - 0.24, sP1 + 0.24, hPort + 0.06, hPort + 0.13, 0.01, pilD + 0.36, C.roofTrim);
 
-    // 3 Tall deep-set vertical entrance bays between the 4 monumental pilasters
+    // Outward-facing flat quad helper for crisp signage along e06
+    const face = (s0, s1, yA, yB, d, col) => {
+      const [u, v] = B.edgePt(a, b, (s0 + s1) / 2, d);
+      const panel = new THREE.PlaneGeometry(s1 - s0, yB - yA);
+      panel.rotateY(Math.atan2(b[1] - a[1], a[0] - b[0]));
+      B.push(panel.translate(u, (yA + yB) / 2, v), col);
+    };
+
+    // 3 Entrance bays: white-framed doors + sidelights + 4x2 glazed transom, coral-red panel + "MUSIC",
+    // 3-course cream geometric fretwork screen over dark terracotta recess, and recessed soffit lamp.
+    const yDoorTop = yLand + 2.38;   // ~2.72 m
+    const yTransTop = 4.30;          // top of glazed transom
+    const yRedTop = 6.08;            // top of coral-red panel
+    const yScrTop = ySoffit - 0.10;  // ~8.30 m top of fretwork screen
+
     for (let i = 0; i < 3; i++) {
       const b0 = sP0 + pilW + i * (pilW + bayClear);
       const b1 = b0 + bayClear;
-      const bMid = (b0 + b1) * 0.5;
-      const door0 = bMid - 1.08, door1 = bMid + 1.08;
-      const yDoorTop = yLand + 2.48; // 3.04 m
+      const mid = (b0 + b1) * 0.5;
+      const dHalf = 0.96; // double door width = 1.92 m, leaving ~0.63 m glazed sidelights each side
 
-      // Ground-level double glass entrance doors + glazed sidelights (night glow 0.65)
-      B.edgeBox(a, b, b0 + 0.08, door0 - 0.04, yLand + 0.14, yDoorTop - 0.06, 0.08, 0.15, C.glass, 0.55);
-      B.edgeBox(a, b, door1 + 0.04, b1 - 0.08, yLand + 0.14, yDoorTop - 0.06, 0.08, 0.15, C.glass, 0.55);
-      B.edgeBox(a, b, door0 + 0.06, bMid - 0.04, yLand + 0.16, yDoorTop - 0.08, 0.10, 0.17, C.glass, 0.65);
-      B.edgeBox(a, b, bMid + 0.04, door1 - 0.06, yLand + 0.16, yDoorTop - 0.08, 0.10, 0.17, C.glass, 0.65);
+      // White aluminum door/transom surround + recessed glass
+      B.edgeBox(a, b, b0, b1, yLand, yTransTop, 0.08, 0.14, C.whiteFrame);
+      B.edgeBox(a, b, b0 + 0.06, b1 - 0.06, yLand + 0.12, yTransTop - 0.06, 0.14, 0.175, C.glass, 0.56);
 
-      // Dark bronze/aluminum entry frames, center stiles, kickplates & push-bars
-      B.edgeBox(a, b, b0, b0 + 0.08, yLand, yPilTop, 0.08, 0.22, C.frame);
-      B.edgeBox(a, b, b1 - 0.08, b1, yLand, yPilTop, 0.08, 0.22, C.frame);
-      B.edgeBox(a, b, door0 - 0.04, door0 + 0.06, yLand, yDoorTop, 0.10, 0.22, C.frame);
-      B.edgeBox(a, b, door1 - 0.06, door1 + 0.04, yLand, yDoorTop, 0.10, 0.22, C.frame);
-      B.edgeBox(a, b, bMid - 0.04, bMid + 0.04, yLand, yDoorTop, 0.10, 0.22, C.frame);
-      B.edgeBox(a, b, b0, b1, yLand, yLand + 0.16, 0.10, 0.22, C.frame);
-      B.edgeBox(a, b, b0, b1, yDoorTop - 0.08, yDoorTop + 0.08, 0.08, 0.26, C.frame);
-      // Push-bars on double doors
-      B.edgeBox(a, b, door0 + 0.14, bMid - 0.10, yLand + 1.02, yLand + 1.08, 0.16, 0.24, C.plinth);
-      B.edgeBox(a, b, bMid + 0.10, door1 - 0.14, yLand + 1.02, yLand + 1.08, 0.16, 0.24, C.plinth);
-
-      // Crisp dark bronze entry canopy lintel + recessed warm portico downlight
-      B.edgeBox(a, b, b0, b1, yDoorTop + 0.06, yDoorTop + 0.28, 0.08, 0.72, C.frame);
-      B.edgeBox(a, b, bMid - 0.75, bMid + 0.75, yDoorTop + 0.02, yDoorTop + 0.07, 0.32, 0.56, C.downlight, 0.85);
-
-      // Warm terracotta-red brick recessed spandrel wall panel above doors (y = 3.32..4.35 m)
-      B.edgeBox(a, b, b0 + 0.08, b1 - 0.08, yDoorTop + 0.28, 4.32, 0.08, 0.24, C.brick);
-      B.edgeBox(a, b, b0 + 0.08, b1 - 0.08, 3.74, 3.84, 0.22, 0.27, C.brickDark);
-      B.edgeBox(a, b, b0 + 0.06, b1 - 0.06, 4.32, 4.44, 0.08, 0.30, C.plinth);
-
-      // Tall glazed upper foyer windows (y = 4.44..9.48 m, glow = 0.50 at night)
-      B.edgeBox(a, b, b0 + 0.08, b1 - 0.08, 4.44, 9.48, 0.08, 0.16, C.glass, 0.50);
-      // 3-wide x 3-high dark bronze curtain-wall mullions & transoms
-      for (const fFrac of [1 / 3, 2 / 3]) {
-        const ms = b0 + bayClear * fFrac;
-        B.edgeBox(a, b, ms - 0.04, ms + 0.04, 4.44, 9.48, 0.10, 0.24, C.frame);
+      // Vertical white stiles: outer jambs, sidelight mullions, center meeting stiles (aligned through transom!)
+      for (const s of [b0 + 0.04, b1 - 0.04]) {
+        B.edgeBox(a, b, s - 0.04, s + 0.04, yLand, yTransTop, 0.15, 0.23, C.whiteFrame);
       }
-      for (const ty of [6.10, 7.78, 9.44]) {
-        B.edgeBox(a, b, b0 + 0.06, b1 - 0.06, ty - 0.045, ty + 0.045, 0.10, 0.24, C.frame);
+      for (const s of [mid - dHalf, mid, mid + dHalf]) {
+        B.edgeBox(a, b, s - 0.065, s + 0.065, yLand, yDoorTop, 0.16, 0.24, C.whiteFrame);
+        B.edgeBox(a, b, s - 0.035, s + 0.035, yDoorTop, yTransTop, 0.16, 0.22, C.whiteFrame);
+      }
+      // Solid white door kickplates, mid rails, transom bar, and upper transom horizontal bar
+      B.edgeBox(a, b, mid - dHalf, mid + dHalf, yLand, yLand + 0.34, 0.16, 0.235, C.whiteFrame);
+      B.edgeBox(a, b, b0, b1, yLand + 1.04, yLand + 1.15, 0.16, 0.23, C.whiteFrame);
+      B.edgeBox(a, b, b0, b1, yDoorTop - 0.07, yDoorTop + 0.07, 0.16, 0.24, C.whiteFrame);
+      const yTrMid = (yDoorTop + yTransTop) * 0.5;
+      B.edgeBox(a, b, b0, b1, yTrMid - 0.035, yTrMid + 0.035, 0.16, 0.22, C.whiteFrame);
+      B.edgeBox(a, b, b0, b1, yTransTop - 0.07, yTransTop + 0.02, 0.16, 0.24, C.whiteFrame);
+      // Vertical door pull handles near center meeting stiles
+      for (const s of [mid - 0.15, mid + 0.15]) {
+        B.edgeBox(a, b, s - 0.02, s + 0.02, yLand + 0.92, yLand + 1.46, 0.23, 0.29, C.frame);
       }
 
-      // Upper terracotta-red brick frieze spandrel below entablature (y = 9.48..10.48 m)
-      B.edgeBox(a, b, b0 + 0.08, b1 - 0.08, 9.48, yPilTop, 0.08, 0.24, C.brick);
-      B.edgeBox(a, b, b0 + 0.08, b1 - 0.08, 9.94, 10.04, 0.22, 0.27, C.brickDark);
+      // Coral-terracotta panel above transom (ground-front.jpg)
+      B.edgeBox(a, b, b0, b1, yTransTop, yRedTop, 0.08, 0.21, C.coral);
+      // Subtle sculpted relief medallion on upper coral panel (visible in ground-front.jpg)
+      B.edgeBox(a, b, mid - 0.17, mid + 0.17, yRedTop - 0.64, yRedTop - 0.22, 0.21, 0.255, C.stuccoShade);
+      // Crisp white "MUSIC" block lettering centered near bottom of center bay's coral panel
+      // Looking at the portico from outside, s decreases to the right, so mirror s around mid.
+      if (i === 1) {
+        addBlockText('MUSIC', {
+          sCenter: mid, letterH: 0.38, yCenter: yTransTop + 0.34,
+          emitRect: (s0, s1, yA, yB) => face(2 * mid - s1, 2 * mid - s0, yA, yB, 0.24, C.whiteFrame),
+        });
+      }
+
+      // 3-course cream geometric fretwork screen with real 9 cm relief depth over dark terracotta backing
+      B.edgeBox(a, b, b0, b1, yRedTop, yScrTop, 0.08, 0.15, C.brickDark);
+      const courseH = (yScrTop - yRedTop) / 3;
+      const colW = bayClear / 3;
+      for (let row = 0; row < 3; row++) {
+        const yB = yRedTop + row * courseH;
+        const yT = yB + courseH;
+        // Horizontal course divider bar
+        B.edgeBox(a, b, b0, b1, yB, yB + 0.11, 0.15, 0.24, C.stucco);
+        for (let j = 0; j < 3; j++) {
+          const s = b0 + j * colW;
+          // Interlocking rectangular Greek-key motif matching ground-front.jpg
+          B.edgeBox(a, b, s + 0.04, s + 0.15, yB + 0.11, yB + courseH * 0.76, 0.15, 0.24, C.stucco);
+          B.edgeBox(a, b, s + 0.15, s + colW * 0.50, yB + courseH * 0.62, yB + courseH * 0.76, 0.15, 0.24, C.stucco);
+          B.edgeBox(a, b, s + colW * 0.52, s + colW * 0.63, yB + courseH * 0.30, yT, 0.15, 0.24, C.stucco);
+          B.edgeBox(a, b, s + colW * 0.63, s + colW * 0.94, yB + courseH * 0.30, yB + courseH * 0.44, 0.15, 0.24, C.stucco);
+        }
+      }
+      B.edgeBox(a, b, b0, b1, yScrTop - 0.10, yScrTop, 0.15, 0.24, C.stucco);
+
+      // Recessed rectangular portico ceiling soffit light (ground-front.jpg)
+      B.edgeBox(a, b, mid - 0.62, mid + 0.62, ySoffit - 0.04, ySoffit + 0.01, 0.34, 0.78, C.downlight, 0.85);
     }
 
-    // Broad stepped concrete entry stairs descending outward from portico to 7th St Paseo
-    const st0 = sP0 - 0.30, st1 = sP1 + 0.30;
-    const [gu, gv] = B.edgePt(a, b, (sP0 + sP1) * 0.5, 3.6);
-    const gGrade = Math.min(0.05, B.gy(gu, gv));
-    const footY = Math.min(-0.50, gGrade - 0.28);
-    const landD = 1.90;
-    const nSteps = 4;
-    const tread = 0.38;
-    const riser = Math.max(0.12, (yLand - gGrade) / nSteps);
+    // Brick landing, central brick ramp with level concrete cheek walls & dark rails,
+    // and flanking 4-riser brick stairs with low outer concrete curbs & dark rails.
+    const mid = (sP0 + sP1) * 0.5;
+    const half = 1.66;       // 3.32 m clear brick ramp width between cheek walls
+    const cheek = 0.34;      // solid concrete cheek wall width
+    const land = 1.92;       // 0.90 m clear walkway in front of pilasters (player R = 0.38)
+    const end = 7.05;        // ramp meets paseo ~7 m from portico wall (LiDAR & music-ramp.jpg)
+    const foot = B.gy(...B.edgePt(a, b, mid, end)) + 0.025;
+    const steps = 4;         // 4 brick risers (3 treads) matching ground-front.jpg
+    const tread = 0.36;
+    const stairEnd = land + (steps - 1) * tread;
+    const cheekTop = yLand + 0.28; // level concrete knee wall (~0.80 m tall at plaza end, ground-front.jpg)
 
-    B.edgeBox(a, b, st0, st1, footY, yLand, 0.01, landD, C.concrete);
-    for (let k = 1; k <= nSteps; k++) {
-      const sy = Math.max(gGrade + 0.03, yLand - k * riser);
-      B.edgeBox(a, b, st0, st1, footY, sy, landD + (k - 1) * tread, landD + k * tread, C.concrete);
+    // Full-width brick portico landing
+    B.edgeBox(a, b, sP0, sP1, -0.58, yLand, 0, land, C.brickPave);
+
+    // Central sloped brick ramp (ExtrudeGeometry aligned to e06 outward normal + tangent)
+    const slope = new THREE.Shape();
+    slope.moveTo(land, -0.58);
+    slope.lineTo(end, -0.58);
+    slope.lineTo(end, foot);
+    slope.lineTo(land, yLand);
+    const ramp = new THREE.ExtrudeGeometry(slope, { depth: 2 * half, bevelEnabled: false });
+    const [ru, rv] = B.edgePt(a, b, mid - half);
+    ramp.rotateY(Math.atan2(b[0] - a[0], b[1] - a[1]));
+    B.push(ramp.translate(ru, 0, rv), C.brickPave);
+
+    // Flanking brick stairs, concrete cheek walls, outer concrete curbs & tubular steel handrails
+    const grade = B.gy(...B.edgePt(a, b, mid, stairEnd + 0.25));
+    const stepY = n => yLand + (grade - yLand) * n / steps;
+    const curbW = 0.26;
+
+    for (const dir of [-1, 1]) {
+      const inner = mid + dir * half;
+      const outer = inner + dir * cheek;
+      const edgeS = dir < 0 ? sP0 : sP1;
+      const curbOut = edgeS + dir * curbW;
+
+      // Solid level-top grey concrete cheek wall flanking the central brick ramp
+      B.edgeBox(a, b, inner, outer, -0.58, cheekTop, land - 0.02, end - 0.18, C.concrete);
+      barrier(inner, outer, land - 0.02, end - 0.18);
+
+      // Flanking brick stair treads & subtle brick nosings
+      for (let k = 1; k < steps; k++) {
+        const d = land + k * tread;
+        const sy = stepY(k);
+        B.edgeBox(a, b, outer, edgeS, -0.58, sy, d - tread, d, C.brickPave);
+        B.edgeBox(a, b, outer, edgeS, sy - 0.024, sy, d, d + 0.02, C.brickNose);
+      }
+      // Low outer concrete stair cheek curb (ground-front.jpg)
+      B.edgeBox(a, b, edgeS, curbOut, -0.58, yLand + 0.14, 0.01, stairEnd + 0.04, C.concrete);
+      barrier(edgeS, curbOut, 0.01, stairEnd + 0.04);
+
+      // Tubular dark steel handrail helper (slopes linearly from (d0, yA) to (d1, yB))
+      const rail = (s, d0, yA, d1, yB, posts, railH = 0.90) => {
+        const p = (d, y) => { const [u, v] = B.edgePt(a, b, s, d); return [u, y, v]; };
+        for (let k = 0; k < posts; k++) {
+          const t = k / (posts - 1);
+          const d = d0 + (d1 - d0) * t;
+          const y = yA + (yB - yA) * t;
+          B.tube(...p(d, y - 0.04), ...p(d, y + railH), 0.024, 6, C.frame);
+        }
+        B.tube(...p(d0, yA + railH), ...p(d1, yB + railH), 0.030, 6, C.frame);
+      };
+
+      // Ramp inner handrail: runs just inside the concrete cheek wall and extends slightly past wall end
+      rail(inner - dir * 0.08, land - 0.08, yLand, end + 0.12, foot, 5, 0.92);
+      // Outer stair handrail above the outer concrete curb
+      rail(edgeS + dir * 0.12, land - 0.08, yLand, stairEnd + 0.04, grade, 3, 0.88);
     }
-    // Low architectural concrete cheek walls flanking the broad steps
-    const stairEnd = landD + nSteps * tread;
-    B.edgeBox(a, b, st0 - 0.28, st0, footY, yLand + 0.22, 0.01, stairEnd, C.concreteDark);
-    B.edgeBox(a, b, st1, st1 + 0.28, footY, yLand + 0.22, 0.01, stairEnd, C.concreteDark);
 
-    // 4 Dark bronze tubular handrails (outer cheeks + 2 interior dividers aligned to inner pilasters)
-    const yBotStep = Math.max(gGrade + 0.04, yLand - nSteps * riser);
-    const railPos = [st0 + 0.14, sP0 + pilW * 1.5 + bayClear, sP0 + pilW * 2.5 + bayClear * 2, st1 - 0.14];
-    for (const rs of railPos) {
-      const [uT, vT] = B.edgePt(a, b, rs, landD - 0.14);
-      const [uM, vM] = B.edgePt(a, b, rs, landD + (nSteps * 0.5) * tread);
-      const [uB, vB] = B.edgePt(a, b, rs, stairEnd - 0.08);
-      const yM = (yLand + yBotStep) * 0.5;
-      B.tube(uT, yLand, vT, uT, yLand + 0.92, vT, 0.028, 6, C.frame);
-      B.tube(uM, yM, vM, uM, yM + 0.92, vM, 0.024, 6, C.frame);
-      B.tube(uB, yBotStep, vB, uB, yBotStep + 0.92, vB, 0.028, 6, C.frame);
-      B.tube(uT, yLand + 0.92, vT, uB, yBotStep + 0.92, vB, 0.032, 6, C.frame);
-    }
+    // Walkable floor height on brick landing, central brick ramp, and both flanking brick stair flights
+    const [x0, z0] = B.toXZ(...a), [x1, z1] = B.toXZ(...b);
+    const L6 = edgeLen(6);
+    const tx = (x1 - x0) / L6, tz = (z1 - z0) / L6;
+    entryFloor = (x, z) => {
+      const s = (x - x0) * tx + (z - z0) * tz;
+      const d = (x - x0) * tz - (z - z0) * tx;
+      if (s < sP0 || s > sP1 || d < 0 || d > end) return -Infinity;
+      if (d <= land) return y0 + yLand;
+      if (Math.abs(s - mid) <= half) {
+        return y0 + yLand + (foot - yLand) * (d - land) / (end - land);
+      }
+      if (Math.abs(s - mid) >= half + cheek && d <= stairEnd) {
+        const k = Math.min(steps - 1, Math.max(1, Math.ceil((d - land) / tread)));
+        return y0 + stepY(k);
+      }
+      return -Infinity;
+    };
 
-    // South half of West Concert Hall facade (e06, s = 0.7..11.6 m): brick base accent + vertical strip windows
-    B.edgeBox(a, b, 0.40, 11.70, 0.72, 2.05, 0.01, 0.08, C.brick);
-    B.edgeBox(a, b, 0.40, 11.70, 2.05, 2.18, 0.01, 0.14, C.plinth);
-    B.addWindowBand(a, b, 1.4, 10.8, 3.4, 9.2, {
-      bayW: 2.9, winW: 1.25, frameCol: C.frame, glassCol: C.glass, shadeCol: C.eyebrow,
-      sillCol: C.plinth, glowBase: 0.48, eyebrowD: 0.46, seed: 11,
+    // South 1-story flanking lobby wing along e06 (s = 0.6..11.6 m, below hLow; music-ramp.jpg)
+    B.addWindowBand(a, b, 1.4, 10.8, 1.05, 3.45, {
+      bayW: 2.35, winW: 1.70, frameCol: C.whiteFrame, glassCol: C.glass, shadeCol: C.eyebrow,
+      sillCol: C.plinth, eyebrow: false, glowBase: 0.45, seed: 11,
     });
-    // Vertical cream architectural relief pilasters framing south West wall
-    for (const ps of [0.55, 11.55]) {
-      B.edgeBox(a, b, ps - 0.24, ps + 0.24, 0.72, H, 0.01, 0.20, C.stucco);
-    }
   }
 
-  // North half of West Concert Hall facade (e08: [2.5,-35.2] -> [-3.6,-45.4], L = 11.88 m)
+  // North 1-story flanking lobby wing along e08 ([2.5,-35.2] -> [-3.6,-45.4], L = 11.88 m, below hLow)
   {
     const [a, b] = edge(8);
     const L = edgeLen(8);
-    B.edgeBox(a, b, 0.40, L - 0.40, 0.72, 2.05, 0.01, 0.08, C.brick);
-    B.edgeBox(a, b, 0.40, L - 0.40, 2.05, 2.18, 0.01, 0.14, C.plinth);
-    B.addWindowBand(a, b, 1.3, L - 1.3, 3.4, 9.2, {
-      bayW: 2.9, winW: 1.25, frameCol: C.frame, glassCol: C.glass, shadeCol: C.eyebrow,
-      sillCol: C.plinth, glowBase: 0.48, eyebrowD: 0.46, seed: 17,
-    });
-    for (const ps of [0.55, L - 0.55]) {
-      B.edgeBox(a, b, ps - 0.24, ps + 0.24, 0.72, H, 0.01, 0.20, C.stucco);
-    }
-  }
-
-  // --------------------------------------------------------------------------
-  // C. NORTH / LEFT SIDE WING ENTRANCE (aim: (16.2, 1.2, -72.5))
-  //    Edge e13: [15.7,-72.6] -> [32.1,-82.2] (L = 19.00 m, facing NNW)
-  //    Edge e12: [25.1,-56.7] -> [15.7,-72.6] (L = 18.47 m, facing WSW into NW courtyard notch)
-  // --------------------------------------------------------------------------
-  {
-    const [a, b] = edge(13);
-    const L = edgeLen(13);
-    // Tall recessed vertical stairwell / entry window slot near west corner (s = 2.1..5.7 m, right at aim2!)
-    const sl0 = 2.10, sl1 = 5.70, slMid = (sl0 + sl1) * 0.5;
-
-    // Warm terracotta-red brick frame surround & vertical spandrel panels in the tall entry slot (y = 3.25..10.35 m)
-    B.edgeBox(a, b, sl0 - 0.14, sl1 + 0.14, 3.25, 10.40, 0.01, 0.07, C.frame);
-    B.edgeBox(a, b, sl0, sl1, 3.25, 4.42, 0.04, 0.18, C.brick);
-    B.edgeBox(a, b, sl0, sl1, 7.05, 8.12, 0.04, 0.18, C.brick);
-    B.edgeBox(a, b, sl0, sl1, 9.75, 10.38, 0.04, 0.18, C.brickDark);
-    // Glazed stairwell window tiers between terracotta brick spandrels
-    B.edgeBox(a, b, sl0 + 0.08, sl1 - 0.08, 4.42, 7.05, 0.04, 0.11, C.glass, 0.55);
-    B.edgeBox(a, b, sl0 + 0.08, sl1 - 0.08, 8.12, 9.75, 0.04, 0.11, C.glass, 0.52);
-    // Crisp white/aluminum stairwell mullions & concrete sills
-    for (const ms of [sl0 + 0.06, sl0 + 1.22, sl1 - 1.22, sl1 - 0.06]) {
-      B.edgeBox(a, b, ms - 0.04, ms + 0.04, 3.25, 10.38, 0.08, 0.19, C.whiteFrame);
-    }
-    for (const sy of [4.42, 7.05, 8.12, 9.75, 10.38]) {
-      B.edgeBox(a, b, sl0 - 0.12, sl1 + 0.12, sy - 0.05, sy + 0.05, 0.04, 0.24, C.plinth);
-    }
-
-    // Crisp flat projecting concrete entry canopy over white-framed double glass doors + landing & steps
-    B.addCanopyEntrance(a, b, slMid, {
-      alcoveW: 3.60, doorW: 2.25, doorH: 2.52, canopyY: 3.04, canopyD: 2.15, canopyT: 0.28,
-      landingY: 0.36, landingD: 1.75, steps: 2,
-      frameCol: C.whiteFrame, glassCol: C.glass, canopyCol: C.stucco, trimCol: C.coping,
-      brickCol: C.brick, concreteCol: C.concrete, concreteDark: C.concreteDark, doorGlow: 0.65,
-    });
-
-    // East portion of North wing (s = 6.8..18.0 m): terracotta brick base + 2-story vertical strip windows
-    B.edgeBox(a, b, 6.60, L - 0.55, 0.72, 1.45, 0.01, 0.075, C.brick);
-    B.addWindowBand(a, b, 7.0, L - 1.0, 1.55, 3.70, {
-      bayW: 2.6, winW: 1.50, frameCol: C.frame, glassCol: C.glass, shadeCol: C.eyebrow,
-      sillCol: C.plinth, glowBase: 0.48, eyebrowD: 0.44, seed: 23,
-    });
-    B.addWindowBand(a, b, 7.0, L - 1.0, 5.20, 8.15, {
-      bayW: 2.6, winW: 1.50, frameCol: C.frame, glassCol: C.glass, shadeCol: C.eyebrow,
-      sillCol: C.plinth, spandrelCol: C.brick, spandrelBot: 4.35, glowBase: 0.50, eyebrowD: 0.44, seed: 29,
+    B.addWindowBand(a, b, 1.4, L - 1.4, 1.05, 3.45, {
+      bayW: 2.35, winW: 1.70, frameCol: C.whiteFrame, glassCol: C.glass, shadeCol: C.eyebrow,
+      sillCol: C.plinth, eyebrow: false, glowBase: 0.45, seed: 17,
     });
   }
 
-  // West face of North wing (e12: [25.1,-56.7] -> [15.7,-72.6], L = 18.47 m)
-  {
-    const [a, b] = edge(12);
-    const L = edgeLen(12);
-    // Secondary recessed side courtyard double glass doorway tucked in the NW notch (s = 3.2 m)
-    B.addCanopyEntrance(a, b, 3.25, {
-      alcoveW: 3.20, doorW: 2.05, doorH: 2.48, canopyY: 2.98, canopyD: 1.65, canopyT: 0.24,
-      landingY: 0.30, landingD: 1.45, steps: 2,
-      frameCol: C.whiteFrame, glassCol: C.glass, canopyCol: C.stucco, trimCol: C.coping,
-      brickCol: C.brick, concreteCol: C.concrete, concreteDark: C.concreteDark, doorGlow: 0.60,
-    });
-    // Practice-room 2-story vertical strip windows leading toward the North corner (s = 6.0..17.3 m)
-    B.edgeBox(a, b, 5.60, L - 0.50, 0.72, 1.45, 0.01, 0.075, C.brick);
-    B.addWindowBand(a, b, 6.0, L - 1.1, 1.55, 3.70, {
-      bayW: 2.7, winW: 1.50, frameCol: C.frame, glassCol: C.glass, shadeCol: C.eyebrow,
-      sillCol: C.plinth, glowBase: 0.48, eyebrowD: 0.42, seed: 31,
-    });
-    B.addWindowBand(a, b, 6.0, L - 1.1, 5.20, 8.15, {
-      bayW: 2.7, winW: 1.50, frameCol: C.frame, glassCol: C.glass, shadeCol: C.eyebrow,
-      sillCol: C.plinth, spandrelCol: C.brick, spandrelBot: 4.35, glowBase: 0.50, eyebrowD: 0.42, seed: 37,
-    });
-  }
-
-  // --------------------------------------------------------------------------
-  // D. REMAINING CONCERT HALL SIDE WALLS & EAST/SOUTH PERFORMANCE/PRACTICE WINGS
-  // --------------------------------------------------------------------------
-  // North & South sides of Concert Hall (e09, e05; L ~ 16.1 m)
-  for (const [idx, seed] of [[9, 41], [5, 43]]) {
+  // South & North 1-story lobby wing side walls (e05, e09; L ~ 16.1 m, below hLow; music-ramp.jpg)
+  for (const [idx, seed] of [[5, 43], [9, 41]]) {
     const [a, b] = edge(idx);
     const L = edgeLen(idx);
-    B.edgeBox(a, b, 0.55, L - 0.55, 0.72, 1.90, 0.01, 0.08, C.brick);
-    B.edgeBox(a, b, 0.55, L - 0.55, 1.90, 2.02, 0.01, 0.13, C.plinth);
-    // Rhythmic vertical pilasters + upper Concert Hall clerestory strip windows
-    for (let k = 0; k < 5; k++) {
-      const ps = 1.4 + k * ((L - 2.8) / 4);
-      B.edgeBox(a, b, ps - 0.20, ps + 0.20, 2.02, H, 0.01, 0.16, C.stucco);
-    }
-    B.addWindowBand(a, b, 1.8, L - 1.8, 6.10, 9.25, {
-      bayW: 3.1, winW: 1.45, frameCol: C.frame, glassCol: C.glass, shadeCol: C.eyebrow,
-      sillCol: C.plinth, glowBase: 0.46, eyebrowD: 0.45, seed,
+    B.addWindowBand(a, b, 1.6, L - 1.6, 1.05, 3.45, {
+      bayW: 2.5, winW: 1.75, frameCol: C.whiteFrame, glassCol: C.glass, shadeCol: C.eyebrow,
+      sillCol: C.plinth, eyebrow: false, glowBase: 0.44, seed,
     });
   }
 
-  // NW & SW courtyard notch inner walls (e11, e03; L ~ 14.3 m)
-  for (const [idx, seed] of [[11, 53], [3, 59]]) {
+  // 1-story auditorium side-aisle courtyard walls (e03, e11; L ~ 14.3 m, below hLow; music-building.jpg)
+  for (const [idx, seed] of [[3, 59], [11, 53]]) {
     const [a, b] = edge(idx);
     const L = edgeLen(idx);
-    B.edgeBox(a, b, 0.45, L - 0.45, 0.72, 1.45, 0.01, 0.075, C.brick);
-    B.addWindowBand(a, b, 1.2, L - 1.2, 1.55, 3.70, {
-      bayW: 2.8, winW: 1.55, frameCol: C.frame, glassCol: C.glass, shadeCol: C.eyebrow,
-      sillCol: C.plinth, glowBase: 0.48, eyebrowD: 0.42, seed,
-    });
-    B.addWindowBand(a, b, 1.2, L - 1.2, 5.20, 8.15, {
-      bayW: 2.8, winW: 1.55, frameCol: C.frame, glassCol: C.glass, shadeCol: C.eyebrow,
-      sillCol: C.plinth, spandrelCol: C.brick, spandrelBot: 4.35, glowBase: 0.50, eyebrowD: 0.42, seed: seed + 2,
+    B.addWindowBand(a, b, 1.8, L - 1.8, 1.25, 3.35, {
+      bayW: 2.8, winW: 1.65, frameCol: C.whiteFrame, glassCol: C.glass, shadeCol: C.eyebrow,
+      sillCol: C.plinth, eyebrow: false, glowBase: 0.42, seed,
     });
   }
 
-  // West face of South wing (e02, L = 18.52 m)
-  {
-    const [a, b] = edge(2);
-    const L = edgeLen(2);
-    B.edgeBox(a, b, 0.50, L - 0.50, 0.72, 1.45, 0.01, 0.075, C.brick);
-    B.addWindowBand(a, b, 1.3, L - 1.3, 1.55, 3.70, {
-      bayW: 2.7, winW: 1.50, frameCol: C.frame, glassCol: C.glass, shadeCol: C.eyebrow,
-      sillCol: C.plinth, glowBase: 0.48, eyebrowD: 0.42, seed: 61,
-    });
-    B.addWindowBand(a, b, 1.3, L - 1.3, 5.20, 8.15, {
-      bayW: 2.7, winW: 1.50, frameCol: C.frame, glassCol: C.glass, shadeCol: C.eyebrow,
-      sillCol: C.plinth, spandrelCol: C.brick, spandrelBot: 4.35, glowBase: 0.50, eyebrowD: 0.42, seed: 67,
-    });
-  }
-
-  // South end wing facade (e01: [65.6,-26.1] -> [49.2,-16.5], L = 19.00 m — mirrors North wing composition)
+  // --------------------------------------------------------------------------
+  // C. 2-STORY N-S EAST CLASSROOM & PRACTICE BAR (hEast ~ 9.33 m)
+  //    Verified from music-building.jpg (south end e01, west faces e02/e12)
+  // --------------------------------------------------------------------------
+  // South end wing facade (e01: [65.6,-26.1] -> [49.2,-16.5], L = 19.00 m — visible in music-building.jpg)
   {
     const [a, b] = edge(1);
     const L = edgeLen(1);
-    const sl0 = L - 5.70, sl1 = L - 2.10, slMid = (sl0 + sl1) * 0.5;
-    B.edgeBox(a, b, sl0, sl1, 3.25, 4.42, 0.04, 0.18, C.brick);
-    B.edgeBox(a, b, sl0, sl1, 7.05, 8.12, 0.04, 0.18, C.brick);
-    B.edgeBox(a, b, sl0, sl1, 9.75, 10.38, 0.04, 0.18, C.brickDark);
-    B.edgeBox(a, b, sl0 + 0.08, sl1 - 0.08, 4.42, 7.05, 0.04, 0.11, C.glass, 0.52);
-    B.edgeBox(a, b, sl0 + 0.08, sl1 - 0.08, 8.12, 9.75, 0.04, 0.11, C.glass, 0.48);
-    for (const ms of [sl0 + 0.06, sl0 + 1.22, sl1 - 1.22, sl1 - 0.06]) {
-      B.edgeBox(a, b, ms - 0.04, ms + 0.04, 3.25, 10.38, 0.08, 0.19, C.whiteFrame);
+    const slMid = L * 0.5;
+    const sl0 = slMid - 1.70, sl1 = slMid + 1.70;
+
+    // Central stairwell / entrance vertical slot fitted cleanly below hEast (~9.33 m)
+    B.edgeBox(a, b, sl0, sl1, 3.15, 4.15, 0.03, 0.16, C.brick);
+    B.edgeBox(a, b, sl0 + 0.08, sl1 - 0.08, 4.15, 6.45, 0.03, 0.10, C.glass, 0.50);
+    B.edgeBox(a, b, sl0, sl1, 6.45, 7.10, 0.03, 0.16, C.brick);
+    B.edgeBox(a, b, sl0 + 0.08, sl1 - 0.08, 7.10, 8.35, 0.03, 0.10, C.glass, 0.46);
+    for (const ms of [sl0 + 0.06, sl0 + 1.15, sl1 - 1.15, sl1 - 0.06]) {
+      B.edgeBox(a, b, ms - 0.04, ms + 0.04, 3.15, 8.35, 0.07, 0.17, C.whiteFrame);
     }
     B.addCanopyEntrance(a, b, slMid, {
-      alcoveW: 3.60, doorW: 2.20, doorH: 2.50, canopyY: 3.04, canopyD: 2.05, canopyT: 0.26,
-      landingY: 0.34, landingD: 1.65, steps: 2,
-      frameCol: C.whiteFrame, glassCol: C.glass, canopyCol: C.stucco, trimCol: C.coping,
+      alcoveW: 3.40, doorW: 2.10, doorH: 2.40, canopyY: 2.92, canopyD: 1.85, canopyT: 0.24,
+      landingY: 0.34, landingD: 1.50, steps: 2,
+      frameCol: C.whiteFrame, glassCol: C.glass, canopyCol: C.brick, trimCol: C.copingDark,
+      brickCol: C.brick, concreteCol: C.concrete, concreteDark: C.concreteDark, doorGlow: 0.60,
+    });
+    // Flanking punched windows on left & right of south end entry (music-building.jpg)
+    for (const [w0, w1, sd] of [[1.4, sl0 - 1.0, 71], [sl1 + 1.0, L - 1.4, 73]]) {
+      B.addWindowBand(a, b, w0, w1, 1.55, 3.40, {
+        bayW: 2.5, winW: 1.15, frameCol: C.whiteFrame, glassCol: C.glass, shadeCol: C.eyebrow,
+        sillCol: C.plinth, eyebrow: false, glowBase: 0.45, seed: sd,
+      });
+      B.addWindowBand(a, b, w0, w1, 5.15, 7.35, {
+        bayW: 2.5, winW: 1.15, frameCol: C.whiteFrame, glassCol: C.glass, shadeCol: C.eyebrow,
+        sillCol: C.plinth, eyebrow: false, glowBase: 0.48, seed: sd + 2,
+      });
+    }
+  }
+
+  // North end wing facade (e13: [15.7,-72.6] -> [32.1,-82.2], L = 19.00 m — fitted cleanly below hEast)
+  {
+    const [a, b] = edge(13);
+    const L = edgeLen(13);
+    const sl0 = 2.20, sl1 = 5.60, slMid = (sl0 + sl1) * 0.5;
+    B.edgeBox(a, b, sl0, sl1, 3.15, 4.15, 0.03, 0.16, C.brick);
+    B.edgeBox(a, b, sl0 + 0.08, sl1 - 0.08, 4.15, 6.45, 0.03, 0.10, C.glass, 0.52);
+    B.edgeBox(a, b, sl0, sl1, 6.45, 7.10, 0.03, 0.16, C.brick);
+    B.edgeBox(a, b, sl0 + 0.08, sl1 - 0.08, 7.10, 8.35, 0.03, 0.10, C.glass, 0.48);
+    for (const ms of [sl0 + 0.06, sl0 + 1.15, sl1 - 1.15, sl1 - 0.06]) {
+      B.edgeBox(a, b, ms - 0.04, ms + 0.04, 3.15, 8.35, 0.07, 0.17, C.whiteFrame);
+    }
+    B.addCanopyEntrance(a, b, slMid, {
+      alcoveW: 3.40, doorW: 2.15, doorH: 2.40, canopyY: 2.92, canopyD: 1.90, canopyT: 0.24,
+      landingY: 0.34, landingD: 1.55, steps: 2,
+      frameCol: C.whiteFrame, glassCol: C.glass, canopyCol: C.stucco, trimCol: C.copingDark,
       brickCol: C.brick, concreteCol: C.concrete, concreteDark: C.concreteDark, doorGlow: 0.62,
     });
-    B.edgeBox(a, b, 0.55, sl0 - 0.70, 0.72, 1.45, 0.01, 0.075, C.brick);
-    B.addWindowBand(a, b, 1.0, sl0 - 1.1, 1.55, 3.70, {
-      bayW: 2.6, winW: 1.50, frameCol: C.frame, glassCol: C.glass, shadeCol: C.eyebrow,
-      sillCol: C.plinth, glowBase: 0.48, eyebrowD: 0.44, seed: 71,
+    B.addWindowBand(a, b, 6.8, L - 1.1, 1.55, 3.55, {
+      bayW: 2.6, winW: 1.45, frameCol: C.frame, glassCol: C.glass, shadeCol: C.eyebrow,
+      sillCol: C.plinth, glowBase: 0.46, eyebrowD: 0.32, seed: 23,
     });
-    B.addWindowBand(a, b, 1.0, sl0 - 1.1, 5.20, 8.15, {
-      bayW: 2.6, winW: 1.50, frameCol: C.frame, glassCol: C.glass, shadeCol: C.eyebrow,
-      sillCol: C.plinth, spandrelCol: C.brick, spandrelBot: 4.35, glowBase: 0.50, eyebrowD: 0.44, seed: 73,
+    B.addWindowBand(a, b, 6.8, L - 1.1, 5.10, 7.65, {
+      bayW: 2.6, winW: 1.45, frameCol: C.frame, glassCol: C.glass, shadeCol: C.eyebrow,
+      sillCol: C.plinth, glowBase: 0.48, eyebrowD: 0.32, seed: 29,
     });
   }
 
-  // East performance & practice facades facing Music Annex (e00: 25.74 m, e14: 39.60 m)
-  // Note: e14 meets the Music Annex connector bridge at s = 34.8..39.6 m, so keep that 4.8 m contact clean.
+  // West faces of North & South classroom wings (e12, e02; L ~ 18.5 m — vertical cream piers & 2-story windows in music-building.jpg)
+  {
+    const [a2, b2] = edge(2);
+    const L2 = edgeLen(2);
+    // Sheltered SW courtyard entry door tucked near north end of e02 (music-building.jpg)
+    B.addCanopyEntrance(a2, b2, L2 - 2.3, {
+      alcoveW: 2.80, doorW: 1.90, doorH: 2.35, canopyY: 2.86, canopyD: 1.45, canopyT: 0.22,
+      landingY: 0.28, landingD: 1.25, steps: 1,
+      frameCol: C.whiteFrame, glassCol: C.glass, canopyCol: C.brick, trimCol: C.copingDark,
+      brickCol: C.brick, concreteCol: C.concrete, concreteDark: C.concreteDark, handrails: false, doorGlow: 0.56,
+    });
+    B.addWindowBand(a2, b2, 1.2, L2 - 4.4, 1.45, 3.65, {
+      bayW: 2.4, winW: 1.55, frameCol: C.whiteFrame, glassCol: C.glass, shadeCol: C.eyebrow,
+      sillCol: C.plinth, pierCol: C.stucco, eyebrow: false, glowBase: 0.46, seed: 61,
+    });
+    B.addWindowBand(a2, b2, 1.2, L2 - 4.4, 5.05, 7.65, {
+      bayW: 2.4, winW: 1.55, frameCol: C.whiteFrame, glassCol: C.glass, shadeCol: C.eyebrow,
+      sillCol: C.plinth, pierCol: C.stucco, eyebrow: false, glowBase: 0.48, seed: 67,
+    });
+
+    const [a12, b12] = edge(12);
+    const L12 = edgeLen(12);
+    B.addCanopyEntrance(a12, b12, 2.9, {
+      alcoveW: 3.00, doorW: 1.95, doorH: 2.38, canopyY: 2.88, canopyD: 1.55, canopyT: 0.22,
+      landingY: 0.30, landingD: 1.35, steps: 2,
+      frameCol: C.whiteFrame, glassCol: C.glass, canopyCol: C.stucco, trimCol: C.copingDark,
+      brickCol: C.brick, concreteCol: C.concrete, concreteDark: C.concreteDark, doorGlow: 0.58,
+    });
+    B.addWindowBand(a12, b12, 5.4, L12 - 1.1, 1.45, 3.65, {
+      bayW: 2.4, winW: 1.55, frameCol: C.whiteFrame, glassCol: C.glass, shadeCol: C.eyebrow,
+      sillCol: C.plinth, pierCol: C.stucco, eyebrow: false, glowBase: 0.46, seed: 31,
+    });
+    B.addWindowBand(a12, b12, 5.4, L12 - 1.1, 5.05, 7.65, {
+      bayW: 2.4, winW: 1.55, frameCol: C.whiteFrame, glassCol: C.glass, shadeCol: C.eyebrow,
+      sillCol: C.plinth, pierCol: C.stucco, eyebrow: false, glowBase: 0.48, seed: 37,
+    });
+  }
+
+  // East faces of East classroom bar facing Music Annex (e00: 25.74 m, e14: 39.60 m; keep Annex bridge junction clean)
   {
     const [a0, b0] = edge(0);
     const L0 = edgeLen(0);
-    B.edgeBox(a0, b0, 0.80, L0 - 0.55, 0.72, 1.45, 0.01, 0.075, C.brick);
-    B.addWindowBand(a0, b0, 1.6, L0 - 1.2, 1.55, 3.70, {
-      bayW: 2.8, winW: 1.55, frameCol: C.frame, glassCol: C.glass, shadeCol: C.eyebrow,
-      sillCol: C.plinth, glowBase: 0.48, eyebrowD: 0.44, seed: 79,
+    B.addWindowBand(a0, b0, 1.8, L0 - 1.2, 1.50, 3.60, {
+      bayW: 2.7, winW: 1.50, frameCol: C.frame, glassCol: C.glass, shadeCol: C.eyebrow,
+      sillCol: C.plinth, glowBase: 0.46, eyebrowD: 0.30, seed: 79,
     });
-    B.addWindowBand(a0, b0, 1.6, L0 - 1.2, 5.20, 8.15, {
-      bayW: 2.8, winW: 1.55, frameCol: C.frame, glassCol: C.glass, shadeCol: C.eyebrow,
-      sillCol: C.plinth, spandrelCol: C.brick, spandrelBot: 4.35, glowBase: 0.50, eyebrowD: 0.44, seed: 83,
+    B.addWindowBand(a0, b0, 1.8, L0 - 1.2, 5.05, 7.65, {
+      bayW: 2.7, winW: 1.50, frameCol: C.frame, glassCol: C.glass, shadeCol: C.eyebrow,
+      sillCol: C.plinth, glowBase: 0.48, eyebrowD: 0.30, seed: 83,
     });
 
     const [a14, b14] = edge(14);
     const L14 = edgeLen(14);
-    const sCleanEnd = L14 - 5.2; // stop cleanly before Music Annex bridge junction
-    B.edgeBox(a14, b14, 0.55, sCleanEnd, 0.72, 1.45, 0.01, 0.075, C.brick);
-    B.addWindowBand(a14, b14, 1.4, sCleanEnd - 0.8, 1.55, 3.70, {
-      bayW: 2.8, winW: 1.55, frameCol: C.frame, glassCol: C.glass, shadeCol: C.eyebrow,
-      sillCol: C.plinth, glowBase: 0.48, eyebrowD: 0.44, seed: 89,
+    const sCleanEnd = L14 - 5.0; // stop cleanly before Music Annex bridge junction
+    B.addWindowBand(a14, b14, 1.4, sCleanEnd - 0.8, 1.50, 3.60, {
+      bayW: 2.7, winW: 1.50, frameCol: C.frame, glassCol: C.glass, shadeCol: C.eyebrow,
+      sillCol: C.plinth, glowBase: 0.46, eyebrowD: 0.30, seed: 89,
     });
-    B.addWindowBand(a14, b14, 1.4, sCleanEnd - 0.8, 5.20, 8.15, {
-      bayW: 2.8, winW: 1.55, frameCol: C.frame, glassCol: C.glass, shadeCol: C.eyebrow,
-      sillCol: C.plinth, spandrelCol: C.brick, spandrelBot: 4.35, glowBase: 0.50, eyebrowD: 0.44, seed: 97,
+    B.addWindowBand(a14, b14, 1.4, sCleanEnd - 0.8, 5.05, 7.65, {
+      bayW: 2.7, winW: 1.50, frameCol: C.frame, glassCol: C.glass, shadeCol: C.eyebrow,
+      sillCol: C.plinth, glowBase: 0.48, eyebrowD: 0.30, seed: 97,
     });
   }
 
-  // --------------------------------------------------------------------------
-  // E. TALLER CONCERT HALL STAGEHOUSE / FLY-TOWER (+3.2 m ABOVE MAIN ROOF)
-  //    AND HORIZONTAL ACOUSTIC LOUVER SCREENS
-  // --------------------------------------------------------------------------
-  {
-    const yRoof = H - 0.54;
-    // Stepped Concert Hall auditorium acoustic roof drum over west hall (u = -26.2..-13.5, v = -13.5..16.5)
-    const audH = H + 1.35;
-    B.box(-26.2, -13.5, yRoof, audH, -13.5, 16.5, C.stucco);
-    B.box(-26.25, -13.45, audH, audH + 0.13, -13.55, 16.55, C.coping);
-    B.box(-25.8, -13.9, audH - 0.02, audH + 0.03, -13.1, 16.1, C.roof);
-
-    // Main taller Concert Hall stagehouse / fly-tower over central hall (+3.2 m above H = 14.40 m)
-    const flyU0 = -13.5, flyU1 = -0.8;
-    const flyV0 = -10.4, flyV1 = 13.6;
-    const flyH = H + 3.20;
-    B.box(flyU0, flyU1, yRoof, flyH, flyV0, flyV1, C.stucco);
-    // Dark coping crown & inset gravel top on fly-tower
-    B.box(flyU0 - 0.08, flyU1 + 0.08, flyH, flyH + 0.15, flyV0 - 0.08, flyV1 + 0.08, C.coping);
-    B.box(flyU0 + 0.35, flyU1 - 0.35, flyH - 0.02, flyH + 0.04, flyV0 + 0.35, flyV1 - 0.35, C.roof);
-    // Subtle vertical concrete structural pilasters on stagehouse corners
-    for (const pu of [flyU0 + 0.25, flyU1 - 0.25]) {
-      B.box(pu - 0.24, pu + 0.24, yRoof, flyH, flyV0 - 0.08, flyV0 + 0.02, C.plinth);
-      B.box(pu - 0.24, pu + 0.24, yRoof, flyH, flyV1 - 0.02, flyV1 + 0.08, C.plinth);
-    }
-
-    // Horizontal acoustic louver screens wrapping all 4 upper stagehouse faces (y = H + 0.95..H + 2.65)
-    const lvY0 = H + 0.95, lvY1 = H + 2.65;
-    // West & East stagehouse louver banks
-    for (const [lu0, lu1, dSign] of [[flyU0 - 0.10, flyU0 + 0.02, -1], [flyU1 - 0.02, flyU1 + 0.10, 1]]) {
-      B.box(lu0, lu1, lvY0, lvY1, flyV0 + 2.0, flyV1 - 2.0, C.louverFrame);
-      for (let k = 0; k < 6; k++) {
-        const sy = lvY0 + 0.16 + k * 0.27;
-        const xu = dSign < 0 ? flyU0 - 0.15 : flyU1 + 0.06;
-        B.box(xu, xu + 0.09, sy, sy + 0.09, flyV0 + 2.15, flyV1 - 2.15, C.louverSlat);
-      }
-    }
-    // North & South stagehouse louver banks
-    for (const [lv0, lv1, dSign] of [[flyV0 - 0.10, flyV0 + 0.02, -1], [flyV1 - 0.02, flyV1 + 0.10, 1]]) {
-      B.box(flyU0 + 1.6, flyU1 - 1.6, lvY0, lvY1, lv0, lv1, C.louverFrame);
-      for (let k = 0; k < 6; k++) {
-        const sy = lvY0 + 0.16 + k * 0.27;
-        const zv = dSign < 0 ? flyV0 - 0.15 : flyV1 + 0.06;
-        B.box(flyU0 + 1.75, flyU1 - 1.75, sy, sy + 0.09, zv, zv + 0.09, C.louverSlat);
-      }
-    }
-
-    // Two low rooftop acoustic mechanical penthouses on the East practice wings
-    for (const [mu0, mu1, mv0, mv1] of [
-      [6.2, 16.4, -22.5, -14.0],
-      [6.2, 16.4, 17.0, 25.5],
-    ]) {
-      const mH = yRoof + 1.85;
-      B.box(mu0, mu1, yRoof, mH, mv0, mv1, C.louverFrame);
-      B.box(mu0 - 0.05, mu1 + 0.05, mH, mH + 0.10, mv0 - 0.05, mv1 + 0.05, C.coping);
-      for (let k = 0; k < 4; k++) {
-        const sy = yRoof + 0.30 + k * 0.38;
-        B.box(mu0 - 0.08, mu1 + 0.08, sy, sy + 0.08, mv0 - 0.08, mv1 + 0.08, C.louverSlat);
-      }
-      B.box(mu0 + 1.2, mu1 - 1.2, yRoof, mH - 0.25, mv0 + 1.2, mv1 - 1.2, C.hvac);
-    }
-  }
-
-  return B.finalize(outerW);
+  const mesh = B.finalize(outerW);
+  mesh.userData.collide.push(...barriers);
+  mesh.userData.floorAt = entryFloor;
+  return mesh;
 }
 
 // ============================================================================
-// 2. MUSIC ANNEX (OSM w25790802, H = 8.9 m, 16-vertex footprint joined east)
+// 2. MUSIC ANNEX (OSM w25790802, joined east of Music Building)
+//    Verified against music-building.jpg & USGS 3DEP LiDAR:
+//    - North rehearsal hall: shallow hipped roof (eave ~8.55 m -> ridge ~9.40 m), clean cream stucco
+//    - South 2-story wing (~8.10 m) with recessed upper court notch (~5.15 m)
+//    - Far-south 1-story wing (~4.30 m)
+//    - Enclosed connector bridge (~7.65 m) + small terracotta-roofed utility shed north of bridge
 // ============================================================================
 export function musicAnnex({ THREE, building, heightAt, palette, paint, mergeGeometries, material }) {
   const outerW = normalizeRing(building?.rings?.[0], DEFAULT_ANNEX_RING);
   const ox = 65.0;
   const oz = -65.0;
   const y0 = building?.base ?? (heightAt ? heightAt(ox, oz) : 0);
-  const H = building?.h || 8.9;
 
   const B = makeBuilder({ THREE, ox, oz, y0, heightAt, paint, mergeGeometries, material });
   let ringUV = outerW.map(B.toUV);
   if (signedArea2D(ringUV) < 0) ringUV = [...ringUV].reverse();
 
-  // Cohesive 1950s SJSU Music Complex palette (harmonized with Music Building)
   const C = {
-    stucco: '#e5e1d6',       // warm cream-white stucco
-    plinth: '#cfc9bc',       // architectural concrete base trim
-    eyebrow: '#dcd7cb',      // crisp 0.45 m concrete eyebrow sunshades
-    brick: '#a4523f',        // warm terracotta-red brick lower base course & vertical end piers
-    brickDark: '#8f4434',    // deeper brick accent courses & coping reveals
-    frame: '#303a42',        // dark bronze/aluminum window & door frames
-    whiteFrame: '#f0ece2',   // crisp entrance door stiles
-    glass: '#364b5c',        // practice-room ribbon glass (glow 0.45 / 0.60 at doors)
-    roof: '#adaaa2',         // inset flat gravel roof
-    coping: '#565c62',       // crisp dark parapet coping
-    louverFrame: '#c6c1b6',  // rooftop acoustic mechanical penthouse screen frames
-    louverSlat: '#5a6066',   // rooftop acoustic horizontal louver slats
-    concrete: '#d5d0c5',     // entrance alcove landings & steps
-    concreteDark: '#bcb6a9', // curbs & step cheeks
-    hvac: '#9ea5ab',         // mechanical units behind acoustic roof screens
+    stucco: '#e6e2d8',       // clean warm cream-white stucco (music-building.jpg)
+    plinth: '#cbc5b8',       // concrete base plinth
+    roof: '#ada79d',         // light warm-grey roof membrane & hipped roof
+    roofTrim: '#cfc9bc',     // light parapet coping
+    tile: '#a25642',         // terracotta pitched roof on small utility shed north of bridge
+    frame: '#343e47',        // dark aluminum window frames
+    whiteFrame: '#f0ece2',   // light window/door frames
+    glass: '#3b5062',        // architectural glazing
+    eyebrow: '#dad4c8',
   };
 
-  // --------------------------------------------------------------------------
-  // A. EXACT 16-VERTEX SHELL, RECESSED GRAVEL ROOF, DARK COPING & BRICK BASE
-  // --------------------------------------------------------------------------
-  B.buildShell(ringUV, H, C, 0.56, 0.32, 0.52);
+  // USGS LiDAR-measured elevations converted to local y above y0 (~0.088 m)
+  const hFarSouth = 4.30 - y0;  // 1-story far-south wing (~4.21 m)
+  const hNotch = 5.15 - y0;     // recessed upper courtyard notch in south wing (~5.06 m)
+  const hBridge = 7.65 - y0;    // enclosed connector bridge (~7.56 m)
+  const hSouth = 8.10 - y0;     // 2-story south wing (~8.01 m)
+  const hEave = 8.55 - y0;      // main north rehearsal hall eave (~8.46 m)
+  const hRidge = 9.40 - y0;     // main north rehearsal hall hipped ridge (~9.31 m)
 
+  // 1. Exact 16-vertex 1-story base up to hFarSouth + continuous perimeter concrete plinth
+  B.prismUV(ringUV, -0.60, hFarSouth, C.stucco);
+  const outerPlinth = offsetPoly(ringUV, -0.04);
+  B.ringBand(outerPlinth, ringUV, -0.60, 0.52, C.plinth, { top: true, inner: false, outer: true });
+
+  // 2. Far-south 1-story wing cap (u = -13.59..4.52, v = 23.43..30.07)
+  B.addFlatCap(-13.59, 4.52, 23.43, 30.07, hFarSouth + 0.24, 0.24, 0.24, C.stucco, C.roof, C.roofTrim);
+
+  // 3. South 2-story wing (u = -13.60..12.88, v = 7.95..23.52) with recessed upper court notch
+  //    Lower notch floor (u = -13.60..-4.60, v = 15.60..23.52) rises to hNotch
+  B.box(-13.60, -4.60, hFarSouth, hNotch, 15.60, 23.52, C.stucco);
+  B.addFlatCap(-13.60, -4.60, 15.60, 23.52, hNotch + 0.20, 0.20, 0.22, C.stucco, C.roof, C.roofTrim);
+  //    Full-height seamless L-shaped south 2-story wing wrapping around the upper court notch
+  const southL = [
+    [-13.60, 7.95], [-9.15, 7.95], [-9.15, 9.20], [12.88, 9.20],
+    [12.86, 23.52], [-4.60, 23.52], [-4.60, 15.60], [-13.60, 15.60],
+  ];
+  const southLIn = offsetPoly(southL, 0.26);
+  const southLOutT = offsetPoly(southL, -0.04);
+  const southLInT = offsetPoly(southL, 0.28);
+  B.prismUV(southL, hFarSouth, hSouth - 0.30, C.stucco);
+  B.prismUV(southLIn, hSouth - 0.32, hSouth - 0.26, C.roof);
+  B.ringBand(southL, southLIn, hSouth - 0.30, hSouth, C.stucco, { top: false, inner: true, outer: true });
+  B.ringBand(southLOutT, southLInT, hSouth, hSouth + 0.08, C.roofTrim, { top: true, bottom: true, inner: true, outer: true });
+  //    Two small upper windows looking south into the recessed court notch (visible in music-building.jpg)
+  for (const wu of [-10.8, -7.8]) {
+    B.box(wu, wu + 1.65, hNotch + 0.70, hSouth - 0.75, 15.60, 15.68, C.whiteFrame);
+    B.box(wu + 0.08, wu + 1.57, hNotch + 0.78, hSouth - 0.83, 15.66, 15.72, C.glass, 0.42);
+  }
+
+  // 4. Enclosed 2-story connector bridge to Music Building (u = -19.43..-9.15, v = 4.18..7.97)
+  B.box(-19.43, -9.15, hFarSouth, hBridge - 0.24, 4.18, 7.97, C.stucco);
+  B.addFlatCap(-19.43, -9.15, 4.18, 7.97, hBridge, 0.24, 0.22, C.stucco, C.roof, C.roofTrim);
+
+  // 5. Small terracotta-roofed utility shed tucked north of connector bridge (v01..v04 notch, music-building.jpg)
+  B.hipRoof(-13.78, -10.94, 1.67, 4.24, hFarSouth, hFarSouth + 0.85, 0.6, C.tile);
+
+  // 6. Main North Rehearsal Hall (u = -9.16..13.84, v = -32.26..9.22) with shallow hipped roof (music-building.jpg & LiDAR)
+  B.box(-9.16, 13.84, hFarSouth, hEave, -32.26, 9.22, C.stucco);
+  B.box(-9.26, 13.94, hEave - 0.14, hEave + 0.04, -32.36, 9.32, C.roofTrim);
+  B.hipRoof(-9.22, 13.90, -32.32, 9.28, hEave + 0.02, hRidge, 8.8, C.roof);
+
+  // Subtle architectural openings on South/West Annex courtyard faces (music-building.jpg) and clean understated East/North walls
   const edge = i => [ringUV[i], ringUV[(i + 1) % ringUV.length]];
   const edgeLen = i => {
     const [a, b] = edge(i);
     return Math.hypot(b[0] - a[0], b[1] - a[1]);
   };
-
-  // Helper: decorate an Annex facade span with brick base course, end brick piers, and 2-story ribbon windows
-  const decorateAnnexWall = (edgeIdx, {
-    sStart = 0.0,
-    sEnd = null,
-    endPiers = true,
-    pierW = 1.45,
-    alcoveS = null,
-    alcoveW = 4.4,
-    seed = 10,
-  } = {}) => {
-    const [a, b] = edge(edgeIdx);
-    const L = edgeLen(edgeIdx);
-    const e0 = sStart;
-    const e1 = sEnd ?? L;
-
-    // Vertical terracotta-red brick end accent piers framing major facades
-    const winStart = endPiers ? e0 + pierW + 0.35 : e0 + 0.65;
-    const winEnd = endPiers ? e1 - pierW - 0.35 : e1 - 0.65;
-    if (endPiers && e1 - e0 > 6.5) {
-      B.edgeBox(a, b, e0 + 0.04, e0 + pierW, 0.56, H - 0.04, 0.01, 0.09, C.brick);
-      B.edgeBox(a, b, e1 - pierW, e1 - 0.04, 0.56, H - 0.04, 0.01, 0.09, C.brick);
-      // Subtle recessed brick shadow bands
-      B.edgeBox(a, b, e0 + 0.04, e0 + pierW, 4.10, 4.24, 0.01, 0.12, C.brickDark);
-      B.edgeBox(a, b, e1 - pierW, e1 - 0.04, 4.10, 4.24, 0.01, 0.12, C.brickDark);
-    }
-
-    // Build ground-floor ribbon spans (splitting cleanly around any recessed entrance alcove)
-    const addFloor1Span = (u0, u1, spSeed) => {
-      if (u1 - u0 < 1.6) return;
-      B.edgeBox(a, b, u0 - 0.20, u1 + 0.20, 0.56, 1.32, 0.01, 0.08, C.brick);
-      B.addWindowBand(a, b, u0, u1, 1.42, 3.22, {
-        bayW: 2.5, winW: 1.75, frameCol: C.frame, glassCol: C.glass, shadeCol: C.eyebrow,
-        sillCol: C.plinth, glowBase: 0.45, eyebrow: true, eyebrowD: 0.45, eyebrowT: 0.13,
-        ribbon: true, seed: spSeed,
-      });
-    };
-
-    if (alcoveS !== null) {
-      const a0 = alcoveS - alcoveW * 0.5;
-      const a1 = alcoveS + alcoveW * 0.5;
-      addFloor1Span(winStart, a0 - 0.45, seed);
-      addFloor1Span(a1 + 0.45, winEnd, seed + 3);
-      // Recessed covered entrance alcove with flat canopy & glass double doors
-      B.addCanopyEntrance(a, b, alcoveS, {
-        alcoveW, doorW: 2.20, doorH: 2.48, canopyY: 3.04, canopyD: 1.92, canopyT: 0.25,
-        landingY: 0.30, landingD: 1.55, steps: 2,
-        frameCol: C.frame, glassCol: C.glass, canopyCol: C.stucco, trimCol: C.coping,
-        brickCol: C.brick, concreteCol: C.concrete, concreteDark: C.concreteDark, doorGlow: 0.60,
-      });
-    } else {
-      addFloor1Span(winStart, winEnd, seed);
-    }
-
-    // Continuous 2nd-story mid-century horizontal ribbon practice-room windows + 0.45 m eyebrow sunshade
-    if (winEnd - winStart >= 1.6) {
-      B.addWindowBand(a, b, winStart, winEnd, 4.92, 6.88, {
-        bayW: 2.5, winW: 1.75, frameCol: C.frame, glassCol: C.glass, shadeCol: C.eyebrow,
-        sillCol: C.plinth, glowBase: 0.45, eyebrow: true, eyebrowD: 0.45, eyebrowT: 0.14,
-        ribbon: true, seed: seed + 7,
-      });
-    }
-  };
-
-  // --------------------------------------------------------------------------
-  // B. FACADES AROUND THE 16-VERTEX ANNEX FOOTPRINT
-  // --------------------------------------------------------------------------
-  // e05: Long NW courtyard wall facing Music Building (L = 36.46 m) with covered West courtyard entrance alcove
-  decorateAnnexWall(5, { endPiers: true, pierW: 1.50, alcoveS: 8.8, alcoveW: 4.4, seed: 101 });
-
-  // e06: North end facade facing North Music/Art courtyard (L = 23.00 m) with covered North courtyard entrance alcove
-  decorateAnnexWall(6, { endPiers: true, pierW: 1.55, alcoveS: 11.5, alcoveW: 4.6, seed: 113 });
-
-  // e07: Long East facade facing Art Building (L = 41.35 m)
-  decorateAnnexWall(7, { endPiers: true, pierW: 1.55, seed: 127 });
-
-  // e09: SE East-facing wing wall (L = 14.30 m) with covered side entrance alcove
-  decorateAnnexWall(9, { endPiers: true, pierW: 1.25, alcoveS: 7.15, alcoveW: 3.6, seed: 139 });
-
-  // e10: South step wall (L = 8.34 m)
-  decorateAnnexWall(10, { endPiers: false, seed: 149 });
-
-  // e11: South-east projecting flank (L = 6.64 m)
-  decorateAnnexWall(11, { endPiers: false, seed: 157 });
-
-  // e12: South end facade facing South Music/Art courtyard (L = 18.11 m) with covered South courtyard entrance alcove
-  decorateAnnexWall(12, { endPiers: true, pierW: 1.45, alcoveS: 9.05, alcoveW: 4.4, seed: 163 });
-
-  // e13: Long SW courtyard wall facing Music Building South courtyard (L = 22.02 m)
-  decorateAnnexWall(13, { endPiers: true, pierW: 1.45, seed: 173 });
-
-  // Bridge neck north & south faces (e00: 5.69 m, e14: 5.83 m); e15 touches Music Building so leave flush & clean
-  for (const [idx, seed] of [[0, 181], [14, 191]]) {
-    const [a, b] = edge(idx);
-    const L = edgeLen(idx);
-    B.edgeBox(a, b, 0.35, L - 0.35, 0.56, 1.32, 0.01, 0.08, C.brick);
-    B.addWindowBand(a, b, 0.85, L - 0.85, 1.42, 3.22, {
-      bayW: 2.1, frameCol: C.frame, glassCol: C.glass, shadeCol: C.eyebrow,
-      sillCol: C.plinth, glowBase: 0.45, eyebrow: true, eyebrowD: 0.38, ribbon: true, seed,
-    });
-    B.addWindowBand(a, b, 0.85, L - 0.85, 4.92, 6.88, {
-      bayW: 2.1, frameCol: C.frame, glassCol: C.glass, shadeCol: C.eyebrow,
-      sillCol: C.plinth, glowBase: 0.45, eyebrow: true, eyebrowD: 0.38, ribbon: true, seed: seed + 5,
-    });
-  }
-
-  // Small mechanical jog walls e01..e04: continue terracotta brick base course cleanly
-  for (const idx of [1, 2, 3, 4]) {
-    const [a, b] = edge(idx);
-    const L = edgeLen(idx);
-    B.edgeBox(a, b, 0.05, L - 0.05, 0.56, 1.32, 0.01, 0.075, C.brick);
-  }
-
-  // --------------------------------------------------------------------------
-  // C. SUBTLE ROOFTOP ACOUSTIC MECHANICAL PENTHOUSE SCREENS
-  // --------------------------------------------------------------------------
+  // West face of South wing (e13: L = 22.02 m) — modest punched studio windows seen in music-building.jpg
   {
-    const yRoof = H - 0.50;
-    const screens = [
-      { u0: -4.2, u1: 8.6, v0: -25.0, v1: -13.5, h: 2.05 }, // North wing acoustic screen enclosure
-      { u0: -8.8, u1: 1.6, v0: 12.0, v1: 23.0, h: 1.85 },   // South wing acoustic screen enclosure
-    ];
-    for (const sc of screens) {
-      const topY = yRoof + sc.h;
-      const t = 0.14;
-      // Perimeter acoustic screen walls
-      B.box(sc.u0, sc.u1, yRoof, topY, sc.v0, sc.v0 + t, C.louverFrame);
-      B.box(sc.u0, sc.u1, yRoof, topY, sc.v1 - t, sc.v1, C.louverFrame);
-      B.box(sc.u0, sc.u0 + t, yRoof, topY, sc.v0 + t, sc.v1 - t, C.louverFrame);
-      B.box(sc.u1 - t, sc.u1, yRoof, topY, sc.v0 + t, sc.v1 - t, C.louverFrame);
-      // Dark top cap rail
-      B.box(sc.u0 - 0.05, sc.u1 + 0.05, topY, topY + 0.09, sc.v0 - 0.05, sc.v0 + t + 0.05, C.coping);
-      B.box(sc.u0 - 0.05, sc.u1 + 0.05, topY, topY + 0.09, sc.v1 - t - 0.05, sc.v1 + 0.05, C.coping);
-      B.box(sc.u0 - 0.05, sc.u0 + t + 0.05, topY, topY + 0.09, sc.v0 + t, sc.v1 - t, C.coping);
-      B.box(sc.u1 - t - 0.05, sc.u1 + 0.05, topY, topY + 0.09, sc.v0 + t, sc.v1 - t, C.coping);
-      // Crisp horizontal acoustic louver slats on exterior faces
-      for (let k = 0; k < 5; k++) {
-        const sy = yRoof + 0.24 + k * ((sc.h - 0.42) / 4);
-        B.box(sc.u0 - 0.05, sc.u1 + 0.05, sy, sy + 0.08, sc.v0 - 0.06, sc.v0, C.louverSlat);
-        B.box(sc.u0 - 0.05, sc.u1 + 0.05, sy, sy + 0.08, sc.v1, sc.v1 + 0.06, C.louverSlat);
-        B.box(sc.u0 - 0.06, sc.u0, sy, sy + 0.08, sc.v0, sc.v1, C.louverSlat);
-        B.box(sc.u1, sc.u1 + 0.06, sy, sy + 0.08, sc.v0, sc.v1, C.louverSlat);
-      }
-      // Tucked rooftop HVAC equipment casings inside the acoustic screen
-      const midU = (sc.u0 + sc.u1) * 0.5;
-      const midV = (sc.v0 + sc.v1) * 0.5;
-      B.box(sc.u0 + 1.4, midU - 0.5, yRoof, topY - 0.30, sc.v0 + 1.6, midV + 1.4, C.hvac);
-      B.box(midU + 0.5, sc.u1 - 1.4, yRoof, topY - 0.45, midV - 1.2, sc.v1 - 1.6, C.hvac);
-    }
+    const [a, b] = edge(13);
+    const L = edgeLen(13);
+    B.addWindowBand(a, b, 2.2, L - 8.0, 1.35, 3.05, {
+      bayW: 3.4, winW: 1.55, frameCol: C.whiteFrame, glassCol: C.glass, shadeCol: C.eyebrow,
+      sillCol: C.plinth, eyebrow: false, glowBase: 0.42, seed: 173,
+    });
+    B.addWindowBand(a, b, L - 7.5, L - 1.4, 5.10, 6.75, {
+      bayW: 3.0, winW: 1.45, frameCol: C.whiteFrame, glassCol: C.glass, shadeCol: C.eyebrow,
+      sillCol: C.plinth, eyebrow: false, glowBase: 0.42, seed: 177,
+    });
+  }
+  // Subtle understated service/practice openings on unseen East (e07) & North (e06) faces of rehearsal hall
+  {
+    const [a6, b6] = edge(6);
+    B.addWindowBand(a6, b6, 3.5, edgeLen(6) - 3.5, 5.40, 7.00, {
+      bayW: 4.0, winW: 1.80, frameCol: C.frame, glassCol: C.glass, shadeCol: C.eyebrow,
+      sillCol: C.plinth, eyebrow: false, glowBase: 0.35, seed: 113,
+    });
+    const [a7, b7] = edge(7);
+    B.addWindowBand(a7, b7, 4.0, edgeLen(7) - 4.0, 5.40, 7.00, {
+      bayW: 4.6, winW: 1.80, frameCol: C.frame, glassCol: C.glass, shadeCol: C.eyebrow,
+      sillCol: C.plinth, eyebrow: false, glowBase: 0.35, seed: 127,
+    });
   }
 
   return B.finalize(outerW);
