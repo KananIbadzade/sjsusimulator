@@ -41,6 +41,7 @@ import uchidaHall from './uchida_hall.js';
 import boccardoGate from './boccardo_gate.js';
 import paseoFountain from './paseo_fountain.js';
 import studentWellness from './student_wellness.js';
+import northParkingGarage from './north_parking_garage.js';
 import healthBuilding from './health_building.js';
 import associatedStudentsHouse from './associated_students_house.js';
 import sweeneyHall from './sweeney_hall.js';
@@ -93,6 +94,7 @@ export const LANDMARKS = {
   w25774691: boccardoBusinessCenter, // Boccardo Business Center (BBC)
   w467837309: scienceBuilding, // Science Building (SCI)
   w411545037: studentWellness, // Student Wellness Center (SWC)
+  r13509190: northParkingGarage, // North Parking Garage (NPG); the Student Services Center is its ground floor
   w25774724: healthBuilding, // Health Building (HB)
   w372288906: associatedStudentsHouse, // Associated Students House (ASH)
   r22496: sweeneyHall,         // Sweeney Hall (SH) + open courtyard & tunnels
