@@ -22,6 +22,7 @@ import industrialStudies from './industrial_studies.js';
 import corporationYardTrades from './corporation_yard_trades.js';
 import studentUnion from './student_union.js';
 import internationalHouse from './international_house.js';
+import diningCommons from './dining_commons.js';
 import isb from './isb.js';
 import srac from './srac.js';
 import cefcuStadium, { spartanAthletics } from './cefcu_stadium.js';
@@ -76,6 +77,7 @@ export const LANDMARKS = {
   w25790942: corporationYardTrades, // Corporation Yard Trades Building (CYB)
   w25774831: studentUnion,   // Diaz Compean Student Union (SU)
   w359599137: internationalHouse, // International House (IH)
+  w25774754: diningCommons,  // Dining Commons (DC)
   w1078071070: isb,          // Interdisciplinary Science Building (ISB)
   w1078136775: srac,         // Spartan Recreation and Aquatic Center (SRAC) + connected Aquatics Complex
   w1078136776: null,         // SRAC North Aquatics Pavilion (modeled inside srac)
