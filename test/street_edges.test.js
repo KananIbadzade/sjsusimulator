@@ -6,6 +6,7 @@ import { makeHeightField } from '../src/terrain.js';
 import { buildBuildings } from '../src/buildings.js';
 import { LANDMARKS, buildLandmarks } from '../src/landmarks/index.js';
 import { buildPathGeometry } from '../src/paths_geom.js';
+import { buildTrees } from '../src/trees.js';
 import { planStreetEdges, bars } from '../src/street_edges.js';
 import { palette } from '../src/look.js';
 import { inside } from '../src/geom.js';
@@ -104,6 +105,13 @@ test('one crosswalk for each foot crossing, its bars on the road and apart from 
   assert.ok(all.flat(2).every(p => streets.find(...p)?.kind === 'road'));
   const mid = b => [0, 1].map(h => b.reduce((s, p) => s + p[h], 0) / 4);
   all.forEach((a, i) => all.slice(i + 1).forEach(b => a.forEach(p => b.forEach(q => { if (Math.hypot(p[0][0] - q[0][0], p[0][1] - q[0][1]) < 6) assert.ok(!inside([q], ...mid(p)) && !p.some(c => inside([q], ...c))); }))));
+});
+
+test('trees stand clear of roads and ramps, and every tree off the streets is unchanged', () => {
+  const list = edges => { const out = []; const m = new THREE.Matrix4(), c = new THREE.Color(); buildTrees(data, heightAt, buildings, { blocked: () => false }, edges).group.children.forEach((q, i) => { if (i % 2) return; for (let k = 0; k < q.count; k++) { q.getMatrixAt(k, m); q.getColorAt(k, c); out.push([m.elements[12], m.elements[14], m.elements.join() + c.getHex()]); } }); return out; };
+  const a = list(null), b = list(streets), off = t => !streets.find(t[0], t[1]), B = new Set(b.filter(off).map(t => t[2])), A = a.filter(off);
+  assert.equal(b.filter(t => streets.find(t[0], t[1])?.kind === 'road').length, 0);
+  assert.ok(A.length > 10000 && A.length === B.size && A.every(t => B.has(t[2])));
 });
 
 test('nothing changes away from the streets', () => {
