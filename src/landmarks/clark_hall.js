@@ -1,14 +1,34 @@
 // landmarks/clark_hall.js: Robert D. Clark Hall (CL, OSM w411542659).
 //
-// Built from real ground-level and aerial photos of SJSU's Robert D. Clark Hall (opened 1982 as Clark Library,
-// renovated 2006): monolithic light California architectural concrete with 8 double-stepped 45-degree chamfered
-// corner towers (each topped by a proud square overhanging cornice cap with a crisp recessed corner shadow
-// notch), three stacked sawtooth sloped solar-bay glass & silver-grey ribbed sun-shade tiers on Floors 2-4,
-// a recessed 5th-floor concrete loggia with rhythmic structural piers, a four-sided Spanish terracotta
-// barrel-tile mansard roof crown, two louvered rooftop mechanical penthouses, and the projecting south
-// terracotta-roofed entrance pavilion facing the Rose Garden and Victory Salute.
-// Mapped onto the 28-vertex OSM footprint in its native campus-grid frame (~ -30.7 deg), merged into ONE
-// vertex-colored mesh sharing solidMaterial(true) (1 draw call, <= 20k triangles, warm lit night windows).
+// Sources seen:
+// - data-images/main-campus/CL/ground-front.jpg (Wikimedia Commons DSC03919, Daderot, CC0, 2012-02-02): SW corner
+//   towers, overhanging square caps with corner shadow notches, slit windows, SW exterior stairs & railings, west end
+//   3-tier projecting dark-glass bays & ground greenhouse canopy, terracotta mansard above west outer tower, south
+//   entrance pavilion.
+// - SJSU Events Calendar photo (localist-images.azureedge.net/.../7607ea0cb893b570ff59cd1f330d3d05d06f51c3.jpg):
+//   elevated full south facade showing 8-bay 5th-floor loggia, south & west terracotta mansards, two south rooftop
+//   mechanical penthouses, 3 sawtooth solar-bay tiers (Tier 3 stops at pavilion east edge), and south pavilion.
+// - Calisphere / SJSU Special Collections (calisphere.org/clip/500x500/19256/27e558b51badec0f9ec130d3fc9f2620,
+//   Choice March 1984 cover): close-up south facade & terracotta pavilion, confirming vertical Floor 2 windows above
+//   the pavilion (no Tier 3 angled glass or Canopy 1 there) and east ground-floor storefront piers.
+// - data-images/main-campus/CL/clark-hall.jpg, ADM/administration.jpg, ENG/engineering.jpg, and
+//   data-images/details/benches-tables-fountains/clark-hall-tables.jpg: overhead roof solar panel layout, flat north
+//   parapet (no north mansard), SE & SW exterior stairs.
+//   Note: Concept3D overhead maps/details README depict a single continuous sloped blue glass canopy on the south face;
+//   real photos and LiDAR show three stacked sawtooth solar-bay tiers instead, so the model matches real life.
+//
+// Measured (USGS 3DEP 2020 LiDAR, above local ground):
+// - 4 tall inner corner towers: 24.10 m (SW 24.11, SE 24.15, NW 24.02, NE 24.14)
+// - 4 outer corner towers & east/west outer wings: 16.90 m (16.86-17.00)
+// - Floor 5 loggia eave / mansard base: 19.65 m; main flat roof deck: 21.05 m; mansard ridge / north parapet: 22.85 m
+// - 4 rooftop mechanical penthouses (NW, NE, SW, SE): 24.35-24.55 m; south-center roof box: 22.45 m
+// - South pavilion roof: 3.95 m front eave sloping to 6.05 m at main wall
+// - North facade: straight vertical wall at v = -19.55 with horizontal spandrels at ~5, 9, 13, 17, 20-23 m (no canopy)
+//
+// Inferred (not directly seen in ground photos):
+// - North facade window & pier rhythm (matched to LiDAR spandrel elevations and 8-bay campus structural grid)
+// - East end bay glazing (mirrored from west end photo + LiDAR) and NW/NE exterior corner exit landings
+// - Exact north-half mechanical penthouse louver orientation and individual solar panel row spacing.
 
 export default function clarkHall({ THREE, building, paint, mergeGeometries, material }) {
   const [x0, z0, x1, z1] = building.box;
@@ -28,27 +48,28 @@ export default function clarkHall({ THREE, building, paint, mergeGeometries, mat
     return [dx * cosT + dz * sinT, -dx * sinT + dz * cosT];
   };
 
-  // Architectural palette calibrated from SJSU Clark Hall photos (Wikimedia DSC03919 + SJSU Concept3D DJI_0050 +
-  // Victory Salute ground view) and harmonized with look.js natural Silicon Valley daylight.
+  // Palette calibrated from DSC03919, SJSU south elevation photo, and Calisphere close-up.
   const C = {
-    conc: '#d6d3cb',        // warm light California board-formed concrete (corner towers, loggia, piers, fascia)
-    concLight: '#e3e0d9',   // sunlit upper concrete cornice / coping trim
-    concDark: '#b7b4ac',    // formwork reveal bands, recessed concrete jambs & shaded beams
-    concShadow: '#5e5d59',  // deep recessed triangular corner-cap shadow pockets & dark overhangs
+    conc: '#d9d6ce',        // pale California board-formed architectural concrete
+    concLight: '#e3e0d8',   // sunlit upper coping / fascia edge
+    concDark: '#bbb8b0',    // formwork lift joints, recessed concrete jambs & shaded beams
+    concShadow: '#5a5955',  // deep recessed triangular corner-cap shadow pockets & deep soffits
     base: '#b0ada5',        // sunk concrete foundation plinth
-    tile: '#df9064',        // sun-baked California peach-terracotta Spanish barrel-tile mansard & entrance roof
-    tileRib: '#c7774c',     // terracotta barrel-tile flute ribs for crisp tile rhythm
-    tileTrim: '#57463d',    // dark bronze-brown drip eave gutter strip beneath terracotta tiles
-    canopy: '#b6bfc6',      // upward-facing sunlit silver-grey ribbed sloped solar canopies (reflects sky)
-    canopyRib: '#5c646c',   // anodized charcoal standing-seam ribs across sloped canopies
-    glassMirror: '#4b5f68', // downward-sloping reflective bronze-slate tinted glass fascia
-    glassVision: '#263541', // recessed dark-tinted vision windows (glow warmly at night)
-    mullion: '#2a3036',     // dark bronze-charcoal window mullions, drip edges, lettering bar
-    rail: '#eceae4',        // crisp white exterior metal stair railings between corner towers
-    roof: '#9d9c96',        // flat upper roof membrane inside the terracotta mansard
-    mech: '#b8bcc0',        // rooftop corrugated metal mechanical penthouses
-    mechRib: '#9aa0a6',     // vertical panel ribs on mechanical penthouses
-    vent: '#4f565d',        // mechanical louver grilles & angled intake hoods
+    tile: '#df9064',        // warm California peach-terracotta Spanish barrel-tile mansard & entrance roof
+    tileRib: '#c7774c',     // terracotta barrel-tile flute ribs
+    tileTrim: '#57463d',    // dark bronze-brown eave drip strip beneath terracotta tiles
+    canopy: '#b8c1c8',      // upward-facing sunlit silver-grey standing-seam solar canopies
+    canopyRib: '#5c646c',   // charcoal standing-seam ribs across sloped canopies
+    glassMirror: '#445660', // downward-sloping reflective bronze-slate tinted glass
+    glassVision: '#24323d', // recessed dark-tinted vision windows (warm night glow)
+    mullion: '#2a3036',     // dark bronze-charcoal window mullions, drip noses, lettering bar
+    rail: '#eceae4',        // crisp white exterior metal stair railings & support columns
+    roof: '#9b9a94',        // flat upper roof membrane inside the mansard/parapet
+    mech: '#aeb3b8',        // rooftop corrugated metal mechanical penthouses
+    mechRib: '#93999f',     // vertical panel ribs on mechanical penthouses
+    vent: '#4b5259',        // mechanical louver grilles & angled intake hoods
+    solar: '#233349',       // rooftop photovoltaic solar panel arrays
+    solarFrame: '#455467',  // solar array rack trim / module seams
   };
 
   const parts = [];
@@ -106,35 +127,44 @@ export default function clarkHall({ THREE, building, paint, mergeGeometries, mat
   prismUV(ringUV, -0.85, 0.28, C.base);
 
   // ============================================================================
-  // 2. CENTRAL BUILDING CORE & 5TH-FLOOR STRUCTURAL MASS
-  //    Height calibration from building.h = 22.2 m and photos:
-  //    - Ground (Floor 1):       0.28 ..  4.05 m
-  //    - Floors 2-4 solar bays:  4.05 .. 13.70 m (3 stacked sawtooth tiers)
-  //    - Floor 5 loggia:        13.70 .. 16.80 m (recessed windows + concrete piers)
-  //    - Terracotta mansard:    16.80 .. 19.95 m (4-sided sloped Spanish tile roof)
-  //    - Outer corner towers:    0.28 .. 16.65 m (west & east outer flanking towers)
-  //    - Inner tall towers:      0.28 .. 22.20 m (4 monolithic stair/elevator shafts)
+  // 2. CENTRAL BUILDING CORE & MEASURED 2020 LIDAR ELEVATIONS
+  //    - Ground (Floor 1):       0.28 ..  4.50 m
+  //    - Floors 2-4:             4.50 .. 16.55 m (3 x ~4.0 m stories)
+  //    - Outer flanking towers:  0.28 .. 16.90 m (LiDAR 16.86-17.00 m)
+  //    - Floor 5 loggia:        16.55 .. 19.65 m (rises above outer towers!)
+  //    - Terracotta mansard:    19.65 .. 22.85 m (S, W, E slopes; flat N parapet)
+  //    - Main flat roof deck:   21.05 m (sits recessed inside the 22.85 m rim)
+  //    - Tall inner towers:      0.28 .. 24.10 m (LiDAR 24.02-24.15 m)
   // ============================================================================
-  const H_LOGGIA_BOT = 13.70;
-  const H_EAVE = 16.80;
-  const H_RIDGE = 19.95;
-  const H_OUTER_TOWER = 16.65;
-  const H_TALL_TOWER = 22.2;
+  const H_LOGGIA_BOT = 16.55;
+  const H_OUTER_TOWER = 16.90;
+  const H_EAVE = 19.65;
+  const H_ROOF = 21.05;
+  const H_RIDGE = 22.85;
+  const H_TALL_TOWER = 24.10;
 
-  // Recessed core behind the 4 facades (leaves deep shadow pockets inside the sawtooth bays & 5th-floor loggia).
-  box(-35.6, 35.6, 0.28, H_EAVE, -18.2, 19.8, C.concDark);
-  // East & West recessed bay cores connecting the central block out toward u = +-40.5.
-  box(-40.5, -35.6, 0.28, H_EAVE, -7.2, 7.2, C.concDark);
-  box(35.6, 40.5, 0.28, H_EAVE, -7.2, 7.2, C.concDark);
-  // Upper mansard attic core & flat roof deck inside the 4-sided terracotta skirt.
-  box(-33.4, 33.4, H_EAVE - 0.1, H_RIDGE - 0.12, -17.3, 19.1, C.concDark);
-  box(-33.2, 33.2, H_RIDGE - 0.16, H_RIDGE - 0.02, -17.1, 18.9, C.roof);
+  // Recessed core behind the 4 facades (split into N-S and E-W blocks so nothing clips the 45-deg tower chamfers).
+  box(-28.2, 28.2, 0.28, H_EAVE, -18.4, 20.65, C.concDark);
+  box(-35.6, 35.6, 0.28, H_EAVE, -14.8, 14.8, C.concDark);
+  // East & West outer wing cores kept behind the recessed end ground-floor glazing (u = +-40.45..40.65).
+  box(-40.3, -35.6, 0.28, H_OUTER_TOWER - 0.14, -7.2, 7.2, C.concDark);
+  box(-41.0, -35.6, H_OUTER_TOWER - 0.16, H_OUTER_TOWER - 0.02, -7.1, 7.1, C.roof);
+  box(35.6, 40.3, 0.28, H_OUTER_TOWER - 0.14, -7.2, 7.2, C.concDark);
+  box(35.6, 41.0, H_OUTER_TOWER - 0.16, H_OUTER_TOWER - 0.02, -7.1, 7.1, C.roof);
+  // Upper mansard attic enclosure & flat roof membrane inside the S/W/E terracotta slopes and N parapet.
+  box(-33.6, 33.6, H_EAVE - 0.1, H_ROOF - 0.06, -18.9, 19.8, C.concDark);
+  box(-33.5, 33.5, H_ROOF - 0.10, H_ROOF, -18.85, 19.75, C.roof);
+  // Inner parapet curb walls backing the sloped mansard ridges down to the 21.05 m flat roof deck.
+  box(-33.7, 33.7, H_ROOF, H_RIDGE - 0.04, 19.65, 20.05, C.concDark); // south inner mansard back
+  box(-33.7, -33.3, H_ROOF, H_RIDGE - 0.04, -18.8, 19.8, C.concDark); // west inner mansard back
+  box(33.3, 33.7, H_ROOF, H_RIDGE - 0.04, -18.8, 19.8, C.concDark);   // east inner mansard back
 
   // ============================================================================
-  // 3. EIGHT CHAMFERED BRUTALIST CORNER TOWERS (4 tall inner + 4 shorter outer)
-  //    Each tower has a bold 45-degree chamfered outer corner topped by a proud
-  //    full-square overhanging cornice cap, forming Clark Hall's signature deep
-  //    recessed triangular corner shadow notch (wiki_clark_dsc03919.jpg).
+  // 3. EIGHT CHAMFERED CONCRETE CORNER TOWERS (4 tall inner + 4 shorter outer)
+  //    Matched to ground-front.jpg (DSC03919) & SJSU south elevation photo:
+  //    45-degree chamfered outer corner, monolithic overhanging square cap
+  //    forming the deep dark triangular corner shadow notch, crisp narrow stair
+  //    slit windows tucked in the inner corner, subtle formwork lift joints.
   // ============================================================================
   function chamferTower(u0, u1, v0, v1, h, cornerSignU, cornerSignV, cham, capH, isTall) {
     const cU = cornerSignU > 0 ? u1 : u0;
@@ -162,10 +192,8 @@ export default function clarkHall({ THREE, building, paint, mergeGeometries, mat
     // Main chamfered concrete monolith shaft up to underside of overhanging square cap.
     prismUV(pts, 0.25, h - capH, C.conc);
 
-    // Deep dark recessed triangular corner shadow pocket directly beneath the overhanging square cap!
-    // Sits flush against the 45-degree chamfer face and rises 0.55 m under the cap soffit so the dark
-    // triangular shadow notch reads crisply from every angle (exact match to DSC03919 & crop_sw_pavilion).
-    const capOver = 0.28;
+    // Overhanging full-square monolithic concrete cap & deep shaded corner shadow pocket.
+    const capOver = 0.26;
     const capU0 = cornerSignU < 0 ? u0 - capOver : u0;
     const capU1 = cornerSignU > 0 ? u1 + capOver : u1;
     const capV0 = cornerSignV < 0 ? v0 - capOver : v0;
@@ -173,348 +201,482 @@ export default function clarkHall({ THREE, building, paint, mergeGeometries, mat
     const capCU = cornerSignU > 0 ? capU1 : capU0;
     const capCV = cornerSignV > 0 ? capV1 : capV0;
 
-    // Dark shaded soffit triangle directly beneath the overhanging corner cap (offset clear of chamfer wall
-    // to prevent any coplanar z-fighting while keeping the crisp triangular shadow notch seen in DSC03919).
+    // Deep dark recessed triangular shadow soffit directly beneath the overhanging square cap.
     const notchPts = [
       [capCU - cornerSignU * 0.04, capCV - cornerSignV * 0.04],
       [cU - cornerSignU * (cham - 0.06), capCV - cornerSignV * 0.04],
       [capCU - cornerSignU * 0.04, cV - cornerSignV * (cham - 0.06)],
     ];
-    prismUV(notchPts, h - capH - 0.10, h - capH - 0.01, C.concShadow);
+    prismUV(notchPts, h - capH - 0.14, h - capH - 0.01, C.concShadow);
 
-    // Proud full-square overhanging top concrete cap / parapet block.
+    // Flush monolithic overhanging square cap (no protruding bright collar, matching DSC03919).
     box(capU0, capU1, h - capH, h, capV0, capV1, C.conc);
-    // Crisp sunlit coping rim & recessed flat roof inset on top of tower.
-    box(capU0 - 0.04, capU1 + 0.04, h - 0.16, h + 0.04, capV0 - 0.04, capV1 + 0.04, C.concLight);
-    box(u0 + 0.45, u1 - 0.45, h - 0.06, h + 0.06, v0 + 0.45, v1 - 0.45, C.roof);
+    // Subtle recessed flat roof membrane inside the tower parapet rim.
+    box(u0 + 0.45, u1 - 0.45, h - 0.08, h + 0.02, v0 + 0.45, v1 - 0.45, C.roof);
 
-    // Horizontal board-formed concrete formwork lift seams wrapping the chamfered shaft (seen in DSC03919).
-    for (let y = 3.7; y < h - capH - 0.8; y += 3.4) {
+    // Subtle horizontal board-formed concrete formwork lift seams (restrained to match DSC03919).
+    for (let y = 4.2; y < h - capH - 0.6; y += 4.0) {
       prismUV(pts.map(([u, v]) => [
-        u === u0 ? u - 0.025 : u === u1 ? u + 0.025 : u + cornerSignU * 0.018,
-        v === v0 ? v - 0.025 : v === v1 ? v + 0.025 : v + cornerSignV * 0.018,
-      ]), y, y + 0.065, C.concDark);
+        u === u0 ? u - 0.015 : u === u1 ? u + 0.015 : u + cornerSignU * 0.012,
+        v === v0 ? v - 0.015 : v === v1 ? v + 0.015 : v + cornerSignV * 0.012,
+      ]), y, y + 0.042, C.concDark);
     }
 
     if (isTall) {
-      // Narrow vertical dark stairwell slit windows on the inner stepped return wall (seen in DSC03919).
+      // Narrow vertical dark stairwell slit windows tucked tightly near the inner re-entrant corner (DSC03919).
       const innerFaceU = cornerSignU > 0 ? u1 + 0.02 : u0 - 0.02;
-      const slitU0 = cornerSignU > 0 ? innerFaceU - 0.04 : innerFaceU - 0.05;
-      const slitU1 = cornerSignU > 0 ? innerFaceU + 0.05 : innerFaceU + 0.04;
-      const sv = cornerSignV > 0 ? v0 + 1.20 : v1 - 1.20;
-      for (const wy of [4.8, 8.6, 12.4, 16.2]) {
-        box(slitU0, slitU1, wy, wy + 1.48, sv - 0.34, sv + 0.34, C.glassVision, 0.85);
+      const slitU0 = cornerSignU > 0 ? innerFaceU - 0.04 : innerFaceU - 0.04;
+      const slitU1 = cornerSignU > 0 ? innerFaceU + 0.04 : innerFaceU + 0.04;
+      const sv = cornerSignV > 0 ? v0 + 0.58 : v1 - 0.58;
+      for (const wy of [6.0, 10.0, 14.0, 18.0]) {
+        box(slitU0, slitU1, wy, wy + 1.25, sv - 0.22, sv + 0.22, C.glassVision, 0.85);
       }
-      // Subtle rooftop lightning rod / mast (visible on SW and SE tall towers in photos).
-      cyl((u0 + u1) / 2 - cornerSignU * 0.7, (v0 + v1) / 2, 0.05, h, h + 2.2, 6, C.mullion);
+      // Rooftop lightning rod / mast (visible on SW and SE tall towers in DSC03919 & SJSU photo).
+      cyl((u0 + u1) / 2 - cornerSignU * 0.6, (v0 + v1) / 2, 0.045, h, h + 2.3, 6, C.mullion);
     } else {
-      // Small square upper punch window on the outer tower face (clearly visible on SW-West tower in DSC03919!).
+      // Small square upper punch window near the inner edge of the outer tower face (visible on SW-W in DSC03919).
       const winFaceV = cornerSignV > 0 ? v1 : v0;
-      const wa = cornerSignV > 0 ? winFaceV - 0.04 : winFaceV - 0.08;
-      const wb = cornerSignV > 0 ? winFaceV + 0.08 : winFaceV + 0.04;
-      const wu = (u0 + u1) / 2 + cornerSignU * 0.55;
-      box(wu - 0.65, wu + 0.65, 11.9, 13.15, wa, wb, C.mullion);
-      box(wu - 0.52, wu + 0.52, 12.02, 13.03, cornerSignV > 0 ? wb - 0.04 : wa - 0.02, cornerSignV > 0 ? wb + 0.02 : wa + 0.04, C.glassVision, 0.9);
+      const wa = cornerSignV > 0 ? winFaceV - 0.04 : winFaceV - 0.07;
+      const wb = cornerSignV > 0 ? winFaceV + 0.07 : winFaceV + 0.04;
+      const wu = cornerSignU < 0 ? u1 - 1.65 : u0 + 1.65;
+      box(wu - 0.55, wu + 0.55, 12.65, 13.75, wa, wb, C.mullion);
+      box(wu - 0.44, wu + 0.44, 12.76, 13.64, cornerSignV > 0 ? wb - 0.03 : wa - 0.02, cornerSignV > 0 ? wb + 0.02 : wa + 0.03, C.glassVision, 0.9);
     }
   }
 
-  // Four Tall Inner Corner Towers (H = 22.2 m, wide 2.15 m chamfer + proud 1.45 m square cap)
-  chamferTower(-35.95, -27.85, 14.80, 22.30, H_TALL_TOWER, -1, 1, 2.15, 1.45, true);    // SW tall tower
-  chamferTower(27.95, 35.95, 15.20, 22.15, H_TALL_TOWER, 1, 1, 2.15, 1.45, true);       // SE tall tower
-  chamferTower(-36.02, -27.55, -22.05, -14.80, H_TALL_TOWER, -1, -1, 2.15, 1.45, true); // NW tall tower
-  chamferTower(27.45, 36.28, -22.02, -14.80, H_TALL_TOWER, 1, -1, 2.15, 1.45, true);    // NE tall tower
+  // Four Tall Inner Corner Towers (H = 24.10 m, 2.20 m chamfer + 1.60 m square cap)
+  chamferTower(-35.95, -27.85, 14.80, 22.30, H_TALL_TOWER, -1, 1, 2.20, 1.60, true);    // SW tall tower
+  chamferTower(27.95, 35.95, 15.20, 22.15, H_TALL_TOWER, 1, 1, 2.20, 1.60, true);       // SE tall tower
+  chamferTower(-36.02, -27.55, -22.05, -14.80, H_TALL_TOWER, -1, -1, 2.20, 1.60, true); // NW tall tower
+  chamferTower(27.45, 36.28, -22.02, -14.80, H_TALL_TOWER, 1, -1, 2.20, 1.60, true);    // NE tall tower
 
-  // Four Shorter Outer Flanking Corner Towers (H = 16.65 m, 1.95 m chamfer + proud 1.22 m square cap)
-  chamferTower(-43.45, -35.90, 7.15, 14.85, H_OUTER_TOWER, -1, 1, 1.95, 1.22, false);   // SW-West outer tower
-  chamferTower(-43.58, -36.00, -15.25, -7.10, H_OUTER_TOWER, -1, -1, 1.95, 1.22, false); // NW-West outer tower
-  chamferTower(35.90, 43.58, 7.20, 15.24, H_OUTER_TOWER, 1, 1, 1.95, 1.22, false);      // SE-East outer tower
-  chamferTower(36.25, 43.48, -15.22, -7.12, H_OUTER_TOWER, 1, -1, 1.95, 1.22, false);   // NE-East outer tower
+  // Four Shorter Outer Flanking Corner Towers (H = 16.90 m, 1.95 m chamfer + 1.32 m square cap)
+  chamferTower(-43.45, -35.90, 7.15, 14.85, H_OUTER_TOWER, -1, 1, 1.95, 1.32, false);   // SW-West outer tower
+  chamferTower(-43.58, -36.00, -15.25, -7.10, H_OUTER_TOWER, -1, -1, 1.95, 1.32, false); // NW-West outer tower
+  chamferTower(35.90, 43.58, 7.20, 15.24, H_OUTER_TOWER, 1, 1, 1.95, 1.32, false);      // SE-East outer tower
+  chamferTower(36.25, 43.48, -15.22, -7.12, H_OUTER_TOWER, 1, -1, 1.95, 1.32, false);   // NE-East outer tower
 
-  // Open white-metal exterior stair-landing balconies tucked into the corner steps (seen in DSC03919 & crop_se_tower!).
-  function cornerStairRail(u0, u1, v0, v1, baseY) {
-    // Concrete landing slab + slim open white metal corner posts & 3 horizontal rail bars
-    box(u0, u1, baseY - 0.30, baseY, v0, v1, C.concDark);
-    const posts = [[u0 + 0.05, v0 + 0.05], [u1 - 0.05, v0 + 0.05], [u0 + 0.05, v1 - 0.05], [u1 - 0.05, v1 - 0.05]];
-    for (const [pu, pv] of posts) {
-      box(pu - 0.04, pu + 0.04, baseY, baseY + 1.08, pv - 0.04, pv + 0.04, C.rail);
-    }
-    for (const dy of [0.36, 0.70, 1.04]) {
+  // ============================================================================
+  // 3B. EXTERIOR CORNER STAIRS & WHITE METAL RAILINGS
+  //     Matched to DSC03919 (SW corner) & clark-hall-tables.jpg (SE corner):
+  //     - Upper 2nd-floor recessed exit door + small white-railed balcony on a
+  //       slim white column against the outer tower return.
+  //     - Lower raised concrete/steel landing supported on white columns (open
+  //       underneath for bike parking) with white horizontal-bar rails and a
+  //       sloped exterior stair run descending to the south walk.
+  // ============================================================================
+  function horizontalRail(u0, u1, v0, v1, baseY, sides) {
+    // sides: { n, s, w, e } booleans for which edges get horizontal bars
+    const h = 1.06;
+    const postSet = new Set();
+    const addPost = (u, v) => {
+      const key = `${Math.round(u * 20)},${Math.round(v * 20)}`;
+      if (postSet.has(key)) return;
+      postSet.add(key);
+      box(u - 0.035, u + 0.035, baseY, baseY + h, v - 0.035, v + 0.035, C.rail);
+    };
+    if (sides.n) { addPost(u0 + 0.04, v0 + 0.04); addPost(u1 - 0.04, v0 + 0.04); }
+    if (sides.s) { addPost(u0 + 0.04, v1 - 0.04); addPost(u1 - 0.04, v1 - 0.04); }
+    if (sides.w) { addPost(u0 + 0.04, v0 + 0.04); addPost(u0 + 0.04, v1 - 0.04); }
+    if (sides.e) { addPost(u1 - 0.04, v0 + 0.04); addPost(u1 - 0.04, v1 - 0.04); }
+    for (const dy of [0.24, 0.50, 0.76, 1.02]) {
       const y = baseY + dy;
-      box(u0, u1, y - 0.03, y + 0.03, v1 - 0.07, v1, C.rail);
-      box(u0, u1, y - 0.03, y + 0.03, v0, v0 + 0.07, C.rail);
-      box(u0, u0 + 0.07, y - 0.03, y + 0.03, v0, v1, C.rail);
-      box(u1 - 0.07, u1, y - 0.03, y + 0.03, v0, v1, C.rail);
+      if (sides.s) box(u0, u1, y - 0.025, y + 0.025, v1 - 0.06, v1, C.rail);
+      if (sides.n) box(u0, u1, y - 0.025, y + 0.025, v0, v0 + 0.06, C.rail);
+      if (sides.w) box(u0, u0 + 0.06, y - 0.025, y + 0.025, v0, v1, C.rail);
+      if (sides.e) box(u1 - 0.06, u1, y - 0.025, y + 0.025, v0, v1, C.rail);
     }
   }
-  cornerStairRail(-37.8, -35.95, 14.85, 17.5, 2.40);   // SW corner exterior stair landing
-  cornerStairRail(35.95, 37.8, 15.24, 17.7, 2.40);     // SE corner exterior stair landing
-  cornerStairRail(-37.8, -36.02, -17.5, -15.25, 2.40); // NW corner exterior stair landing
-  cornerStairRail(36.28, 37.9, -17.5, -15.22, 2.40);   // NE corner exterior stair landing
+
+  function southCornerStair(signU) {
+    // signU = -1 for SW corner, +1 for SE corner
+    const tallEdgeU = signU * 35.95;
+    const outEdgeV = signU < 0 ? 14.85 : 15.24;
+    const landU0 = signU < 0 ? tallEdgeU - 1.75 : tallEdgeU;
+    const landU1 = signU < 0 ? tallEdgeU : tallEdgeU + 1.75;
+    const outerSide = signU < 0 ? { w: true } : { e: true };
+
+    // 1. Upper 2nd-floor exit door & small white-railed balcony on the outer tower face (seen in DSC03919)
+    const balU0 = signU < 0 ? tallEdgeU - 2.25 : tallEdgeU + 0.35;
+    const balU1 = signU < 0 ? tallEdgeU - 0.35 : tallEdgeU + 2.25;
+    const balV0 = outEdgeV;
+    const balV1 = outEdgeV + 1.25;
+    const balY = 4.35;
+    // Recessed exit doorway on the outer tower south face
+    const dU0 = (balU0 + balU1) / 2 - 0.50, dU1 = (balU0 + balU1) / 2 + 0.50;
+    box(dU0, dU1, balY, balY + 2.10, outEdgeV - 0.04, outEdgeV + 0.06, C.concShadow);
+    // Small balcony deck + slender white column to ground + white horizontal rail
+    box(balU0, balU1, balY - 0.20, balY, balV0, balV1, C.concDark);
+    const colU = signU < 0 ? balU1 - 0.14 : balU0 + 0.14;
+    box(colU - 0.07, colU + 0.07, 0.25, balY - 0.18, balV1 - 0.18, balV1 - 0.04, C.rail);
+    horizontalRail(balU0, balU1, balV0, balV1, balY, { s: true, w: true, e: true });
+
+    // 2. Lower wide exterior stair landing along the tall tower side wall (y = 2.15 m, open underneath)
+    const lV0 = outEdgeV + 0.60, lV1 = 20.15, lY = 2.15;
+    box(landU0, landU1, lY - 0.24, lY, lV0, lV1, C.concDark);
+    // Three white support legs down to ground (leaves open bike-parking bay under landing as in DSC03919)
+    const legU = signU < 0 ? landU0 + 0.12 : landU1 - 0.12;
+    for (const lv of [lV0 + 0.15, (lV0 + lV1) / 2, lV1 - 0.15]) {
+      box(legU - 0.07, legU + 0.07, 0.25, lY - 0.22, lv - 0.07, lv + 0.07, C.rail);
+    }
+    horizontalRail(landU0, landU1, lV0, lV1, lY, { n: true, ...outerSide });
+
+    // 3. Sloped stair flight descending southward from the landing to the south walk (v = 20.15 .. 22.85)
+    const runV0 = lV1, runV1 = 22.85;
+    const steps = 9;
+    for (let i = 0; i < steps; i++) {
+      const t0 = i / steps, t1 = (i + 1) / steps;
+      const sv0 = runV0 + (runV1 - runV0) * t0;
+      const sv1 = runV0 + (runV1 - runV0) * t1;
+      const sy = lY * (1 - t0) + 0.25 * t0;
+      box(landU0 + 0.04, landU1 - 0.04, Math.max(0.22, sy - 0.34), sy, sv0, sv1 + 0.02, C.concDark);
+    }
+    // Sloped outer white handrail along the stair flight
+    const railU0 = signU < 0 ? landU0 : landU1 - 0.07;
+    const railU1 = signU < 0 ? landU0 + 0.07 : landU1;
+    slopedV(railU0, railU1, lY + 1.02, runV0, 1.20, runV1, 0.06, C.rail);
+    slopedV(railU0, railU1, lY + 0.56, runV0, 0.74, runV1, 0.045, C.rail);
+    box(railU0, railU1, 0.25, 1.24, runV1 - 0.07, runV1, C.rail);
+  }
+  southCornerStair(-1); // SW exterior stair (ground-front.jpg + clark-hall.jpg)
+  southCornerStair(1);  // SE exterior stair (clark-hall-tables.jpg + clark-hall.jpg)
+
+  // Inferred low exit landings tucked inside NW & NE corner re-entrants
+  function northCornerLanding(signU) {
+    const u0 = signU < 0 ? -37.65 : 36.28;
+    const u1 = signU < 0 ? -36.02 : 37.90;
+    const v0 = -17.6, v1 = -15.25, y = 2.15;
+    box(u0, u1, y - 0.24, y, v0, v1, C.concDark);
+    const legU = signU < 0 ? u0 + 0.12 : u1 - 0.12;
+    box(legU - 0.07, legU + 0.07, 0.25, y - 0.22, v0 + 0.15, v0 + 0.29, C.rail);
+    box(legU - 0.07, legU + 0.07, 0.25, y - 0.22, v1 - 0.29, v1 - 0.15, C.rail);
+    horizontalRail(u0, u1, v0, v1, y, { n: true, w: signU < 0, e: signU > 0 });
+  }
+  northCornerLanding(-1);
+  northCornerLanding(1);
 
   // ============================================================================
-  // 4. LONG FACADES (SOUTH +v AND NORTH -v):
-  //    - 5th-floor recessed concrete loggia with 8 rhythmic structural piers
-  //    - 3 stacked sawtooth sloped solar-bay glass & sunlit silver-grey canopy tiers
-  //    - Ground-floor recessed dark storefront glazing
-  //    - Terracotta Spanish barrel-tile mansard roof crown
+  // 4. SOUTH MAIN FACADE (facing +v toward Rose Garden, Tower Hall & Victory Salute)
+  //    Verified against SJSU Events Calendar photo, Calisphere Choice 1984 cover,
+  //    DSC03919, and 2020 LiDAR:
+  //    - 5th-floor recessed concrete loggia with 8 bays (7 rhythmic piers)
+  //    - Sloped terracotta Spanish barrel-tile mansard crown (19.65 .. 22.85 m)
+  //    - 3 stacked sawtooth solar-bay tiers on Floors 4, 3, 2; Tier 3 angled glass
+  //      and Canopy 1 run on the EAST half only (u = -3.72 .. 27.95), while the
+  //      WEST half above the terracotta entrance pavilion has recessed vertical
+  //      Floor 2 ribbon windows directly above the pavilion roof ridge.
+  //    - Recessed east ground-floor dark storefront glazing with concrete pilasters
   // ============================================================================
-  function buildLongFacade(u0, u1, faceV, dir, hasSouthPavilion) {
-    const out = (d) => faceV + dir * d;
+  {
+    const u0 = -27.85, u1 = 27.95, pavU1 = -3.72, faceV = 22.15;
     const span = u1 - u0;
 
-    // --- A. 5th Floor Concrete Loggia (y = 13.70 .. 16.80 m) ---
-    const fA = Math.min(out(-0.42), out(0.0)), fB = Math.max(out(-0.42), out(0.0));
-    box(u0, u1, H_LOGGIA_BOT, 14.92, fA, fB, C.conc);
-    box(u0, u1, 16.12, H_EAVE, fA, fB, C.conc);
-    const dA = Math.min(out(-1.55), out(-0.40)), dB = Math.max(out(-1.55), out(-0.40));
-    box(u0, u1, 14.78, 14.95, dA, dB, C.concDark);
-    box(u0, u1, 16.10, 16.25, dA, dB, C.concShadow);
-    // Deeply recessed 5th-floor dark ribbon windows (glow warmly at night!)
-    const g5A = Math.min(out(-1.45), out(-1.28)), g5B = Math.max(out(-1.45), out(-1.28));
-    box(u0 + 0.15, u1 - 0.15, 14.92, 16.14, g5A, g5B, C.glassVision, 1.0);
-    const m5A = Math.min(out(-1.32), out(-1.20)), m5B = Math.max(out(-1.32), out(-1.20));
+    // --- A. 5th Floor Concrete Loggia (y = 16.55 .. 19.65 m) ---
+    box(u0, u1, H_LOGGIA_BOT, 17.68, faceV - 0.55, faceV + 0.08, C.conc);
+    box(u0, u1, 19.04, H_EAVE, faceV - 0.55, faceV + 0.08, C.conc);
+    box(u0, u1, 17.55, 17.72, faceV - 1.65, faceV - 0.50, C.concDark);
+    box(u0, u1, 19.00, 19.16, faceV - 1.65, faceV - 0.50, C.concShadow);
+    // Deeply recessed 5th-floor dark ribbon glazing (glows warmly at night)
+    box(u0 + 0.15, u1 - 0.15, 17.68, 19.06, faceV - 1.52, faceV - 1.32, C.glassVision, 1.0);
     for (let u = u0 + 2.0; u < u1 - 1.0; u += 2.35) {
-      box(u - 0.05, u + 0.05, 14.92, 16.14, m5A, m5B, C.mullion);
+      box(u - 0.05, u + 0.05, 17.68, 19.06, faceV - 1.36, faceV - 1.24, C.mullion);
     }
-    // 8 rhythmic structural concrete piers framing the 5th-floor loggia bays (matched to DJI_0050)
-    const pierCount = 8;
-    const pierStep = span / pierCount;
-    const pA = Math.min(out(-0.55), out(0.06)), pB = Math.max(out(-0.55), out(0.06));
+    // 8 rhythmic bays (7 intermediate concrete piers, exact count from SJSU photo)
+    const pierCount = 8, pierStep = span / pierCount;
     for (let i = 1; i < pierCount; i++) {
       const pu = u0 + i * pierStep;
-      box(pu - 0.34, pu + 0.34, H_LOGGIA_BOT, H_EAVE, pA, pB, C.conc);
+      box(pu - 0.36, pu + 0.36, H_LOGGIA_BOT, H_EAVE, faceV - 0.65, faceV + 0.10, C.conc);
     }
 
-    // --- B. Terracotta Spanish Barrel-Tile Mansard Roof Crown (y = 16.80 .. 19.95 m) ---
-    // Dark bronze eave drip strip directly under terracotta tiles
-    const eA = Math.min(out(-0.18), out(0.16)), eB = Math.max(out(-0.18), out(0.16));
-    box(u0 - 0.05, u1 + 0.05, H_EAVE - 0.16, H_EAVE + 0.08, eA, eB, C.tileTrim);
-    // Main sloped terracotta roof skirt (sloping inward 1.95 m while rising 3.15 m)
-    slopedV(u0, u1, H_EAVE, out(0.10), H_RIDGE, out(-1.85), 0.24, C.tile);
-    // Finer terracotta Spanish barrel-tile flute ribs along the mansard slope (1.12 m spacing)
+    // --- B. Terracotta Spanish Barrel-Tile Mansard Crown (y = 19.65 .. 22.85 m) ---
+    box(u0 - 0.05, u1 + 0.05, H_EAVE - 0.16, H_EAVE + 0.08, faceV - 0.10, faceV + 0.28, C.tileTrim);
+    slopedV(u0, u1, H_EAVE, faceV + 0.22, H_RIDGE, 19.95, 0.24, C.tile);
     for (let u = u0 + 0.60; u < u1 - 0.35; u += 1.12) {
-      slopedV(u - 0.085, u + 0.085, H_EAVE + 0.03, out(0.22), H_RIDGE - 0.03, out(-1.73), 0.08, C.tileRib);
+      slopedV(u - 0.085, u + 0.085, H_EAVE + 0.03, faceV + 0.34, H_RIDGE - 0.03, 20.07, 0.08, C.tileRib);
     }
-    // Crisp concrete/grey-metal top ridge coping cap
-    const rA = Math.min(out(-2.12), out(-1.68)), rB = Math.max(out(-2.12), out(-1.68));
-    box(u0 - 0.05, u1 + 0.05, H_RIDGE - 0.06, H_RIDGE + 0.20, rA, rB, C.concDark);
+    box(u0 - 0.05, u1 + 0.05, H_RIDGE - 0.06, H_RIDGE + 0.18, 19.68, 20.12, C.concDark);
 
-    // --- C. Floors 2, 3, 4 — Iconic Sawtooth Sloped Solar-Bay Ribbons ---
-    // Exact 3-tier profile verified from crop_glass_bands.jpg & crop_se_tower.jpg:
-    //   1. Downward-facing angled reflective glass sloping INWARD from outer nose to recessed window head
-    //   2. Recessed vertical vision window band (glow = 1.0 at night!)
-    //   3. Upward-facing bright sunlit silver-grey ribbed solar canopy sloping OUTWARD to crisp horizontal nose
+    // --- C. Floors 4, 3, 2 — Three Stacked Sawtooth Solar-Bay Tiers ---
     const tiers = [
-      { yTop: 13.70, yGlassBot: 12.56, yWinBot: 11.50, yCanopyBot: 10.46, skipPav: false }, // Floor 4 + Canopy 3
-      { yTop: 10.46, yGlassBot: 9.32, yWinBot: 8.26, yCanopyBot: 7.22, skipPav: false },    // Floor 3 + Canopy 2
-      { yTop: 7.22, yGlassBot: 6.08, yWinBot: 5.02, yCanopyBot: 3.98, skipPav: hasSouthPavilion }, // Floor 2 + Canopy 1
+      { yTop: 16.55, yGlassBot: 15.02, yWinBot: 13.80, yCanopyBot: 12.50, splitAtPav: false }, // Floor 4 + Canopy 3
+      { yTop: 12.50, yGlassBot: 10.98, yWinBot: 9.78, yCanopyBot: 8.50, splitAtPav: false },   // Floor 3 + Canopy 2
+      { yTop: 8.50, yGlassBot: 6.98, yWinBot: 5.78, yCanopyBot: 4.50, splitAtPav: true },      // Floor 2 + Canopy 1 (east half)
     ];
 
-    const mullionStep = 1.72; // crisp fine standing-seam & mullion rhythm matched to crop_glass_bands.jpg
+    const mullionStep = 1.72;
     for (const t of tiers) {
-      // 1. Upper downward-facing angled reflective mirror glass (runs full span u0..u1)
-      slopedV(u0, u1, t.yGlassBot, out(-1.22), t.yTop, out(0.20), 0.14, C.glassMirror, 0.18);
-      for (let u = u0 + 0.9; u < u1 - 0.45; u += mullionStep) {
-        slopedV(u - 0.045, u + 0.045, t.yGlassBot, out(-1.16), t.yTop, out(0.26), 0.07, C.mullion);
+      const mU0 = t.splitAtPav ? pavU1 : u0;
+
+      // 1. Downward-sloping reflective bronze-slate mirror glass
+      slopedV(mU0, u1, t.yGlassBot, faceV - 1.38, t.yTop, faceV + 0.20, 0.14, C.glassMirror, 0.18);
+      for (let u = mU0 + 0.86; u < u1 - 0.45; u += mullionStep) {
+        slopedV(u - 0.045, u + 0.045, t.yGlassBot, faceV - 1.32, t.yTop, faceV + 0.26, 0.07, C.mullion);
       }
 
-      // 2. Recessed vertical dark-tinted vision windows (warm night glow!)
-      const wA = Math.min(out(-1.42), out(-1.22)), wB = Math.max(out(-1.42), out(-1.22));
-      box(u0 + 0.1, u1 - 0.1, t.yWinBot, t.yGlassBot + 0.06, wA, wB, C.glassVision, 1.0);
-      const wmA = Math.min(out(-1.28), out(-1.14)), wmB = Math.max(out(-1.28), out(-1.14));
-      for (let u = u0 + 0.9; u < u1 - 0.45; u += mullionStep) {
-        box(u - 0.045, u + 0.045, t.yWinBot, t.yGlassBot + 0.04, wmA, wmB, C.mullion);
+      // 2. Recessed vertical dark-tinted vision windows
+      box(mU0 + 0.1, u1 - 0.1, t.yWinBot, t.yGlassBot + 0.06, faceV - 1.56, faceV - 1.36, C.glassVision, 1.0);
+      for (let u = mU0 + 0.86; u < u1 - 0.45; u += mullionStep) {
+        box(u - 0.045, u + 0.045, t.yWinBot, t.yGlassBot + 0.04, faceV - 1.42, faceV - 1.28, C.mullion);
       }
-      // Recessed concrete floor-slab sill behind canopy top
-      const sA = Math.min(out(-1.58), out(-1.16)), sB = Math.max(out(-1.58), out(-1.16));
-      box(u0, u1, t.yWinBot - 0.12, t.yWinBot + 0.06, sA, sB, C.concDark);
+      box(mU0, u1, t.yWinBot - 0.12, t.yWinBot + 0.06, faceV - 1.70, faceV - 1.30, C.concDark);
 
-      // 3. Upward-facing sunlit silver-grey ribbed solar canopy sloping outward to crisp horizontal nose
-      const cU0 = t.skipPav ? -3.72 : u0;
-      const cU1 = u1;
-      slopedV(cU0, cU1, t.yCanopyBot, out(0.26), t.yWinBot + 0.04, out(-1.28), 0.14, C.canopy);
-      for (let u = cU0 + 0.85; u < cU1 - 0.45; u += mullionStep) {
-        slopedV(u - 0.045, u + 0.045, t.yCanopyBot + 0.02, out(0.32), t.yWinBot + 0.06, out(-1.22), 0.07, C.canopyRib);
+      // 3. Upward-sloping sunlit silver-grey standing-seam solar canopy
+      slopedV(mU0, u1, t.yCanopyBot, faceV + 0.28, t.yWinBot + 0.04, faceV - 1.42, 0.14, C.canopy);
+      for (let u = mU0 + 0.86; u < u1 - 0.45; u += mullionStep) {
+        slopedV(u - 0.045, u + 0.045, t.yCanopyBot + 0.02, faceV + 0.34, t.yWinBot + 0.06, faceV - 1.36, 0.07, C.canopyRib);
       }
-      // Crisp dark horizontal drip-nose edge along the outward tip of each solar canopy
-      const nA = Math.min(out(0.18), out(0.36)), nB = Math.max(out(0.18), out(0.36));
-      box(cU0, cU1, t.yCanopyBot - 0.07, t.yCanopyBot + 0.08, nA, nB, C.mullion);
+      box(mU0, u1, t.yCanopyBot - 0.07, t.yCanopyBot + 0.08, faceV + 0.20, faceV + 0.38, C.mullion);
+
+      // 4. Floor 2 WEST HALF above the terracotta entrance pavilion (verified in Calisphere & SJSU photo):
+      //    Vertical recessed ribbon windows directly between Canopy 2 soffit and pavilion roof ridge (no angled glass).
+      if (t.splitAtPav) {
+        box(u0, pavU1, t.yTop - 0.18, t.yTop, faceV - 1.65, faceV - 0.80, C.concShadow);
+        box(u0 + 0.1, pavU1 - 0.05, 5.95, t.yTop - 0.14, faceV - 1.56, faceV - 1.36, C.glassVision, 1.0);
+        for (let u = u0 + 0.86; u < pavU1 - 0.40; u += mullionStep) {
+          box(u - 0.045, u + 0.045, 5.95, t.yTop - 0.14, faceV - 1.42, faceV - 1.28, C.mullion);
+        }
+        box(u0 + 0.1, pavU1 - 0.05, 7.62, 7.72, faceV - 1.42, faceV - 1.28, C.mullion);
+      }
     }
 
-    // --- D. Ground Floor Recessed Storefront Glazing & Concrete Piers (y = 0.28 .. 3.98 m) ---
-    const gfU0 = hasSouthPavilion ? -3.72 : u0;
-    const gfA = Math.min(out(-1.50), out(-1.30)), gfB = Math.max(out(-1.50), out(-1.30));
-    box(gfU0 + 0.1, u1 - 0.1, 0.28, 3.98, gfA, gfB, C.glassVision, 1.0);
-    const gmA = Math.min(out(-1.34), out(-1.22)), gmB = Math.max(out(-1.34), out(-1.22));
-    for (let u = gfU0 + 1.4; u < u1 - 0.6; u += 2.2) {
-      box(u - 0.05, u + 0.05, 0.28, 3.98, gmA, gmB, C.mullion);
+    // --- D. East Ground Floor Recessed Storefront Glazing & Concrete Pilasters (y = 0.28 .. 4.50 m) ---
+    box(pavU1 + 0.1, u1 - 0.1, 0.28, 4.50, faceV - 1.65, faceV - 1.45, C.glassVision, 1.0);
+    for (let u = pavU1 + 1.5; u < u1 - 0.6; u += 2.1) {
+      box(u - 0.05, u + 0.05, 0.28, 4.50, faceV - 1.49, faceV - 1.37, C.mullion);
     }
-    box(gfU0 + 0.1, u1 - 0.1, 2.52, 2.64, gmA, gmB, C.mullion);
-    // Concrete structural ground-floor pilasters every ~7 m
-    const gpA = Math.min(out(-1.55), out(-0.85)), gpB = Math.max(out(-1.55), out(-0.85));
-    for (let u = gfU0 + 6.5; u < u1 - 3.0; u += 7.0) {
-      box(u - 0.36, u + 0.36, 0.28, 4.05, gpA, gpB, C.conc);
+    box(pavU1 + 0.1, u1 - 0.1, 2.70, 2.82, faceV - 1.49, faceV - 1.37, C.mullion);
+    for (let u = pavU1 + 6.4; u < u1 - 3.0; u += 6.6) {
+      box(u - 0.36, u + 0.36, 0.28, 4.54, faceV - 1.70, faceV - 0.95, C.conc);
     }
   }
 
-  // South main facade (facing +v toward Rose Garden, Tower Lawn & Victory Salute)
-  buildLongFacade(-27.85, 27.95, 21.35, 1, true);
-  // North main facade (facing -v toward Administration Building & E. San Fernando St)
-  buildLongFacade(-27.55, 27.45, -19.55, -1, false);
+  // ============================================================================
+  // 5. PROJECTING SOUTH ENTRANCE PAVILION (u = -27.85 .. -3.72, v = 20.9 .. 24.92)
+  //    Matched to SJSU Events Calendar photo, Calisphere Choice 1984 cover,
+  //    DSC03919, and LiDAR (eave 3.95 m at v = 24.95 sloping to 6.05 m at v = 21.1).
+  // ============================================================================
+  {
+    const pavU0 = -27.85, pavU1 = -3.72, pavV = 24.92;
+    // Flanking concrete end walls
+    box(pavU0, pavU0 + 0.62, 0.25, 4.00, 21.1, pavV, C.conc);
+    box(pavU1 - 0.62, pavU1, 0.25, 4.00, 21.1, pavV, C.conc);
+    // Horizontal concrete entrance fascia beam & dark eave drip trim
+    box(pavU0, pavU1, 3.22, 3.98, pavV - 0.52, pavV + 0.04, C.conc);
+    box(pavU0 - 0.03, pavU1 + 0.03, 3.90, 4.02, pavV - 0.06, pavV + 0.10, C.concLight);
+    box(pavU0, pavU1, 3.96, 4.10, pavV - 0.14, pavV + 0.06, C.tileTrim);
+    // Shaded soffit ceiling under the entrance overhang
+    box(pavU0 + 0.60, pavU1 - 0.60, 3.18, 3.30, 22.6, pavV - 0.48, C.concDark);
+    // Dark lettering bar centered over the main entrance doors ("ROBERT D. CLARK HALL")
+    box(-16.6, -11.6, 3.46, 3.68, pavV + 0.03, pavV + 0.09, C.mullion);
+
+    // Two slim concrete columns framing the central entrance portal (matches SJSU photo & Calisphere)
+    box(-16.95, -16.45, 0.25, 3.26, pavV - 0.52, pavV - 0.04, C.conc);
+    box(-11.85, -11.35, 0.25, 3.26, pavV - 0.52, pavV - 0.04, C.conc);
+
+    // Recessed ground-floor storefront glass & central double doors
+    box(pavU0 + 0.62, pavU1 - 0.62, 0.28, 3.22, 22.85, 23.08, C.glassVision, 1.0);
+    box(pavU0 + 0.62, pavU0 + 0.78, 0.28, 3.22, 23.08, pavV - 0.46, C.glassVision, 0.8);
+    for (let u = pavU0 + 2.0; u < pavU1 - 1.0; u += 1.92) {
+      box(u - 0.05, u + 0.05, 0.28, 3.22, 23.04, 23.14, C.mullion);
+    }
+    box(pavU0 + 0.62, pavU1 - 0.62, 2.38, 2.50, 23.04, 23.14, C.mullion);
+
+    // Sloping terracotta barrel-tile shed roof (LiDAR: 3.95 m front -> 6.05 m back)
+    slopedV(pavU0 + 0.34, pavU1 - 0.34, 4.02, pavV - 0.02, 6.08, 20.95, 0.22, C.tile);
+    for (let u = pavU0 + 0.85; u < pavU1 - 0.55; u += 1.08) {
+      slopedV(u - 0.08, u + 0.08, 4.06, pavV + 0.08, 6.12, 21.02, 0.08, C.tileRib);
+    }
+    // Concrete triangular gable side walls enclosing the east & west ends of the pavilion roof
+    function pavilionGable(uA, uB) {
+      const shape = new THREE.Shape();
+      shape.moveTo(20.95, 3.95);
+      shape.lineTo(pavV + 0.02, 3.95);
+      shape.lineTo(pavV + 0.02, 4.14);
+      shape.lineTo(20.95, 6.22);
+      shape.closePath();
+      const g = new THREE.ExtrudeGeometry(shape, { depth: uB - uA, bevelEnabled: false, curveSegments: 1 });
+      g.rotateY(-Math.PI / 2);
+      g.translate(uB, 0, 0);
+      push(g, C.conc);
+    }
+    pavilionGable(pavU0, pavU0 + 0.42);
+    pavilionGable(pavU1 - 0.42, pavU1);
+  }
 
   // ============================================================================
-  // 5. PROJECTING SOUTH ENTRANCE PAVILION (u = -27.85 .. -3.72, v = 21.35 .. 24.92)
-  //    Matched directly to crop_sw_pavilion.jpg & wiki_clark_dsc03919.jpg!
-  //    Single-story terracotta Spanish barrel-tile shed roof + light-concrete
-  //    fascia beam + deeply recessed dark-glass main entrance & Career Center bays.
+  // 6. NORTH FACADE (facing -v toward Administration & north parking lot)
+  //    Verified from clark-hall.jpg, ADM/administration.jpg, and 2020 LiDAR:
+  //    Straight vertical architectural concrete wall at v = -19.55 up to the
+  //    22.85 m parapet (NO terracotta mansard, NO south-style protruding solar
+  //    canopies, NO projecting north entrance canopy). Horizontal concrete
+  //    spandrels at LiDAR hit heights (~5, 9, 13, 17, 20-23 m) with recessed
+  //    horizontal ribbon glazing and 8 rhythmic structural bays (inferred detail).
   // ============================================================================
-  const pavU0 = -27.85, pavU1 = -3.72, pavV = 24.92;
-  // Concrete end walls / flanking piers & recessed shaded ceiling soffit
-  box(pavU0, pavU0 + 0.68, 0.25, 4.25, 21.2, pavV, C.conc);
-  box(pavU1 - 0.68, pavU1, 0.25, 4.25, 21.2, pavV, C.conc);
-  // Crisp horizontal concrete entrance fascia beam (carries ROBERT D. CLARK HALL signage)
-  box(pavU0, pavU1, 3.48, 4.28, pavV - 0.55, pavV + 0.04, C.conc);
-  box(pavU0 - 0.04, pavU1 + 0.04, 4.18, 4.30, pavV - 0.06, pavV + 0.12, C.concLight);
-  box(pavU0, pavU1, 4.24, 4.38, pavV - 0.16, pavV + 0.06, C.tileTrim);
-  // Shaded soffit ceiling under the entrance overhang
-  box(pavU0 + 0.65, pavU1 - 0.65, 3.44, 3.56, 22.4, pavV - 0.50, C.concDark);
-  // Subtle dark architectural nameplate bar centered above main entry doors ("ROBERT D. CLARK HALL")
-  box(-18.2, -12.6, 3.74, 3.96, pavV + 0.03, pavV + 0.10, C.mullion);
+  {
+    const u0 = -27.55, u1 = 27.45, faceV = -19.55;
+    const span = u1 - u0;
 
-  // Two intermediate concrete columns framing the central entrance portal (matches crop_sw_pavilion.jpg!)
-  box(-19.25, -18.70, 0.25, 3.52, pavV - 0.55, pavV - 0.05, C.conc);
-  box(-12.65, -12.10, 0.25, 3.52, pavV - 0.55, pavV - 0.05, C.conc);
+    // Upper parapet wall (19.65 .. 22.85 m) & flat coping rim
+    box(u0, u1, H_EAVE, H_RIDGE, faceV, faceV + 0.65, C.conc);
+    box(u0 - 0.04, u1 + 0.04, H_RIDGE - 0.14, H_RIDGE + 0.06, faceV - 0.04, faceV + 0.72, C.concLight);
 
-  // Recessed ground-floor storefront glass & central double doors (warm glow at night!)
-  box(pavU0 + 0.68, pavU1 - 0.68, 0.28, 3.48, 22.90, 23.12, C.glassVision, 1.0);
-  // Side glass return inside the deep entrance vestibule
-  box(pavU0 + 0.68, pavU0 + 0.84, 0.28, 3.48, 23.12, pavV - 0.45, C.glassVision, 0.8);
-  // Vertical aluminum mullions & horizontal door transom bar across the pavilion glass
-  for (let u = pavU0 + 2.1; u < pavU1 - 1.0; u += 1.92) {
-    box(u - 0.05, u + 0.05, 0.28, 3.48, 23.08, 23.18, C.mullion);
+    // Horizontal concrete spandrel bands separating Floors 1-5 (matched to LiDAR wall hits)
+    const spandrels = [
+      [4.45, 5.75],
+      [8.45, 9.75],
+      [12.45, 13.75],
+      [H_LOGGIA_BOT, 17.72],
+    ];
+    for (const [yA, yB] of spandrels) {
+      box(u0, u1, yA, yB, faceV, faceV + 0.55, C.conc);
+      box(u0, u1, yA - 0.12, yA + 0.02, faceV + 0.50, faceV + 1.35, C.concShadow);
+    }
+
+    // Recessed dark horizontal ribbon windows on Floors 1-5 (glow warmly at night)
+    const bands = [
+      [0.28, 4.48],
+      [5.72, 8.48],
+      [9.72, 12.48],
+      [13.72, H_LOGGIA_BOT + 0.03],
+      [17.68, H_EAVE + 0.03],
+    ];
+    for (const [yA, yB] of bands) {
+      box(u0 + 0.15, u1 - 0.15, yA, yB, faceV + 0.95, faceV + 1.15, C.glassVision, 1.0);
+      for (let u = u0 + 1.8; u < u1 - 0.9; u += 2.3) {
+        box(u - 0.045, u + 0.045, yA, yB, faceV + 0.88, faceV + 0.98, C.mullion);
+      }
+    }
+
+    // 7 intermediate vertical concrete piers matching the 8-bay structural frame
+    const pierCount = 8, pierStep = span / pierCount;
+    for (let i = 1; i < pierCount; i++) {
+      const pu = u0 + i * pierStep;
+      box(pu - 0.36, pu + 0.36, 0.28, H_EAVE, faceV - 0.04, faceV + 0.62, C.conc);
+    }
   }
-  box(pavU0 + 0.68, pavU1 - 0.68, 2.48, 2.60, 23.08, 23.18, C.mullion);
-
-  // Sloping Terracotta Barrel-Tile Shed Roof over the South Entrance Pavilion
-  slopedV(pavU0 + 0.34, pavU1 - 0.34, 4.30, pavV - 0.02, 6.56, 20.95, 0.22, C.tile);
-  for (let u = pavU0 + 0.85; u < pavU1 - 0.55; u += 1.08) {
-    slopedV(u - 0.08, u + 0.08, 4.34, pavV + 0.08, 6.60, 21.02, 0.08, C.tileRib);
-  }
-  // Crisp concrete triangular gable side walls enclosing the east & west ends of the pavilion roof
-  function pavilionGable(uA, uB) {
-    const shape = new THREE.Shape();
-    shape.moveTo(21.0, 4.20);
-    shape.lineTo(pavV + 0.02, 4.20);
-    shape.lineTo(pavV + 0.02, 4.42);
-    shape.lineTo(21.0, 6.72);
-    shape.closePath();
-    const g = new THREE.ExtrudeGeometry(shape, { depth: uB - uA, bevelEnabled: false, curveSegments: 1 });
-    g.rotateY(-Math.PI / 2);
-    g.translate(uB, 0, 0);
-    push(g, C.conc);
-  }
-  pavilionGable(pavU0, pavU0 + 0.42);
-  pavilionGable(pavU1 - 0.42, pavU1);
-
-  // Subtle North Entrance concrete canopy overhang (west-of-center on north side, facing Administration)
-  box(-22.5, -10.5, 3.65, 4.18, -21.25, -19.55, C.conc);
-  box(-22.3, -21.7, 0.25, 3.68, -21.10, -20.55, C.conc);
-  box(-11.1, -10.5, 0.25, 3.68, -21.10, -20.55, C.conc);
 
   // ============================================================================
-  // 6. END FACADES (WEST -u AND EAST +u, BETWEEN THE OUTER CORNER TOWERS)
-  //    Matched directly to wiki_clark_dsc03919.jpg (left side) & crop_sw_pavilion.jpg!
-  //    - 3 stacked projecting dark-glass greenhouse bay ribbons on Floors 2-4
-  //    - Sloped ground-floor greenhouse glass canopy over recessed dark glass
-  //    - Upper 5th-floor recessed loggia + terracotta mansard roof spanning between
-  //      the tall inner corner towers (rising cleanly behind the shorter outer towers!)
+  // 7. END FACADES (WEST -u AND EAST +u, BETWEEN THE OUTER CORNER TOWERS)
+  //    Matched to ground-front.jpg (DSC03919, west side) + 2020 LiDAR:
+  //    - Ground-floor recessed glazing with sloped greenhouse glass canopy
+  //    - 3 stacked projecting dark-glass bay ribbons on Floors 2-4 spanning up
+  //      to the 16.90 m outer tower roof line
+  //    - Upper 5th-floor recessed loggia + terracotta mansard (19.65 .. 22.85 m)
+  //      spanning between the tall inner corner towers
   // ============================================================================
   function buildEndFacade(v0, v1, bayU, dir) {
     const out = (d) => bayU + dir * d;
     const wA = Math.min(out(-1.6), out(0.0)), wB = Math.max(out(-1.6), out(0.0));
 
-    // --- A. Ground-Floor Recessed Glass & Sloped Greenhouse Canopy (y = 0.28 .. 3.70 m) ---
+    // --- A. Ground-Floor Recessed Glass & Sloped Greenhouse Canopy (y = 0.28 .. 4.10 m) ---
     const gfA = Math.min(out(-1.35), out(-1.15)), gfB = Math.max(out(-1.35), out(-1.15));
-    box(gfA, gfB, 0.28, 2.95, v0 + 0.15, v1 - 0.15, C.glassVision, 1.0);
+    box(gfA, gfB, 0.28, 3.15, v0 + 0.15, v1 - 0.15, C.glassVision, 1.0);
     const gmA = Math.min(out(-1.20), out(-1.08)), gmB = Math.max(out(-1.20), out(-1.08));
     for (let v = v0 + 1.4; v < v1 - 0.6; v += 2.2) {
-      box(gmA, gmB, 0.28, 2.95, v - 0.05, v + 0.05, C.mullion);
+      box(gmA, gmB, 0.28, 3.15, v - 0.05, v + 0.05, C.mullion);
     }
-    slopedU(v0 + 0.08, v1 - 0.08, 2.75, out(-0.20), 3.68, out(-1.45), 0.12, C.glassMirror, 0.2);
+    slopedU(v0 + 0.08, v1 - 0.08, 2.95, out(-0.18), 4.02, out(-1.45), 0.12, C.glassMirror, 0.2);
     for (let v = v0 + 1.4; v < v1 - 0.6; v += 2.2) {
-      slopedU(v - 0.05, v + 0.05, 2.75, out(-0.14), 3.68, out(-1.39), 0.07, C.mullion);
+      slopedU(v - 0.05, v + 0.05, 2.95, out(-0.12), 4.02, out(-1.39), 0.07, C.mullion);
     }
-    const gnA = Math.min(out(-0.26), out(-0.12)), gnB = Math.max(out(-0.26), out(-0.12));
-    box(gnA, gnB, 2.66, 2.82, v0 + 0.05, v1 - 0.05, C.mullion);
+    const gnA = Math.min(out(-0.24), out(-0.10)), gnB = Math.max(out(-0.24), out(-0.10));
+    box(gnA, gnB, 2.86, 3.02, v0 + 0.05, v1 - 0.05, C.mullion);
 
-    // --- B. Floors 2, 3, 4 — 3 Stacked Projecting Dark-Glass Bay Ribbons (exact DSC03919 profile!) ---
-    for (const yBase of [4.25, 7.45, 10.65]) {
-      box(wA, wB, yBase - 0.42, yBase + 0.18, v0, v1, C.conc);
-      const srA = Math.min(out(-1.55), out(-0.25)), srB = Math.max(out(-1.55), out(-0.25));
-      box(srA, srB, yBase - 0.62, yBase - 0.40, v0 + 0.1, v1 - 0.1, C.concShadow);
-      // Projecting vertical dark tinted ribbon glass (glows warmly at night!)
-      const vgA = Math.min(out(-0.10), out(0.14)), vgB = Math.max(out(-0.10), out(0.14));
-      box(vgA, vgB, yBase + 0.18, yBase + 1.88, v0 + 0.1, v1 - 0.1, C.glassVision, 1.0);
-      // Crisp angled upper glass skylight cap sloping back into the concrete fascia above
-      slopedU(v0 + 0.1, v1 - 0.1, yBase + 1.88, out(0.12), yBase + 2.52, out(-1.15), 0.12, C.glassMirror, 0.22);
-      const muA = Math.min(out(0.08), out(0.20)), muB = Math.max(out(0.08), out(0.20));
-      for (let v = v0 + 1.25; v < v1 - 0.55; v += 1.75) {
-        box(muA, muB, yBase + 0.16, yBase + 1.90, v - 0.045, v + 0.045, C.mullion);
-        slopedU(v - 0.045, v + 0.045, yBase + 1.88, out(0.17), yBase + 2.52, out(-1.10), 0.07, C.mullion);
+    // --- B. Floors 2, 3, 4 — 3 Stacked Projecting Dark-Glass Bay Ribbons (exact DSC03919 rhythm) ---
+    for (const yBase of [4.65, 8.65, 12.65]) {
+      // Concrete floor spandrel beam + deep shaded louver recess directly beneath
+      box(wA, wB, yBase - 0.50, yBase + 0.14, v0, v1, C.conc);
+      const srA = Math.min(out(-1.55), out(-0.30)), srB = Math.max(out(-1.55), out(-0.30));
+      box(srA, srB, yBase - 1.08, yBase - 0.48, v0 + 0.1, v1 - 0.1, C.concShadow);
+      // Projecting vertical dark tinted ribbon glass
+      const vgA = Math.min(out(-0.10), out(0.16)), vgB = Math.max(out(-0.10), out(0.16));
+      box(vgA, vgB, yBase + 0.14, yBase + 2.14, v0 + 0.1, v1 - 0.1, C.glassVision, 1.0);
+      // Angled upper reflective glass skylight sloping back into the concrete fascia above
+      slopedU(v0 + 0.1, v1 - 0.1, yBase + 2.14, out(0.14), yBase + 2.88, out(-1.18), 0.12, C.glassMirror, 0.22);
+      const muA = Math.min(out(0.10), out(0.22)), muB = Math.max(out(0.10), out(0.22));
+      for (let v = v0 + 1.25; v < v1 - 0.55; v += 1.62) {
+        box(muA, muB, yBase + 0.12, yBase + 2.16, v - 0.045, v + 0.045, C.mullion);
+        slopedU(v - 0.045, v + 0.045, yBase + 2.14, out(0.19), yBase + 2.88, out(-1.13), 0.07, C.mullion);
       }
-      box(muA, muB, yBase + 0.14, yBase + 0.24, v0 + 0.08, v1 - 0.08, C.mullion);
-      box(muA, muB, yBase + 1.82, yBase + 1.93, v0 + 0.08, v1 - 0.08, C.mullion);
+      box(muA, muB, yBase + 0.10, yBase + 0.20, v0 + 0.08, v1 - 0.08, C.mullion);
+      box(muA, muB, yBase + 2.08, yBase + 2.19, v0 + 0.08, v1 - 0.08, C.mullion);
     }
-    box(wA, wB, 13.55, 14.35, v0, v1, C.conc);
+    // Top concrete roof parapet fascia flush with the 16.90 m outer towers
+    box(wA, wB, 15.95, H_OUTER_TOWER, v0, v1, C.conc);
 
-    // --- C. Upper 5th-Floor Loggia & Terracotta Mansard Roof on East/West Ends ---
-    const endU = dir * 35.75;
+    // --- C. Upper 5th-Floor Loggia & Terracotta Mansard on East/West Ends (16.55 .. 22.85 m) ---
+    const endU = dir * 35.85;
     const eOut = (d) => endU + dir * d;
-    const lfA = Math.min(eOut(-0.45), eOut(0.0)), lfB = Math.max(eOut(-0.45), eOut(0.0));
-    box(lfA, lfB, H_LOGGIA_BOT, 14.95, -14.8, 14.8, C.conc);
-    box(lfA, lfB, 16.12, H_EAVE, -14.8, 14.8, C.conc);
-    const gA = Math.min(eOut(-1.40), eOut(-1.22)), gB = Math.max(eOut(-1.40), eOut(-1.22));
-    box(gA, gB, 14.95, 16.14, -14.5, 14.5, C.glassVision, 1.0);
-    const epA = Math.min(eOut(-0.55), eOut(0.06)), epB = Math.max(eOut(-0.55), eOut(0.06));
+    const lfA = Math.min(eOut(-0.50), eOut(0.05)), lfB = Math.max(eOut(-0.50), eOut(0.05));
+    box(lfA, lfB, H_LOGGIA_BOT, 17.68, -14.8, 14.8, C.conc);
+    box(lfA, lfB, 19.04, H_EAVE, -14.8, 14.8, C.conc);
+    const gA = Math.min(eOut(-1.45), eOut(-1.25)), gB = Math.max(eOut(-1.45), eOut(-1.25));
+    box(gA, gB, 17.68, 19.06, -14.5, 14.5, C.glassVision, 1.0);
+    const epA = Math.min(eOut(-0.60), eOut(0.08)), epB = Math.max(eOut(-0.60), eOut(0.08));
     for (const pv of [-9.2, -3.1, 3.1, 9.2]) {
       box(epA, epB, H_LOGGIA_BOT, H_EAVE, pv - 0.34, pv + 0.34, C.conc);
     }
-    const eeA = Math.min(eOut(-0.18), eOut(0.16)), eeB = Math.max(eOut(-0.18), eOut(0.16));
+    const eeA = Math.min(eOut(-0.14), eOut(0.24)), eeB = Math.max(eOut(-0.14), eOut(0.24));
     box(eeA, eeB, H_EAVE - 0.16, H_EAVE + 0.08, -14.85, 14.85, C.tileTrim);
-    slopedU(-14.85, 14.85, H_EAVE, eOut(0.10), H_RIDGE, eOut(-1.85), 0.24, C.tile);
+    slopedU(-14.85, 14.85, H_EAVE, eOut(0.18), H_RIDGE, eOut(-2.15), 0.24, C.tile);
     for (let v = -14.2; v <= 14.2; v += 1.15) {
-      slopedU(v - 0.08, v + 0.08, H_EAVE + 0.03, eOut(0.22), H_RIDGE - 0.03, eOut(-1.73), 0.08, C.tileRib);
+      slopedU(v - 0.08, v + 0.08, H_EAVE + 0.03, eOut(0.30), H_RIDGE - 0.03, eOut(-2.03), 0.08, C.tileRib);
     }
-    const erA = Math.min(eOut(-2.12), eOut(-1.68)), erB = Math.max(eOut(-2.12), eOut(-1.68));
-    box(erA, erB, H_RIDGE - 0.06, H_RIDGE + 0.20, -14.85, 14.85, C.concDark);
+    const erA = Math.min(eOut(-2.40), eOut(-1.95)), erB = Math.max(eOut(-2.40), eOut(-1.95));
+    box(erA, erB, H_RIDGE - 0.06, H_RIDGE + 0.18, -14.85, 14.85, C.concDark);
   }
 
-  // West bay facade (facing -u toward UTS / Dudley Moorhead / Tower Hall)
+  // West bay facade (facing -u toward IT / Dudley Moorhead / Tower Hall)
   buildEndFacade(-7.14, 7.15, -41.80, -1);
   // East bay facade (facing +u toward 7th Street Paseo / Engineering)
   buildEndFacade(-7.12, 7.22, 41.98, 1);
 
   // ============================================================================
-  // 7. ROOFTOP MECHANICAL PENTHOUSES (2 louvered grey metal boxes seen in DJI_0050!)
+  // 8. ROOFTOP MECHANICAL PENTHOUSES & PHOTOVOLTAIC SOLAR ARRAYS
+  //    - 4 louvered grey metal mechanical penthouses positioned from 2020 LiDAR
+  //      (NW, NE, SW, SE at 24.4-24.5 m, rising ~1.6 m above the 22.85 m ridge
+  //      as seen in the SJSU south elevation photo) + south-center roof box.
+  //    - Dark navy-blue rooftop solar panel arrays arranged around the equipment
+  //      per clark-hall.jpg, clark-hall-tables.jpg, ADM, and ENG overhead maps.
   // ============================================================================
   function mechBox(u0, u1, v0, v1, h) {
-    const baseY = H_RIDGE - 0.06;
+    const baseY = H_ROOF - 0.04;
     box(u0, u1, baseY, baseY + h, v0, v1, C.mech);
     box(u0 - 0.10, u1 + 0.10, baseY + h, baseY + h + 0.16, v0 - 0.10, v1 + 0.10, C.concDark);
-    // Subtle vertical metal cladding panel ribs on south & north faces
-    for (let u = u0 + 1.2; u < u1 - 0.6; u += 1.45) {
+    // Vertical corrugated cladding ribs on south & north faces
+    for (let u = u0 + 1.2; u < u1 - 0.6; u += 1.55) {
       box(u - 0.04, u + 0.04, baseY + 0.1, baseY + h - 0.05, v1 - 0.02, v1 + 0.05, C.mechRib);
       box(u - 0.04, u + 0.04, baseY + 0.1, baseY + h - 0.05, v0 - 0.05, v0 + 0.02, C.mechRib);
     }
-    // Angled metal intake hood on east end (clearly visible on both penthouses in crop_glass_bands.jpg!)
-    box(u1 - 0.05, u1 + 1.15, baseY + h * 0.20, baseY + h * 0.94, v0 + 0.55, v1 - 0.55, C.vent);
-    box(u1 - 0.05, u1 + 1.25, baseY + h * 0.90, baseY + h + 0.06, v0 + 0.45, v1 - 0.45, C.concDark);
+    // Louvered intake hood on east end
+    box(u1 - 0.05, u1 + 1.05, baseY + h * 0.25, baseY + h * 0.92, v0 + 0.55, v1 - 0.55, C.vent);
+    box(u1 - 0.05, u1 + 1.15, baseY + h * 0.90, baseY + h + 0.06, v0 + 0.45, v1 - 0.45, C.concDark);
   }
-  mechBox(-20.8, -10.0, -4.6, 4.6, 2.35);
-  mechBox(7.0, 16.6, -4.3, 4.3, 2.15);
+  mechBox(-19.5, -10.7, 7.6, 13.2, 3.45);   // SW mechanical penthouse (LiDAR 24.5 m)
+  mechBox(11.6, 20.8, 7.6, 13.2, 3.45);     // SE mechanical penthouse (LiDAR 24.5 m)
+  mechBox(-19.8, -10.4, -13.8, -7.2, 3.35); // NW mechanical penthouse (LiDAR 24.4 m)
+  mechBox(10.4, 20.4, -13.8, -7.2, 3.35);   // NE mechanical penthouse (LiDAR 24.4 m)
+  // Low roof curb connecting north equipment zone (LiDAR 22.85 m at v = -14) & south-center box (LiDAR 22.45 m)
+  box(-10.4, 10.4, H_ROOF - 0.04, H_RIDGE - 0.05, -14.1, -13.1, C.concDark);
+  box(0.8, 4.6, H_ROOF - 0.04, 22.45, 15.5, 17.6, C.mech);
+  box(0.7, 4.7, 22.45, 22.58, 15.4, 17.7, C.concDark);
+
+  // Rooftop photovoltaic solar panel banks (matched to clark-hall.jpg layout around roof equipment)
+  function solarBank(u0, u1, v0, v1) {
+    const rowStep = 2.6;
+    for (let v = v0; v + 1.8 <= v1 + 0.01; v += rowStep) {
+      slopedV(u0, u1, H_ROOF + 0.16, v + 1.8, H_ROOF + 0.44, v, 0.07, C.solar);
+      box(u0, u1, H_ROOF, H_ROOF + 0.24, v + 0.15, v + 0.30, C.solarFrame);
+    }
+  }
+  solarBank(-31.0, -21.5, -12.0, -1.5); // West-north array
+  solarBank(-31.0, -21.5, 2.5, 15.5);   // West-south array
+  solarBank(-9.5, 8.5, -11.5, -1.0);    // Center-north array
+  solarBank(-9.5, 9.5, 1.5, 14.0);      // Center-south array
+  solarBank(22.2, 31.0, -12.0, 14.5);   // East array
 
   // ============================================================================
-  // 8. MERGE ALL PARTS INTO ONE SINGLE MESH (1 DRAW CALL, NON-INDEXED)
+  // 9. MERGE ALL PARTS INTO ONE SINGLE MESH (1 DRAW CALL, NON-INDEXED)
   // ============================================================================
   const cleaned = parts.map(g => {
     const ng = g.index ? g.toNonIndexed() : g;
@@ -522,7 +684,6 @@ export default function clarkHall({ THREE, building, paint, mergeGeometries, mat
     return ng;
   });
   const geo = mergeGeometries(cleaned, false);
-  geo.scale(1, (building.h || 22.2) / 22.2, 1); // drawn for h = 22.2: keeps the roof level when the pad moves
   geo.computeVertexNormals();
   const mesh = new THREE.Mesh(geo, material);
   mesh.position.set(cx, y0, cz);
