@@ -7,7 +7,7 @@ Each wave goes through the same steps: build, review the five together, then one
 #77 and #79 to #83). Ground 1 is in `initial_version`. Wave 3 is merged, one pull request per building
 (#84 to #88). Ground 2 is merged (#90). Wave 4 is merged, one pull request per building (#92 to #96). Ground 3 is merged
 (#97 to #99). Wave 5 is merged, one pull request per building (#100 to #104). Ground 4 is merged (#106). Wave 6 is
-merged, one pull request per building (#107 to #111). Ground 5 has not started.
+merged, one pull request per building (#107 to #111). Ground 5 is merged (#113). Wave 7 has not started.
 
 ## Order of work
 
@@ -38,7 +38,7 @@ Five ground steps go between the building waves:
    service courts of Industrial Studies, the paved forecourt of the University Theatre, and the Campus Village B ramp court.
    Also a paved apron at the foot of the Dining Commons stairs, with the road and sidewalk going around it.
 8. Wave 6 (merged, #107 to #111).
-9. **Ground 5, one block outside.** Shared building styles and ground colors, no new landmarks.
+9. **Ground 5, one block outside (merged, #113).** Shared building styles and ground colors, no new landmarks.
 10. Waves 7 to 11, then the later detail milestone.
 
 **Evidence key.** `O`: an overhead campus-map illustration. `G`: a ground photo of that building. The pictures and notes
