@@ -14,9 +14,14 @@
 //     Measured: every roof level and mass outline (2020 LiDAR), window rows (photo cameras).
 //     Inferred: north faces mirror the south ones; upper wing windows on 10th St behind trees; outer face of the north
 //     end block; spire tip (photos, LiDAR caught it lower).
-//   - campusVillageA (OSM w25774741): Campus Village A — 8-story Phase 1 L-wing apartments (h = 28.5 m) matching
-//     Phase 1 red brick base with arched 2nd-floor windows, dusty terracotta-rose GFRC + cream corner towers, recessed
-//     apartment balconies with dark railings, cream attic cornice & terracotta-red hipped metal roofs.
+//   - campusVillageA (OSM w25774741): Campus Village A — L-shaped eight-story dorm: hipped red roof with a small hip over
+//     each bay, pink bays with balconies, cream corner towers, brick base, two lower flat-roofed ends, one-story brick
+//     block at the south-west corner, street terrace with steps and a ramp.
+//     Seen: south-west corner with the west and south walls (ground photo); San Salvador Street side from the east with the
+//     porch, steps and ramp rails (Mapillary, driving west, December 2019); roofs, west and south walls (campus map overhead).
+//     Measured: eave line, roof slope, roof boxes, flat roofs and terrace level (2020 LiDAR), floor rows and belts (photo).
+//     Inferred: the court, north and east walls (windows mirror the west side); ramp slope; the ramp and terrace are narrower
+//     than the real ones, because the sidewalk of the game starts earlier.
 //
 // Each builder accepts { THREE, building, heightAt, palette, paint, mergeGeometries, material } and returns ONE
 // merged non-indexed THREE.Mesh (1 draw call, <= 20,000 triangles, 0 NaNs), standing on building.base with walls
@@ -345,7 +350,7 @@ function createMeshBuilder(THREE, paint, mergeGeometries, material) {
 function decoratePhase1Edge(b, e, ei, opts) {
   const {
     H, yBrickTop, yAtticBot, upperFloors, isCornerTower,
-    isBalconyEdge = false, addStairwell = false, addHedge = false,
+    addStairwell = false, addHedge = false,
     minLen = 4.2, seed = 300, C,
   } = opts;
   if (e.len < minLen) return;
@@ -435,19 +440,9 @@ function decoratePhase1Edge(b, e, ei, opts) {
       const hv = roomHash(seed + ei * 17, fl + 2, bi);
       const glow = hv > 0.66 ? 0.50 : hv > 0.42 ? 0.34 : 0.0;
 
-      // CVA apartment French balconies / dark railings on selected wide faces (Photo 4 right side!)
-      if (isBalconyEdge && bi % 2 === 1 && fl >= 1 && bayW >= 3.0) {
-        const bw = Math.min(2.05, bayW * 0.66);
-        b.wallQuad(e, mid - bw * 0.5, mid + bw * 0.5, fy0 + 0.26, wy1 + 0.08, 0.068, C.glass, glow);
-        b.edgeBox(e, mid - bw * 0.5 - 0.06, mid + bw * 0.5 + 0.06, fy0 + 0.10, fy0 + 0.26, 0.0, 0.36, C.cream);
-        b.edgeBox(e, mid - bw * 0.5, mid + bw * 0.5, fy0 + 0.96, fy0 + 1.04, 0.28, 0.35, C.mullionDark);
-        b.edgeBox(e, mid - bw * 0.5, mid - bw * 0.5 + 0.07, fy0 + 0.26, fy0 + 0.98, 0.28, 0.35, C.mullionDark, 0, true);
-        b.edgeBox(e, mid + bw * 0.5 - 0.07, mid + bw * 0.5, fy0 + 0.26, fy0 + 0.98, 0.28, 0.35, C.mullionDark, 0, true);
-      } else {
-        // Classic narrow vertical GFRC-framed residential window
-        b.wallQuad(e, ws0 - 0.06, ws1 + 0.06, wy0 - 0.07, wy0 + 0.03, 0.06, C.cream);
-        b.wallQuad(e, ws0, ws1, wy0, wy1, 0.068, C.glass, glow);
-      }
+      // Classic narrow vertical GFRC-framed residential window
+      b.wallQuad(e, ws0 - 0.06, ws1 + 0.06, wy0 - 0.07, wy0 + 0.03, 0.06, C.cream);
+      b.wallQuad(e, ws0, ws1, wy0, wy1, 0.068, C.glass, glow);
     }
 
     // Top cream attic story window (slightly taller classical window)
@@ -1103,71 +1098,249 @@ export function campusVillageB({ THREE, building, heightAt, paint, mergeGeometri
 }
 
 // ============================================================================
-// 4. CAMPUS VILLAGE A (OSM w25774741) — 8 stories, h = 28.5 m, 42 vertices
-//    Modeled directly from Photos 4 (right side), 9 (foreground), 12!
+// 4. CAMPUS VILLAGE A (OSM w25774741): eight floors, L-shaped, see the header for the evidence
 // ============================================================================
 export function campusVillageA({ THREE, building, paint, mergeGeometries, material }) {
-  const { cx, cz, pts, edges } = prepareFootprint(building);
+  const { cx, cz } = prepareFootprint(building);
   const yBase = building.base || 0;
-  const H = building.h || 28.5;
   const b = createMeshBuilder(THREE, paint, mergeGeometries, material);
 
   const C = {
-    brick: '#7e372a',         // 2-story deep red brick base (Photo 4 right side!)
-    rose: '#be8b7b',          // warm dusty terracotta-rose mid GFRC panels
-    roseLine: '#ad7b6c',
-    cream: '#dfd4c0',         // warm cream-beige limestone corner towers & top attic band
-    creamBright: '#ece4d4',   // projecting cornice & stone string courses
-    creamShade: '#c9beaa',
-    glass: '#2d3f4d',         // crisp dark apartment windows
-    stairGlass: '#36586e',    // full-height blue-grey glazed stairwell shafts
-    mullionDark: '#2c333a',   // dark aluminum mullions & French balcony railings
-    roofRed: '#a3382e',       // iconic terracotta-red hipped standing-seam metal roof (Photos 9 & 12!)
-    roofFlat: '#c6c0b4',      // flat cream mechanical corner roof caps
+    brick: '#92503f',
+    rose: '#cd9e8e',          // pink precast bays
+    roseLine: '#b98a7b',
+    cream: '#e2d2b6',         // corner towers and the two top floors
+    creamBright: '#eadfca',   // belts, sills, balcony slabs
+    creamShade: '#cbbb9f',
+    glass: '#34495a',
+    frame: '#24363a',         // dark green window frames and rails
+    brown: '#4a352e',         // gutters and downpipes
+    roofRed: '#94504a',
+    roofShade: '#74393a',     // the slopes that face the court, as on Village B
+    ridge: '#a5605a',
+    roofFlat: '#8f8a83',
+    door: '#5d3a31',
+    paving: '#cbc6bb',
+    pipe: '#a9aaa8',          // pale tube rails of the ramp
     hedge: '#3c5a31',
-    hedgeTop: '#4f7140',
   };
 
-  const yBrickTop = 7.6;      // 2-story deep red brick base
-  const yAtticBot = H - 3.6;  // top cream limestone attic story
-  const yRoof = H - 0.25;
+  // All sizes below are in the campus frame (u = east-north-east, v = south-south-east, metres) and in world levels.
+  const Y = y => y - yBase, FOOT = 0.6, EAVE = 28.35, PITCH = 0.497;
+  const W = (u, v) => [0.8585 * u + 0.5128 * v, -0.5128 * u + 0.8585 * v];
+  const P = (u, y, v) => { const [x, z] = W(u, v); return [x - cx, Y(y), z - cz]; };
+  const dir = (u, v) => { const [x, z] = W(u, v); return [x, 0, z]; };
+  const tri = (hex, a, c, d, n = [0, 1, 0]) => b.pushFaceTri(b.bucket(hex), P(...a), P(...c), P(...d), ...n);
+  const quad = (hex, a, c, d, e, n) => { tri(hex, a, c, d, n); tri(hex, a, d, e, n); };
+  const block = (hex, u0, u1, y0, y1, v0, v1) => {
+    const [x, , z] = P((u0 + u1) / 2, 0, (v0 + v1) / 2);
+    b.box(x, Y((y0 + y1) / 2), z, u1 - u0, y1 - y0, v1 - v0, Math.atan2(0.5128, 0.8585), hex);
+  };
+  // Square bar between two points, for rails, posts and pipes
+  const bar = (hex, a, c, w = 0.05) => {
+    const A = new THREE.Vector3(...P(...a)), D = new THREE.Vector3(...P(...c)), d = D.clone().sub(A).normalize();
+    const p = new THREE.Vector3(d.z, 0, -d.x); if (p.lengthSq() < 0.01) p.set(...dir(1, 0));
+    p.normalize(); const q = p.clone().cross(d), arr = b.bucket(hex);
+    for (const [m, n] of [[p, q], [q, p], [p.clone().negate(), q], [q.clone().negate(), p]]) {
+      const at = (o, k) => o.clone().addScaledVector(m, w / 2).addScaledVector(n, k * w / 2).toArray();
+      b.pushFaceTri(arr, at(A, -1), at(A, 1), at(D, 1), ...m); b.pushFaceTri(arr, at(A, -1), at(D, 1), at(D, -1), ...m);
+    }
+  };
 
-  // 1. Exact 42-vertex footprint extrusion (sunk -0.70 m below building.base)
-  b.ringWalls(edges, Y_FOOT, yBrickTop, C.brick);
-  b.ringWalls(edges, yBrickTop, H, C.cream);
-  b.ringCap(pts, yRoof, C.roofFlat);
-  b.parapetCoping(edges, yRoof, H + 0.14, 0.26, 0.08, C.creamBright, 0.6);
+  // Eave line of the high roof (fitted to the LiDAR); `o` moves it in to the walls. Bays stand 0.5 m proud.
+  const WB = [[215.4, 223.7], [228.8, 237], [237.3, 245.4], [250.8, 258.9]], EB = WB.slice(0, 3);
+  const high = o => [[227.45 + o, 211.02 + o],
+    ...WB.flatMap(([p, r]) => [[227.45 + o, p + o], [226.95 + o, p + o], [226.95 + o, r - o], [227.45 + o, r - o]]),
+    [227.45 + o, 261.1 - o], [234.42 + o, 261.1 - o], [234.42 + o, 265.45 - o], [243.8 - o, 265.45 - o], [243.8 - o, 264.95 - o],
+    [250 + o, 264.95 - o], [250 + o, 265.45 - o], [257.3 - o, 265.45 - o], [257.3 - o, 264.95 - o], [259.55 - o, 264.95 - o],
+    [259.55 - o, 262.78 - o], [263.17 - o, 262.78 - o], [263.17 - o, 246.15 + o],
+    [257.3 - o, 246.15 + o], [257.3 - o, 245.65 + o], [250 + o, 245.65 + o], [250 + o, 246.15 + o], [246.4 - o, 246.15 + o],
+    ...[...EB].reverse().flatMap(([p, r]) => [[246.4 - o, r - o], [246.9 - o, r - o], [246.9 - o, p + o], [246.4 - o, p + o]]),
+    [246.4 - o, 211.02 + o]];
+  const walls = high(0.5), eaves = high(0);
+  // Lower masses, each listed from one end of the shared wall to the other
+  const north = [[241.5, 211.52], [241.5, 204.9], [232.1, 204.9], [232.1, 206.5], [228.4, 206.5], [228.4, 211.52]];
+  const east = [[262, 262.28], [262, 264.5], [268.6, 264.5], [268.6, 262.7], [272.4, 262.7], [272.4, 248.3], [268.6, 248.3], [268.6, 246.9], [262.67, 246.9]];
+  const corner = [[229.4, 260.6], [229.4, 264], [234.92, 264]];
 
-  // 2. Facade decoration matching real CVA (cream north end tower on right of Photo 4, dusty rose apartment wings with balconies!)
-  for (let ei = 0; ei < edges.length; ei++) {
-    const e = edges[ei];
-    const isNorthEndTower = e.mv < -24.5; // cream corner tower facing central quad (Photo 4 right!)
-    const isEastEndTower = e.mu > 19.5;
-    const isSWCorner = e.mu < -12.0 && e.mv > 17.0;
-    const isCornerTower = isNorthEndTower || isEastEndTower || isSWCorner;
-    const isBalconyEdge = !isCornerTower && (e.nu < -0.5 || e.nv > 0.5) && e.len >= 6.5;
-
-    decoratePhase1Edge(b, e, ei, {
-      H, yBrickTop, yAtticBot, upperFloors: 6,
-      isCornerTower,
-      isBalconyEdge,
-      addStairwell: !isCornerTower && e.len >= 13.0,
-      addHedge: e.nu < -0.5 && e.mv > -24.0,
-      minLen: 4.0,
-      seed: 510,
-      C,
-    });
+  // 1. Walls and windows. Floor rows, belts and colors were measured from the south-west corner photo.
+  const ROWS = [0, 1, 2, 3, 4, 5, 6].map(i => 7.65 + 3.06 * i), BELT = 6.05;
+  const strip = (e, s0, s1, y0, y1, hex, out, glow = 0) => b.wallQuad(e, Math.max(0.01, s0), Math.min(e.len - 0.01, s1), Y(y0), Y(y1), out, hex, glow);
+  function windowAt(e, s, y0, y1, w, panes = 1, arched = false) {
+    const glow = [0, 0, 0.2, 0.35, 0.48][Math.floor(roomHash(510 + e.index * 17, Math.round(y0 * 3), Math.round(s * 5)) * 5)], pw = w / panes;
+    if (arched) {
+      b.archedWallQuad(e, s - w / 2, s + w / 2, Y(y0), Y(y1), 0.05, C.frame);
+      b.archedWallQuad(e, s - w / 2 + 0.08, s + w / 2 - 0.08, Y(y0) + 0.08, Y(y1) - 0.08, 0.08, C.glass, glow);
+    } else {
+      strip(e, s - w / 2, s + w / 2, y0, y1, C.frame, 0.05);
+      for (let i = 0; i < panes; i++) strip(e, s - w / 2 + i * pw + 0.07, s - w / 2 + (i + 1) * pw - 0.07, y0 + 0.07, y1 - 0.07, C.glass, 0.08, glow);
+    }
+    strip(e, s - w / 2, s + w / 2, y0 + (y1 - y0) * 0.36, y0 + (y1 - y0) * 0.36 + 0.07, C.frame, 0.09);
+    strip(e, s - w / 2 - 0.1, s + w / 2 + 0.1, y0 - 0.16, y0, C.creamBright, 0.09);
   }
+  function balcony(e, s, y) {
+    const at = (ds, yy, o) => { const x = e.ax + e.tx * (s + ds) + e.nx * o + cx, z = e.az + e.tz * (s + ds) + e.nz * o + cz; return [0.8585 * x - 0.5128 * z, yy, 0.5128 * x + 0.8585 * z]; };
+    b.edgeBox(e, s - 1.05, s + 1.05, Y(y) - 0.2, Y(y), 0, 0.46, C.creamBright);
+    for (const h of [0.12, 1.05]) { bar(C.frame, at(-1, y + h, 0.4), at(1, y + h, 0.4), 0.06); for (const k of [-1, 1]) bar(C.frame, at(k, y + h, 0.02), at(k, y + h, 0.4), 0.06); }
+    for (let k = -1; k <= 1.01; k += 0.25) bar(C.frame, at(k, y, 0.4), at(k, y + 1.05, 0.4), 0.035);
+  }
+  // One column of openings. n: narrow, b: balcony doors, w: wide, p: narrow with a square window below, t: no ground window, g: stair glass
+  function column(e, s, kind, top) {
+    if (kind === 'g') {
+      strip(e, s - 1.1, s + 1.1, 2.7, top - 1.2, C.frame, 0.05);
+      for (let y = 2.8; y < top - 2; y += 1.53) for (const k of [-1.02, 0.04]) strip(e, s + k, s + k + 0.98, y, y + 1.43, C.glass, 0.08, 0.3);
+      return;
+    }
+    ROWS.filter(y => y < top - 1.4).forEach((y, i) => {
+      if (kind === 'b' && i < 5) { windowAt(e, s, y - 1.3, y + 0.83, 1.75, 2); balcony(e, s, y - 1.32); }
+      else windowAt(e, s, y - 0.82, y + 0.83, kind === 'b' || kind === 'w' ? 1.75 : 1, kind === 'b' || kind === 'w' ? 2 : 1);
+    });
+    if (kind === 'n') windowAt(e, s, 2.85, 5.25, 1, 1, true);
+    if (kind === 'p') windowAt(e, s, 3, 4.9, 1);
+    if (kind === 'b') { strip(e, s - 1.1, s + 1.1, 2.6, 5.9, C.creamBright, 0.03); windowAt(e, s, 2.72, 5.2, 1.75, 2); }
+    if (kind === 'w') { strip(e, s - 1.1, s + 1.1, 2.6, 5.3, C.creamBright, 0.03); windowAt(e, s, 2.8, 4.9, 1.75, 2); }
+  }
+  // look(e) returns { brick, pink, cols }: the top of the brick, the top of the pink, and [offset, kind] columns
+  function mass(outline, top, look) {
+    const edges = buildEdges(ringToLocal(outline.map(([u, v]) => W(u, v)), cx, cz));
+    for (const e of edges) {
+      const mx = (e.ax + e.bx) / 2 + cx, mz = (e.az + e.bz) / 2 + cz;
+      e.U = 0.8585 * mx - 0.5128 * mz; e.V = 0.5128 * mx + 0.8585 * mz;
+      e.NU = 0.8585 * e.nx - 0.5128 * e.nz; e.NV = 0.5128 * e.nx + 0.8585 * e.nz;
+      const { brick = BELT, pink = 0, cols = [] } = look(e), p = Math.max(brick, pink);
+      b.wallQuad(e, 0, e.len, Y(FOOT), Y(brick), 0, C.brick);
+      b.wallQuad(e, 0, e.len, Y(brick), Y(p), 0, C.rose);
+      b.wallQuad(e, 0, e.len, Y(p), Y(top), 0, C.cream);
+      const a = e.startConvex ? -0.07 : 0.07, z = e.endConvex ? e.len + 0.07 : e.len - 0.07;
+      for (const [y, h] of [[BELT, 0.28], [brick, 0.24], [2.5, 0.16], ...(top < 10 || brick === 6.65 ? [[3.45, 0.14]] : [])]) if (y < top - 0.3) b.edgeBox(e, a, z, Y(y) - h / 2, Y(y) + h / 2, 0, 0.07, C.creamBright);
+      if (pink) b.edgeBox(e, a, z, Y(pink) - 0.09, Y(pink) + 0.09, 0, 0.07, C.creamBright);
+      for (const y of ROWS) if (y - 1.45 > brick + 0.3 && y < top - 1.4) strip(e, 0, e.len, y - 1.48, y - 1.42, y < p ? C.roseLine : C.creamShade, 0.02);
+      for (const [s, kind] of cols) column(e, e.len / 2 + s, kind, top);
+    }
+    return edges;
+  }
+  const BAY = { brick: 8.9, pink: 21.3 }, triple = d => [[-d, 'n'], [0, 'b'], [d, 'n']];
+  const topEdges = mass(walls, EAVE - 0.3, e => {
+    if (e.len < 0.7) return BAY; // the sides of a bay
+    const west = e.NU < -0.9, court = e.NU > 0.9 && e.U < 250, south = e.NV > 0.9, back = e.NV < -0.9 && e.V > 240;
+    if (west && e.U > 230) return e.V > 255 && e.U < 240 ? { brick: 6.65, cols: [[262.6 - e.V, 't']] } : {};
+    if (west && e.U < 227.6) return { ...BAY, cols: triple(2.4) };
+    if (court && e.U > 246.1) return { ...BAY, cols: triple(2.4) };
+    if ((south && e.V > 264.7) || (back && e.V < 246.4)) return { ...BAY, cols: triple(2.3) };
+    if (south && e.V > 264 && e.U < 250) return { ...BAY, cols: [[-1.65, 'w'], [1.65, 'w']] };
+    if (south && e.V < 261) return { brick: 6.65, cols: [[e.U - 230.35, 't']] };
+    if ((west || court) && e.V > 223 && e.V < 251) return { pink: 21.3, cols: e.len < 3 ? [] : court ? [[0, 'g']] : [[-1.35, 'w'], [1.35, 'w']] };
+    if (west && e.len > 4) return { cols: [[0, 'p']] };
+    if (back && e.len > 4) return { pink: 21.3, cols: [[0, 'w']] };
+    return {};
+  });
+  for (const e of topEdges) b.edgeBox(e, e.startConvex ? -0.14 : 0.14, e.endConvex ? e.len + 0.14 : e.len - 0.14, Y(27.45), Y(27.85), 0, 0.14, C.creamBright);
+  const flat = (ring, deck, top, look) => {
+    const edges = mass(ring, top, look);
+    b.ringCap(ringToLocal(ring.map(([u, v]) => W(u, v)), cx, cz), Y(deck), C.roofFlat);
+    b.parapetCoping(edges, Y(deck), Y(top) - 0.15, 0.3, 0, top < 10 ? C.brick : C.cream, 0.3);
+    b.parapetCoping(edges, Y(top) - 0.15, Y(top) + 0.04, 0.32, 0.1, C.creamBright, 0.3);
+  };
+  flat(north, 24.95, 26.08, e => ({ cols: e.NV < -0.9 && e.len > 5 ? [[-2.2, 'p'], [2.2, 'p']] : e.NU < -0.9 && e.len > 4 ? [[0, 'p']] : [] }));
+  flat([...east, [262.67, 262.28]], 21.9, 23.05, e => (e.NV > 0.9 && e.V > 264 ? { brick: 8.9, pink: 18.4, cols: triple(2.3) }
+    : { brick: 8.9, cols: e.NV > 0.9 && e.U > 268 ? [[0, 'n']] : e.NU > 0.9 && e.len > 9 ? [[-4, 'p'], [4, 'p']] : [] }));
+  flat([...corner, [234.92, 260.6]], 5.5, 6.15, () => ({}));
+  block(C.door, 234.05, 234.85, 1.2, 3.35, 263.9, 264.05);
 
-  // 3. ICONIC TERRACOTTA-RED HIPPED STANDING-SEAM METAL ROOFS over BOTH L-wings + cream mechanical corner towers (Photos 9 & 12!)
-  // West/North L-wing hipped red roof (tucked cleanly inside chamfered SW corner)
-  b.hippedRoofUV(-18.5, -1.0, -24.6, 21.0, H, H + 4.4, C.roofRed, 0.18);
-  // South/East L-wing hipped red roof
-  b.hippedRoofUV(-15.5, 20.2, 6.2, 22.6, H, H + 4.4, C.roofRed, 0.18);
-  // Cream flat-roofed mechanical / stair corner towers (clearly seen on Aerial Photo 9!)
-  b.penthouseUV(-17.8, -5.8, yRoof, H + 1.3, -34.5, -25.0, C.cream, C.creamBright, C.mullionDark, C.roofFlat);
-  b.penthouseUV(19.5, 25.2, yRoof, H + 1.3, 7.6, 21.6, C.cream, C.creamBright, C.mullionDark, C.roofFlat);
-  b.penthouseUV(-15.5, -6.5, yRoof, H + 1.5, 10.5, 19.5, C.cream, C.creamBright, C.mullionDark, C.roofFlat);
+  // 2. High roof: three hips that cut into each other, a small hip over each bay, brown gutters, plain roof boxes
+  const hip = (u0, u1, v0, v1) => {
+    const h = Math.min(u1 - u0, v1 - v0) / 2, y = EAVE + h * PITCH, a = [u0 + h, y, v0 + h], c = [u1 - h, y, v1 - h], q = (u, v) => [u, EAVE, v];
+    const [k, m] = v1 - v0 > u1 - u0 ? [c, a] : [a, c], line = (...p) => bar(C.ridge, ...p, 0.2);
+    quad(C.roofRed, q(u0, v0), q(u0, v1), k, a); quad(C.roofShade, q(u1, v0), q(u1, v1), c, m);
+    quad(C.roofShade, q(u0, v0), q(u1, v0), m, a); quad(C.roofRed, q(u0, v1), q(u1, v1), c, k);
+    line(a, c); line(a, q(u0, v0)); line(c, q(u1, v1)); line(m, q(u1, v0)); line(k, q(u0, v1));
+  };
+  hip(227.45, 246.4, 211.02, 261.1); hip(234.42, 259.55, 246.15, 264.95); hip(234.42, 263.17, 246.15, 262.78);
+  const bayHip = (p, r, f, hex = C.roofRed) => { // f(t, s, y): t = depth behind the main eave
+    const h = (r - p) / 2, y = EAVE + h * PITCH, m = (p + r) / 2, A = f(-0.5, p, EAVE), B = f(-0.5, r, EAVE), K = f(h - 0.5, m, y), M = f(h, m, y);
+    tri(hex, A, B, K); quad(C.roofShade, A, K, M, f(0, p, EAVE)); quad(C.roofRed, B, K, M, f(0, r, EAVE));
+    for (const q of [A, B, M]) bar(C.ridge, q, K, 0.2);
+  };
+  for (const [p, r] of WB) bayHip(p, r, (t, s, y) => [227.45 + t, y, s]);
+  for (const [p, r] of EB) bayHip(p, r, (t, s, y) => [246.4 - t, y, s], C.roofShade);
+  for (const [p, r] of [[234.42, 243.8], [250, 257.3]]) bayHip(p, r, (t, s, y) => [s, y, 264.95 - t]);
+  bayHip(250, 257.3, (t, s, y) => [s, y, 246.15 + t], C.roofShade);
+  eaves.forEach(([u, v], i) => {
+    const j = (i + 1) % eaves.length, [p, r] = eaves[j], [wu, wv] = walls[i], [wp, wr] = walls[j], L = Math.hypot(p - u, r - v), n = dir((v - r) / L, (p - u) / L);
+    quad(C.brown, [u, EAVE - 0.3, v], [p, EAVE - 0.3, r], [p, EAVE, r], [u, EAVE, v], n);
+    quad(C.creamShade, [u, EAVE - 0.3, v], [p, EAVE - 0.3, r], [wp, EAVE - 0.3, wr], [wu, EAVE - 0.3, wv], [0, -1, 0]);
+  });
+  const roofBox = (u0, u1, v0, v1, deck, top) => {
+    for (const [a, c, d, e] of [[u0, u1, v0, v0 + 0.3], [u0, u1, v1 - 0.3, v1], [u0, u0 + 0.3, v0 + 0.3, v1 - 0.3], [u1 - 0.3, u1, v0 + 0.3, v1 - 0.3]]) block(C.cream, a, c, 28.6, top, d, e);
+    block(C.roofFlat, u0 + 0.3, u1 - 0.3, deck - 0.2, deck, v0 + 0.3, v1 - 0.3);
+  };
+  roofBox(239.8, 247.6, 247.9, 259.5, 33.45, 34.72); roofBox(233.9, 240, 213.9, 218.1, 32.28, 33.48); roofBox(257.7, 261.3, 250.9, 258.6, 31.7, 31.95);
+  block(C.cream, 259.7, 260.5, 31.6, 33.88, 256.5, 257.4);
+  for (const [, r] of WB) bar(C.brown, [227.83, FOOT, r - 0.36], [227.83, EAVE - 0.3, r - 0.36], 0.14);
+  for (const [u, v] of [[235.3, 265.05], [257, 264.55], [234.8, 260.72]]) bar(C.brown, [u, v < 264 ? 5.5 : FOOT, v], [u, EAVE - 0.3, v], 0.14);
 
-  return b.finish(cx, yBase, cz);
+  // 3. Street terrace, three flights of steps, and the two-way ramp at the east end. Walkable parts: [u0, u1, v0, v1, level at
+  //    the start, level at the end, axis of the slope]. The sidewalk of the game starts at v 266.4 to 266.9, so all ends before it.
+  const T = 2.6, DECKS = [], RAILS = [];
+  const deck = (u0, u1, v0, v1, ya = T, yb = T, axis = 'u', steps = 0) => {
+    DECKS.push([u0, u1, v0, v1, ya, yb, axis]);
+    if (steps) { for (let i = 0; i < steps; i++) block(C.brick, u0, u1, 1, ya + (yb - ya) * (i + 0.5) / steps, v0 + (v1 - v0) * i / steps, v0 + (v1 - v0) * (i + 1) / steps); return; }
+    const c = [[u0, ya, v0], [u1, yb, v0], [u1, yb, v1], [u0, ya, v1]], out = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+    quad(C.paving, ...c);
+    c.forEach((p, i) => { const q = c[(i + 1) % 4], n = dir(...out[i]), lo = ([u, y, v], d) => [u, y - d, v], at = o => [p, q].map(([u, y, v]) => [u + out[i][0] * o, y, v + out[i][1] * o]);
+      quad(C.brick, [p[0], FOOT, p[2]], [q[0], FOOT, q[2]], q, p, n);
+      const [f, g] = at(0.02); quad(C.creamBright, lo(f, 0.16), lo(g, 0.16), g, f, n); });
+  };
+  const rail = (a, c, hex = C.frame, from = 0) => { // `from`: the player can pass the first metres, so that the landings stay open
+    const n = Math.max(1, Math.round(Math.hypot(c[0] - a[0], c[2] - a[2]) / (hex === C.frame ? 0.25 : 1.6))), at = (k, h) => [a[0] + (c[0] - a[0]) * k, a[1] + (c[1] - a[1]) * k + h, a[2] + (c[2] - a[2]) * k];
+    for (const h of hex === C.frame ? [0.12, 1] : [0.5, 0.95]) bar(hex, at(0, h), at(1, h), 0.055);
+    for (let i = 0; i <= n; i++) bar(hex, at(i / n, 0), at(i / n, 1), i % 5 && hex === C.frame ? 0.03 : 0.055);
+    RAILS.push([Math.min(a[0], c[0]), Math.max(a[0], c[0]), Math.min(a[2], c[2]) + from, Math.max(a[2], c[2])]);
+  };
+  deck(235, 238.35, 264, 265.75); deck(240.25, 252.7, 264, 265.75); deck(254.6, 259.2, 264, 265.75);
+  for (const u of [238.35, 252.7]) {
+    deck(u, u + 1.9, 264, 265.3); deck(u, u + 1.9, 265.3, 266.55, T, 1.35, 'v', 6);
+    for (const k of [0.06, 1.84]) rail([u + k, T, 265.3], [u + k, 1.35, 266.53], C.frame, 0.45);
+  }
+  deck(259.2, 261.6, 262, 264.9); deck(259.6, 261.6, 264.9, 266.3, T, 1.35, 'v', 6);
+  deck(261.6, 267.2, 262, 266.3); deck(267.2, 278.6, 264.9, 266.3, T, 1.42); deck(267.2, 278.6, 262.5, 264.9); deck(276.8, 278.6, 261.3, 262.5);
+  for (const k of [259.66, 261.54]) rail([k, T, 264.95], [k, 1.35, 266.28], C.frame, 0.45);
+  rail([261.66, T, 266.24], [267.2, T, 266.24]); rail([267.2, T, 266.24], [278.5, 1.43, 266.24], C.pipe); rail([269.8, T, 264.84], [278.54, T, 264.84]);
+  rail([278.54, T, 261.6], [278.54, T, 264.84]); rail([272.5, T, 262.56], [276.8, T, 262.56]);
+  // Porch in the recess: glazed doors and a small red roof on two posts
+  block(C.frame, 259.6, 261.5, T, 4.9, 262.25, 262.36); for (const u of [259.7, 260.6]) block(C.glass, u, u + 0.8, T + 0.1, 4.8, 262.3, 262.4);
+  quad(C.roofRed, [259.1, 6.6, 262.35], [261.95, 6.6, 262.35], [261.95, 5.6, 265.1], [259.1, 5.6, 265.1]);
+  block(C.brown, 259.1, 261.95, 5.42, 5.59, 262.3, 265.1); for (const u of [259.3, 261.75]) bar(C.brown, [u, T, 264.8], [u, 5.4, 264.8], 0.16);
+  for (const [p, r] of [[215.5, 224], [225, 236.5], [238, 246], [247, 258]]) block(C.hedge, 226.3, 227.1, 1, 2.75, p, r);
+
+  const mesh = b.finish(cx, yBase, cz);
+  const solid = [];
+  for (const p of walls) {
+    solid.push(p);
+    if (p === walls[17]) solid.push(...corner);
+    if (Math.abs(p[0] - 259.05) < 0.01 && p[1] < 263) solid.push(...east);
+  }
+  mesh.userData.collide = [[...solid, ...north].map(([u, v]) => W(u, v))];
+  mesh.userData.open = true; // the walls follow the LiDAR, not the map outline, and reach below the ground themselves
+  const level = ([u0, u1, v0, v1, ya, yb, axis], u, v) => ya + (yb - ya) * Math.min(1, Math.max(0, axis === 'u' ? (u - u0) / (u1 - u0) : (v - v0) / (v1 - v0)));
+  const toUV = (x, z) => [0.8585 * x - 0.5128 * z, 0.5128 * x + 0.8585 * z];
+  mesh.userData.floorAt = (x, z, y = Infinity) => {
+    const [u, v] = toUV(x, z); let h = -Infinity;
+    for (const d of DECKS) if (u >= d[0] && u <= d[1] && v >= d[2] && v <= d[3]) { const l = level(d, u, v); if (l <= y + 0.6) h = Math.max(h, l); }
+    return h;
+  };
+  mesh.userData.resolveCollision = (pos, r) => {
+    let [u, v] = toUV(pos.x, pos.z);
+    if (u < 225 || u > 280 || v < 214 || v > 268 || pos.y > 4.5) return;
+    const push = (u0, u1, v0, v1) => {
+      const d = [u - u0 + r, u1 + r - u, v - v0 + r, v1 + r - v], m = Math.min(...d);
+      if (m <= 0) return;
+      if (m === d[0]) u = u0 - r; else if (m === d[1]) u = u1 + r; else if (m === d[2]) v = v0 - r; else v = v1 + r;
+    };
+    for (const d of DECKS) if (pos.y < level(d, u, v) - 0.5) push(...d);
+    for (const q of RAILS) push(...q);
+    push(226.3, 227.1, 215.5, 258);
+    [pos.x, pos.z] = W(u, v);
+  };
+  return mesh;
 }
