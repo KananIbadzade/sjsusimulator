@@ -1,72 +1,263 @@
-// ambience.js: quiet generated wind, footfalls, and bird chirps. No audio files.
+// ambience.js: procedural campus soundscape (footsteps, bike, scooter, wind, birds, fountains, squirrels, soft music).
+const FOUNTAINS = [
+  [39.0, 74.3],    // Paseo de San Carlos / 7th Street Plaza fountain
+  [-191.0, 60.2],  // Tower Lawn circular fountain
+];
+// Gentle sunny campus progression (Cmaj9 -> Fmaj7 -> Am7 -> G6)
+const CHORDS = [
+  [261.63, 329.63, 392.00, 493.88, 587.33],
+  [174.61, 261.63, 329.63, 440.00, 523.25],
+  [220.00, 261.63, 329.63, 392.00, 493.88],
+  [196.00, 293.66, 329.63, 392.00, 440.00],
+];
+
 export function createAmbience() {
   const Ctx = window.AudioContext || window.webkitAudioContext;
-  let ctx, windGain, stepGain, chirpAt = 0, lastPhase = 0, started = false;
+  let ctx, sfxBus, musicBus, windGain, windFilter, waterGain, waterFilter;
+  let bikeRollGain, scooterOsc, scooterSub, scooterGain;
+  let started = false, sfxOn = true, musicOn = true;
+  let lastHalf = 0, lastMode = 'foot', bikeTickAt = 0, chirpAt = 0, dripAt = 0, squirrelAt = 0, chordAt = 0, chordIdx = 0;
+
+  function makeNoise(ac) {
+    const buf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    return buf;
+  }
 
   function start() {
     if (!Ctx) return;
     if (!ctx) {
       ctx = new Ctx();
-      const noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
-      const data = noise.getChannelData(0);
-      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-      const src = ctx.createBufferSource();
-      src.buffer = noise;
-      src.loop = true;
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.value = 420;
-      windGain = ctx.createGain();
-      windGain.gain.value = 0;
-      src.connect(filter).connect(windGain).connect(ctx.destination);
-      src.start();
-      const stepSrc = ctx.createBufferSource();
-      stepSrc.buffer = noise;
-      stepSrc.loop = true;
-      const stepFilter = ctx.createBiquadFilter();
-      stepFilter.type = 'bandpass';
-      stepFilter.frequency.value = 160;
-      stepGain = ctx.createGain();
-      stepGain.gain.value = 0;
-      stepSrc.connect(stepFilter).connect(stepGain).connect(ctx.destination);
-      stepSrc.start();
+      const noise = makeNoise(ctx);
+      sfxBus = ctx.createGain(); sfxBus.gain.value = sfxOn ? 1 : 0; sfxBus.connect(ctx.destination);
+      musicBus = ctx.createGain(); musicBus.gain.value = musicOn ? 1 : 0; musicBus.connect(ctx.destination);
+
+      // Continuous wind layer (scales frequency & gain for walking, running, and flying)
+      const wSrc = ctx.createBufferSource(); wSrc.buffer = noise; wSrc.loop = true;
+      windFilter = ctx.createBiquadFilter(); windFilter.type = 'lowpass'; windFilter.frequency.value = 380;
+      windGain = ctx.createGain(); windGain.gain.value = 0;
+      wSrc.connect(windFilter).connect(windGain).connect(sfxBus);
+      wSrc.start();
+
+      // Continuous proximity fountain splash layer
+      const fSrc = ctx.createBufferSource(); fSrc.buffer = noise; fSrc.loop = true;
+      waterFilter = ctx.createBiquadFilter(); waterFilter.type = 'bandpass'; waterFilter.frequency.value = 1450; waterFilter.Q.value = 0.7;
+      waterGain = ctx.createGain(); waterGain.gain.value = 0;
+      fSrc.connect(waterFilter).connect(waterGain).connect(sfxBus);
+      fSrc.start();
+
+      // Continuous bicycle tire roll layer
+      const bSrc = ctx.createBufferSource(); bSrc.buffer = noise; bSrc.loop = true;
+      const bFilt = ctx.createBiquadFilter(); bFilt.type = 'bandpass'; bFilt.frequency.value = 260; bFilt.Q.value = 1.4;
+      bikeRollGain = ctx.createGain(); bikeRollGain.gain.value = 0;
+      bSrc.connect(bFilt).connect(bikeRollGain).connect(sfxBus);
+      bSrc.start();
+
+      // Continuous e-scooter electric hub-motor hum layer
+      scooterOsc = ctx.createOscillator(); scooterOsc.type = 'triangle'; scooterOsc.frequency.value = 180;
+      scooterSub = ctx.createOscillator(); scooterSub.type = 'sine'; scooterSub.frequency.value = 360;
+      const sFilt = ctx.createBiquadFilter(); sFilt.type = 'lowpass'; sFilt.frequency.value = 950;
+      scooterGain = ctx.createGain(); scooterGain.gain.value = 0;
+      scooterOsc.connect(sFilt); scooterSub.connect(sFilt);
+      sFilt.connect(scooterGain).connect(sfxBus);
+      scooterOsc.start(); scooterSub.start();
+
+      chirpAt = ctx.currentTime + 2.5;
+      chordAt = ctx.currentTime + 0.6;
     }
-    ctx.resume();
+    if (ctx.state === 'suspended') ctx.resume();
     started = true;
   }
 
-  function chirp() {
+  function footstep(t, boost) {
     const o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = 'sine';
-    o.frequency.setValueAtTime(1600 + Math.random() * 900, ctx.currentTime);
-    o.frequency.exponentialRampToValueAtTime(2200 + Math.random() * 400, ctx.currentTime + 0.07);
-    g.gain.setValueAtTime(0.015, ctx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
-    o.connect(g).connect(ctx.destination);
-    o.start();
-    o.stop(ctx.currentTime + 0.13);
+    o.type = 'triangle';
+    const base = (boost ? 125 : 102) + Math.random() * 24;
+    o.frequency.setValueAtTime(base, t);
+    o.frequency.exponentialRampToValueAtTime(48, t + 0.055);
+    g.gain.setValueAtTime(boost ? 0.08 : 0.048, t);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + 0.065);
+    o.connect(g).connect(sfxBus);
+    o.start(t); o.stop(t + 0.07);
   }
 
-  function update(player) {
+  function bikeTick(t, speed) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'square';
+    const f = 1400 + Math.min(900, speed * 40) + Math.random() * 140;
+    o.frequency.setValueAtTime(f, t);
+    o.frequency.exponentialRampToValueAtTime(620, t + 0.016);
+    g.gain.setValueAtTime(0.014, t);
+    g.gain.exponentialRampToValueAtTime(0.0005, t + 0.018);
+    o.connect(g).connect(sfxBus);
+    o.start(t); o.stop(t + 0.02);
+  }
+
+  function birdCall(t) {
+    const kind = Math.floor(Math.random() * 3);
+    if (kind === 0) {
+      // Sparrow double-chirp
+      for (let k = 0; k < 2; k++) {
+        const st = t + k * 0.14, o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine';
+        const f0 = 2200 + Math.random() * 700;
+        o.frequency.setValueAtTime(f0, st);
+        o.frequency.exponentialRampToValueAtTime(f0 * 1.38, st + 0.065);
+        g.gain.setValueAtTime(0.014, st);
+        g.gain.exponentialRampToValueAtTime(0.0006, st + 0.11);
+        o.connect(g).connect(sfxBus); o.start(st); o.stop(st + 0.12);
+      }
+    } else if (kind === 1) {
+      // Mockingbird short trill
+      for (let k = 0; k < 3; k++) {
+        const st = t + k * 0.09, o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(1900 + k * 340, st);
+        o.frequency.exponentialRampToValueAtTime(2500 - k * 160, st + 0.06);
+        g.gain.setValueAtTime(0.011, st);
+        g.gain.exponentialRampToValueAtTime(0.0006, st + 0.075);
+        o.connect(g).connect(sfxBus); o.start(st); o.stop(st + 0.08);
+      }
+    } else {
+      // Soft mourning dove coo
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(520, t);
+      o.frequency.exponentialRampToValueAtTime(610, t + 0.16);
+      o.frequency.exponentialRampToValueAtTime(480, t + 0.42);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.014, t + 0.1);
+      g.gain.exponentialRampToValueAtTime(0.0006, t + 0.45);
+      o.connect(g).connect(sfxBus); o.start(t); o.stop(t + 0.46);
+    }
+  }
+
+  function waterDrip(t, prox) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine';
+    const f = 900 + Math.random() * 900;
+    o.frequency.setValueAtTime(f, t);
+    o.frequency.exponentialRampToValueAtTime(f * 1.45, t + 0.04);
+    g.gain.setValueAtTime(0.012 * prox, t);
+    g.gain.exponentialRampToValueAtTime(0.0004, t + 0.055);
+    o.connect(g).connect(sfxBus); o.start(t); o.stop(t + 0.06);
+  }
+
+  function squirrelChatter(t, prox) {
+    // Classic quick "kuk-kuk-chirr" squirrel chatter
+    const notes = [0, 0.075, 0.16];
+    notes.forEach((off, idx) => {
+      const st = t + off, o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'triangle';
+      const f = idx === 2 ? 2600 : 1850 + idx * 240;
+      o.frequency.setValueAtTime(f, st);
+      o.frequency.exponentialRampToValueAtTime(idx === 2 ? 1500 : f * 1.32, st + (idx === 2 ? 0.1 : 0.045));
+      g.gain.setValueAtTime(0.024 * prox, st);
+      g.gain.exponentialRampToValueAtTime(0.0006, st + (idx === 2 ? 0.11 : 0.05));
+      o.connect(g).connect(sfxBus); o.start(st); o.stop(st + 0.12);
+    });
+  }
+
+  function playChord(t) {
+    const notes = CHORDS[chordIdx++ % CHORDS.length];
+    for (let i = 0; i < notes.length; i++) {
+      const st = t + i * 0.12, o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = i === 0 ? 'sine' : 'triangle';
+      o.frequency.setValueAtTime(notes[i], st);
+      g.gain.setValueAtTime(0.0001, st);
+      g.gain.linearRampToValueAtTime(i === 0 ? 0.011 : 0.0065, st + 0.45);
+      g.gain.exponentialRampToValueAtTime(0.0002, st + 4.4);
+      o.connect(g).connect(musicBus);
+      o.start(st); o.stop(st + 4.5);
+    }
+  }
+
+  function setOptions({ sfx, music }) {
+    if (typeof sfx === 'boolean') sfxOn = sfx;
+    if (typeof music === 'boolean') musicOn = music;
+    if (ctx && sfxBus && musicBus) {
+      const t = ctx.currentTime;
+      sfxBus.gain.setTargetAtTime(sfxOn ? 1 : 0, t, 0.08);
+      musicBus.gain.setTargetAtTime(musicOn ? 1 : 0, t, 0.15);
+    }
+  }
+
+  function update(player, squirrels) {
     if (!started || !ctx) return;
+    const t = ctx.currentTime;
     const st = player.state;
+    const { x, z } = player.pos;
     const flying = st.mode === 'fly';
     const speed = Math.hypot(st.vx, st.vz, flying ? st.vy : 0);
-    const wind = flying ? 0.02 + Math.min(0.06, speed / 1400) : 0.008 + Math.min(0.018, speed / 900);
-    windGain.gain.setTargetAtTime(wind, ctx.currentTime, 0.15);
-    if (!flying && st.ground && speed > 0.7 && st.phase < lastPhase) {
-      stepGain.gain.cancelScheduledValues(ctx.currentTime);
-      stepGain.gain.setValueAtTime(st.boost ? 0.045 : 0.028, ctx.currentTime);
-      stepGain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.07);
+
+    // 1. Wind: gentle breeze at idle, brisk rush while running/sprinting, strong air rush while flying
+    const windVol = flying
+      ? 0.022 + Math.min(0.095, speed / 720)
+      : 0.007 + Math.min(0.036, speed / 340) + (st.mode === 'foot' && st.boost && speed > 5 ? 0.012 : 0);
+    const windFreq = flying ? 480 + Math.min(1400, speed * 20) : 340 + Math.min(620, speed * 32);
+    windGain.gain.setTargetAtTime(windVol, t, 0.12);
+    windFilter.frequency.setTargetAtTime(windFreq, t, 0.12);
+
+    // 2. Accurate left/right footsteps on foot (twice per stride cycle)
+    const half = st.phase < 0.5 ? 0 : 1;
+    if (st.mode === 'foot' && st.ground && speed > 0.7 && (half !== lastHalf || lastMode !== 'foot')) {
+      footstep(t, st.boost);
     }
-    lastPhase = st.phase;
-    if (!flying && ctx.currentTime > chirpAt) {
-      chirp();
-      chirpAt = ctx.currentTime + 3 + Math.random() * 5;
+    lastHalf = half;
+    lastMode = st.mode;
+
+    // 3. Bicycle roll + mechanical freewheel/chain ticks vs e-scooter electric motor whir
+    const bikeActive = st.mode === 'bike' && st.ground && speed > 0.6;
+    bikeRollGain.gain.setTargetAtTime(bikeActive ? Math.min(0.035, speed / 520) : 0, t, 0.08);
+    if (bikeActive && t > bikeTickAt) {
+      bikeTick(t, speed);
+      bikeTickAt = t + Math.max(0.055, 0.34 / Math.max(speed * 0.35, 1));
+    }
+    const scootActive = st.mode === 'scooter' && st.ground && speed > 0.4;
+    scooterGain.gain.setTargetAtTime(scootActive ? 0.008 + Math.min(0.022, speed / 750) : 0, t, 0.08);
+    if (scootActive) {
+      const f = 175 + Math.min(340, speed * 17);
+      scooterOsc.frequency.setTargetAtTime(f, t, 0.06);
+      scooterSub.frequency.setTargetAtTime(f * 2.01, t, 0.06);
+    }
+
+    // 4. Proximity fountain splash sound
+    let waterProx = 0;
+    if (!flying) {
+      for (const [fx, fz] of FOUNTAINS) {
+        const d = Math.hypot(x - fx, z - fz);
+        if (d < 20) waterProx = Math.max(waterProx, Math.pow(1 - d / 20, 1.5));
+      }
+    }
+    waterGain.gain.setTargetAtTime(waterProx * 0.055, t, 0.15);
+    waterFilter.frequency.setTargetAtTime(1250 + Math.sin(t * 2.7) * 260, t, 0.1);
+    if (waterProx > 0.15 && t > dripAt) {
+      waterDrip(t, waterProx);
+      dripAt = t + 0.18 + Math.random() * 0.38;
+    }
+
+    // 5. Proximity squirrel chatter
+    if (!flying && squirrels && t > squirrelAt) {
+      const near = squirrels.nearest(x, z);
+      if (near && near.dist < 7.5) {
+        squirrelChatter(t, Math.max(0.35, 1 - near.dist / 8));
+        squirrelAt = t + 3.2 + Math.random() * 3.5;
+      }
+    }
+
+    // 6. Campus birds & soft ambient background music
+    if (!flying && t > chirpAt) {
+      birdCall(t);
+      chirpAt = t + 3.5 + Math.random() * 5.5;
+    }
+    if (musicOn && t > chordAt) {
+      playChord(t);
+      chordAt = t + 4.8;
     }
   }
 
   addEventListener('pointerdown', start);
   addEventListener('keydown', start);
-  return { update };
+  return { update, setOptions };
 }
