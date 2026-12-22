@@ -84,9 +84,6 @@ export function buildGrass({ data, heightAt, buildings, ground, landmarks, radiu
   const raised = (x, z) => !!landmarks.floorAt && landmarks.floorAt(x, z) > heightAt(x, z) + 0.02;
   const occupied = lowGeometryMask(landmarks.group, heightAt);
   const near = (f, x, z, r) => f(x, z) || f(x + r, z) || f(x - r, z) || f(x, z + r) || f(x, z - r);
-  const open = (x, z) => x > bx0 && x < bx1 && z > bz0 && z < bz1 && !near(ground.blocked, x, z, 0.7) &&
-    !near(inBuilding, x, z, 1.1) && !occupied(x, z) && !raised(x, z);
-
   // Lawn colour under a point: the last painted lawn polygon wins (OSM grass, park and wood, then plaza lawn patches).
   const lawns = [], lawnGrid = new Grid(32);
   const addLawn = (ring, hex) => {
@@ -98,10 +95,19 @@ export function buildGrass({ data, heightAt, buildings, ground, landmarks, radiu
   for (const k of ['grass', 'park', 'wood']) for (const a of data.areas) if (a.k === k) addLawn(toPts(a.rings[0]), palette[k]);
   for (const p of ground.plazas || []) if (p.color === palette.grass) addLawn(p.ring, palette.grass);
   const plain = new THREE.Color(palette.ground);
-  const lawnColour = (x, z) => {
+  const yard = new THREE.Color(palette.yardGround);
+  const lawnAt = (x, z) => {
     let best = -1;
     for (const i of lawnGrid.at(x, z)) if (i > best && inside(lawns[i].rings, x, z)) best = i;
-    return best >= 0 ? lawns[best].col : plain;
+    return best;
+  };
+  const open = (x, z) => x > bx0 && x < bx1 && z > bz0 && z < bz1 && !near(ground.blocked, x, z, 0.7) &&
+    !near(inBuilding, x, z, 1.1) && !occupied(x, z) && !raised(x, z) &&
+    (ground.zone?.(x, z) !== 'downtown' || lawnAt(x, z) >= 0);
+  const lawnColour = (x, z) => {
+    const best = lawnAt(x, z);
+    if (best >= 0) return lawns[best].col;
+    return ground.zone?.(x, z) === 'neighborhood' ? yard : plain;
   };
 
   // Tufts of one cell, seeded by the cell so they never move between visits: [x, y, z, scale, yaw, r, g, b] each.

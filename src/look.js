@@ -17,15 +17,22 @@ export const palette = {
   wallHeritage: '#eadfce', // Tower Hall, Washington Square, Dwight Bentel
   wallBrick: '#b86c52',    // mid-century campus brick halls
   wallModern: '#d8dbd8',   // MLK Library, Engineering, SU, ISB, SRAC
-  wallGarage: '#bfc3c6',   // North, South, West, South Campus parking garages
+  wallGarage: '#bfc3c6',   // North, South, West, South Campus & 4th St parking garages
+  wallRes: ['#e6dfd2', '#dcd2bf', '#cdd5c3', '#d9cab4', '#c9d2d7', '#d5bcb0'], // Naglee Park & neighborhood homes
+  wallDowntown: ['#d4bda5', '#c8ccd0', '#d8d0c4', '#c5bab0'], // downtown 3rd–5th St mid-rise apartments & mixed use
+  wallRetail: ['#d5c4ae', '#c8a088', '#cfd2d0'], // corner retail & commercial storefronts
+  wallCivic: ['#dfd5c5', '#c9977e'], // churches & neighborhood civic buildings
   roof: '#b8b5ae',         // flat roofs
+  roofFlatDark: '#9d9b95', // downtown / commercial / apartment flat membrane roofs
   roofPitched: '#b85a3a',  // terracotta Spanish Revival & residential pitched roofs
   roofSlate: '#68717a',    // residential / downtown alternate pitched roofs
+  roofShingle: ['#68717a', '#7c7066', '#5e666e', '#a86248'], // neighborhood pitched shingle & tile roofs
   trim: '#f4efe6',         // parapet / cornice band
   base: '#c7beb0',         // base course along the ground
   glass: '#3d5364',        // deep tinted architectural glass
   // ground paint (natural Silicon Valley daylight)
-  ground: '#8fad6a', grass: '#639948', park: '#5b9044', wood: '#4a7a3b', pitch: '#559642',
+  ground: '#8fad6a', urbanGround: '#c9c4bc', yardGround: '#98ac77',
+  grass: '#639948', park: '#5b9044', wood: '#4a7a3b', pitch: '#559642',
   water: '#5a9ec2', path: '#e4dfd4', pathEdge: '#b3ab9c', road: '#5e6368', steps: '#ccc5b8', paving: '#d4cfc2',
   sidewalk: '#c9c5bb', joint: '#aeaaa1', crosswalk: '#eceae3', // concrete slabs and their joints, painted bars (street_edges.js)
   yellowPaint: '#dcae3c', greenPaint: '#4f9f5a', redCurb: '#b5473d', // lines, bike lanes and no-stopping curbs (street_markings.js)

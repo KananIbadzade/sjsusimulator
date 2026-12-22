@@ -15,6 +15,32 @@ const NO_TREES = new Set(['pitch', 'paving', 'water']);
 const PATH_MIN = 3.2; // metres. Most OSM foot ways have no width and arrive as 2.4, which vanishes at this map scale.
 // paintSjsuPlazas colours that are mulch or planting, not paving: trees may stand there.
 const PLANTING = new Set(['#c2a47c', '#a99679', '#b4a183', '#c8b392']);
+// Campus-grid axes matching streets.json & landmarks (ux, uz = ENE; vx, vz = SSE).
+// Main campus is bounded by 4th (u=-332), 10th (u=324), San Fernando (v=-279), San Salvador (v=274).
+const UX = 0.8585, UZ = -0.5128, VX = 0.5128, VZ = 0.8585;
+
+// Classify a world point relative to main campus and its one-block-outside ring.
+export function outsideZone(x, z) {
+  const u = x * UX + z * UZ, v = x * VX + z * VZ;
+  if (u > -332 && u < 324 && v > -279 && v < 274) return 'campus';
+  // Downtown urban blocks: west of 4th St (Santa Clara to San Salvador) and 4th–5th St north of San Fernando
+  // (4th Street Garage, Jeanne d'Arc Manor, John XXIII Center — verified in KING/ground-13.jpg & HT/hammer-theatre.jpg).
+  if ((u > -545 && u <= -332 && v > -520 && v < 274) || (u > -332 && u < -222 && v > -520 && v <= -279)) {
+    return 'downtown';
+  }
+  if (u > -545 && u < 520 && v > -520 && v < 480) return 'neighborhood';
+  return null;
+}
+
+function paintOutsideRect(ctx, field, s, u0, u1, v0, v1, color) {
+  const { x0, z0 } = field, X = x => (x - x0) * s, Z = z => (z - z0) * s;
+  const pts = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => [UX * u + VX * v, UZ * u + VZ * v]);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  pts.forEach(([x, z], i) => (i ? ctx.lineTo(X(x), Z(z)) : ctx.moveTo(X(x), Z(z))));
+  ctx.closePath();
+  ctx.fill();
+}
 
 function paintAreas(ctx, data, field, s, kinds, mask) {
   const { x0, z0 } = field, X = x => (x - x0) * s, Z = z => (z - z0) * s;
@@ -397,7 +423,13 @@ export function paintGround(data, field, renderer, maxSide = 4096, streets = nul
   const canvas = document.createElement('canvas');
   canvas.width = Math.ceil(field.W * s); canvas.height = Math.ceil(field.D * s);
   const ctx = canvas.getContext('2d');
+  const sjsu = Boolean(data.treeSpecs && data.treeSpecs.length);
   ctx.fillStyle = palette.ground; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (sjsu) {
+    // Quieter residential lot tone one block outside campus; main campus keeps palette.ground.
+    paintOutsideRect(ctx, field, s, -545, 520, -520, 480, palette.yardGround);
+    paintOutsideRect(ctx, field, s, -332, 324, -279, 274, palette.ground);
+  }
   paintAreas(ctx, data, field, s, ['grass', 'park', 'wood', 'pitch'], false);
   // Lawn variation stays under the hard surfaces, so paths and paving are not speckled.
   const r = rng(1);
@@ -411,9 +443,21 @@ export function paintGround(data, field, renderer, maxSide = 4096, streets = nul
     ctx.fillStyle = r() < 0.5 ? 'rgba(0,0,0,0.035)' : 'rgba(255,255,255,0.035)';
     ctx.fillRect(r() * canvas.width, r() * canvas.height, 1 + r() * 2 * s, 1 + r() * 2 * s);
   }
+  if (sjsu) {
+    // Urban stone/concrete block ground west of 4th St and on 4th–5th St north of San Fernando (unspeckled).
+    paintOutsideRect(ctx, field, s, -545, -332, -520, 274, palette.urbanGround);
+    paintOutsideRect(ctx, field, s, -332, -222, -520, -279, palette.urbanGround);
+    // Re-paint mapped green areas (parks, courtyards, lawns) that sit inside the downtown urban blocks.
+    const dtAreas = data.areas.filter(a => {
+      if (a.k !== 'grass' && a.k !== 'park' && a.k !== 'wood') return false;
+      const pts = toPts(a.rings[0]);
+      return pts.some(([x, z]) => outsideZone(x, z) === 'downtown');
+    });
+    if (dtAreas.length) paintAreas(ctx, { areas: dtAreas }, field, s, ['grass', 'park', 'wood'], false);
+  }
   paintAreas(ctx, data, field, s, ['paving', 'water'], false);
   paintWays(ctx, data, field, s, false, streets);
-  if (data.treeSpecs && data.treeSpecs.length) paintSjsuPlazas(ctx, field, s);
+  if (sjsu) paintSjsuPlazas(ctx, field, s);
   ctx.lineJoin = 'round';
   for (const { ring, color, seam } of streets?.paint || []) { // colour only: the tree mask below keeps the old ways
     ctx.fillStyle = ctx.strokeStyle = color; ctx.beginPath();
@@ -443,5 +487,5 @@ export function paintGround(data, field, renderer, maxSide = 4096, streets = nul
     const i = Math.floor(x - field.x0), j = Math.floor(z - field.z0);
     return i < 0 || j < 0 || i >= m.width || j >= m.height || px[(j * m.width + i) * 4] > 127;
   };
-  return { texture: tex, blocked, plazas, inlays };
+  return { texture: tex, blocked, plazas, inlays, zone: sjsu ? outsideZone : () => null };
 }
