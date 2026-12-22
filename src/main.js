@@ -7,6 +7,11 @@
 import * as THREE from 'three';
 import { makeHeightField, buildTerrain } from './terrain.js';
 import { paintGround } from './ground.js';
+import { planStreetEdges } from './street_edges.js';
+import { planMarkings } from './street_markings.js';
+import { buildStreetSigns } from './street_signs.js';
+import { buildPathGeometry } from './paths_geom.js';
+import { buildGrass } from './grass.js';
 import { buildBuildings } from './buildings.js';
 import { buildTrees } from './trees.js';
 import { buildSky } from './sky.js';
@@ -17,14 +22,20 @@ import { buildStreetProps } from './street_props.js';
 import { createMinimap } from './minimap.js';
 import { installDebug } from './debug.js';
 import { LANDMARKS, buildLandmarks } from './landmarks/index.js';
-import { solidMaterial } from './look.js';
+import { U, solidMaterial } from './look.js';
 import { inside } from './geom.js';
 import { createPlaceBanner } from './place_banner.js';
+import { createAmbience } from './ambience.js';
 import { createUI, playing } from './ui.js';
 import { installTouch } from './mobile.js';
 import { createQuality } from './quality.js';
 
 const $ = id => document.getElementById(id);
+const DATA_NAME_RE = /^[A-Za-z0-9_-]+$/;
+export function parseDataName(search) {
+  const raw = new URLSearchParams(search).get('data');
+  return raw && DATA_NAME_RE.test(raw) ? raw : 'sjsu';
+}
 const bar = (p, text) => { $('bar').style.transform = `scaleX(${p})`; if (text) $('status').textContent = text; };
 const tick = () => new Promise(r => setTimeout(r, 0)); // let the bar paint between build stages
 
@@ -83,9 +94,11 @@ export async function main() {
     $('retry').focus();
   });
   if (!canvas.getContext('webgl2')) throw new Error('WebGL 2 is unavailable. Enable hardware acceleration or try a recent browser.');
-  const name = new URLSearchParams(location.search).get('data') || 'sjsu';
+  const name = parseDataName(location.search);
   bar(0.02, `Loading ${name}`);
   const data = await load(name);
+  const [tagged, marks] = name === 'sjsu' ? await Promise.all([load('streets'), load('street_marks')]) : [];
+  const streets = tagged ? planStreetEdges({ data, streets: tagged }) : null, markings = streets && planMarkings(streets, marks, tagged);
   const credits = data.credits || [];
   $('credit').textContent = [...(credits.some(c => c.includes('OpenStreetMap')) ? [] : ['© OpenStreetMap contributors']), ...credits].join(' · ');
 
@@ -96,18 +109,25 @@ export async function main() {
   bar(0.45, 'Terrain and ground'); await tick();
   const field = makeHeightField(data.terrain), { heightAt } = field;
   if (lost) return;
-  const ground = paintGround(data, field, renderer, recovering ? 1024 : touch ? 2048 : 4096);
+  const ground = paintGround(data, field, renderer, recovering ? 1024 : touch ? 2048 : 6144, streets);
   scene.add(buildTerrain(field, ground.texture));
 
   bar(0.6, 'Buildings'); await tick();
   if (lost) return;
   const buildings = buildBuildings(data, heightAt, new Set(Object.keys(LANDMARKS)));
-  const landmarks = buildLandmarks(buildings.records, heightAt);
+  const landmarks = buildLandmarks(buildings.records, heightAt, buildings.grid);
   scene.add(buildings.group, landmarks.group);
+  // crisp walk, road, curb and plaza-edge strips over the painted ground, drawn near the camera only
+  const paths = name === 'sjsu' ? buildPathGeometry({ data, field, heightAt, buildings, ground, floorAt: landmarks.floorAt,
+    skipIds: new Set(Object.keys(LANDMARKS)), range: touch ? 220 : 360, streets, markings }) : null;
+  if (paths) scene.add(paths.group, streets.joints);
+  // grass tufts on the lawns near the camera (smaller radius on phones)
+  const grass = name === 'sjsu' ? buildGrass({ data, heightAt, buildings, ground: { ...ground, blocked: (x, z) => ground.blocked(x, z) || streets.covers(x, z) }, landmarks, radius: touch ? 18 : 36 }) : null;
+  if (grass) scene.add(grass.mesh);
 
   bar(0.8, 'Trees and sky'); await tick();
   if (lost) return;
-  const trees = buildTrees(data, heightAt, buildings, ground);
+  const trees = buildTrees(data, heightAt, buildings, ground, streets);
   const sky = buildSky();
   scene.add(trees.group, sky.mesh);
 
@@ -115,6 +135,8 @@ export async function main() {
   scene.add(docks.mesh);
   const props = name === 'sjsu' ? buildStreetProps(heightAt, ground, buildings) : null;
   if (props) scene.add(props.group);
+  const signs = streets ? buildStreetSigns({ frames: markings.frames, marks, heightAt, streets }) : null;
+  if (signs) scene.add(signs.group);
   const squirrels = name === 'sjsu' ? createSquirrels(heightAt) : null;
   const petitioners = name === 'sjsu' ? createPetitioners(heightAt, $('dodges')) : null;
   if (squirrels) scene.add(squirrels.mesh, petitioners.group);
@@ -126,7 +148,9 @@ export async function main() {
     $('switch-ride').hidden = mode === 'foot';
     $('switch-ride').textContent = mode === 'bike' ? 'Scooter' : 'Bike';
   };
-  const player = createPlayer({ camera, dom: canvas, heightAt, buildings, docks, onMode: syncModeUI, playing });
+  const floorAt = streets ? (x, z, y) => Math.max(landmarks.floorAt(x, z, y), heightAt(x, z) + streets.lift(x, z)) : landmarks.floorAt;
+  const player = createPlayer({ camera, dom: canvas, heightAt, buildings, docks, onMode: syncModeUI, playing,
+    floorAt, ceilAt: landmarks.ceilAt, roofed: landmarks.roofed, resolveCollision: (pos, r) => { landmarks.resolveCollision?.(pos, r); signs?.resolveCollision(pos, r); } });
   scene.add(player.rig);
   modeBtns.forEach(b => b.addEventListener('click', () => player.setMode(b.dataset.mode)));
   syncModeUI('foot');
@@ -138,12 +162,13 @@ export async function main() {
 
   // top sliding building info & campus history notification bar (<= 4 Hz)
   const banner = createPlaceBanner({ data, buildings, el: $('place') });
+  const ambience = createAmbience();
   const quality = createQuality({ renderer, camera, trees, touch, recovering });
   const ui = createUI(camera, player, name === 'sjsu', quality);
 
   // pre-painted minimap + full map overlay (M) with South Campus Shuttle fast-travel
   const minimap = createMinimap({
-    data, field, playing, miniCanvas: $('minimap'), fullCanvas: $('fullmap'),
+    data, streets, field, playing, miniCanvas: $('minimap'), fullCanvas: $('fullmap'),
     modalEl: $('map-modal'), stopsEl: $('shuttle-stops'),
     onOpen: () => { resetTouch?.(); player.clearInput(); },
     onTravel: (x, z) => { player.go(x, z); banner.update(player.pos, performance.now(), true); },
@@ -153,6 +178,7 @@ export async function main() {
 
   let getFreeCam = () => null;
   const frame = dt => {
+    U.uTime.value += dt;
     ui.update(dt);
     if (petitioners) petitioners.group.visible = playing();
     if (playing()) {
@@ -160,17 +186,18 @@ export async function main() {
       squirrels?.update(dt, player);
       petitioners?.update(dt, player.pos);
       banner.update(player.pos, performance.now());
+      ambience.update(player);
       minimap.update(player.pos, player.state.camYaw);
     }
     props?.update();
     const fc = getFreeCam();
     if (fc) { camera.position.set(...fc.pos); camera.lookAt(...fc.at); }
-    sky.update(camera.position); trees.update(camera.position);
+    sky.update(camera.position); trees.update(camera.position); paths?.update(camera.position); streets?.update(camera.position); grass?.update(camera.position);
     renderer.render(scene, camera);
   };
-  const info = { name, buildings: buildings.stats, landmarks: landmarks.stats, trees: trees.stats };
+  const info = { name, buildings: buildings.stats, landmarks: landmarks.stats, trees: trees.stats, paths: paths?.stats, grass: grass?.stats };
   frame(0);
-  getFreeCam = installDebug({ renderer, frame, player, heightAt, info, minimap, play: ui.play, quality }) || getFreeCam;
+  getFreeCam = installDebug({ renderer, scene, buildings, frame, player, heightAt, info, minimap, play: ui.play, quality }) || getFreeCam;
 
   let last = performance.now();
   renderer.setAnimationLoop(t => {

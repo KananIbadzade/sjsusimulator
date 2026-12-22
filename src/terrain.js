@@ -4,8 +4,18 @@
 // vertex heights are bilinear samples of the grid, and splits every lattice quad along the same diagonal. heightAt()
 // repeats exactly that: bilinear at the four lattice corners, then the triangle the point falls in. So the player,
 // trees and building pads sit on the drawn surface, never floating or sinking.
+//
+// data.terrain.core (optional, tools/lidar_enrich.py --core-ground) refines a rectangle of lattice cells into n x n fine
+// cells each. It holds the height change against the lattice surface in centimetres, so where it is 0 the ground is
+// exactly the old one; a lattice cell with no change is drawn as a plain cell.
+//
+// Close to the camera the ground gets a faint grain from a small value-noise texture (two octaves, read with
+// texelFetch and blended by hand, no sin() hash), so lawn and paving are not flat colour up close. It fades out by 70 m.
 import * as THREE from 'three';
 import { U, LIGHT, FOG, palette } from './look.js';
+
+// Height in a cell with corners a b / c d, split into two triangles along b-c.
+const split = (a, b, c, d, u, v) => (u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v));
 
 export function makeHeightField(t) {
   const { x0, z0, dx, dz, nx, nz, h } = t;
@@ -19,26 +29,91 @@ export function makeHeightField(t) {
   const sx = Math.min(256, Math.ceil(W / 6)), sz = Math.min(256, Math.ceil(D / 6)), cx = W / sx, cz = D / sz;
   const heightAt = (x, z) => {
     const fx = Math.min(Math.max((x - x0) / cx, 0), sx - 1e-4), fz = Math.min(Math.max((z - z0) / cz, 0), sz - 1e-4);
-    const i = fx | 0, j = fz | 0, u = fx - i, v = fz - j;
+    const i = fx | 0, j = fz | 0;
+    if (core && i >= core.i0 && i < core.i0 + core.nx && j >= core.j0 && j < core.j0 + core.nz) {
+      const gx = (fx - core.i0) * core.n, gz = (fz - core.j0) * core.n, p = gx | 0, q = gz | 0, k = q * core.row + p, H = core.h;
+      return split(H[k], H[k + 1], H[k + core.row], H[k + core.row + 1], gx - p, gz - q);
+    }
     const X = x0 + i * cx, Z = z0 + j * cz;
-    const a = grid(X, Z), b = grid(X + cx, Z), c = grid(X, Z + cz), d = grid(X + cx, Z + cz);
-    return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
+    return split(grid(X, Z), grid(X + cx, Z), grid(X, Z + cz), grid(X + cx, Z + cz), fx - i, fz - j);
   };
-  return { heightAt, grid, x0, z0, W, D, sx, sz, cx, cz };
+  let core = null;
+  if (t.core) {
+    const { i0, j0, nx: cnx, nz: cnz, n, d } = t.core, row = cnx * n + 1, H = new Float64Array(d.length), fine = new Uint8Array(cnx * cnz);
+    for (let k = 0, cm = 0; k < d.length; k++) {
+      const p = k % row, q = (k - p) / row;
+      cm += d[k];
+      H[k] = heightAt(x0 + (i0 + p / n) * cx, z0 + (j0 + q / n) * cz) + cm / 100; // core is still null: the lattice surface
+      if (cm) for (const a of [Math.ceil(p / n) - 1, Math.floor(p / n)]) for (const b of [Math.ceil(q / n) - 1, Math.floor(q / n)]) {
+        if (a >= 0 && b >= 0 && a < cnx && b < cnz) fine[b * cnx + a] = 1;
+      }
+    }
+    core = { i0, j0, nx: cnx, nz: cnz, n, row, h: H, fine };
+  }
+  return { heightAt, grid, x0, z0, W, D, sx, sz, cx, cz, core };
+}
+
+// 64 x 64 random bytes, read with texelFetch and interpolated in the shader (value noise). Made once and shared by every
+// terrain built in this page.
+let grain = null;
+function grainTexture() {
+  if (grain) return grain;
+  const n = 64, a = new Uint8Array(n * n);
+  let s = 0x9e3779b9;
+  for (let i = 0; i < a.length; i++) { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; a[i] = (s >>> 0) & 255; }
+  const t = new THREE.DataTexture(a, n, n, THREE.RedFormat, THREE.UnsignedByteType);
+  t.needsUpdate = true;
+  return (grain = t);
 }
 
 // The terrain mesh, textured with the painted ground canvas (ground.js) in world space, plus an apron out to the
 // horizon so the edge of the data never shows as a cliff against the sky.
 export function buildTerrain(field, groundTex) {
-  const { grid, x0, z0, W, D, sx, sz, cx, cz } = field;
+  const { grid, x0, z0, W, D, sx, sz, cx, cz, core } = field;
   const pos = [], idx = [];
   for (let j = 0; j <= sz; j++) for (let i = 0; i <= sx; i++) {
     const x = x0 + i * cx, z = z0 + j * cz;
     pos.push(x, grid(x, z), z);
   }
   const row = sx + 1;
+  // Fine core: a refined cell is n x n small cells. A plain cell beside one is a fan around its centre that picks up the
+  // small vertices on the shared side, so there is no T-junction and no crack. The centre lies on the diagonal, so the
+  // fan is the same surface as the two triangles.
+  const n = core ? core.n : 1, extra = new Map();
+  const isFine = (i, j) => !!core && i >= core.i0 && j >= core.j0 && i < core.i0 + core.nx && j < core.j0 + core.nz && core.fine[(j - core.j0) * core.nx + i - core.i0] === 1;
+  const vertex = (p, q) => { // p, q in small cells from the lattice corner
+    if (p % n === 0 && q % n === 0) return (q / n) * row + p / n;
+    const key = q * (sx * n + 1) + p;
+    let v = extra.get(key);
+    if (v === undefined) {
+      extra.set(key, v = pos.length / 3);
+      pos.push(x0 + p / n * cx, core.h[(q - core.j0 * n) * core.row + p - core.i0 * n], z0 + q / n * cz);
+    }
+    return v;
+  };
+  if (core) for (let q = 0; q <= core.nz; q++) for (let p = 0; p <= core.nx; p++) {
+    pos[((core.j0 + q) * row + core.i0 + p) * 3 + 1] = core.h[q * n * core.row + p * n];
+  }
   for (let j = 0; j < sz; j++) for (let i = 0; i < sx; i++) {
+    if (isFine(i, j)) {
+      for (let q = j * n; q < (j + 1) * n; q++) for (let p = i * n; p < (i + 1) * n; p++) {
+        const a = vertex(p, q), b = vertex(p + 1, q), c = vertex(p, q + 1), d = vertex(p + 1, q + 1);
+        idx.push(a, c, b, c, d, b);
+      }
+      continue;
+    }
     const a = j * row + i, b = a + 1, c = a + row, d = c + 1;
+    const sides = [isFine(i - 1, j), isFine(i, j + 1), isFine(i + 1, j), isFine(i, j - 1)];
+    if (sides.some(Boolean)) {
+      const P = i * n, Q = j * n, rim = [];
+      [[0, 0, 0, 1], [0, n, 1, 0], [n, n, 0, -1], [n, 0, -1, 0]].forEach(([p, q, dp, dq], s) => { // down, right, up, left
+        for (let k = 0; k < n; k += sides[s] ? 1 : n) rim.push(vertex(P + p + dp * k, Q + q + dq * k));
+      });
+      const mid = pos.length / 3;
+      pos.push(x0 + (i + 0.5) * cx, (pos[b * 3 + 1] + pos[c * 3 + 1]) / 2, z0 + (j + 0.5) * cz);
+      rim.forEach((v, k) => idx.push(mid, v, rim[(k + 1) % rim.length]));
+      continue;
+    }
     idx.push(a, c, b, c, d, b); // diagonal c-b: heightAt() splits the same way
   }
   // apron: every border vertex is pushed 8 km straight out at its own height, so the ground runs on to the horizon
@@ -61,17 +136,26 @@ export function buildTerrain(field, groundTex) {
   geo.setIndex(idx);
   geo.computeVertexNormals();
   const mat = new THREE.ShaderMaterial({
-    uniforms: { ...U, uMap: { value: groundTex }, uRect: { value: new THREE.Vector4(x0, z0, W, D) }, uEdge: { value: new THREE.Color(palette.ground) } },
+    uniforms: { ...U, uMap: { value: groundTex }, uGrain: { value: grainTexture() }, uRect: { value: new THREE.Vector4(x0, z0, W, D) }, uEdge: { value: new THREE.Color(palette.ground) } },
     vertexShader: /* glsl */`
       varying vec3 vWorld, vN;
       void main() { vWorld = position; vN = normal; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`,
     fragmentShader: /* glsl */`${LIGHT}${FOG}
-      uniform sampler2D uMap; uniform vec4 uRect; uniform vec3 uEdge;
+      uniform sampler2D uMap, uGrain; uniform vec4 uRect; uniform vec3 uEdge;
       varying vec3 vWorld, vN;
+      float grain(vec2 p) { // value noise: bilinear blend of four texelFetch lattice values, wrapped at 64
+        vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f);
+        ivec2 c = ivec2(i) & 63, d = (c + 1) & 63;
+        float a = texelFetch(uGrain, c, 0).r, b = texelFetch(uGrain, ivec2(d.x, c.y), 0).r;
+        float e = texelFetch(uGrain, ivec2(c.x, d.y), 0).r, g = texelFetch(uGrain, d, 0).r;
+        return mix(mix(a, b, f.x), mix(e, g, f.x), f.y);
+      }
       void main() {
         vec2 uv = (vWorld.xz - uRect.xy) / uRect.zw;
         bool off = any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)));
         vec3 albedo = off ? uEdge : texture2D(uMap, vec2(uv.x, 1.0 - uv.y)).rgb;
+        float near = 1.0 - smoothstep(25.0, 70.0, distance(cameraPosition, vWorld));
+        if (near > 0.0) albedo *= 1.0 + near * 0.08 * (grain(vWorld.xz * 0.4) * 0.6 + grain(vWorld.xz * 1.7) * 0.4 - 0.5);
         gl_FragColor = vec4(fog(twoTone(albedo, normalize(vN), 1.0), vWorld), 1.0);
         #include <colorspace_fragment>
       }`,

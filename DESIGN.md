@@ -13,13 +13,13 @@ The world covers **Main Campus**, surrounding **Downtown San José** blocks, and
 | Setting | Value |
 |---|---|
 | **Campus** | San José State University (Main Campus + Downtown buffer + South Campus) |
-| **Origin `(0, 0, 0)`** | `37.3352° N, -121.8812° W` (7th Street Plaza / Tower Lawn heart, `y = 0`) |
+| **Origin `(0, 0, 0)`** | `37.3352° N, -121.8812° W` (7th Street Plaza / Tower Lawn heart). The ground there is at about `y = -0.29` since the 3 m LiDAR heights |
 | **Bounding Box `(S, W, N, E)`** | `37.3145, -121.8940, 37.3430, -121.8580` |
 | **Area Size** | ~3.15 km (North–South) × ~3.19 km (East–West) |
 | **Coordinate System** | Equirectangular local metres (`+x` east, `+z` south, `+y` up) |
 
 ### Areas Inside the Bounds
-- **Main Campus:** Bounded by E Santa Clara St, S 10th St, E San Salvador St, and S 4th St (including all 4 quadrants divided by Paseo de San Carlos and 7th Street Paseo).
+- **Main Campus:** Bounded by E San Fernando St, S 10th St, E San Salvador St, and S 4th St, as on the campus map PDF (including all 4 quadrants divided by Paseo de San Carlos and 7th Street Paseo).
 - **Downtown SJSU & City Buffer:** San José City Hall, Plaza de César Chávez, Hammer Theatre Center (`HT`), Spartan Village on the Paseo (`SVP`), Alquist Building (`ALQ`), AS Childhood Development Center (`CDC`), AS Community Garden (`CG`), International House (`IH`), and the Naglee Park edge.
 - **South Campus Corridor (1.5 miles south across I-280):** SJSU Art Foundry (1036 S 5th St), CEFCU Stadium, Spartan Athletics Center, Simpkins Stadium Center, Alan B. Simpkins Intercollegiate Athletics Building, Koret Center & Lot 9, East Fieldhouse, South Campus Parking Garage, Recreation/Soccer/Football/Baseball/Softball/Tennis/Beach Volleyball fields, and Spartan Golf Complex.
 
@@ -44,7 +44,8 @@ Every building inside the bounds appears in 3D from OpenStreetMap footprints wit
 ### Clarified Campus Map Abbreviations
 The project building metadata table incorporates all official SJSU Location Key entries plus these clarified labels:
 - `FOB` — Faculty Offices Building (between Spartan Memorial and Uchida Hall)
-- `M-A`, `M-B`, `M-F` — Modular A, Modular B, Modular F (restricted staff/utility buildings)
+- `M-A`, `M-B`, `M-F` — Modular A, Modular B, Modular F (restricted staff/utility buildings). `M-F` is the Service Building, `w411543435`
+- `CRC` — Career Center (north wing of Administration, `w25774774`)
 - `MDA` — Morris Dailey Auditorium (at Tower Hall)
 - `HTT` — Hal Todd Theater (studio theater inside Hugh Gillis Hall)
 - `SUT` & `SU Ballrooms` — Student Union Theater (basement) & Student Union Ballrooms A–C (upper level)
@@ -116,6 +117,9 @@ The world uses clean, stylized low-poly geometry with flat colors, soft vertical
   Overpass API (OSM) ──┐
   Elevation (DEM)    ──┼─> tools/fetch_campus.py ─> data/sjsu.json
   SJSU Metadata/Lore ──┘   tools/pack.py         ─> data/pack/*.gz + manifest.json
+  USGS 3DEP LiDAR    ────> tools/lidar_enrich.py ─> heights, trees and ground in data/sjsu.json
+  OSM tags + LiDAR   ────> tools/fetch_streets.py + tools/measure_curbs.py ─> data/streets.json
+  Tags + street photos ──> by hand               ─> data/street_marks.json (every marking and sign with its source)
 
 [Static Web Client (Cloudflare Pages)]
   index.html (inline loader + HUD + building banner + touch controls)
@@ -124,8 +128,13 @@ The world uses clean, stylized low-poly geometry with flat colors, soft vertical
     look.js          — shared palette, lighting uniforms, time-of-day keyframes, fog
     terrain.js       — heightmap mesh + CPU/GPU matched bilinear heightAt(x, z)
     ground.js        — painted land-cover canvas + roads/paseos + tree-free mask
+    paths_geom.js    — crisp walks, roads and plaza edges as real geometry over the painted ground
+    street_edges.js  — campus streets at their measured width: curbs, sidewalks, crosswalks
+    street_markings.js — lane lines, stop lines, bike lanes, arrows and red curbs on those streets
+    street_signs.js  — static signals, signs and flexible posts (instanced)
+    grass.js         — instanced grass tufts on the lawns near the camera
     buildings.js     — 250 m spatial chunks, shared procedural facade shader, pads
-    landmarks/       — Top 8 hand-built landmark builders registered by OSM ID
+    landmarks/       — hand-built landmark builders registered by OSM ID
     trees.js         — instanced species prototypes + LOD tiers (mesh / impostor / blob)
     player.js        — walk, sprint, jump, 2D footprint collision, bike & e-scooter modes
     place_banner.js  — spatial grid lookup + top building notification bar + SJSU lore data
@@ -207,7 +216,7 @@ The world uses clean, stylized low-poly geometry with flat colors, soft vertical
   4. Charles W. Davidson College of Engineering (`ENG`) — `r22601` (14,396 tris)
   5. Diaz Compean Student Union (`SU`) — `w25774831` (16,836 tris)
   6. Interdisciplinary Science Building (`ISB`) — `w1078071070` (9,719 tris)
-  7. Spartan Recreation and Aquatic Center (`SRAC`) — `w1078136775` (8,136 tris)
+  7. Spartan Recreation and Aquatic Center (`SRAC`) & Connected Aquatics Complex — `w1078136775` + north/south aquatics pavilions `w1078136776` / `w1078136777` (16,084 tris, 1 draw call; connected 50m Olympic pool, lap/leisure pools, tall concrete + wood-louver perimeter walls, S 8th St gates, SW corner/south promenade & CV2 walkway)
 - [x] Daylight visual review pass across all 8 landmarks loaded together (`78,894` tris in `7` draw calls, `4.0 ms` spawn, `0` errors; multi-hour time-of-day check follows in Milestone 6)
 
 ### Milestone 5 — SJSU Campus Life & Signature Mechanics
@@ -263,8 +272,70 @@ After V1 ships, accuracy and visual craft improve in four targeted waves—run l
   - [x] Provident Credit Union Event Center (`PCUEC`, PR #35)
   - [x] Tommie Smith & John Carlos Statue Plaza (central walkway landmark, PR #40)
   - [x] Wave 2 Main Campus halls: Clark Hall (`CL`, PR #36), MacQuarrie Hall (`MH`, PR #37), Duncan Hall (`DH`, PR #38), and Business Tower (`BT`, PR #39)
-  - [ ] Wave 3 Main Campus halls: Sweeney Hall (`SH`), Campus Village (`CVA`/`CVB`/`CVC`/`CV2`), Boccardo Business Center (`BBC`)
-  - [ ] Detailed plaza paving, crosswalks, court lines, and campus-wide per-building style table
+  - [x] Accuracy pass on KING, SCI, and YUH: library name letters, bamboo culms, a wider pyramid pad, the Science Building brick apron and white blossom crowns, and Uchida Hall's west terrace. The amphitheater is an interior classroom. Hommage à Archimède stands in the quad by Tower Hall, not at the Science Building entrance.
+  - [x] Accuracy pass on SRAC & Connected Aquatics Complex: unified concrete deck connecting the small lap/leisure pools to the big 50m east Olympic competition pool, north/south aquatics pavilions (`w1078136776`, `w1078136777`), tall white + wood-louver walls along CV2 & south promenade, S 8th St gates, daylight silver-grey gym clerestory, SW corner & south facade details, palm row, benches, lamps, and hedges.
+  - [x] West Garage (`w25774765`) and Duncan Hall (`w25774763`) walkable pass. Landmarks can now return `ceilAt` and `resolveCollision`, and `floorAt(x, z, y)` gets the player height, so a building can have decks and ramps. Duncan Hall has a walkable south-to-north tunnel, a courtyard, a raised terrace with stairs, and an east ADA ramp.
+  - [x] Sweeney Hall (`SH`), Campus Village (`CVA`/`CVB`/`CVC`/`CV2`) and Boccardo Business Center (`BBC`)
+  - The current plan (11 building waves with ground steps between them) and its status are in [docs/building-waves.md](docs/building-waves.md) and replace this list.
+  - [x] 3 m LiDAR ground heights for the main campus and one block around it (Ground 1)
+  - [x] Campus streets at their measured width, with curbs, sidewalks and crosswalks (Ground 2, PR #90)
+  - [ ] Detailed plaza paving, court lines, and campus-wide per-building style table
 - **M11 — Optional Social / Live Features (P2):**
   - [ ] Live multiplayer students & petitioner-dodge leaderboard via Cloudflare Workers + Durable Objects + D1/KV
   - [ ] Custom domain cutover and submission to `https://stanfordsimulator.com/world`
+
+---
+
+## 9. Map Accuracy — Two Phases
+
+Building shape comes first. Paths, grass, trees, and benches come after the footprints and the garage structures are right. Google and Apple imagery is reference only: never import their tiles or screenshots as textures.
+
+Checked against `data/sjsu.json` (OSM bake + USGS 3DEP `CA_SantaClaraCounty_2020` LiDAR already applied): **9,960** buildings (**443** named), **6,500** paths (4,039 foot paths, 2,404 roads, 57 steps), **390** land-cover areas. Heights in the file are already the LiDAR roof measurement where Class 6 returns existed (7,758 buildings updated when LiDAR was baked). OSM is a live map, so the outlines are whatever OSM held at bake time, not a single year. The LiDAR flight is 2020.
+
+### Phase A — Measure the map (automatic, no photos)
+
+- [x] **A1. Size audit.** Footprint area, width, depth, and height for every building. Named campus garages:
+
+  | OSM id | Name | Height | Levels tag | Footprint |
+  |---|---|---:|---:|---|
+  | `w25774762` | South Parking Garage | 13.4 m | — | 158 × 141 m |
+  | `r13509190` | North Parking Garage | 16.7 m | — | 135 × 155 m |
+  | `w25774765` | SJSU West Garage | 13.4 m | — | 113 × 156 m |
+  | `w956530357` | South Campus Garage | 6.8 m | 4 | 138 × 148 m |
+
+  South Campus Garage is the one that does not make sense yet: four levels at 6.8 m is about one floor. The roof is open, so 2020 LiDAR likely missed the upper decks. Downtown garages in the same file (3rd Street, 4th Street, Fourth & Saint John) are outside the campus set. **539** other features tagged `garage` are house garages in the city buffer. Do not turn those into parking structures.
+
+- [x] **A2. Path audit.** 35,846 samples along foot paths and steps: **188 (0.5%)** land inside a building. The campus hits are short overlaps at the Student Union, Spartan Complex, Hugh Gillis Hall, and the Colonnade, not paths paved through the middle of halls. On Main Campus the foot-path graph is one connected piece (788 cells) plus small spurs. **97.8%** of foot paths are the default **2.4 m** width, because OSM stored no width.
+- [x] **A3. Walk map.** The player is blocked by building footprints only. Benches, lamps, and trees do not stop walking. The walkable paint is the OSM paths, paving, and grass already in the bake.
+
+### Phase B — Make the measured map read correctly
+
+Do this in batches of about five buildings only when a footprint fails A1 or a walk shows a wrong entrance. One file per landmark. Shared fixes (every garage, every path) stay in one system, not one pull request per building.
+
+- [x] **B1. Campus garages.** The four campus garages use one shared deck style in `src/buildings.js` (horizontal slits, concrete bands, parapet). South Campus Garage is raised from the bad 6.8 m LiDAR reading to **12.6 m** (4 levels × 3.15 m). The 539 house garages stay small outbuildings. A ramp is not placed yet: the open face is not in the map data, so it waits for an `F` flag.
+- [x] **B2. Paths and grass.** Foot ways are stroked after the lawn variation, at least 3.2 m wide when OSM has no width, with a darker edge. Desktop ground texture is 6144 px on the long side. Paving stays clean. No new trees or benches.
+- [ ] **B3. Light props, last.** A few palms and benches only where a path audit or a later photo shows a real row. LiDAR places canopy height and width. It does not know palm from oak, and Google Maps is not a data feed for that.
+- [ ] **B4. Garage interiors.** Done for the West Garage (`w25774765`): five walkable decks, four ramps, three stair towers, the 4th St entrance with gate arms, and instanced parked cars on every level. North, South and South Campus garages still use the shared deck style and can reuse `src/landmarks/garage_kit.js` (cars, block lettering, collision helper).
+
+### What to hand over, and when
+
+Nothing up front. After A2, B1, and B2, walk the campus and press `F` on anything that is still wrong. Attach one ground-level photo only for that spot. A full Google Maps dump is not needed, and those images cannot be copied into the game.
+
+---
+
+## 10. Visual Realism Upgrade Plan (Scheduled After Placement & Pathway Fixes)
+
+Planned from `.agents/skills/campus-simulator/references/look.md` and `performance.md`. Keeps SJSU's stylized, non-PBR, hue-keeping art direction while lifting material depth, atmosphere, and close-up ground quality within the **10 ms** frame budget (current baseline: **~6.4 ms** at `2433×1520` High DPR 2; ~3.6 ms headroom). Ship as five sequential `kibadzade/` PRs once remaining building/pathway accuracy fixes are settled.
+
+| Order | Branch (`kibadzade/`) | Scope & Techniques | Target Files | Budget / Mobile Rule |
+|---|---|---|---|---|
+| **V1** | `sun-cast-shadows` | One orthographic sun shadow map following the camera, texel-snapped (zero edge shimmer), softly faded at rim, wired into `twoTone(albedo, n, shadow)` so buildings, trees, and plazas cast hue-keeping shadows. Add crisp player grounding shadow and subtle base contact darkening around building pads/corners. | `src/look.js`, `src/terrain.js`, `src/buildings.js`, `src/main.js`, `src/quality.js` | Desktop: 2048–4096 map; Mobile: max 2048 (Low 1024, every 3rd frame). Refresh only when camera moves or time changes. |
+| **V2** | `branching-trees-lod` | Upgrade broadleaf & conifer prototypes from sphere/cone primitives to branching trunks/limbs with layered leaf-cluster crowns (darker crown core, backlit sunlit rim, subtle wind sway via `uTime`). Add SJSU species variety (Coast Live Oak, Sycamore, Redwood, Fan/Date Palms) and 3-tier dithered LOD crossfade (near mesh → mid baked impostor → far blob). | `src/trees.js`, `src/look.js` | <= 0.5 ms incremental cost; zero hard LOD popping; shared `InstancedMesh` per 250 m cell. |
+| **V3** | `grass-and-ground-detail` | Add near-player instanced 3D grass tufts in natural clumps on lawns (roots matched to ground color, slow gust + flutter wind via `uTime`, scaled by quality preset). Add a `512×512` value-noise texture (`texelFetch`, no `sin()` hashes) in the terrain shader for crisp close-up concrete/asphalt/lawn grain, sharper curb/walkway borders, sidewalk joints, and crosswalks. | `src/ground.js`, `src/terrain.js`, `src/grass.js` (new), `src/quality.js` | Grass radius scales `0.45 / 0.7 / 1.0` by preset; zero `sin()` fragment hashes. |
+| **V4** | `clouds-weather-post` | Bake one painted cloud panorama into `src/sky.js` (sky-tinted shade, golden-hour warm rims) plus subtle night stars. Add weather mood presets in `src/look.js` & Settings (*Clear Sun*, *Partly Cloudy*, *Morning Marine Fog*, *Golden Haze*). Add lightweight HDR soft-shoulder tone curve + low-res 1/8 & 1/16 glow + light vignette. | `src/sky.js`, `src/look.js`, `src/ui.js`, `src/main.js`, `src/quality.js` | Post-processing disabled on Low preset; <= 2 full-res passes; glow at 1/8 & 1/16 res. |
+| **V5** | `animated-water-all` | Extend the shared animated `waterMaterial()` in `src/look.js` (already live on Tower Lawn Fountain) to 7th Street Plaza Fountain, SRAC lap/recreation pools, and any campus ponds/reflecting pools with sky-reflection Fresnel, animated ripples, and soft edge foam. | `src/look.js`, `src/landmarks/paseo_fountain.js`, `src/landmarks/srac.js` | 1 shared shader program; <= 0.1 ms total cost. |
+
+### Verification Gate (Every Visual PR)
+- Before/after snapshots at Morning (8 AM), Afternoon (2 PM), Golden Hour (6 PM), and Night (9 PM), inspected by eye.
+- `toolkit.bench(60)` <= **10 ms** total (`<= 0.5 ms` delta per PR unless approved), `glError === 0`, `0` console errors.
+- `npm test && npm run build && npm run check` (`PASS desktop` and `PASS mobile`).

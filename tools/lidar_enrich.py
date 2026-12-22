@@ -8,6 +8,9 @@ What it upgrades from USGS 3DEP (CA_SantaClaraCounty_2020, EPSG:3857):
   2. Real measured building heights (ASPRS Class 6 building returns inside each OSM footprint,
      preserving taller OSM heights on post-2020 buildings such as ISB).
   3. Real tree positions, heights, and crown radii (ASPRS Class 4-5 canopy height model local maxima).
+
+With --core-ground it does only one thing instead: a finer height grid for the main campus and one block around it
+(terrain.core), from the cached tiles. Building heights, trees and the coarse grid are not touched.
 """
 import argparse, concurrent.futures, io, json, math, os, sys, urllib.request
 import laspy
@@ -329,12 +332,338 @@ def enrich(data_path, cache_dir, core_depth=8):
     print(f'Extracted {len(tree_specs) // 4:,} real LiDAR trees; wrote {data_path} ({os.path.getsize(data_path) // 1024} KB)', flush=True)
 
 
+# --- fine core ground (--core-ground) ---------------------------------------------------------------------------------
+# Campus-grid box (u = ENE, v = SSE, metres from the origin) that gets the fine ground, and how far inside its border
+# the new heights fade in from the old ones.
+CORE_U, CORE_V, CORE_FADE = (-444.0, 432.0), (-516.0, 456.0), 16.0
+CORE_SPLIT = 4  # fine cells per side of one terrain lattice cell (src/terrain.js): 12.4 m / 4 = 3.1 m
+# Ground returns to leave out: (building id or outline, metres around it, lowest and highest level dropped, in the
+# world's zero). The gap is filled from the ground around it.
+NOT_GROUND = [
+    ('w25774763', 14.0, 2.3, 99.0),    # Duncan Hall: its raised terrace and garden court (2.5 to 3.2); the model has them
+    ('w25774691', 8.0, 1.7, 99.0),     # Boccardo Business Center: three returns on an outside stair at its south face
+    ('w1078071070', 14.0, -99.0, 0.9),  # Interdisciplinary Science Building: the building pit of April 2020 (0.0 to 0.2)
+]
+
+# Retaining walls that a model draws: (x, z) at both ends with the low side on the right, and how far under the high side
+# the terrain steps down (m). The step is one cell wide, so this hides all of it behind the wall.
+WALLS = [
+    ((206.5, 95.7), (267.4, 59.3), 2.3),  # dorm walk above the Dining Commons yard (dorm_plaza.js)
+]
+# A road or walk that runs beside a drop is level across; its bank starts GRADE_REACH outside its edge, so that no terrain
+# cell under it tilts. GRADE_FROM is the height difference across the way (m) from which this applies. Ground within 2 m of a
+# building stays as measured.
+GRADE_FROM, GRADE_REACH = 0.4, 3.4
+
+
+def lattice(t):
+    """The mesh lattice of src/terrain.js makeHeightField(): x0, z0, cell sizes, cell counts and vertex heights."""
+    W, D = t['dx'] * (t['nx'] - 1), t['dz'] * (t['nz'] - 1)
+    sx, sz = min(256, math.ceil(W / 6)), min(256, math.ceil(D / 6))
+    cx, cz = W / sx, D / sz
+    grid = np.array(t['h'], dtype=np.float64).reshape(t['nz'], t['nx'])
+    X, Z = np.meshgrid(t['x0'] + np.arange(sx + 1) * cx, t['z0'] + np.arange(sz + 1) * cz)
+    return t['x0'], t['z0'], cx, cz, sx, sz, sample_dtm(grid, X, Z, t['x0'], t['z0'], t['dx'], t['dz'])
+
+
+def lattice_height(lat, x, z):
+    x0, z0, cx, cz, sx, sz, h = lat
+    fx, fz = np.clip((x - x0) / cx, 0, sx - 1e-4), np.clip((z - z0) / cz, 0, sz - 1e-4)
+    i, j = fx.astype(np.int32), fz.astype(np.int32)
+    u, v = fx - i, fz - j
+    a, b, c, d = h[j, i], h[j, i + 1], h[j + 1, i], h[j + 1, i + 1]
+    return np.where(u + v <= 1, a + (b - a) * u + (c - a) * v, d + (c - d) * (1 - u) + (b - d) * (1 - v))
+
+
+def core_lattice(t):
+    """terrain.core as a lattice for lattice_height(), or None."""
+    c = t.get('core')
+    if not c:
+        return None
+    lat = lattice(t)
+    n, cx, cz = c['n'], lat[2], lat[3]
+    x0, z0 = lat[0] + c['i0'] * cx, lat[1] + c['j0'] * cz
+    X, Z = np.meshgrid(x0 + np.arange(c['nx'] * n + 1) * cx / n, z0 + np.arange(c['nz'] * n + 1) * cz / n)
+    return x0, z0, cx / n, cz / n, c['nx'] * n, c['nz'] * n, lattice_height(lat, X, Z) + np.cumsum(c['d']).reshape(X.shape) / 100
+
+
+def pads(data):
+    """The level pad under each building, as src/buildings.js works it out: median ground along the outline."""
+    t = data['terrain']
+    lat, core = lattice(t), core_lattice(t)
+    out = []
+    for b in data['buildings']:
+        x, z = [], []
+        r = list(zip(b['rings'][0][0::2], b['rings'][0][1::2]))
+        for (ax, az), (bx, bz) in zip(r, r[1:] + r[:1]):
+            k = np.arange(max(1, math.ceil(math.hypot(bx - ax, bz - az) / 4)))
+            x.append(ax + (bx - ax) * k / len(k))
+            z.append(az + (bz - az) * k / len(k))
+        x, z = np.concatenate(x), np.concatenate(z)
+        y = lattice_height(lat, x, z)
+        if core:
+            cx0, cz0, dx, dz, nx, nz, _ = core
+            in_core = (x >= cx0) & (x < cx0 + nx * dx) & (z >= cz0) & (z < cz0 + nz * dz)
+            y = np.where(in_core, lattice_height(core, x, z), y)
+        out.append(float(np.sort(y)[len(y) >> 1]))
+    return out
+
+
+def outside_buildings(px, pz, py, buildings):
+    """Mask of ground points that show the real ground: not under a footprint, not on a raised inner court."""
+    keep = np.ones(len(px), dtype=bool)
+    for b in buildings:
+        rings = [list(zip(r[0::2], r[1::2])) for r in b['rings']]
+        xs, zs = b['rings'][0][0::2], b['rings'][0][1::2]
+        near = np.where((px > min(xs) - 8) & (px < max(xs) + 8) & (pz > min(zs) - 8) & (pz < max(zs) + 8))[0]
+        if not len(near):
+            continue
+        solid = points_in_ring(px[near], pz[near], rings[0])
+        around = near[~solid]
+        for hole in rings[1:]:
+            court = points_in_ring(px[near], pz[near], hole)
+            # an inner court level with the street is ground; one on a podium is a roof deck
+            if court.any() and len(around) and np.median(py[near[court]]) - np.median(py[around]) < 0.6:
+                solid &= ~court
+        keep[near[solid]] = False
+    for where, reach, lo, hi in NOT_GROUND:
+        ring = where if isinstance(where, list) else next((b['rings'][0] for b in buildings if b['id'] == where), None)
+        if ring:
+            level = np.where((py >= lo) & (py <= hi))[0]
+            keep[level[ring_distance(px[level], pz[level], ring) < reach]] = False
+    return keep
+
+
+def ring_distance(px, pz, flat):
+    """Distance from each point to the nearest side of a ring."""
+    x, z = np.array(flat[0::2]), np.array(flat[1::2])
+    ex, ez = np.roll(x, -1) - x, np.roll(z, -1) - z
+    dx, dz = px[:, None] - x, pz[:, None] - z
+    k = np.clip((dx * ex + dz * ez) / np.maximum(ex * ex + ez * ez, 1e-9), 0, 1)
+    return np.hypot(dx - k * ex, dz - k * ez).min(1)
+
+
+def fit_ground(vx, vz, px, pz, py, reach=8.0):
+    """Ground height at each vertex from the points around it, NaN with no point within `reach`.
+
+    Only points on the same level as the nearest one count, so a retaining wall stays a step one cell wide and a high
+    walk is never averaged into a low yard. A weighted plane through them follows slopes."""
+    out = np.full(len(vx), np.nan)
+    tile = 32.0
+    pk = np.floor(px / tile).astype(int) * 100003 + np.floor(pz / tile).astype(int)
+    order = np.argsort(pk, kind='stable')
+    keys, first = np.unique(pk[order], return_index=True)
+    bins = dict(zip(keys.tolist(), np.split(order, first[1:])))
+    vi, vj = np.floor(vx / tile).astype(int), np.floor(vz / tile).astype(int)
+    for i, j in {*zip(vi.tolist(), vj.tolist())}:
+        near = [bins[k] for a in (-1, 0, 1) for b in (-1, 0, 1) if (k := (i + a) * 100003 + j + b) in bins]
+        if not near:
+            continue
+        P, V = np.concatenate(near), np.where((vi == i) & (vj == j))[0]
+        dx, dz = px[P][None] - vx[V][:, None], pz[P][None] - vz[V][:, None]
+        r = np.hypot(dx, dz)
+        n = np.argmin(r, axis=1)
+        y, yn = py[P][None], py[P][n][:, None]
+        step = np.hypot(px[P][None] - px[P][n][:, None], pz[P][None] - pz[P][n][:, None])
+        w = np.exp(-(r / 3.0) ** 2) * (np.abs(y - yn) < 0.3 + 0.08 * step) * (r < 10) + 1e-12
+        W = w.sum(1)
+        m = lambda a: (w * a).sum(1)
+        sy = m(y - yn)
+        sx, sz, sxx, szz, sxz, sxy, szy = m(dx), m(dz), m(dx * dx), m(dz * dz), m(dx * dz), m(dx * (y - yn)), m(dz * (y - yn))
+        A = np.stack([np.stack([W, sx, sz], 1), np.stack([sx, sxx + 4, sxz], 1), np.stack([sz, sxz, szz + 4], 1)], 1)
+        fit = np.linalg.solve(A, np.stack([sy, sxy, szy], 1)[..., None])[:, 0, 0]
+        same = w > 1e-3
+        lo = np.where(same, y - yn, 0).min(1) - 0.15
+        hi = np.where(same, y - yn, 0).max(1) + 0.15
+        out[V] = np.where(r[np.arange(len(V)), n] <= reach, yn[:, 0] + np.clip(fit, lo, hi), np.nan)
+    return out
+
+
+def fill_gaps(grid):
+    """Fill NaN cells (mostly under buildings) with a smooth surface between the known cells around them."""
+    known = ~np.isnan(grid)
+    out = np.where(known, grid, 0.0)
+    levels = []
+    val, wt = out.copy(), known.astype(np.float64)
+    while min(val.shape) > 2:  # coarse-to-fine start values, so that the relaxation below converges quickly
+        levels.append((val, wt))
+        h, w = (val.shape[0] + 1) // 2, (val.shape[1] + 1) // 2
+        pv, pw = np.zeros((h * 2, w * 2)), np.zeros((h * 2, w * 2))
+        pv[:val.shape[0], :val.shape[1]], pw[:val.shape[0], :val.shape[1]] = val * wt, wt
+        s = lambda a: a[0::2, 0::2] + a[1::2, 0::2] + a[0::2, 1::2] + a[1::2, 1::2]
+        W = s(pw)
+        val, wt = s(pv) / np.maximum(W, 1e-9), np.minimum(W, 1.0)
+    guess = np.full(val.shape, val[wt > 0].mean()) if (wt == 0).any() else val
+    for val, wt in reversed(levels):
+        up = np.repeat(np.repeat(guess, 2, 0), 2, 1)[:val.shape[0], :val.shape[1]]
+        guess = np.where(wt > 0, val, up)
+    out = np.where(known, grid, guess)
+    for _ in range(400):
+        p = np.pad(out, 1, mode='edge')
+        out = np.where(known, grid, (p[:-2, 1:-1] + p[2:, 1:-1] + p[1:-1, :-2] + p[1:-1, 2:]) / 4)
+    return out
+
+
+def grade_ways(grid, x0, z0, dx, dz, paths, buildings, px, pz, py):
+    """Level the ground across every road and foot path where it runs beside a drop, at the height of its centre line.
+
+    That height comes from the points, not the grid: a mapped centre line may lie on the slope between two levels, and
+    fit_ground() then picks the nearer level."""
+    lat = (x0, z0, dx, dz, grid.shape[1] - 1, grid.shape[0] - 1, grid)
+    S = []
+    for p in paths:
+        if p['k'] == 'steps':
+            continue
+        half = p['w'] / 2 if p['k'] == 'road' else max(p['w'], 3.2) / 2 + 0.68  # as src/paths_geom.js draws them
+        q = np.array(p['p'], dtype=np.float64).reshape(-1, 2)
+        seg = np.hypot(*np.diff(q, axis=0).T)
+        along = np.concatenate([[0], np.cumsum(seg)])
+        if along[-1] < 2:
+            continue
+        d = np.linspace(0, along[-1], int(math.ceil(along[-1])) + 1)
+        x, z = np.interp(d, along, q[:, 0]), np.interp(d, along, q[:, 1])
+        if x.max() < x0 or x.min() > x0 + dx * lat[4] or z.max() < z0 or z.min() > z0 + dz * lat[5]:
+            continue
+        tx, tz = np.gradient(x), np.gradient(z)
+        L = np.maximum(np.hypot(tx, tz), 1e-9)
+        nx, nz = -tz / L, tx / L
+        h = lattice_height(lat, x, z)
+        drop = np.max([np.abs(lattice_height(lat, x + nx * o, z + nz * o) - h) for o in (-half - 0.4, -half / 2, half / 2, half + 0.4)], axis=0)
+        roll = lambda a, f, k: f(np.lib.stride_tricks.sliding_window_view(np.pad(a, k, mode='edge'), 2 * k + 1), axis=1)
+        if drop.max() <= GRADE_FROM:
+            continue
+        fit = fit_ground(x, z, px, pz, py)
+        level = roll(roll(np.where(np.isnan(fit), h, fit), np.median, 5), np.mean, 2)
+        on = roll((drop > GRADE_FROM).astype(float), np.max, 6) > 0
+        S.append(np.stack([x, z, level, np.full(len(x), half)], 1)[on])
+    S = np.concatenate(S)
+    S = S[(S[:, 0] > x0) & (S[:, 0] < x0 + dx * lat[4]) & (S[:, 1] > z0) & (S[:, 1] < z0 + dz * lat[5])]
+    best = np.full(grid.shape, GRADE_REACH)
+    out = grid.copy()
+    for x, z, y, half in S:
+        R = half + GRADE_REACH
+        i0, i1 = max(0, math.ceil((x - R - x0) / dx)), min(lat[4], math.floor((x + R - x0) / dx))
+        j0, j1 = max(0, math.ceil((z - R - z0) / dz)), min(lat[5], math.floor((z + R - z0) / dz))
+        gx, gz = x0 + np.arange(i0, i1 + 1) * dx, z0 + np.arange(j0, j1 + 1) * dz
+        e = np.hypot(gx[None] - x, gz[:, None] - z) - half
+        near = e < best[j0:j1 + 1, i0:i1 + 1]
+        best[j0:j1 + 1, i0:i1 + 1][near] = e[near]
+        out[j0:j1 + 1, i0:i1 + 1][near] = y
+    j, i = np.where(best < GRADE_REACH)
+    gx, gz = x0 + i * dx, z0 + j * dz
+    for b in buildings:
+        xs, zs = b['rings'][0][0::2], b['rings'][0][1::2]
+        k = np.where((gx > min(xs) - 3) & (gx < max(xs) + 3) & (gz > min(zs) - 3) & (gz < max(zs) + 3))[0]
+        if len(k):
+            k = k[points_in_ring(gx[k], gz[k], list(zip(xs, zs))) | (ring_distance(gx[k], gz[k], b['rings'][0]) < 2)]
+            out[j[k], i[k]] = grid[j[k], i[k]]
+    print(f'Levelled {(out != grid).sum()} vertices under {len(S)} m of roads and walks beside a drop', flush=True)
+    return out
+
+
+def step_at_walls(grid, X, Z, px, pz, py):
+    """Move the terrain's step under the high side of each WALLS entry: the ground there comes from the low side only."""
+    out = grid.copy()
+    for (ax, az), (bx, bz), under in WALLS:
+        L = math.hypot(bx - ax, bz - az)
+        tx, tz = (bx - ax) / L, (bz - az) / L
+        side = lambda x, z: ((x - ax) * -tz + (z - az) * tx, (x - ax) * tx + (z - az) * tz)  # metres to the right, along
+        o, s = side(X, Z)
+        here = (o > -under) & (o < 4) & (s > 0) & (s < L)
+        po, ps = side(px, pz)
+        low = (po > 0) & (po < 14) & (ps > -4) & (ps < L + 4)
+        out[here] = fit_ground(X[here], Z[here], px[low], pz[low], py[low], reach=12)
+    return out
+
+
+def core_ground(data_path, cache_dir):
+    """Bake terrain.core: the LiDAR ground minus the terrain mesh, in centimetres, on a lattice CORE_SPLIT times finer.
+
+    0 means the mesh is already right, so outside the core box nothing changes. Row by row, each value is stored as the
+    difference from the one before it (d), which gzip packs well. The zero level is the one enrich() used.
+    A building whose pad moves gets the opposite change in h, so its roof keeps its elevation."""
+    with open(data_path) as f:
+        data = json.load(f)
+    lat0, lon0 = data['center']
+    t = data['terrain']
+    old_pads = pads(data)
+    t.pop('core', None)
+    x1, z1 = t['x0'] + t['dx'] * (t['nx'] - 1), t['z0'] + t['dz'] * (t['nz'] - 1)
+    pts = []
+    for name in sorted(os.listdir(cache_dir)):
+        if not name.startswith('ept-data_'):
+            continue
+        las = laspy.read(os.path.join(cache_dir, name))
+        ground = np.asarray(las.classification) == 2
+        px, pz = epsg3857_to_local(np.asarray(las.x)[ground], np.asarray(las.y)[ground], lat0, lon0)
+        pts.append(np.stack([px, pz, np.asarray(las.z)[ground]]))
+    gx, gz, gy = np.concatenate(pts, axis=1)
+    box = (gx >= t['x0']) & (gx <= x1) & (gz >= t['z0']) & (gz <= z1)
+    gx, gz, gy = gx[box], gz[box], gy[box]
+
+    dtm, dx, dz = build_dtm(gx, gz, gy, t['x0'], t['z0'], x1, z1, t['nx'])
+    zero = float(sample_dtm(dtm, np.array([0.0]), np.array([0.0]), t['x0'], t['z0'], dx, dz)[0])
+    off = np.abs(dtm - zero - np.array(t['h']).reshape(t['nz'], t['nx'])).max()
+    print(f'Vertical zero: LiDAR elevation {zero:.3f} m (coarse grid reproduced within {off:.2f} m)', flush=True)
+    if off > 0.3:
+        sys.exit('FAIL: the coarse grid does not come from these tiles, so its zero level is unknown')
+    gy = gy - zero
+
+    to_uv = lambda x, z: (0.8585 * x - 0.5128 * z, 0.5128 * x + 0.8585 * z)
+    gu, gv = to_uv(gx, gz)
+    m = 30.0
+    near = (gu > CORE_U[0] - m) & (gu < CORE_U[1] + m) & (gv > CORE_V[0] - m) & (gv < CORE_V[1] + m)
+    gx, gz, gy = gx[near], gz[near], gy[near]
+    keep = outside_buildings(gx, gz, gy, data['buildings'])
+    print(f'Ground points in the core: {len(gx):,}, used {keep.sum():,}', flush=True)
+    gx, gz, gy = gx[keep], gz[keep], gy[keep]
+
+    lat = lattice(t)
+    x0, z0, cx, cz = lat[:4]
+    corners = [(0.8585 * u + 0.5128 * v, -0.5128 * u + 0.8585 * v) for u in CORE_U for v in CORE_V]
+    i0, i1 = math.floor((min(c[0] for c in corners) - x0) / cx), math.ceil((max(c[0] for c in corners) - x0) / cx)
+    j0, j1 = math.floor((min(c[1] for c in corners) - z0) / cz), math.ceil((max(c[1] for c in corners) - z0) / cz)
+    n = CORE_SPLIT
+    X, Z = np.meshgrid(x0 + (i0 + np.arange((i1 - i0) * n + 1) / n) * cx, z0 + (j0 + np.arange((j1 - j0) * n + 1) / n) * cz)
+    U, V = to_uv(X, Z)
+    edge = np.minimum.reduce([U - CORE_U[0], CORE_U[1] - U, V - CORE_V[0], CORE_V[1] - V])  # metres inside the box
+    old = lattice_height(lat, X, Z)
+    new = np.full(X.shape, np.nan)
+    inner = edge > 0
+    new[inner] = fit_ground(X[inner], Z[inner], gx, gz, gy)
+    new[~inner] = old[~inner]
+    print(f'Fine cells without a point within 8 m: {np.isnan(new).sum() / inner.sum():.1%}', flush=True)
+    fade = np.clip(edge / CORE_FADE, 0, 1)
+    new = grade_ways(fill_gaps(new), X[0, 0], Z[0, 0], cx / n, cz / n, data['paths'], data['buildings'], gx, gz, gy)
+    new = step_at_walls(new, X, Z, gx, gz, gy)
+    delta = (new - old) * fade * fade * (3 - 2 * fade)
+    d = np.round(delta * 100).astype(int)
+    d[[0, -1], :] = 0
+    d[:, [0, -1]] = 0
+    t['core'] = {'i0': i0, 'j0': j0, 'nx': i1 - i0, 'nz': j1 - j0, 'n': n,
+                 'd': np.diff(d.ravel(), prepend=0).tolist()}
+    moved = 0
+    for b, was, now in zip(data['buildings'], old_pads, pads(data)):
+        if abs(now - was) >= 0.01:
+            b['h'] = round(b['h'] + was - now, 2)
+            moved += 1
+    print(f'Kept the roof elevation of {moved} buildings whose pad moved', flush=True)
+    with open(data_path, 'w') as f:
+        json.dump(data, f, separators=(',', ':'), ensure_ascii=False)
+    print(f'Wrote terrain.core: {d.shape[1]} x {d.shape[0]} heights every {cx / n:.2f} x {cz / n:.2f} m, '
+          f'change {d.min() / 100:.2f} to {d.max() / 100:.2f} m', flush=True)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--data', default='data/sjsu.json', help='path to baked campus JSON')
     ap.add_argument('--cache', default='scratch/lidar-cache', help='local EPT tile cache folder')
     ap.add_argument('--core-depth', type=int, default=8, help='max EPT octree depth over Main/South campus (default 8)')
+    ap.add_argument('--core-ground', action='store_true', help='only bake the fine main-campus ground (terrain.core)')
     args = ap.parse_args()
+    if args.core_ground:
+        core_ground(args.data, args.cache)
+        return
     enrich(args.data, args.cache, args.core_depth)
 
 

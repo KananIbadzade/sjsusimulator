@@ -24,3 +24,8 @@ CLAUDE.md
 
 # Raw intermediate downloads (keep baked/packed campus data used by the app)
 data/osm.json
+
+# Local reference photos and session notes. The game does not load these.
+data-images/
+.remember/
+.claude/

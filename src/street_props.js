@@ -5,25 +5,63 @@ import { paint, paintLit, palette, solidMaterial, U, LIGHT, FOG } from './look.j
 
 // Surveyed against the SJSU bake. Local +Z faces out from the bench or banner.
 const BENCHES = [
-  // 7th Street
-  [6, -19, -1.03], [-6, -37, -1.03], [-14, -54, -1.03],
   // Tower Lawn
   [-169, 36, 2.11], [-165, 44, 2.11], [-196, 28, -2.6],
   [-219, 37, -2.6], [-179, 72, 0.54],
-  // Student Union and Paseo de San Carlos
+  // Student Union and East Paseo
   [25, -95, 0.54], [32, -100, 0.54], [76, 62, -2.6],
   [119, 36, -2.6],
-  // Engineering and ISB
-  [-61, -127, -1.03], [-116, 241, 0.54], [-96, 237, 0.54],
+  // Engineering
+  [-61, -127, -1.03],
 ];
 const LAMPS = [
-  [6, -14, 0.54], [-4, -31, 0.54], [-12, -49, 0.54], [-22, -68, 0.54],
   [-47, -49, 0.54], [-58, -65, 0.54], [60, 113, 0.54],
   [-171, 32, 0.54], [-200, 23, -1.03], [-185, 74, -1.03],
   [22, -95, -1.03], [30, -97, -1.03], [72, 64, -1.03],
   [131, 29, -1.03], [-77, -95, 0.54],
-  [-112, 244, -1.03], [-93, 235, -1.03],
 ];
+
+// Surveyed Paseo de San Carlos & 7th St Paseo props (aligned with palm colonnades & plaza edges).
+function paseoProps() {
+  const benches = [], lamps = [];
+  const ux = 0.8585, uz = -0.5128, vx = 0.5128, vz = 0.8585; // ENE Paseo de San Carlos, SSE perpendicular
+  const u7x = -0.5023, u7z = -0.8647, v7x = 0.8647, v7z = -0.5023; // NNW 7th St Paseo, ENE perpendicular
+
+  // Paseo de San Carlos lamps tucked cleanly in the palm & lawn borders
+  for (const s of [18, 38, 58, 78, 106, 138, 168, 198, 228, 255]) {
+    const cx = -226.0 + ux * s, cz = 232.6 + uz * s;
+    lamps.push([cx + vx * -10.5, cz + vz * -10.5, 0.54]);
+    lamps.push([cx + vx * 10.5, cz + vz * 10.5, -2.60]);
+  }
+  // Paseo de San Carlos benches tucked along the central lawn edges (well clear of Duncan Hall / ISB removal)
+  for (const s of [152, 184, 214, 242]) {
+    const cx = -226.0 + ux * s, cz = 232.6 + uz * s;
+    benches.push([cx + vx * -11.4, cz + vz * -11.4, 0.54]);
+    benches.push([cx + vx * 11.4, cz + vz * 11.4, -2.60]);
+  }
+
+  // 7th Street Plaza Fountain lamps (matching real photos #9 & #10)
+  lamps.push([39.0 + ux * -6.4 + vx * -6.0, 74.3 + uz * -6.4 + vz * -6.0, 2.11]);
+  lamps.push([39.0 + ux * 6.4 + vx * 6.0, 74.3 + uz * 6.4 + vz * 6.0, -1.03]);
+
+  // 7th Street Paseo lamps tucked cleanly between the twin California Fan Palm rows
+  for (let s = 9.3; s <= 165; s += 21.2) {
+    const cx = 31.7 + u7x * s, cz = 57.6 + u7z * s;
+    const eastOff = s >= 145 ? 6.6 : 8.6;
+    lamps.push([cx + v7x * -8.6, cz + v7z * -8.6, 2.11]);
+    lamps.push([cx + v7x * eastOff, cz + v7z * eastOff, -1.03]);
+  }
+  // 7th Street Paseo benches set just outside the palm borders facing inward
+  for (const s of [20, 48, 78, 104, 130, 152]) {
+    const cx = 31.7 + u7x * s, cz = 57.6 + u7z * s;
+    benches.push([cx + v7x * -10.5, cz + v7z * -10.5, 2.11]);
+  }
+  for (const s of [20, 78, 104, 130]) {
+    const cx = 31.7 + u7x * s, cz = 57.6 + u7z * s;
+    benches.push([cx + v7x * 10.5, cz + v7z * 10.5, -1.03]);
+  }
+  return { benches, lamps };
+}
 
 const metal = '#293a43', gold = '#e5a823', wood = '#ab6235';
 const box = (color, x, y, z, w, h, d, tilt = 0) =>
@@ -101,11 +139,21 @@ function haloMaterial() {
 
 export function buildStreetProps(heightAt, ground, buildings) {
   const group = new THREE.Group(), material = solidMaterial(), matrix = new THREE.Matrix4();
+  const inBldg = (x, z) => buildings.grid.at(x, z).some(r => inside(r.rings, x, z));
+  const keptClear = (x, z) => (x + 103.8) ** 2 + (z - 255.8) ** 2 > 625; // keep Duncan Hall / ISB removal
   // Check the footprint, not just the anchor, if the map is rebaked.
   function clear([x, z]) {
+    if (!keptClear(x, z)) return false;
     for (let dx = -1; dx <= 1; dx += 0.5) for (let dz = -1; dz <= 1; dz += 0.5) {
       const a = x + dx, b = z + dz;
-      if (ground.blocked(a, b) || buildings.grid.at(a, b).some(r => inside(r.rings, a, b))) return false;
+      if (ground.blocked(a, b) || inBldg(a, b)) return false;
+    }
+    return true;
+  }
+  function clearPlaza([x, z]) {
+    if (!keptClear(x, z)) return false;
+    for (let dx = -1.2; dx <= 1.2; dx += 0.6) for (let dz = -1.2; dz <= 1.2; dz += 0.6) {
+      if (inBldg(x + dx, z + dz)) return false;
     }
     return true;
   }
@@ -119,8 +167,10 @@ export function buildStreetProps(heightAt, ground, buildings) {
     group.add(mesh);
     return mesh;
   }
-  const poles = LAMPS.filter(clear);
-  add('benches', bench(), BENCHES.filter(clear));
+  const paseo = paseoProps();
+  const poles = [...LAMPS.filter(clear), ...paseo.lamps.filter(clearPlaza)];
+  const seats = [...BENCHES.filter(clear), ...paseo.benches.filter(clearPlaza)];
+  add('benches', bench(), seats);
   add('lamps', lamp(), poles, solidMaterial(true));
   add('banners', banner(), poles);
   const halos = add('lamp-halos', new THREE.PlaneGeometry(2.6, 2.6), poles, haloMaterial());

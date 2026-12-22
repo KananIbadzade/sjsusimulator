@@ -14,6 +14,8 @@
 // - Rooftop parapet coping, tall perimeter rooftop safety guardrail, central concrete mechanical & meteorology
 //   penthouse with weather masts, South Wing rooftop biology greenhouse & observatory dome, and North Wing lab
 //   exhaust / HVAC units.
+import { addBlockText } from './garage_kit.js';
+
 export default function duncanHall({ THREE, building, palette, paint, mergeGeometries, material }) {
   const [x0, z0, x1, z1] = building.box;
   const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
@@ -37,22 +39,32 @@ export default function duncanHall({ THREE, building, palette, paint, mergeGeome
 
   // Palette derived from real daylight photos of Duncan Hall, harmonized with look.js two-tone lighting
   const C = {
-    concrete: '#e7e3da',       // bright warm off-white precast concrete grid, piers & end walls
-    concreteBright: '#efeae2', // crisp parapet coping, fascia & sun-catching shelf edges
-    concreteSoffit: '#bdb8ae', // shaded underside of deep brise-soleil eggcrate shelves
-    concreteShade: '#aba59b',  // deeply shadowed recessed Level 1 colonnade core wall (ambient occlusion)
-    colonnadeCeil: '#9f998f',  // deep shaded loggia ceiling soffit behind colonnade piers
-    plinth: '#d6d1c7',         // raised concrete terrace plinth & apron
-    steps: '#bfb9ae',          // broad entrance steps & risers
-    planter: '#e2ddd4',        // crisp white concrete terrace planter curb (North lawn east bays)
-    foliage: '#4a773a',        // lush planter greenery along North terrace
+    concrete: '#f1f0ec',       // crisp bright white-ivory precast concrete grid, piers & end walls
+    concreteBright: '#f7f6f2', // crisp parapet coping, fascia & sun-catching shelf edges
+    concreteSoffit: '#cfd1d3', // shaded underside of deep brise-soleil eggcrate shelves
+    concreteShade: '#c3c2bc',  // recessed Level 1 colonnade core wall
+    colonnadeCeil: '#a6a39b',  // shaded loggia ceiling soffit behind colonnade piers
+    plinth: '#deddd7',         // raised concrete terrace plinth & apron
+    steps: '#cac8c0',          // broad entrance steps & risers
+    planter: '#ebe9e2',        // crisp white concrete terrace planter curb
+    foliage: '#4a773a',        // lush planter greenery along terrace
     foliageHi: '#5c8c46',      // sunlit upper planter shrub foliage
     glass: '#24313b',          // deep dark charcoal-slate recessed lab window glass
     glassAlt: '#2e3e4a',       // subtle lighter sky-reflection glass variation
     glassLobby: '#1e2b34',     // ground-floor glazed entrance doors & sidelights
     mullionDark: '#1c2227',    // dark anodized aluminum window transoms, mullions & railings
-    bronzeSign: '#3a342e',     // dark bronze wall signage plaque ("CARL D. DUNCAN HALL OF SCIENCE")
+    charcoalCol: '#32373c',    // dark charcoal-slate recessed ground-floor colonnade column shafts
+    bronzeSign: '#3a342e',     // dark bronze wall signage ("CARL D. DUNCAN HALL OF SCIENCE")
     soffitLight: '#e9e4d8',    // warm recessed colonnade ceiling fixtures (glows at night)
+    shuttleBlue: '#2462c4',    // bright Spartan-blue San Salvador shuttle bus shelter frame
+    shuttleGlass: '#5b8dc8',   // translucent blue-tinted shelter glazing
+    globeWhite: '#f5f2e8',     // vintage multi-globe South plaza lamp spheres
+    mulch: '#634333',          // dark reddish-brown plaza planter mulch
+    lavender: '#7b6aa8',       // drought-tolerant West U-courtyard lavender blooms
+    wood: '#9e6b43',           // wood-slat campus courtyard benches
+    dockYellow: '#d6a429',     // east loading dock yellow safety curb
+    dockRed: '#b43a32',        // east loading dock red safety curb
+    dumpsterBlue: '#1f4e8c',   // east loading dock utility dumpster
     roofDeck: '#8c847a',       // weathered warm brown-grey rooftop membrane/gravel deck
     roofRail: '#cfd4d8',       // tall light-silver rooftop perimeter safety guardrail
     mechWall: '#dcd8cf',       // rooftop concrete mechanical & meteorology penthouse
@@ -67,6 +79,11 @@ export default function duncanHall({ THREE, building, palette, paint, mergeGeome
 
   const parts = [];
   const push = (geo, col, glow = 0) => parts.push(paint(geo, col, glow));
+  const colliders = []; // { u0, u1, v0, v1 } ground-level collision boxes in local (u, v)
+  const addCollider = (u0, u1, v0, v1) => colliders.push({
+    u0: Math.min(u0, u1), u1: Math.max(u0, u1),
+    v0: Math.min(v0, v1), v1: Math.max(v0, v1),
+  });
 
   // --- Geometry Helpers ---
   // Outward 2D normal for CCW ring in XZ plane (+x east, +z south): outward = (dz/L, -dx/L)
@@ -124,6 +141,21 @@ export default function duncanHall({ THREE, building, palette, paint, mergeGeome
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     push(geo, col, glow);
+  }
+
+  // Outward-facing 2-tri vertical quad on edge a->b (10x fewer tris than BoxGeometry for flush window glass)
+  function edgeQuad(a, b, s0, s1, yA, yB, out, col, glow = 0) {
+    const [nx, nz, , tx, tz] = edgeInfo(a, b);
+    const p0x = a[0] + tx * s0 + nx * out, p0z = a[1] + tz * s0 + nz * out;
+    const p1x = a[0] + tx * s1 + nx * out, p1z = a[1] + tz * s1 + nz * out;
+    const pos = new Float32Array([
+      p0x, yA, p0z, p1x, yB, p1z, p1x, yA, p1z,
+      p0x, yA, p0z, p0x, yB, p0z, p1x, yB, p1z,
+    ]);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.computeVertexNormals();
+    push(g, col, glow);
   }
 
   // Oriented box placed relative to edge a->b: along [s0, s1], vertical [yA, yB], outward [outA, outB]
@@ -194,14 +226,34 @@ export default function duncanHall({ THREE, building, palette, paint, mergeGeome
   }
 
   // =========================================================================
-  // 2. GROUND FLOOR (LEVEL 1): DEEPLY RECESSED CORE, LOGGIA & MAIN ENTRANCES
+  // 2. GROUND FLOOR (LEVEL 1): 5 DISJOINT CORES CARVING THE SOUTH <-> NORTH TUNNEL
   // =========================================================================
-  // Recessed 3.85 m on the 4 long colonnade faces; recessed 2.0 m on W/E spine breezeways;
-  // flush (0.0 m) on the 4 monolithic wing end walls (bookending the colonnade cleanly like the photos!).
-  const l1CoreRing = offsetPoly(ring, [
-    3.95, 0.0, 3.75, 2.0, 3.75, 0.0, 3.95, 0.0, 0.0, 2.0, 0.0, 0.0,
-  ]);
-  extrudePoly(l1CoreRing, yTerrace - 0.04, yL2Bot + 0.04, C.concreteShade, true, false);
+  // Leaves u in [-11.00, -4.20] (6.8 m wide) completely open through BOTH South Wing & North Wing!
+  const l1Cores = [
+    [-42.10, -11.00, 17.25, 33.12],  // SW Wing core
+    [ -4.20,  42.13, 17.25, 33.12],  // SE Wing core
+    [  6.08,  33.74, -17.30, 17.30], // Central Spine core
+    [-42.10, -11.00, -33.03, -15.82],// NW Wing core
+    [ -4.20,  42.13, -33.03, -15.82],// NE Wing core
+  ];
+  for (const [cu0, cu1, cv0, cv1] of l1Cores) {
+    uvBox(cu0, cu1, cv0, cv1, yTerrace - 0.04, yL2Bot + 0.04, C.concreteShade);
+    addCollider(cu0, cu1, cv0, cv1);
+  }
+
+  // Tunnel interior finishes (u in [-11.00, -4.20]): recessed side lobby doors & warm ceiling light strips
+  for (const [tv0, tv1] of [[17.25, 33.12], [-33.03, -15.82]]) {
+    const tMid = (tv0 + tv1) * 0.5;
+    for (const wallU of [-11.00, -4.20]) {
+      const side = wallU < -7 ? 1 : -1;
+      uvBox(wallU, wallU + side * 0.08, tMid - 2.2, tMid + 2.2, yTerrace + 0.04, yTerrace + 2.85, C.glassLobby, 0.72);
+      uvBox(wallU + side * 0.04, wallU + side * 0.12, tMid - 2.25, tMid + 2.25, yTerrace + 2.82, yTerrace + 2.95, C.mullionDark);
+      uvBox(wallU + side * 0.04, wallU + side * 0.12, tMid - 0.05, tMid + 0.05, yTerrace + 0.04, yTerrace + 2.85, C.mullionDark);
+    }
+    for (const lv of [tv0 + 3.2, tMid, tv1 - 3.2]) {
+      uvBox(-8.8, -6.4, lv - 1.3, lv + 1.3, yL2Bot - 0.10, yL2Bot - 0.01, C.soffitLight, 0.88);
+    }
+  }
 
   // Shaded colonnade ceiling soffit plate (deep underside of Level 2 overhang)
   const upperGridHull = offsetPoly(ring, [
@@ -242,11 +294,27 @@ export default function duncanHall({ THREE, building, palette, paint, mergeGeome
   //   Edge 2 (46.2 m, South Wing courtyard): 6 structural bays, steps at [2, 3]
   //   Edge 4 (46.2 m, North Wing courtyard): 6 structural bays, steps at [2, 3]
   const facadeConfigs = [
-    { idx: 6, bays: 11, entryBays: [4, 5, 6], signBay: 7, planterBays: [9, 10], isNorth: true, isOuter: true },
-    { idx: 0, bays: 11, entryBays: [4, 5, 6], signBay: 7, planterBays: [],      isNorth: false, isOuter: true },
-    { idx: 2, bays: 6,  entryBays: [2, 3],    signBay: -1, planterBays: [],     isNorth: false, isOuter: false },
-    { idx: 4, bays: 6,  entryBays: [2, 3],    signBay: -1, planterBays: [],     isNorth: false, isOuter: false },
+    { idx: 6, bays: 11, entryBays: [4, 5, 6], tunnelBay: 4, signBay: 7, planterBays: [8, 9], isNorth: true, isOuter: true },
+    { idx: 0, bays: 11, entryBays: [4, 5, 6], tunnelBay: 6, signBay: 7, planterBays: [],      isNorth: false, isOuter: true },
+    { idx: 2, bays: 6,  entryBays: [2, 3, 4], tunnelBay: 4, signBay: -1, planterBays: [],     isNorth: false, isOuter: false },
+    { idx: 4, bays: 6,  entryBays: [1, 2, 3], tunnelBay: 1, signBay: -1, planterBays: [],     isNorth: false, isOuter: false },
   ];
+
+  // Helper to emit a sloped black tubular handrail along edge a->b from outA to outB
+  const edgeSlopedRail = (a, b, sPos, yTopA, yTopB, outA, outB) => {
+    const [nx, nz, , tx, tz] = edgeInfo(a, b);
+    const len = Math.hypot(outB - outA, yTopB - yTopA);
+    const slope = Math.atan2(yTopA - yTopB, outB - outA);
+    const om = (outA + outB) * 0.5, ym = (yTopA + yTopB) * 0.5;
+    const px = a[0] + tx * sPos + nx * om, pz = a[1] + tz * sPos + nz * om;
+    const bar = new THREE.BoxGeometry(0.055, 0.055, len + 0.06);
+    bar.rotateX(slope);
+    bar.rotateY(Math.atan2(nx, nz));
+    bar.translate(px, ym, pz);
+    push(bar, C.mullionDark);
+    edgeBox(a, b, sPos - 0.025, sPos + 0.025, yTopA - 0.88, yTopA, outA - 0.02, outA + 0.04, C.mullionDark);
+    edgeBox(a, b, sPos - 0.025, sPos + 0.025, Math.max(0, yTopB - 0.88), yTopB, outB - 0.04, outB + 0.02, C.mullionDark);
+  };
 
   // Deterministic pseudo-random helper for realistic night window glow distribution
   const bayHash = (a, b, c) => {
@@ -287,7 +355,13 @@ export default function duncanHall({ THREE, building, palette, paint, mergeGeome
       // except inner concave spine corners where a clean column still stands!)
       const isFlushBookend = cfg.isOuter ? (isStart || isEnd) : (cfg.idx === 2 ? isStart : isEnd);
       if (!isFlushBookend) {
-        edgeBox(a, b, s - 0.34, s + 0.34, yTerrace - 0.02, yL2Bot + 0.02, -0.72, -0.02, C.concrete);
+        // Crisp white leading pier face backed by dark charcoal-slate structural column shaft (Images 8-10, 13-14)
+        edgeBox(a, b, s - 0.34, s + 0.34, yTerrace - 0.02, yL2Bot + 0.02, -0.18, -0.02, C.concrete);
+        edgeBox(a, b, s - 0.36, s + 0.36, yTerrace - 0.02, yL2Bot + 0.02, -0.95, -0.18, C.charcoalCol);
+        const [nx, nz, , tx, tz] = edgeInfo(a, b);
+        const colPx = a[0] + tx * s - nx * 0.48, colPz = a[1] + tz * s - nz * 0.48;
+        const cu = colPx * ux + colPz * uz, cv = colPx * vx + colPz * vz;
+        addCollider(cu - 0.42, cu + 0.42, cv - 0.42, cv + 0.42);
       } else {
         // Subtle corner pilaster framing outer end of colonnade
         edgeBox(a, b, s0, s1, yTerrace - 0.02, yL2Bot + 0.02, -0.82, 0.01, C.concrete);
@@ -311,7 +385,7 @@ export default function duncanHall({ THREE, building, palette, paint, mergeGeome
       const c2 = m1 + finW * 0.5 + subW * 0.5;
       const c3 = m2 + finW * 0.5 + subW * 0.5;
       for (const sc of [c1, c2, c3]) {
-        edgeBox(a, b, sc - 0.035, sc + 0.035, yL2Bot + slabH, yTopWindowHead, -gridDepth + 0.02, -gridDepth + 0.09, C.mullionDark);
+        edgeQuad(a, b, sc - 0.035, sc + 0.035, yL2Bot + slabH, yTopWindowHead, -gridDepth + 0.08, C.mullionDark);
       }
 
       // D. Recessed dark architectural glass panes (5 upper floors per structural bay)
@@ -323,7 +397,7 @@ export default function duncanHall({ THREE, building, palette, paint, mergeGeome
         // Realistic evening lab occupancy: ~45% bright active labs (glow = 1), ~25% soft ambient (0.42), ~30% dark (0.06)
         const glow = hVal > 0.55 ? 1 : hVal > 0.30 ? 0.42 : 0.06;
         const gCol = (k + fl) % 3 === 0 ? C.glassAlt : C.glass;
-        edgeBox(a, b, b0 - 0.02, b1 + 0.02, yWinA, yWinB, -gridDepth + 0.01, -gridDepth + 0.05, gCol, glow);
+        edgeQuad(a, b, b0 - 0.02, b1 + 0.02, yWinA, yWinB, -gridDepth + 0.04, gCol, glow);
       }
 
       // E. Ground-floor colonnade details per bay (terraces, railings, entrance steps, doors, planters, signage)
@@ -335,44 +409,83 @@ export default function duncanHall({ THREE, building, palette, paint, mergeGeome
       edgeBox(a, b, bayCenter - 1.35, bayCenter + 1.35, yL2Bot - 0.10, yL2Bot - 0.01, -2.55, -2.15, C.soffitLight, 0.72);
 
       if (isPlanter) {
-        // Raised white concrete planter bed + layered lush greenery (East bays on North lawn, spartan_daily_duncan.png)
+        // Raised white concrete planter bed + layered lush greenery & slim multi-trunk terrace palms (New Images 10 & 11)
         edgeBox(a, b, k * bayW + 0.25, (k + 1) * bayW - 0.25, yTerrace - 0.02, yTerrace + 0.82, -0.35, 0.42, C.planter);
         edgeBox(a, b, k * bayW + 0.45, (k + 1) * bayW - 0.45, yTerrace + 0.78, yTerrace + 1.55, -0.22, 0.28, C.foliage);
         edgeBox(a, b, k * bayW + 1.15, (k + 1) * bayW - 1.35, yTerrace + 1.45, yTerrace + 2.35, -0.10, 0.22, C.foliageHi);
+        const [nx, nz, , tx, tz] = edgeInfo(a, b);
+        const p0x = a[0] + tx * (k * bayW + 0.3) - nx * 0.05, p0z = a[1] + tz * (k * bayW + 0.3) - nz * 0.05;
+        const p1x = a[0] + tx * ((k + 1) * bayW - 0.3) - nx * 0.05, p1z = a[1] + tz * ((k + 1) * bayW - 0.3) - nz * 0.05;
+        addCollider(p0x * ux + p0z * uz, p1x * ux + p1z * uz, p0x * vx + p0z * vz - 0.45, p1x * vx + p1z * vz + 0.45);
+        if (k === 9) {
+          for (const [off, hTop] of [[-1.3, 4.3], [0.2, 4.9], [1.7, 3.9]]) {
+            const txW = a[0] + tx * (bayCenter + off) + nx * 0.04;
+            const tzW = a[1] + tz * (bayCenter + off) + nz * 0.04;
+            const uT = txW * ux + tzW * uz, vT = txW * vx + tzW * vz;
+            uvCyl(uT, vT, yTerrace + 1.40, yTerrace + hTop, 0.09, 0.14, C.roofDeck, 6);
+            const cGeo = new THREE.ConeGeometry(1.15, 0.75, 7);
+            cGeo.scale(1, -1, 1);
+            cGeo.translate(txW, yTerrace + hTop + 0.15, tzW);
+            push(cGeo, C.foliageHi);
+            const cTop = new THREE.IcosahedronGeometry(0.75, 0);
+            cTop.scale(1.1, 0.65, 1.1);
+            cTop.translate(txW, yTerrace + hTop + 0.45, tzW);
+            push(cTop, C.foliage);
+          }
+        }
       } else if (isEntry) {
-        // Broad concrete entrance steps descending from raised terrace to plaza/lawn
-        const stepCount = 4;
+        // 5 crisp concrete entrance steps descending from raised terrace to plaza/lawn + sleek angled tubular rails
+        const stepCount = 5;
         for (let st = 0; st < stepCount; st++) {
           const yStTop = yTerrace * (1 - (st + 1) / (stepCount + 1));
-          const out0 = 0.38 + st * 0.34;
-          const out1 = out0 + 0.36;
+          const out0 = 0.36 + st * 0.33;
+          const out1 = out0 + 0.35;
           edgeBox(a, b, k * bayW + 0.36, (k + 1) * bayW - 0.36, -0.15, yStTop, out0, out1, st % 2 === 0 ? C.plinth : C.steps);
         }
-        // Glazed main double-door lobby storefront on recessed Level 1 core wall (out = -3.95 or -3.75)
-        const coreOut = cfg.isOuter ? -3.95 : -3.75;
-        edgeBox(a, b, b0 + 0.25, b1 - 0.25, yTerrace + 0.06, yL2Bot - 0.24, coreOut, coreOut + 0.14, C.glassLobby, 1);
-        // Dark aluminum entrance frame, header lintel & transom bar
-        edgeBox(a, b, b0 + 0.18, b1 - 0.18, yL2Bot - 0.30, yL2Bot - 0.10, coreOut + 0.02, coreOut + 0.22, C.mullionDark);
-        edgeBox(a, b, b0 + 0.20, b1 - 0.20, yTerrace + 2.55, yTerrace + 2.70, coreOut + 0.06, coreOut + 0.20, C.mullionDark);
-        for (const df of [0.22, 0.5, 0.78]) {
-          const sd = b0 + (b1 - b0) * df;
-          edgeBox(a, b, sd - 0.06, sd + 0.06, yTerrace + 0.04, yL2Bot - 0.22, coreOut + 0.06, coreOut + 0.20, C.mullionDark);
+        for (const hr of [k * bayW + 0.42, (k + 1) * bayW - 0.42]) {
+          edgeSlopedRail(a, b, hr, yTerrace + 0.88, 0.88, 0.38, 1.98);
+        }
+        if (k !== cfg.tunnelBay) {
+          // Glazed main double-door lobby storefront on non-tunnel bays (tunnelBay stays 100% open!)
+          const coreOut = cfg.isOuter ? -3.95 : -3.75;
+          edgeBox(a, b, b0 + 0.25, b1 - 0.25, yTerrace + 0.06, yL2Bot - 0.24, coreOut, coreOut + 0.14, C.glassLobby, 1);
+          edgeBox(a, b, b0 + 0.18, b1 - 0.18, yL2Bot - 0.30, yL2Bot - 0.10, coreOut + 0.02, coreOut + 0.22, C.mullionDark);
+          edgeBox(a, b, b0 + 0.20, b1 - 0.20, yTerrace + 2.55, yTerrace + 2.70, coreOut + 0.06, coreOut + 0.20, C.mullionDark);
+          for (const df of [0.22, 0.5, 0.78]) {
+            const sd = b0 + (b1 - b0) * df;
+            edgeBox(a, b, sd - 0.06, sd + 0.06, yTerrace + 0.04, yL2Bot - 0.22, coreOut + 0.06, coreOut + 0.20, C.mullionDark);
+          }
         }
       } else {
-        // Dark metal perimeter terrace guardrail between colonnade columns
+        // Dark metal perimeter terrace guardrail between colonnade columns (with collider so player uses stairs)
         const r0 = k * bayW + 0.36, r1 = (k + 1) * bayW - 0.36;
-        edgeBox(a, b, r0, r1, yTerrace + 0.92, yTerrace + 0.99, 0.22, 0.29, C.mullionDark); // top rail
-        edgeBox(a, b, r0, r1, yTerrace + 0.14, yTerrace + 0.20, 0.22, 0.29, C.mullionDark); // bottom rail
-        for (let p = 1; p <= 3; p++) {
-          const sp = r0 + ((r1 - r0) * p) / 4;
-          edgeBox(a, b, sp - 0.03, sp + 0.03, yTerrace, yTerrace + 0.95, 0.22, 0.28, C.mullionDark);
+        // Skip perimeter railing on Edge 6 bay 10 where NE wrap-around corner steps sit
+        if (!(cfg.idx === 6 && k === 10)) {
+          edgeBox(a, b, r0, r1, yTerrace + 0.92, yTerrace + 0.99, 0.22, 0.29, C.mullionDark);
+          edgeBox(a, b, r0, r1, yTerrace + 0.14, yTerrace + 0.20, 0.22, 0.29, C.mullionDark);
+          for (let p = 1; p <= 2; p++) {
+            const sp = r0 + ((r1 - r0) * p) / 3;
+            edgeBox(a, b, sp - 0.03, sp + 0.03, yTerrace, yTerrace + 0.95, 0.22, 0.28, C.mullionDark);
+          }
+          const [nx, nz, , tx, tz] = edgeInfo(a, b);
+          const raX = a[0] + tx * r0 + nx * 0.25, raZ = a[1] + tz * r0 + nz * 0.25;
+          const rbX = a[0] + tx * r1 + nx * 0.25, rbZ = a[1] + tz * r1 + nz * 0.25;
+          const uA = raX * ux + raZ * uz, vA = raX * vx + raZ * vz;
+          const uB = rbX * ux + rbZ * uz, vB = rbX * vx + rbZ * vz;
+          addCollider(Math.min(uA, uB) - 0.1, Math.max(uA, uB) + 0.1, Math.min(vA, vB) - 0.15, Math.max(vA, vB) + 0.15);
         }
         // Recessed ground-floor classroom/lab strip windows on alternate non-entry bays (framed with mullions!)
         const coreOut = cfg.isOuter ? -3.95 : -3.75;
         if (k === cfg.signBay) {
-          // Iconic dark bronze wall lettering bar ("CARL D. DUNCAN HALL OF SCIENCE") on recessed wall
-          edgeBox(a, b, bayCenter - 2.35, bayCenter + 2.35, yTerrace + 2.48, yTerrace + 2.72, coreOut, coreOut + 0.10, C.bronzeSign);
-          edgeBox(a, b, bayCenter - 1.95, bayCenter + 1.95, yTerrace + 2.02, yTerrace + 2.26, coreOut, coreOut + 0.10, C.bronzeSign);
+          // Crisp dark-bronze 3D lettering ("CARL D. DUNCAN / HALL OF SCIENCE") facing outward left-to-right
+          addBlockText('CARL D. DUNCAN', {
+            sCenter: bayCenter, yCenter: yTerrace + 2.66, letterH: 0.26, maxW: 4.9,
+            emitRect: (s0, s1, ya, yb) => edgeQuad(a, b, bayCenter - (s1 - bayCenter), bayCenter - (s0 - bayCenter), ya, yb, coreOut + 0.05, C.bronzeSign),
+          });
+          addBlockText('HALL OF SCIENCE', {
+            sCenter: bayCenter, yCenter: yTerrace + 2.22, letterH: 0.26, maxW: 4.9,
+            emitRect: (s0, s1, ya, yb) => edgeQuad(a, b, bayCenter - (s1 - bayCenter), bayCenter - (s0 - bayCenter), ya, yb, coreOut + 0.05, C.bronzeSign),
+          });
         } else if (k % 2 === 1) {
           const w0 = b0 + 0.55, w1 = b1 - 0.55;
           const wy0 = yTerrace + 1.10, wy1 = yL2Bot - 0.55;
@@ -478,7 +591,7 @@ export default function duncanHall({ THREE, building, palette, paint, mergeGeome
     // Top rail & mid rail set slightly back on top of parapet
     edgeBox(a, b, 0.25, L - 0.25, yRoofRailTop - 0.07, yRoofRailTop, -0.34, -0.26, C.roofRail);
     edgeBox(a, b, 0.25, L - 0.25, yParapet + 0.52, yParapet + 0.58, -0.34, -0.26, C.roofRail);
-    const posts = Math.max(2, Math.round(L / 4.2));
+    const posts = Math.max(2, Math.round(L / 6.8));
     for (let k = 0; k <= posts; k++) {
       const s = 0.35 + ((L - 0.70) * k) / posts;
       edgeBox(a, b, s - 0.035, s + 0.035, yParapet + 0.04, yRoofRailTop, -0.34, -0.26, C.roofRail);
@@ -588,6 +701,115 @@ export default function duncanHall({ THREE, building, palette, paint, mergeGeome
   }
 
   // =========================================================================
+  // 7B. STREET-LEVEL PLAZA DETAILS (Images 8, 9, 11, 13, 14, 15)
+  // =========================================================================
+  // 1. South San Salvador St Entry Plaza: 4 raised planters, 4 vintage multi-globe lamp posts, & blue shuttle shelter
+  for (const pu of [-16.0, -5.5, 5.5, 16.0]) {
+    uvBox(pu - 1.65, pu + 1.65, 39.8, 42.6, -0.35, 0.36, C.plinth);
+    uvBox(pu - 1.45, pu + 1.45, 40.0, 42.4, 0.36, 0.44, C.mulch);
+    uvBox(pu - 1.15, pu + 1.15, 40.3, 42.1, 0.42, 0.92, C.foliage);
+  }
+  for (const lu of [-19.5, -9.2, 9.2, 19.5]) {
+    uvCyl(lu, 41.2, -0.20, 4.15, 0.08, 0.12, C.mullionDark, 6);
+    const [lx, lz] = uvToXZ(lu, 41.2);
+    for (const [ox, oy, oz] of [[0, 4.35, 0], [0.28, 4.12, 0], [-0.28, 4.12, 0], [0, 4.12, 0.28], [0, 4.12, -0.28]]) {
+      const g = new THREE.IcosahedronGeometry(0.16, 0);
+      g.translate(lx + ox, oy, lz + oz);
+      push(g, C.globeWhite, 0.85);
+    }
+  }
+  // Bright Spartan-blue curved-roof San Salvador St shuttle shelter adjacent to South stairs/tunnel (New Images 7 & 13)
+  {
+    const su0 = -21.5, su1 = -16.5, sv0 = 40.8, sv1 = 43.0;
+    uvBox(su0, su1, sv0, sv1, -0.30, 0.14, C.plinth);
+    uvBox(su0 + 0.15, su0 + 0.28, sv0 + 0.15, sv0 + 0.28, 0.14, 2.52, C.shuttleBlue);
+    uvBox(su1 - 0.28, su1 - 0.15, sv0 + 0.15, sv0 + 0.28, 0.14, 2.52, C.shuttleBlue);
+    uvBox(su0 + 0.15, su1 - 0.15, sv0 + 0.16, sv0 + 0.24, 0.35, 2.38, C.shuttleGlass);
+    uvBox(su0 - 0.06, su1 + 0.06, sv0 - 0.08, sv1 + 0.08, 2.48, 2.60, C.shuttleBlue);
+    uvBox(su0 + 0.8, su1 - 0.8, sv0 + 0.38, sv0 + 0.86, 0.14, 0.56, C.mullionDark);
+    addCollider(su0, su1, sv0, sv1);
+  }
+
+  // 2. Monumental L-Shaped NE Corner Wrap-Around Steps & Modern Pole Lights (New Images 11 & 12)
+  uvBox(34.6, 42.3, -37.5, -36.9, -0.25, yTerrace, C.plinth);
+  for (let st = 0; st < 5; st++) {
+    const ySt = yTerrace * (1 - (st + 1) / 6);
+    const stepOut = 0.38 + st * 0.34;
+    // North leg + East wrap corner
+    uvBox(34.8, 42.1 + stepOut, -37.1 - stepOut, -36.95, -0.20, ySt, st % 2 === 0 ? C.plinth : C.steps);
+    uvBox(42.05, 42.1 + stepOut, -37.1 - stepOut, -31.8, -0.20, ySt, st % 2 === 0 ? C.plinth : C.steps);
+  }
+  // Angled black tubular handrails on NE corner steps
+  for (const hu of [35.1, 38.6, 41.8]) {
+    const rLen = 1.85, rAng = Math.atan2(yTerrace, 1.75);
+    const [rx, rz] = uvToXZ(hu, -38.15);
+    const bar = new THREE.BoxGeometry(0.055, 0.055, rLen);
+    bar.rotateX(-rAng);
+    bar.rotateY(angU);
+    bar.translate(rx, yTerrace * 0.5 + 0.88, rz);
+    push(bar, C.mullionDark);
+    uvBox(hu - 0.03, hu + 0.03, -37.35, -37.29, yTerrace, yTerrace + 0.88, C.mullionDark);
+    uvBox(hu - 0.03, hu + 0.03, -39.05, -38.99, 0.0, 0.88, C.mullionDark);
+  }
+  for (const lu of [-20.0, -4.0, 12.0, 26.0]) {
+    uvBox(lu - 0.07, lu + 0.07, -40.8, -40.66, -0.20, 4.10, C.mullionDark);
+    uvBox(lu - 0.18, lu + 0.18, -40.85, -40.45, 4.10, 4.24, C.globeWhite, 0.82);
+  }
+
+  // 2B. East Wing Switchback ADA Ramp & Hedge Shrubs (New Image 9)
+  {
+    const adaLen = 8.0, adaRise = 0.36, adaAng = Math.atan2(adaRise, adaLen);
+    // Upper terrace landing at East end wall doorway (v in [-21.5, -19.5], u in [42.1, 45.4])
+    uvBox(42.1, 45.4, -21.5, -19.3, -0.25, yTerrace, C.plinth);
+    // Mid-landing at north turnaround (v in [-31.5, -29.5], u in [42.1, 45.4])
+    uvBox(42.1, 45.4, -31.5, -29.5, -0.25, 0.36, C.plinth);
+    // Lower ramp leg (u in [43.8, 45.3], v: -21.5 -> -29.5, y: 0 -> 0.36)
+    const [lx, lz] = uvToXZ(44.55, -25.5);
+    const leg1 = new THREE.BoxGeometry(1.5, 0.24, adaLen);
+    leg1.rotateX(adaAng);
+    leg1.rotateY(angU);
+    leg1.translate(lx, 0.18 - 0.12, lz);
+    push(leg1, C.steps);
+    // Upper ramp leg (u in [42.15, 43.75], v: -29.5 -> -21.5, y: 0.36 -> 0.72)
+    const [ux2, uz2] = uvToXZ(42.95, -25.5);
+    const leg2 = new THREE.BoxGeometry(1.55, 0.24, adaLen);
+    leg2.rotateX(-adaAng);
+    leg2.rotateY(angU);
+    leg2.translate(ux2, 0.54 - 0.12, uz2);
+    push(leg2, C.steps);
+    // Dark metal picket guardrails along East ADA ramp & hedge strip
+    uvBox(45.32, 45.38, -31.5, -19.3, 1.15, 1.22, C.mullionDark);
+    for (let rv = -31.2; rv <= -19.5; rv += 0.9) uvBox(45.32, 45.38, rv - 0.025, rv + 0.025, 0.1, 1.18, C.mullionDark);
+    uvBox(45.6, 46.5, -31.5, -20.5, -0.15, 0.65, C.foliage);
+    addCollider(45.3, 46.5, -31.5, -21.5);
+  }
+
+  // 3. East Loading Dock Pocket (Image 11): concrete apron, raised platform, yellow/red safety curb, rollup door & blue dumpster
+  uvBox(35.74, 44.50, -12.0, 13.5, -0.35, 0.04, C.plinth);
+  uvBox(35.74, 38.90, -9.20, 9.20, -0.40, 0.82, C.plinth);
+  uvBox(38.80, 38.98, -9.20, 0.00, 0.48, 0.85, C.dockYellow);
+  uvBox(38.80, 38.98, 0.00, 9.20, 0.48, 0.85, C.dockRed);
+  uvBox(35.70, 35.82, -4.20, -1.20, 0.82, 3.60, C.mullionDark);
+  uvBox(39.40, 41.60, 1.80, 6.80, 0.04, 1.48, C.dumpsterBlue);
+  uvBox(39.35, 41.65, 1.45, 1.56, 0.04, 1.75, C.mullionDark);
+  addCollider(39.40, 41.60, 1.80, 6.80);
+
+  // 4. West U-Courtyard Lavender Borders & Wood Campus Benches (Image 15)
+  for (const side of [-1, 1]) {
+    const vEdge = side * 9.2;
+    uvBox(-39.0, -4.0, vEdge - 0.65, vEdge + 0.65, -0.25, 0.24, C.plinth);
+    uvBox(-38.5, -4.5, vEdge - 0.45, vEdge + 0.45, 0.24, 0.62, C.foliage);
+    uvBox(-37.8, -5.2, vEdge - 0.35, vEdge + 0.35, 0.56, 0.82, C.lavender);
+    for (const bu of [-28.0, -14.0]) {
+      const bv = side * 7.6;
+      uvBox(bu - 0.95, bu + 0.95, bv - 0.32, bv + 0.32, 0.38, 0.48, C.wood);
+      uvBox(bu - 0.95, bu + 0.95, bv + side * 0.24, bv + side * 0.32, 0.48, 0.86, C.wood);
+      uvBox(bu - 0.82, bu - 0.72, bv - 0.30, bv + 0.30, -0.10, 0.40, C.mullionDark);
+      uvBox(bu + 0.72, bu + 0.82, bv - 0.30, bv + 0.30, -0.10, 0.40, C.mullionDark);
+    }
+  }
+
+  // =========================================================================
   // 8. MERGE ALL PARTS INTO ONE DRAW CALL WITH FLAT FACE NORMALS
   // =========================================================================
   const geo = mergeGeometries(parts.map(g => {
@@ -600,5 +822,104 @@ export default function duncanHall({ THREE, building, palette, paint, mergeGeome
 
   const mesh = new THREE.Mesh(geo, material);
   mesh.position.set(cx, y0, cz);
+
+  // =========================================================================
+  // 9. WALKABLE PHYSICS: RAISED COLONNADES, TUNNELS, COURTYARD, STAIRS & RAMPS
+  // =========================================================================
+  const inWorldBounds = (x, z) => x >= x0 - 12 && x <= x1 + 12 && z >= z0 - 12 && z <= z1 + 12;
+  const inBuildingU = (u, v) => (
+    (u >= -42.5 && u <= 42.5 && ((v >= 13.45 && v <= 37.45) || (v >= -37.35 && v <= -12.00))) ||
+    (u >= 4.00 && u <= 42.5 && v >= -12.00 && v <= 13.45)
+  );
+  const floorAt = (x, z, curY) => {
+    if (!inWorldBounds(x, z)) return -Infinity;
+    const dx = x - cx, dz = z - cz;
+    const u = dx * ux + dz * uz, v = dx * vx + dz * vz;
+    if (u < -44 || u > 47 || v < -42 || v > 42) return -Infinity;
+    const maxRel = curY === undefined ? yTerrace + 0.90 : (curY - y0) + 0.90;
+    let best = -Infinity;
+    if (yTerrace <= maxRel && inBuildingU(u, v)) best = yTerrace;
+    // South outer central steps (u in [-11.5, +11.5], v: 37.1 -> 39.2)
+    if (u >= -11.5 && u <= 11.5 && v >= 37.05 && v <= 39.20) {
+      const yS = yTerrace * Math.max(0, Math.min(1, (39.20 - v) / 2.15));
+      if (yS <= maxRel) best = Math.max(best, yS);
+    }
+    // North outer central steps (u in [-11.5, +11.5], v: -39.1 -> -37.0)
+    if (u >= -11.5 && u <= 11.5 && v >= -39.15 && v <= -36.95) {
+      const yS = yTerrace * Math.max(0, Math.min(1, (v + 39.15) / 2.20));
+      if (yS <= maxRel) best = Math.max(best, yS);
+    }
+    // South courtyard tunnel & entry steps (u in [-26.6, -3.5], v: 11.4 -> 13.5)
+    if (u >= -26.6 && u <= -3.5 && v >= 11.40 && v <= 13.55) {
+      const yS = yTerrace * Math.max(0, Math.min(1, (v - 11.40) / 2.15));
+      if (yS <= maxRel) best = Math.max(best, yS);
+    }
+    // North courtyard tunnel & entry steps (u in [-19.0, +4.0], v: -12.1 -> -9.9)
+    if (u >= -19.0 && u <= 4.0 && v >= -12.15 && v <= -9.95) {
+      const yS = yTerrace * Math.max(0, Math.min(1, (-9.95 - v) / 2.20));
+      if (yS <= maxRel) best = Math.max(best, yS);
+    }
+    // NE wrap-around corner steps (u in [34.5, 44.0], v in [-39.2, -31.8])
+    if (u >= 34.5 && u <= 44.0 && v >= -39.2 && v <= -31.8) {
+      const dOut = Math.max(u - 42.15, -37.1 - v, 0);
+      const yS = yTerrace * Math.max(0, Math.min(1, 1 - dOut / 2.10));
+      if (yS <= maxRel) best = Math.max(best, yS);
+    }
+    // East Wing switchback ADA ramp (u in [42.1, 45.4], v in [-31.5, -19.3])
+    if (u >= 42.1 && u <= 45.4 && v >= -31.5 && v <= -19.3) {
+      let yR = -Infinity;
+      if (v >= -21.5) yR = yTerrace;
+      else if (v <= -29.5) yR = 0.36;
+      else if (u >= 43.8) yR = Math.max(0, Math.min(0.36, ((-21.5 - v) / 8.0) * 0.36));
+      else yR = 0.36 + Math.max(0, Math.min(0.36, ((v + 29.5) / 8.0) * 0.36));
+      if (yR <= maxRel) best = Math.max(best, yR);
+    }
+    return best === -Infinity ? -Infinity : y0 + best;
+  };
+
+  const ceilAt = (x, z, curY) => {
+    if (!inWorldBounds(x, z)) return Infinity;
+    const dx = x - cx, dz = z - cz;
+    const u = dx * ux + dz * uz, v = dx * vx + dz * vz;
+    if ((curY ?? y0) - y0 < yL2Bot && inBuildingU(u, v)) return y0 + yL2Bot;
+    return Infinity;
+  };
+
+  const roofed = (x, y, z) => {
+    if (!inWorldBounds(x, z)) return false;
+    const dx = x - cx, dz = z - cz;
+    const u = dx * ux + dz * uz, v = dx * vx + dz * vz;
+    const yRel = y - y0;
+    return yRel >= yL2Bot - 0.10 && yRel <= yParapet && inBuildingU(u, v);
+  };
+
+  const resolveCollision = (pos, r) => {
+    if (!inWorldBounds(pos.x, pos.z)) return;
+    const yRel = pos.y - y0;
+    if (yRel < -1.5 || yRel > yL2Bot - 0.2) return;
+    const dx = pos.x - cx, dz = pos.z - cz;
+    const u0 = dx * ux + dz * uz, v0 = dx * vx + dz * vz;
+    const pt = { u: u0, v: v0 };
+    for (const c of colliders) {
+      const eu0 = c.u0 - r, eu1 = c.u1 + r, ev0 = c.v0 - r, ev1 = c.v1 + r;
+      if (pt.u <= eu0 || pt.u >= eu1 || pt.v <= ev0 || pt.v >= ev1) continue;
+      const du0 = pt.u - eu0, du1 = eu1 - pt.u, dv0 = pt.v - ev0, dv1 = ev1 - pt.v;
+      const m = Math.min(du0, du1, dv0, dv1);
+      if (m === du0) pt.u = eu0;
+      else if (m === du1) pt.u = eu1;
+      else if (m === dv0) pt.v = ev0;
+      else pt.v = ev1;
+    }
+    if (pt.u !== u0 || pt.v !== v0) {
+      pos.x = cx + pt.u * ux + pt.v * vx;
+      pos.z = cz + pt.u * uz + pt.v * vz;
+    }
+  };
+
+  mesh.userData.collide = [];
+  mesh.userData.floorAt = floorAt;
+  mesh.userData.ceilAt = ceilAt;
+  mesh.userData.roofed = roofed;
+  mesh.userData.resolveCollision = resolveCollision;
   return mesh;
 }

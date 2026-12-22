@@ -1,0 +1,221 @@
+// landmarks/art_building.js: Art Building (ART, OSM w25774609), a U of flat-roofed wings around a court open to the
+// north. The court is a notch outside the footprint ring, so it stays open and walkable.
+// One local reference, data-images/main-campus/ART/art-building.jpg (overhead from the south; no ground photo). It
+// decided the roof levels, the wall colours, the sunshades on the west, south and north-east court walls, the small
+// windows, the maroon ground-floor strip, the navy block, the rooftop solar groups, the shelter and the grey hopper.
+// Inferred: every window strip not seen in the overhead (all north, east and inner court walls, and the glass under
+// the west sunshades), the storey heights, and the recess depths. No door is modelled where none is seen.
+// Roof levels are measured from USGS LiDAR: building.h is the main roof, and the red tower stands about 3 m above it.
+
+export default function artBuilding({ THREE, building, palette, paint, mergeGeometries, material }) {
+  const R = building.rings[0], y0 = building.base, M = building.h;
+
+  // Local frame at the south-west corner: +u along the south face (east-north-east), +v out of it (south-south-east).
+  // Ring order: P0 SW, P1 NW, P2 court NW, P3 court SW, P4 court SE, P5 NE wing NW, P6 NE, P7-P9 navy block (SE, SW, NW).
+  const [ox, oz] = R[0], theta = Math.atan2(R[9][1] - oz, R[9][0] - ox), cT = Math.cos(theta), sT = Math.sin(theta);
+  const P = R.map(([x, z]) => [(x - ox) * cT + (z - oz) * sT, -(x - ox) * sT + (z - oz) * cT]);
+  const mid = (i, j, k) => (P[i][k] + P[j][k]) / 2; // the ring is square to within 0.1 degree: snap it to straight lines
+  const W = mid(0, 1, 0), CW = mid(2, 3, 0), CE = mid(4, 5, 0), E = mid(6, 7, 0), NW = mid(8, 9, 0); // u lines
+  const S = mid(0, 9, 1), CS = mid(3, 4, 1), N1 = mid(1, 2, 1), N2 = mid(5, 6, 1), NS = mid(7, 8, 1); // v lines
+  const TL = W + 11, TE = W + 14.2, STEP = CS - 10.8; // tower's lower and upper east sides; north edge of the high roof
+
+  // Parapet tops, 0.35 m above the measured roofs: tower 15.4 m, main 12.35 m, north-east wing 8.3 m, navy block 5.5 m.
+  const T = M + 3.05, L = M * 0.68, K = M * 0.46, FOOT = -0.6, PAR = 0.35, PW = 0.3;
+
+  // Colours: SJSU palette first; the tints are read from art-building.jpg.
+  const C = {
+    cream: palette.wall, trim: palette.trim, glass: palette.glass, roof: palette.roof, floor: palette.paving,
+    red: '#ad5643',      // south-west tower
+    brick: '#8a4638',    // west wall and the lower storey of the north-east wing
+    pink: '#a8606a',     // north-east wing, north ends
+    maroon: '#8c4f5c',   // ground-floor strip on the south face
+    shade: '#c09a8c',    // dusty pink top of the sunshades
+    navy: '#2f4a72', navyDark: '#263c5e', // south-east block and roof stair house
+    blue: '#3f66a0',     // small windows and blue glazing
+    solar: '#272c4a', frame: '#a9adb8', grey: '#8f9296',
+  };
+
+  const parts = [];
+  const push = (geo, col, glow = 0) => {
+    const g = geo.index ? geo.toNonIndexed() : geo;
+    g.deleteAttribute('uv');
+    parts.push(paint(g, col, glow));
+  };
+  const box = (u0, u1, v0, v1, ya, yb, col, glow) =>
+    push(new THREE.BoxGeometry(u1 - u0, yb - ya, v1 - v0).translate((u0 + u1) / 2, (ya + yb) / 2, (v0 + v1) / 2), col, glow);
+  const flat = (u0, u1, v0, v1, y, col, down = false) =>
+    push(new THREE.PlaneGeometry(u1 - u0, v1 - v0).rotateX(down ? Math.PI / 2 : -Math.PI / 2).translate((u0 + u1) / 2, y, (v0 + v1) / 2), col);
+
+  // Walls are named by the side they face. `line` is the wall's u (E, W) or v (S, N); a0..a1 runs along it.
+  const SIDE = { S: [0, 1, true], E: [Math.PI / 2, 1, false], N: [Math.PI, -1, true], W: [-Math.PI / 2, -1, false] };
+  const face = (side, line, a0, a1, ya, yb, col) => {
+    const [rot, , alongU] = SIDE[side], m = (a0 + a1) / 2;
+    push(new THREE.PlaneGeometry(a1 - a0, yb - ya).rotateY(rot).translate(alongU ? m : line, (ya + yb) / 2, alongU ? line : m), col);
+  };
+  // Box on a wall, from o0 to o1 metres outward of it.
+  const on = (side, line, a0, a1, ya, yb, o0, o1, col, glow) => {
+    const [, sg, alongU] = SIDE[side], p = line + sg * o0, q = line + sg * o1, lo = Math.min(p, q), hi = Math.max(p, q);
+    if (alongU) box(a0, a1, lo, hi, ya, yb, col, glow); else box(lo, hi, a0, a1, ya, yb, col, glow);
+  };
+  // Recessed panel: back wall d metres behind the wall line, with its reveals, floor and soffit.
+  const recess = (side, line, a0, a1, ya, yb, d, col, reveal) => {
+    const [, sg, alongU] = SIDE[side], back = line - sg * d, lo = Math.min(line, back), hi = Math.max(line, back);
+    face(side, back, a0, a1, ya, yb, col);
+    face(alongU ? 'E' : 'S', a0, lo, hi, ya, yb, reveal);
+    face(alongU ? 'W' : 'N', a1, lo, hi, ya, yb, reveal);
+    const r = alongU ? [a0, a1, lo, hi] : [lo, hi, a0, a1];
+    flat(...r, ya, C.floor);
+    flat(...r, yb, reveal, true);
+  };
+  // Window strip whose head is at yb: a pale frame, one pane per bay of about 6 m, thin mullions at the third points.
+  const strip = (side, line, a0, a1, yb, h = M * 0.14) => {
+    on(side, line, a0, a1, yb - h, yb, -0.05, 0.05, C.trim);
+    const n = Math.max(1, Math.round((a1 - a0) / 6)), bay = (a1 - a0) / n;
+    for (let k = 0; k < n; k++) {
+      const s = a0 + k * bay + 0.2, w = bay - 0.4;
+      on(side, line, s, s + w, yb - h + 0.12, yb - 0.12, 0, 0.09, C.glass, 0.85);
+      for (const f of [1 / 3, 2 / 3]) on(side, line, s + w * f - 0.05, s + w * f + 0.05, yb - h + 0.12, yb - 0.12, 0.05, 0.13, C.trim);
+    }
+  };
+  // Horizontal sunshade: white slab with a tinted top, a window strip under it.
+  const sunshade = (side, line, a0, a1, y, top = C.shade) => {
+    on(side, line, a0, a1, y, y + 0.24, -0.05, 0.85, C.trim);
+    on(side, line, a0, a1, y + 0.24, y + 0.29, -0.05, 0.85, top);
+    strip(side, line, a0 + 0.3, a1 - 0.3, y - 0.06);
+  };
+  const smallWindow = (side, line, a, y) => {
+    on(side, line, a - 0.5, a + 0.5, y - 0.75, y + 0.75, -0.05, 0.05, C.trim);
+    on(side, line, a - 0.38, a + 0.38, y - 0.63, y + 0.63, 0, 0.09, C.blue, 0.85);
+  };
+  const HEAD = [0.89 * M, 0.56 * M, 0.23 * M]; // window heads / sunshades of the three storeys
+
+  // 1. West wing. West face: brick with three sunshades that run on across the tower (overhead).
+  face('W', W, N1, CS, FOOT, M - PAR, C.brick);
+  for (const y of HEAD) sunshade('W', W, N1 + 0.6, S - 0.5, y);
+  face('N', N1, W, CW, FOOT, M - PAR, C.pink);
+  for (const a of [W + 4, CW - 4]) for (const f of [0.34, 0.68]) smallWindow('N', N1, a, f * M);
+  face('E', CW, N1, CS, FOOT, M - PAR, C.cream);
+  for (const y of HEAD) strip('E', CW, N1 + 2, CS - 2, y);
+
+  // 2. South-west tower: the highest roof. Its upper storey reaches 3.2 m further east, over the main roof.
+  const NOTCH = [TL - 2.2, 0.25 * M]; // glazed recess at the foot of the tower's south wall (overhead)
+  face('W', W, CS, S, FOOT, T - PAR, C.red);
+  face('S', S, W, NOTCH[0], FOOT, T - PAR, C.red);
+  face('S', S, NOTCH[0], TL, FOOT, 0.1, C.floor);
+  recess('S', S, NOTCH[0], TL, 0.1, NOTCH[1], 1.6, C.red, C.red);
+  on('S', S - 1.6, NOTCH[0] + 0.15, TL - 0.15, 0.12, NOTCH[1] - 0.1, 0, 0.06, C.trim);
+  for (let k = 0; k < 2; k++) on('S', S - 1.6, NOTCH[0] + 0.25 + k * 0.88, NOTCH[0] + 1.07 + k * 0.88, 0.22, NOTCH[1] - 0.2, 0.03, 0.1, C.blue, 0.85);
+  face('S', S, NOTCH[0], TL, NOTCH[1], T - PAR, C.red);
+  face('S', S, TL, TE, M, T - PAR, C.red);
+  face('N', CS, W, TE, M - PAR, T - PAR, C.red);
+  face('E', TE, CS, S, M - PAR, T - PAR, C.red);
+
+  // 3. South bar. South face: two sunshades, four small windows, and a maroon ground-floor strip that drops to the
+  //    ground at its east end (overhead).
+  const B0 = W + 22.4, B1 = E - 23.2, YA = 0.12 * M, YB = 0.22 * M;
+  face('S', S, TL, B0, FOOT, M - PAR, C.cream);
+  face('S', S, B0, B1, FOOT, YA, C.cream);
+  face('S', S, B1, NW, FOOT, 0.1, C.floor);
+  recess('S', S, B0, B1, YA, YB, 0.4, C.maroon, C.maroon);
+  recess('S', S, B1, NW, 0.1, YB, 0.4, C.maroon, C.maroon);
+  face('S', S, B0, NW, YB, M - PAR, C.cream);
+  face('S', S, NW, E, K - PAR, M - PAR, C.cream);
+  for (const y of HEAD.slice(0, 2)) sunshade('S', S, B0, E - 19.6, y);
+  for (const a of [TL + 2, E - 13.5]) for (const f of [0.34, 0.68]) smallWindow('S', S, a, f * M);
+  face('N', CS, CW, CE, FOOT, M - PAR, C.cream);
+  for (const y of HEAD) strip('N', CS, CW + 2, CE - 2, y);
+
+  // 4. North-east wing, one storey lower; the main roof runs 10.8 m into it. Its court face has a recessed brick storey,
+  //    two pale sunshades, small windows at the north end and a blue second-storey strip at the inner corner (overhead).
+  const Y1 = 0.25 * M;
+  face('W', CE, N2, STEP, Y1, L - PAR, C.pink);
+  face('W', CE, STEP, CS, Y1, M - PAR, C.pink);
+  face('W', CE, N2, CS, FOOT, 0.1, C.floor);
+  face('W', CE, N2, N2 + 0.4, 0.1, Y1, C.brick);
+  recess('W', CE, N2 + 0.4, CS, 0.1, Y1, 0.4, C.brick, C.brick);
+  strip('W', CE + 0.4, N2 + 7, STEP - 0.6, HEAD[2] - 0.1, M * 0.12);
+  sunshade('W', CE, N2 + 7, STEP - 0.3, HEAD[1], C.trim);
+  on('W', CE, N2 + 7, STEP - 0.3, Y1 + 0.05, Y1 + 0.34, -0.05, 0.85, C.trim);
+  smallWindow('W', CE, N2 + 3.4, 0.46 * M);
+  smallWindow('W', CE + 0.4, N2 + 3.4, 0.15 * M);
+  on('W', CE, CS - 4.6, CS - 0.3, 0.34 * M, 0.52 * M, -0.05, 0.05, C.trim);
+  for (let k = 0; k < 4; k++) on('W', CE, CS - 4.5 + k * 1.05, CS - 3.55 + k * 1.05, 0.35 * M, 0.51 * M, 0, 0.09, C.blue, 0.85);
+  face('N', N2, CE, E, FOOT, L - PAR, C.pink);
+  for (const a of [CE + 4, E - 4]) for (const f of [0.17, 0.48]) smallWindow('N', N2, a, f * M);
+  face('N', STEP, CE, E, L - PAR, M - PAR, C.pink);
+  face('E', E, N2, STEP, FOOT, L - PAR, C.pink);
+  face('E', E, STEP, S, FOOT, M - PAR, C.pink);
+  for (const y of HEAD.slice(1)) strip('E', E, N2 + 2, S - 2, y);
+  strip('E', E, STEP + 2, S - 2, HEAD[0]);
+
+  // 5. Navy south-east block: half the main height, clad in vertical panels (overhead).
+  for (const [side, line, a0, a1] of [['W', NW, S, NS], ['S', NS, NW, E], ['E', E, S, NS]]) {
+    face(side, line, a0, a1, FOOT, K - PAR, C.navy);
+    for (let k = 1; k < 6; k++) { const a = a0 + (a1 - a0) * k / 6; on(side, line, a - 0.05, a + 0.05, FOOT, K - PAR - 0.02, -0.03, 0.05, C.navyDark); }
+  }
+
+  // 6. Flat roofs, and parapets in the colour of the wall below them. Runs along v stop where a run along u passes.
+  const par = (u0, u1, v0, v1, top, col) => box(u0, u1, v0, v1, top - PAR, top, col);
+  const yM = M - PAR, yL = L - PAR;
+  flat(W, CW, N1, CS, yM, C.roof);
+  flat(TE, E, CS, S, yM, C.roof);
+  flat(CE, E, STEP, CS, yM, C.roof);
+  par(W, CW, N1, N1 + PW, M, C.pink);
+  par(W, W + PW, N1 + PW, CS, M, C.brick);
+  par(CW - PW, CW, N1 + PW, CS, M, C.cream);
+  par(CW - PW, CE + PW, CS, CS + PW, M, C.cream);
+  par(CE, CE + PW, STEP + PW, CS, M, C.pink);
+  par(CE, E, STEP, STEP + PW, M, C.pink);
+  par(E - PW, E, STEP + PW, S - PW, M, C.pink);
+  par(TE, E, S - PW, S, M, C.cream);
+  box(TL, TE, S - PW, S, yM, M, C.cream); // the cream wall's top runs on to the tower
+  const rim = (u0, u1, v0, v1, top, col) => { // roof and parapet around a rectangle
+    flat(u0, u1, v0, v1, top - PAR, C.roof);
+    par(u0, u1, v0, v0 + PW, top, col); par(u0, u1, v1 - PW, v1, top, col);
+    par(u0, u0 + PW, v0 + PW, v1 - PW, top, col); par(u1 - PW, u1, v0 + PW, v1 - PW, top, col);
+  };
+  rim(W, TE, CS, S, T, C.red);
+  rim(CE, E, N2, STEP, L, C.pink);
+  rim(NW, E, S, NS, K, C.navyDark);
+
+  // 7. Rooftop solar groups: one string per row from north to south, one digit per panel (overhead).
+  const panels = (u, v, du, dv, rows) => rows.forEach((row, j) => [...row].forEach((c, i) => {
+    if (c === '0') return;
+    const a = W + u + i * du, b = S + v + j * dv, y = yM + 0.5;
+    box(a, a + du, b, b + dv, y, y + 0.08, C.frame);
+    flat(a + 0.05, a + du - 0.05, b + 0.05, b + dv - 0.05, y + 0.12, C.solar);
+    if (rows[j + 1]?.[i] !== '1') box(a + 0.1, a + 0.2, b + dv - 0.2, b + dv - 0.1, yM, y, C.grey); // posts on the south edge
+  }));
+  panels(2.0, -40.0, 1.94, 1.6, ['11000', '11111', '11111', '11111', '11100', '11111', '11111', '11011', '11111', '11111']);
+  panels(18.8, -9.8, 2.2, 1.62, ['1110', '1111', '1111', '0111']);
+  panels(33.1, -11.3, 2.03, 1.55, ['111111', '111111', '111000', '111000', '111000', '111000']);
+  panels(46.2, -11.3, 1.98, 1.55, Array(6).fill('111111'));
+
+  // 8. Roof stair house with its outside steps, and a pale roof vent (overhead).
+  const u1 = W + 62, v1 = S - 7.4, hs = 0.26 * M, yS = yM + hs;
+  box(u1, u1 + 4, v1, v1 + 4, yM - 0.05, yS, C.navy);
+  box(u1 + 0.3, u1 + 3.7, v1 + 0.3, v1 + 3.7, yS - 0.05, yS + 0.04, C.roof);
+  on('W', u1, v1 + 0.5, v1 + 1.5, yM + 0.62, yS - 0.15, -0.05, 0.05, C.trim);
+  on('S', v1 + 4, u1 + 1.6, u1 + 2.5, yM + 1.1, yM + 2, -0.05, 0.05, C.trim);
+  on('S', v1 + 4, u1 + 1.7, u1 + 2.4, yM + 1.2, yM + 1.9, 0, 0.09, C.glass, 0.85);
+  box(u1 - 1.4, u1 - 0.06, v1 + 0.3, v1 + 1.7, yM - 0.05, yM + 0.6, C.trim);
+  for (let k = 0; k < 3; k++) box(u1 - 1.4, u1 - 0.06, v1 + 1.7 + k * 0.5, v1 + 2.2 + k * 0.5, yM - 0.05, yM + 0.45 - k * 0.15, C.trim);
+  box(W + 71.2, W + 73.4, S - 25, S - 22.8, yM - 0.05, yM + 1, C.trim);
+  box(W + 71.4, W + 73.2, S - 24.8, S - 23, yM + 0.9, yM + 1.04, C.roof);
+
+  // 9. Outside the footprint, with no collision: shelter on the south wall, grey hopper unit by the west wall (overhead).
+  const sh = W + 18.5;
+  box(sh - 0.1, sh + 3.8, S + 0.02, S + 1.9, 2.35, 2.5, C.grey);
+  for (const a of [sh, sh + 1.8, sh + 3.6]) box(a, a + 0.1, S + 1.7, S + 1.8, FOOT, 2.35, C.grey);
+  for (const a of [sh + 0.15, sh + 1.95]) box(a, a + 1.6, S + 1.73, S + 1.77, 0.3, 2.1, C.trim);
+  const hu = W - 2.3, hv = S - 3.2;
+  box(hu - 0.95, hu + 0.95, hv - 0.95, hv + 0.95, 0.3 * M, 0.56 * M, C.grey);
+  for (const a of [hu - 0.8, hu + 0.6]) for (const b of [hv - 0.8, hv + 0.6]) box(a, a + 0.2, b, b + 0.2, FOOT, 0.3 * M, C.grey);
+  for (const b of [hv - 1.7, hv - 2.8]) push(new THREE.CylinderGeometry(0.5, 0.5, 0.4 * M - FOOT, 12).translate(hu, (0.4 * M + FOOT) / 2, b), C.grey);
+
+  const geo = mergeGeometries(parts, false);
+  const mesh = new THREE.Mesh(geo, material);
+  mesh.position.set(ox, y0, oz);
+  mesh.rotation.y = -theta;
+  return mesh;
+}

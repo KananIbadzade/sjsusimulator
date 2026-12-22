@@ -11,23 +11,58 @@
 import * as THREE from 'three';
 import { U, LIGHT, FOG, palette } from './look.js';
 import { toPts, hash, area, Grid } from './geom.js';
+import { CAMPUS_GARAGE, garageHeight } from './campus_garages.js';
+import { outsideZone } from './ground.js';
 
 const CHUNK = 250;
 const SMALL = new Set(['house', 'detached', 'semidetached_house', 'terrace', 'bungalow', 'shed', 'garage', 'hut', 'cabin']);
+const OUTBUILDING = new Set(['shed', 'garage', 'hut', 'cabin']);
+const NON_RES = new Set(['commercial', 'retail', 'parking', 'industrial', 'warehouse', 'garages', 'apartments', 'civic', 'university', 'college']);
 
 const HERITAGE_RE = /tower hall|washington square|dwight bentel|spartan memorial|music|art building|administration/i;
 const BRICK_RE = /hugh gillis|dudley moorhead|sweeney|clark hall|duncan hall|macquarrie|science building|washburn|joe west|industrial studies|faculty offices|uchida|central classroom/i;
 const MODERN_RE = /king.*library|engineering|student union|interdisciplinary|recreation|business tower|boccardo|wellness|health center|event center|campus village|athletics center|hammer theatre|city hall|the grad|alquist/i;
 const GARAGE_RE = /garage/i;
+const BROWNSTONE_RE = /paseo plaza|paseo villas/i;
+const DOWNTOWN_GREY_RE = /101 san fernando|colonnade/i;
+const CREAM_TILE_RE = /jeanne d.?arc|john xxiii/i;
 
-function archetype(b, small, j) {
-  const n = b.name || '';
-  if (GARAGE_RE.test(n) || b.kind === 'parking') return { wall: palette.wallGarage, roof: palette.roof, glassWide: true };
+const pick = (list, t) => list[Math.min(list.length - 1, Math.floor(t * list.length))];
+
+export function archetype(b, small, j, zone = null) {
+  const n = b.name || '', k = b.kind || '';
+  const j2 = hash(b.id + 'r');
+  if (GARAGE_RE.test(n) || k === 'parking') return { wall: palette.wallGarage, roof: palette.roof, roofFlat: palette.roofFlatDark, glassWide: true };
   if (HERITAGE_RE.test(n)) return { wall: palette.wallHeritage, roof: palette.roofPitched, glassWide: false };
   if (BRICK_RE.test(n)) return { wall: palette.wallBrick, roof: palette.roof, glassWide: false };
-  if (MODERN_RE.test(n) || b.h >= 24) return { wall: palette.wallModern, roof: palette.roof, glassWide: true };
-  if (small) return { wall: palette.wall, roof: j < 0.55 ? palette.roofPitched : palette.roofSlate, glassWide: false };
+  if (MODERN_RE.test(n)) return { wall: palette.wallModern, roof: palette.roof, glassWide: true };
+  if (BROWNSTONE_RE.test(n)) return { wall: palette.wallDowntown[0], roof: palette.roofPitched, roofFlat: palette.roofFlatDark, glassWide: false };
+  if (DOWNTOWN_GREY_RE.test(n)) return { wall: palette.wallDowntown[1], roof: palette.roof, roofFlat: palette.roofFlatDark, glassWide: true };
+  if (CREAM_TILE_RE.test(n)) return { wall: palette.wallHeritage, roof: palette.roofPitched, roofFlat: palette.roof, glassWide: false };
+  if (k === 'church' || k === 'civic') return { wall: pick(palette.wallCivic, j), roof: j2 < 0.5 ? palette.roofSlate : palette.roofPitched, roofFlat: palette.roofFlatDark, glassWide: false };
+  if (k === 'commercial' || k === 'retail') return { wall: pick(palette.wallRetail, j), roof: palette.roofSlate, roofFlat: palette.roofFlatDark, glassWide: true };
+  if (zone === 'downtown' && b.h >= 12) return { wall: pick(palette.wallDowntown, j), roof: palette.roof, roofFlat: palette.roofFlatDark, glassWide: true };
+  if (b.h >= 24) return { wall: palette.wallModern, roof: palette.roof, roofFlat: palette.roofFlatDark, glassWide: true };
+  if (k === 'apartments' || k === 'dormitory') return { wall: pick(b.h >= 14 ? palette.wallDowntown : palette.wallRes, j), roof: pick(palette.roofShingle, j2), roofFlat: palette.roofFlatDark, glassWide: b.h >= 14 };
+  if (small || (zone === 'neighborhood' && b.h <= 10.5 && !NON_RES.has(k))) {
+    return { wall: pick(palette.wallRes, j), roof: pick(palette.roofShingle, j2), glassWide: false };
+  }
   return { wall: j < 0.25 ? palette.wallModern : palette.wall, roof: palette.roofPitched, glassWide: false };
+}
+
+// Infer a pitched roof shape for untagged neighborhood houses (2020 LiDAR shows ~300 pitched homes
+// one block outside campus where OSM left roof:shape empty) and rectangular churches / Jeanne d'Arc Manor.
+export function inferredRoof(b, outer, rings, zone, j) {
+  if (b.roof) return b.roof;
+  if (rings.length !== 1 || zone === 'campus') return null;
+  const n = b.name || '', k = b.kind || '';
+  if (CREAM_TILE_RE.test(n)) return 'hipped';
+  if (k === 'church') return 'gabled';
+  if (zone === 'downtown' || OUTBUILDING.has(k) || NON_RES.has(k)) return null;
+  const a = area(outer);
+  const houseLike = SMALL.has(k) || k === 'residential' || (zone === 'neighborhood' && a >= 55 && a <= 320);
+  if (!houseLike || b.h < 4.2 || b.h > 10.5 || a < 55 || a > 340) return null;
+  return j < 0.55 ? 'hipped' : 'gabled';
 }
 
 // Per vertex: position, normal, color, aFac (u along the wall, v above the pad, wall top above the pad, kind),
@@ -143,44 +178,54 @@ export function buildBuildings(data, heightAt, skip = new Set()) {
       for (let k = 0; k < n; k++) g.push(heightAt(p[0] + (q[0] - p[0]) * k / n, p[1] + (q[1] - p[1]) * k / n));
     }
     g.sort((x, y) => x - y);
-    const base = g[g.length >> 1], foot = g[0] - 0.6, top = base + b.h;
+    const base = g[g.length >> 1], foot = g[0] - 0.6;
+    const campusGarage = CAMPUS_GARAGE.has(b.id);
+    const h = garageHeight(b);
+    const top = base + h;
     let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
     for (const [x, z] of outer) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
-    const rec = { id: b.id, name: b.name, rings, base, top, h: b.h, box: [x0, z0, x1, z1] };
+    const rec = { id: b.id, name: b.name, rings, base, top, h, box: [x0, z0, x1, z1] };
     records.push(rec);
     grid.add(rec, x0, z0, x1, z1);
     if (skip.has(b.id)) continue;
     extruded++;
 
-    const key = `${Math.floor((x0 + x1) / 2 / CHUNK)},${Math.floor((z0 + z1) / 2 / CHUNK)}`;
+    const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+    const key = `${Math.floor(cx / CHUNK)},${Math.floor(cz / CHUNK)}`;
     if (!chunks.has(key)) chunks.set(key, new Batch());
     const B = chunks.get(key), j = hash(b.id), small = SMALL.has(b.kind);
-    const arch = archetype(b, small, j);
+    const zone = data.treeSpecs && data.treeSpecs.length ? outsideZone(cx, cz) : null;
+    const arch = archetype(b, small, j, zone);
     new THREE.Color(arch.wall).getHSL(hsl);
     const wall = new THREE.Color().setHSL(hsl.h, hsl.s, Math.min(0.95, Math.max(0.18, hsl.l + (j - 0.5) * 2 * palette.wallJitter))).toArray();
     // facade grammar: floor height from levels, window size and rhythm varied per archetype
-    const fh = b.lv ? Math.min(5, Math.max(2.8, (b.h - 1.5) / b.lv)) : small ? 2.9 : 3.6;
+    const openGarage = campusGarage || b.kind === 'parking';
+    const fh = openGarage ? 3.15 : b.lv ? Math.min(5, Math.max(2.8, (h - 1.5) / b.lv)) : small ? 2.9 : 3.6;
     const ww = small ? 1.0 : arch.glassWide ? 1.8 + hash(b.id + 'w') * 0.9 : 1.2 + hash(b.id + 'w') * 0.7;
     const gap = small ? 1.8 : arch.glassWide ? 0.65 + hash(b.id + 'b') * 0.55 : 1.1 + hash(b.id + 'b') * 1.2;
     const style = [fh, ww, ww + gap, 0];
+    const wallKind = openGarage ? 3 : 1; // 3 = open parking decks in the shared facade shader
 
-    const box = b.roof ? obb(outer) : null;
-    const pitched = box && rings.length === 1 && area(outer) / box[6] > 0.72;
+    const roofShape = inferredRoof(b, outer, rings, zone, j);
+    const box = roofShape ? obb(outer) : null;
+    const minFill = b.roof ? 0.72 : 0.78;
+    const pitched = box && rings.length === 1 && area(outer) / box[6] > minFill && (b.roof || (box[5] >= 5 && box[5] <= 22));
+    const flatRoof = arch.roofFlat || palette.roof;
     if (pitched) {
       const rise = Math.min(box[5] / 2 * Math.tan(THREE.MathUtils.degToRad(small ? 35 : 28)), b.h * 0.45), eave = top - rise;
-      for (const r of rings) walls(B, r, foot, eave, base, eave - base, wall, 1, style);
-      pitchedRoof(B, box, b.roof, eave, rise, wall, rgb(arch.roof, 0.92 + j * 0.16), base);
+      for (const r of rings) walls(B, r, foot, eave, base, eave - base, wall, wallKind, style);
+      pitchedRoof(B, box, roofShape, eave, rise, wall, rgb(arch.roof, 0.92 + j * 0.16), base);
     } else if (area(outer) > 80) { // flat roof with a 0.7 m parapet
       const par = top + 0.7, trim = rgb(palette.trim), ins = rings.map(r => inset(r, 0.3));
-      for (const r of rings) walls(B, r, foot, par, base, par - base, wall, 1, style);
+      for (const r of rings) walls(B, r, foot, par, base, par - base, wall, wallKind, style);
       for (const r of ins) walls(B, [...r].reverse(), top, par, base, 0, trim, 2, NO_STYLE); // inner face, facing the roof
       rings.forEach((r, k) => { const s = ins[k]; // parapet top
         for (let i = 0; i < r.length; i++) { const n = (i + 1) % r.length;
           B.quad([[r[i][0], par, r[i][1]]], [[r[n][0], par, r[n][1]]], [[s[n][0], par, s[n][1]]], [[s[i][0], par, s[i][1]]], [0, 1, 0], trim); } });
-      cap(B, ins, top, rgb(palette.roof, 0.94 + j * 0.12));
+      cap(B, ins, top, rgb(flatRoof, 0.94 + j * 0.12));
     } else {
-      for (const r of rings) walls(B, r, foot, top, base, top - base, wall, 1, style);
-      cap(B, rings, top, rgb(palette.roof));
+      for (const r of rings) walls(B, r, foot, top, base, top - base, wall, wallKind, style);
+      cap(B, rings, top, rgb(flatRoof));
     }
   }
 
@@ -214,7 +259,13 @@ function buildingMaterial() {
           float fw = max(fwidth(u), fwidth(v)) + 1e-4;
           float detail = 1.0 - smoothstep(0.12, 0.5, fw);                 // fade fine lines out with distance
           col = mix(col, uBase, 1.0 - smoothstep(0.55 - fw, 0.55 + fw, v)); // base course
-          if (kind < 1.5) {
+          if (kind > 2.5) { // open parking deck: a dark slit on each level, concrete band between
+            float fh = vStyle.x, fy = v - floor(v / fh) * fh;
+            float open = smoothstep(0.10, 0.18, fy) * (1.0 - smoothstep(fh * 0.62, fh * 0.74, fy));
+            col = mix(col, mix(uGlass, vec3(0.15, 0.17, 0.19), 0.55), open * detail);
+            float rail = 1.0 - smoothstep(fw, fw * 3.0, abs(fy - fh * 0.68));
+            col = mix(col, uTrim, rail * detail * 0.85);
+          } else if (kind < 1.5) {
             col = mix(col, uTrim, smoothstep(top - 0.5 - fw, top - 0.5 + fw, v)); // cornice band
             float fh = vStyle.x, ww = vStyle.y, bay = vStyle.z, span = vStyle.w;
             float fl = floor(v / fh), fy = v - fl * fh;
