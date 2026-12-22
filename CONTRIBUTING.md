@@ -1,6 +1,6 @@
 # Contributing
 
-`main` is the public branch. `initial_version` is where finished work is collected. `prod` is old and will be retired. Do not push straight to `main`, `initial_version`, or `prod`. Those branches only accept pull requests.
+`main` is the public branch. `initial_version` is where finished work is collected. `prod` is old and will be retired. Do not push straight to `main`, `initial_version`, or `prod`. Those branches only accept pull requests, and every pull request needs the repository owner's approval before it can merge.
 
 ## Open a change
 
