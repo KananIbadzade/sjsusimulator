@@ -6,6 +6,8 @@
 // Measured (2020 LiDAR and footprint): all roof levels, parapets, the entrance canopy, the west wall line, the competition pool.
 // From the map drawing: solar panel blocks, leisure pool outline. Inferred: ground floor of the east wall, the south
 // perimeter wall and its gates, the pavilion walls that face the pools and the promenade (no photo of them was found).
+import { poolWater } from '../look.js';
+
 export default function buildSRAC({ THREE, building, heightAt, paint, mergeGeometries, material }) {
   const outer = building.rings[0];
   const [x0, z0, x1, z1] = building.box;
@@ -38,20 +40,44 @@ export default function buildSRAC({ THREE, building, heightAt, paint, mergeGeome
     [57.9, -3.3], [57.9, -26.6], [94.4, -26.6], [94.4, 34.8],
     [56.3, 34.8], [56.3, 42.3], [-17.4, 42.3],
   ];
-  const inDeck = (u, v) => {
+  const inRing = (ring, u, v) => {
     let c = false;
-    for (let i = 0, j = unifiedDeckPoly.length - 1; i < unifiedDeckPoly.length; j = i++) {
-      const [ui, vi] = unifiedDeckPoly[i], [uj, vj] = unifiedDeckPoly[j];
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [ui, vi] = ring[i], [uj, vj] = ring[j];
       if ((vi > v) !== (vj > v) && u < (uj - ui) * (v - vi) / (vj - vi) + ui) c = !c;
     }
     return c;
   };
+  const inDeck = (u, v) => inRing(unifiedDeckPoly, u, v);
   // Sample terrain every 2 m across the whole deck outline so the flat deck clears its highest ground point.
   let maxDeckG = 0;
   for (let du = -17.4; du <= 94.4; du += 2) {
     for (let dv = -26.6; dv <= 42.3; dv += 2) if (inDeck(du, dv)) maxDeckG = Math.max(maxDeckG, gY(du, dv));
   }
   const deckY = maxDeckG + 0.14; // flat aquatics deck surface above building.base (sunk to -1.1 m below)
+
+  // The water, as one source for the drawn basins, the player and the map. A ring is an outline (campus-grid u, v, clockwise
+  // from above). `depths` are [place, depth] pairs along one axis (0 = u, 1 = v); two pairs at one place make a step.
+  // The lap pool and the free-form leisure pool are one body of water: broad steps lead in at the east end of the leisure pool.
+  const recPts = new THREE.CatmullRomCurve3([
+    [16.9, 24.3], [23.7, 21.6], [30.3, 21.6], [33.4, 26.9], [40.6, 26.3], [46.6, 29.6], [47.6, 35.4], [43.0, 39.6],
+    [37.6, 38.8], [33.9, 33.9], [28.8, 33.0], [23.2, 33.7], [20.6, 29.6], [16.9, 27.8],
+  ].map(([u, v]) => new THREE.Vector3(u, 0, v)), true, 'catmullrom', 0.5).getPoints(56).slice(0, -1).map(p => [p.x, p.z]);
+  const east = 17.5, first = recPts.findIndex(p => p[0] > east), last = recPts.findLastIndex(p => p[0] > east);
+  const cross = (a, b) => [east, a[1] + (b[1] - a[1]) * (east - a[0]) / (b[0] - a[0])]; // where the curve meets the lap pool's end wall
+  const waterY = deckY - 0.15;
+  const GATE = [45.7, 52.8], TREAD = 0.4, gateStep = k => deckY - k * 0.165; // the open part of the S 8th St gate and its three steps
+  const POOLS = [
+    { axis: 0, ring: [[-6.2, 23.8], [east, 23.8], cross(recPts[first - 1], recPts[first]), ...recPts.slice(first, last + 1), cross(recPts[last], recPts[last + 1]), [east, 38.6], [-6.2, 38.6]],
+      depths: [[-6.2, 1.7], [east, 2], [38, 1.7], [42.2, 1.25], [42.2, 1], [43.3, 1], [43.3, 0.75], [44.4, 0.75], [44.4, 0.5], [45.5, 0.5], [45.5, 0.25], [48.5, 0.25]] },
+    { axis: 1, ring: [[66.5, -22.4], [90.3, -22.4], [90.3, 27.6], [66.5, 27.6]], depths: [[-22.4, 2], [27.6, 3]] },
+  ];
+  for (const p of POOLS) p.box = [0, 1].flatMap(k => [Math.min(...p.ring.map(q => q[k])), Math.max(...p.ring.map(q => q[k]))]);
+  const poolAt = (u, v) => POOLS.find(({ box, ring }) => u > box[0] && u < box[1] && v > box[2] && v < box[3] && inRing(ring, u, v));
+  const depthIn = ({ depths, axis }, u, v) => {
+    const t = axis ? v : u, k = Math.max(1, depths.findIndex(d => d[0] > t)), [a, da] = depths[k - 1], [b, db] = depths[k];
+    return da + (db - da) * Math.min(1, Math.max(0, (t - a) / (b - a)));
+  };
 
   // Palette researched from all real daytime SRAC & Aquatics photos, tuned for SJSU's natural daylight shader.
   const C = {
@@ -86,9 +112,9 @@ export default function buildSRAC({ THREE, building, heightAt, paint, mergeGeome
     plinth: '#c0b9ae',         // concrete base plinth sunk below terrain
     poolDeck: '#d8d4cb',       // outdoor aquatic concrete sundeck
     coping: '#edeae3',         // pool coping border, white gates & deck loungers
-    waterRec: '#35b4dd',       // bright turquoise recreation leisure pool
-    waterLap: '#2491c9',       // deeper cerulean lap & competition pool
-    poolTile: '#1c6ca8',       // blue waterline tile edge
+    poolTile: '#1c6ca8',       // blue tile band at the waterline and lane lines on the pool floor
+    poolWall: '#cfe6ea',       // pale plaster of the pool walls
+    poolFloor: '#dcecec',      // pale plaster of the pool floors
     signDark: '#2b3540',       // dark architectural signage bar
     pole: '#3a424b',           // lamp posts, fence posts & hardware
     hedge: '#477638',          // trimmed campus boxwood hedges
@@ -110,11 +136,12 @@ export default function buildSRAC({ THREE, building, heightAt, paint, mergeGeome
   };
 
   // Extrude a 2D polygon in (u, v) vertically from y0b to y1b.
-  function prismUV(pts, y0b, y1b, col) {
+  function prismUV(pts, y0b, y1b, col, holes = []) {
     const shape = new THREE.Shape();
     shape.moveTo(pts[0][0], -pts[0][1]);
     for (let i = 1; i < pts.length; i++) shape.lineTo(pts[i][0], -pts[i][1]);
     shape.closePath();
+    for (const h of holes) shape.holes.push(new THREE.Path(h.map(([u, v]) => new THREE.Vector2(u, -v))));
     const g = new THREE.ExtrudeGeometry(shape, { depth: y1b - y0b, bevelEnabled: false, curveSegments: 1 });
     g.rotateX(-Math.PI / 2);
     g.translate(0, y0b, 0);
@@ -193,9 +220,9 @@ export default function buildSRAC({ THREE, building, heightAt, paint, mergeGeome
     for (let i = 1; i < flagCount; i++) {
       const t = i / flagCount;
       const fx = u0 + dx * t, fz = v0 + dz * t;
-      const fg = new THREE.BoxGeometry(0.32, 0.36, 0.04).translate(0, baseH + lineH - 0.2, 0);
-      fg.rotateY(ang); fg.translate(fx, 0, fz);
-      push(fg, i % 2 ? C.spartanBlue : C.goldAccent);
+      for (const turn of [0, Math.PI]) { // front and back
+        push(new THREE.PlaneGeometry(0.32, 0.36).rotateY(ang + turn).translate(fx, baseH + lineH - 0.2, fz), i % 2 ? C.spartanBlue : C.goldAccent);
+      }
     }
   }
 
@@ -550,23 +577,91 @@ export default function buildSRAC({ THREE, building, heightAt, paint, mergeGeome
   // Connects the small courtyard pools seamlessly east into the big 50m Olympic pool!
   // ============================================================================
   // 7a. ONE Continuous Raised Concrete Aquatics Deck (sunk -1.1 m so zero floating on slope!)
-  prismUV(unifiedDeckPoly, -1.1, deckY, C.poolDeck);
+  const outset = (pts, d) => pts.map(([u, v], i) => { // d metres outwards, with square corners
+    const [a, b] = pts[(i + pts.length - 1) % pts.length], [c, e] = pts[(i + 1) % pts.length], L = Math.hypot(u - a, v - b), M = Math.hypot(c - u, e - v);
+    const n = [(v - b) / L, (a - u) / L], m = [(e - v) / M, (u - c) / M], k = d / (1 + n[0] * m[0] + n[1] * m[1]);
+    return [u + (n[0] + m[0]) * k, v + (n[1] + m[1]) * k];
+  });
+  prismUV(unifiedDeckPoly, -1.1, deckY, C.poolDeck, POOLS.map(p => outset(p.ring, 0.1)));
 
   // 7b. West Poolside Sunbathing Turf Lawn (bottom-left of Image 2!)
   span(-16.8, -8.2, 26.0, 41.5, deckY, deckY + 0.06, C.turf);
   span(-17.0, -8.0, 25.8, 26.05, deckY, deckY + 0.12, C.coping);
   span(-8.2, -7.95, 25.8, 41.6, deckY, deckY + 0.12, C.coping);
 
-  // 7c. CONNECTED SMALL POOLS (6-Lane Recreation Lap Pool + Connecting Water Channel + Curved Leisure Pool, Images 1 & 2!)
-  // Rectangular 6-lane recreation lap pool (west: u in [-6.2, +17.5], v in [23.8, 38.6])
-  span(-6.9, 18.2, 23.1, 39.3, deckY, deckY + 0.08, C.coping);
-  span(-6.2, 17.5, 23.8, 38.6, deckY, deckY + 0.11, C.poolTile);
-  span(-5.8, 17.1, 24.2, 38.2, deckY, deckY + 0.14, C.waterLap);
-  // 5 lane lines + starting blocks on west lap pool
-  for (let l = 1; l <= 5; l++) {
-    const lv = 24.2 + (l / 6) * (38.2 - 24.2);
-    span(-5.6, 16.9, lv - 0.08, lv + 0.08, deckY + 0.14, deckY + 0.20, l % 2 ? C.coping : C.spartanBlue);
+  // 7c. THE BASINS: walls with a tile band, floors that follow `depths`, coping, lane lines, floating lane ropes, ladders
+  const faces = (pos, col) => { // triangles from a flat list of u, y, v
+    const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.computeVertexNormals();
+    push(g, col);
+  };
+  const quad = (a, b, c, d) => [...a, ...b, ...c, ...a, ...c, ...d];
+  const surface = { position: [], aDepth: [] };
+  for (const pool of POOLS) {
+    const { ring, axis, depths } = pool, bottom = waterY - Math.max(...depths.map(d => d[1])) - 0.05, rim = outset(ring, 0.65), wall = [], band = [], coping = [];
+    ring.forEach(([u, v], i) => {
+      const k = (i + 1) % ring.length, [s, t] = ring[k], [ru, rv] = rim[i], [rs, rt] = rim[k], top = deckY + 0.08;
+      wall.push(...quad([u, waterY - 0.25, v], [u, bottom, v], [s, bottom, t], [s, waterY - 0.25, t]));
+      band.push(...quad([u, deckY, v], [u, waterY - 0.25, v], [s, waterY - 0.25, t], [s, deckY, t]));
+      coping.push(...quad([u, top, v], [s, top, t], [rs, top, rt], [ru, top, rv]), ...quad([u, top, v], [u, deckY, v], [s, deckY, t], [s, top, t]),
+        ...quad([rs, top, rt], [rs, deckY, rt], [ru, deckY, rv], [ru, top, rv]));
+    });
+    faces(wall, C.poolWall); faces(band, C.poolTile); faces(coping, C.coping);
+    const floor = [], risers = [];
+    for (let k = 1; k < depths.length; k++) {
+      const [a, da] = depths[k - 1], [b, db] = depths[k];
+      if (a === b) { // a step: its face looks into the deep part
+        const hits = [];
+        ring.forEach((p, i) => { const q = ring[(i + 1) % ring.length]; if ((p[axis] > a) !== (q[axis] > a)) hits.push(p[1 - axis] + (q[1 - axis] - p[1 - axis]) * (a - p[axis]) / (q[axis] - p[axis])); });
+        hits.sort((x, y) => x - y);
+        risers.push(...quad([a, waterY - db, hits[0]], [a, waterY - da, hits[0]], [a, waterY - da, hits[1]], [a, waterY - db, hits[1]]));
+        continue;
+      }
+      const part = [[a, 1], [b, -1]].reduce((poly, [at, side]) => poly.flatMap((p, i) => { // the outline between a and b
+        const q = poly[(i + 1) % poly.length], dp = (p[axis] - at) * side, dq = (q[axis] - at) * side, t = dp / (dp - dq);
+        return [...(dp >= 0 ? [p] : []), ...((dp > 0 && dq < 0) || (dp < 0 && dq > 0) ? [[p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]] : [])];
+      }), ring);
+      const depth = p => da + (db - da) * (p[axis] - a) / (b - a);
+      for (const f of THREE.ShapeUtils.triangulateShape(part.map(p => new THREE.Vector2(...p)), [])) {
+        let [p, q, r] = f.map(i => part[i]);
+        if ((q[1] - p[1]) * (r[0] - p[0]) < (q[0] - p[0]) * (r[1] - p[1])) [q, r] = [r, q];
+        for (const c of [p, q, r]) { floor.push(c[0], waterY - depth(c), c[1]); surface.position.push(c[0], waterY, c[1]); surface.aDepth.push(depth(c)); }
+      }
+    }
+    faces(floor, C.poolFloor);
+    if (risers.length) faces(risers, C.poolTile);
   }
+  // A line painted on the floor, and a rope of floats along u or v
+  const line = (u0, u1, v0, v1) => {
+    const y = (u, v) => waterY + 0.02 - depthIn(poolAt(u, v), u, v);
+    faces(quad([u0, y(u0, v0), v0], [u0, y(u0, v1), v1], [u1, y(u1, v1), v1], [u1, y(u1, v0), v0]), C.poolTile);
+  };
+  const rope = (axis, at, from, to, colors) => colors.forEach((col, i) => {
+    const a = from + (to - from) * i / colors.length, b = from + (to - from) * (i + 1) / colors.length, r = 0.07, y0b = waterY - 0.05, y1b = waterY + 0.07;
+    const p = (t, side, y) => (axis ? [at + side * r, y, t] : [t, y, at - side * r]);
+    faces([...quad(p(a, -1, y1b), p(b, -1, y1b), p(b, 1, y1b), p(a, 1, y1b)), ...quad(p(a, 1, y1b), p(b, 1, y1b), p(b, 1, y0b), p(a, 1, y0b)),
+      ...quad(p(b, -1, y1b), p(a, -1, y1b), p(a, -1, y0b), p(b, -1, y0b))], col);
+  });
+  const LANE = 14.8 / 6, blueWhite = n => Array.from({ length: n }, (_, i) => (i % 2 ? C.coping : C.spartanBlue));
+  for (let l = 0; l < 6; l++) line(-4.4, 15.7, 23.8 + (l + 0.5) * LANE - 0.13, 23.8 + (l + 0.5) * LANE + 0.13);
+  for (let l = 1; l <= 5; l++) rope(0, 23.8 + l * LANE, -6.2, l === 1 ? 11.5 : 17.5, blueWhite(l === 1 ? 6 : 8)); // the way to the leisure pool stays open
+  for (let l = 0; l < 9; l++) line(67.8 + (l + 0.5) * 21.2 / 9 - 0.13, 67.8 + (l + 0.5) * 21.2 / 9 + 0.13, -20.4, 25.6);
+  // Ladder at an edge point whose outward direction is (nu, nv): two rails that bend over the coping, and three rungs
+  const ladder = (u, v, nu, nv) => {
+    const part = (in0, in1, s0, s1, a, b) => { // in: metres into the water, s: along the edge
+      const us = [in0, in1].map(d => u - nu * d), vs = [in0, in1].map(d => v - nv * d), au = Math.abs(nv), av = Math.abs(nu);
+      span(Math.min(...us) + s0 * au, Math.max(...us) + s1 * au, Math.min(...vs) + s0 * av, Math.max(...vs) + s1 * av, a, b, C.aluFrame);
+    };
+    for (const s of [-0.28, 0.24]) {
+      part(0.08, 0.12, s, s + 0.04, waterY - 1.2, deckY + 0.86);
+      part(-0.5, 0.12, s, s + 0.04, deckY + 0.86, deckY + 0.9);
+      part(-0.5, -0.46, s, s + 0.04, deckY, deckY + 0.86);
+    }
+    for (const y of [0.35, 0.7, 1.05]) part(0.04, 0.14, -0.24, 0.24, waterY - y, waterY - y + 0.04);
+  };
+  ladder(0, 38.6, 0, 1); ladder(4, 23.8, 0, -1); ladder(...recPts.find(p => p[0] > 26), 0, -1);
+  for (const v of [-17.5, 22.7]) { ladder(66.5, v, -1, 0); ladder(90.3, v, 1, 0); }
+  // Starting blocks on the west lap pool
   for (let b = 0; b < 6; b++) {
     const bv = 25.2 + b * 2.25;
     span(-6.8, -6.15, bv - 0.30, bv + 0.30, deckY + 0.08, deckY + 0.56, C.coping);
@@ -575,32 +670,8 @@ export default function buildSRAC({ THREE, building, heightAt, paint, mergeGeome
   addPennantLine(-1.2, 22.8, -1.2, 39.6, deckY, 2.4, 18);
   addPennantLine(12.8, 22.8, 12.8, 39.6, deckY, 2.4, 18);
 
-  // Free-form leisure pool with two round basins; it joins the north-east corner of the lap pool
-  const recPts = new THREE.CatmullRomCurve3([
-    [16.9, 24.3], [23.7, 21.6], [30.3, 21.6], [33.4, 26.9], [40.6, 26.3], [46.6, 29.6], [47.6, 35.4], [43.0, 39.6],
-    [37.6, 38.8], [33.9, 33.9], [28.8, 33.0], [23.2, 33.7], [20.6, 29.6], [16.9, 27.8],
-  ].map(([u, v]) => new THREE.Vector3(u, 0, v)), true, 'catmullrom', 0.5).getPoints(56).slice(0, -1).map(p => [p.x, p.z]);
-  const inset = (pts, d) => pts.map(([u, v], i) => { // d metres inwards; the points run clockwise as seen from above
-    const [a, b] = pts[(i + pts.length - 1) % pts.length], [c, e] = pts[(i + 1) % pts.length], L = Math.hypot(c - a, e - b);
-    return [u - (e - b) / L * d, v + (c - a) / L * d];
-  });
-  prismUV(inset(recPts, -0.6), deckY, deckY + 0.08, C.coping);
-  prismUV(recPts, deckY, deckY + 0.11, C.poolTile);
-  prismUV(inset(recPts, 0.3), deckY, deckY + 0.145, C.waterRec);
-
-  // 7d. BIG 50-METER OLYMPIC COMPETITION POOL (moved at the end to where the LiDAR sees its water)
+  // 7d. BIG 50-METER OLYMPIC COMPETITION POOL (blocks and flags are moved at the end to where the LiDAR sees its water)
   const pool0 = parts.length;
-  span(64.2, 89.6, -21.6, 30.0, deckY, deckY + 0.08, C.coping);
-  span(65.0, 88.8, -20.8, 29.2, deckY, deckY + 0.11, C.poolTile);
-  span(65.4, 88.4, -20.4, 28.8, deckY, deckY + 0.14, C.waterLap);
-  // 8 crisp longitudinal swimming lane lines (running north-south along v = -20..+28.4!)
-  for (let l = 1; l <= 8; l++) {
-    const lu = 65.4 + (l / 9) * (88.4 - 65.4);
-    span(lu - 0.09, lu + 0.09, -20.2, 28.6, deckY + 0.14, deckY + 0.21, l % 2 ? C.coping : C.spartanBlue);
-    // Gold 5-meter warning segments near both ends of each lane
-    span(lu - 0.10, lu + 0.10, -20.2, -15.5, deckY + 0.14, deckY + 0.22, C.goldAccent);
-    span(lu - 0.10, lu + 0.10, 24.0, 28.6, deckY + 0.14, deckY + 0.22, C.goldAccent);
-  }
   // Competition starting blocks along both North (v = -21.4) and South (v = +29.8) ends
   for (let b = 0; b < 9; b++) {
     const bu = 66.7 + b * 2.55;
@@ -611,6 +682,8 @@ export default function buildSRAC({ THREE, building, heightAt, paint, mergeGeome
   addPennantLine(64.4, -15.2, 89.4, -15.2, deckY, 2.5, 24);
   addPennantLine(64.4, 23.8, 89.4, 23.8, deckY, 2.5, 24);
   shift(pool0, 1.5, 0, -1.6);
+  // Lane ropes, gold at both ends
+  for (let l = 1; l <= 8; l++) rope(1, 66.5 + l * 23.8 / 9, -22.4, 27.6, [C.goldAccent, ...blueWhite(6), C.goldAccent]);
   // Rolled blue lane-line storage reels & lifeguard chairs along the east competition pool deck
   for (const rv of [-12.0, -4.0, 6.0, 14.0]) {
     push(new THREE.CylinderGeometry(0.45, 0.45, 1.9, 8).rotateX(Math.PI / 2).translate(91.8, deckY + 0.52, rv), C.spartanBlue);
@@ -719,13 +792,19 @@ export default function buildSRAC({ THREE, building, heightAt, paint, mergeGeome
   span(41.2, 42.2, 41.90, 42.62, -0.8, wallH + 0.08, C.precast);
 
   // 9b. S 8TH STREET WHITE DIAGONAL-SLAT SECURITY GATES, BOLLARDS, FLAGPOLE & BLUE PHONE (Images 4 & 5!)
-  // Two wide white slatted metal gates (u = 42.2..56.3, v = 42.25)
-  span(42.2, 56.3, 42.10, 42.42, deckY + 0.05, wallH, C.coping);
-  for (const gu of [42.25, 45.7, 49.2, 52.8, 56.2]) {
+  // Wide white slatted metal gates (u = 42.2..56.3, v = 42.25). The two in the middle stand open, slid behind the outer ones,
+  // and steps lead from the street up to the deck.
+  for (const [u0, u1] of [[42.2, GATE[0]], [GATE[1], 56.3]]) {
+    span(u0, u1, 42.10, 42.42, deckY + 0.05, wallH, C.coping);
+    span(u0, u1, 41.88, 42.04, deckY + 0.05, wallH - 0.08, C.coping);
+  }
+  for (let k = 1; k <= 3; k++) span(...GATE, 42.3 + (k - 1) * TREAD, 42.3 + k * TREAD, -0.3, gateStep(k), C.plinth);
+  for (const gu of [42.25, ...GATE, 56.2]) {
     span(gu - 0.08, gu + 0.08, 42.05, 42.50, deckY, wallH + 0.06, C.portal);
   }
   // Subtle diagonal louver shadow bars across the white gate leaves
   for (let su = 42.8; su <= 55.6; su += 0.9) {
+    if (su > GATE[0] - 0.2 && su < GATE[1]) continue;
     span(su, su + 0.14, 42.40, 42.48, deckY + 0.2, wallH - 0.15, C.metalMid);
   }
   // Blue SJSU Emergency Phone Tower (u = 41.3, v = 43.2), tall white flagpole (u = 37.6) & blue backflow pipe (u = 39.6)
@@ -835,14 +914,41 @@ export default function buildSRAC({ THREE, building, heightAt, paint, mergeGeome
   ];
   mesh.userData.collide = [
     wallUV.map(([u, v]) => toWorld(u, v)),
-    rectRing(-17.3, 56.2, 41.95, 42.55),  // South aquatics perimeter wall & S 8th St gates
+    rectRing(-17.88, GATE[0], 41.95, 42.55),  // South aquatics perimeter wall & the closed S 8th St gates
+    rectRing(GATE[1], 56.2, 41.95, 42.55),
     rectRing(93.95, 94.60, -26.3, 34.4),  // East Big Pool perimeter wall along CV2 walkway
   ];
-  // Walkable floor elevation across the unified aquatics deck (if player flies/lands inside the pool complex).
+  // Walkable floor elevation across the unified aquatics deck, and the pool floor in the water (it lies under the terrain).
   const deckWorldY = y0 + deckY;
+
+  // The water: one see-through mesh for all pools. userData.pools answers for the player, the terrain and the map.
+  const { mesh: water, ripple, splash } = poolWater(surface, [78, waterY, 5]);
+  mesh.add(water);
+  const pools = mesh.userData.pools = {
+    level: y0 + waterY, ripple, splash,
+    floorAt(wx, wz) { // height of the pool floor, or null outside the water
+      const [u, v] = toUV([wx, wz]), pool = poolAt(u, v);
+      return pool ? y0 + waterY - depthIn(pool, u, v) : null;
+    },
+    edge(wx, wz) { // the nearest point of an edge: { x, z, d, nx, nz }, with the direction out of the water
+      const [u, v] = toUV([wx, wz]);
+      let best = null;
+      for (const { ring } of POOLS) ring.forEach(([a, b], i) => {
+        const [c, e] = ring[(i + 1) % ring.length], du = c - a, dv = e - b, L = du * du + dv * dv, t = Math.min(1, Math.max(0, ((u - a) * du + (v - b) * dv) / L));
+        const p = a + du * t, q = b + dv * t, d = Math.hypot(u - p, v - q);
+        if (!best || d < best.d) best = { p, q, d, nu: dv / Math.sqrt(L), nv: -du / Math.sqrt(L) };
+      });
+      const { p, q, d, nu, nv } = best, [x, z] = toWorld(p, q), s = poolAt(u, v) ? -1 : 1; // at a corner the way out is the way to it
+      const [nx, nz] = d > 0.05 ? [(wx - x) / d * s, (wz - z) / d * s] : [nu * cosR + nv * sinR, nv * cosR - nu * sinR];
+      return { x, z, d, nx, nz };
+    },
+    outlines: POOLS.map(({ ring }) => ring.map(([u, v]) => toWorld(u, v))),
+  };
   mesh.userData.floorAt = (wx, wz) => {
     const [u, v] = toUV([wx, wz]);
-    return inDeck(u, v) ? deckWorldY : -Infinity;
+    if (inDeck(u, v)) return pools.floorAt(wx, wz) ?? deckWorldY;
+    const k = Math.floor((v - 42.3) / TREAD) + 1; // the steps at the open gate
+    return u > GATE[0] && u < GATE[1] && k >= 1 && k <= 3 ? y0 + gateStep(k) : -Infinity;
   };
   return mesh;
 }

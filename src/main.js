@@ -115,13 +115,13 @@ export async function main() {
   const field = makeHeightField(data.terrain), { heightAt } = field;
   if (lost) return;
   const ground = paintGround(data, field, renderer, recovering ? 1024 : touch ? 2048 : 6144, streets);
-  scene.add(buildTerrain(field, ground.texture));
 
   bar(0.6, 'Buildings'); await tick();
   if (lost) return;
   const buildings = buildBuildings(data, heightAt, new Set(Object.keys(LANDMARKS)));
   const landmarks = buildLandmarks(buildings.records, heightAt, buildings.grid);
-  scene.add(buildings.group, landmarks.group);
+  const pools = landmarks.group.getObjectByName('landmark:w1078136775')?.userData.pools; // the swimming pools of the recreation center
+  scene.add(buildTerrain(field, ground.texture, pools?.outlines), buildings.group, landmarks.group);
   // crisp walk, road, curb and plaza-edge strips over the painted ground, drawn near the camera only
   const paths = name === 'sjsu' ? buildPathGeometry({ data, field, heightAt, buildings, ground, floorAt: landmarks.floorAt,
     skipIds: new Set(Object.keys(LANDMARKS)), range: touch ? 220 : 360, streets, markings }) : null;
