@@ -58,3 +58,17 @@ test('hello first, then lines one after the other; the bubble goes away with the
   talk.update(1 / 30, { ...who, z: 12 });
   assert.ok(el.hidden, 'behind the camera');
 });
+
+test('a greeter is a light person who stands on the ground, with the cap under the bubble and the paper at the hand', () => {
+  const { group } = createPetitioners(() => 0, {}), [body, arm] = group.children;
+  assert.equal(group.children.length, 2);
+  assert.ok(group.children.every(m => m.isInstancedMesh));
+  const triangles = group.children.reduce((n, m) => n + m.geometry.attributes.position.count / 3, 0);
+  assert.ok(triangles > 1500 && triangles <= 3200, `${triangles} triangles`);
+  for (const { geometry } of [body, arm]) geometry.computeBoundingBox();
+  const { min, max } = body.geometry.boundingBox;
+  assert.ok(Math.abs(min.y) < 0.02, `soles at ${min.y}`);
+  assert.ok(max.y > 1.68 && max.y < 2.1, `cap at ${max.y}`);
+  assert.ok(max.z > -min.z, 'looks along +z, where the visitor is');
+  assert.ok(arm.geometry.boundingBox.max.y > 0.7 && arm.geometry.boundingBox.min.y > -0.1, 'the arm goes up from the shoulder');
+});

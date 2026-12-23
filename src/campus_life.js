@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { paint, solidMaterial } from './look.js';
+import { FIXED, tonesOf } from './avatar.js';
+import { loft } from './avatar_shapes.js';
+import { SKELETON, bodyParts, headParts, hairParts } from './avatar_design.js';
 
 // Each home has a clear six-metre run on Tower Lawn or outside the Student Union.
 const HOMES = [
@@ -111,36 +114,34 @@ export const STATIONS = [
 ];
 
 function petitionerParts() {
-  const skin = '#be825a', ink = '#302824', shirt = '#127b82', denim = '#263a51';
-  const box = (color, x, y, z, w, h, d) =>
-    paint(new THREE.BoxGeometry(w, h, d).toNonIndexed().translate(x, y, z), color);
-  const body = [
-    box(shirt, 0, 1.06, 0, 0.44, 0.62, 0.26),
-    box(shirt, -0.29, 1.18, 0, 0.13, 0.32, 0.2),
-    box(skin, -0.29, 0.88, 0, 0.12, 0.33, 0.14),
-    box(skin, 0, 1.53, 0, 0.32, 0.37, 0.31),
-    box(ink, 0, 1.69, -0.015, 0.36, 0.16, 0.35),
-    box(ink, 0, 1.56, -0.13, 0.35, 0.2, 0.11),
-    box('#e5a823', 0, 1.75, 0.055, 0.38, 0.07, 0.49),
-    box('#e5a823', 0, 1.81, 0, 0.35, 0.1, 0.35),
-    box(ink, 0, 1.465, 0.157, 0.07, 0.013, 0.012),
-    box('#fbf4de', 0, 1.19, 0.136, 0.105, 0.14, 0.015),
+  const S = SKELETON.male, { torso, upper, lower, thigh, shin } = bodyParts('male'), { head, eyes, eyeY } = headParts('male');
+  const denim = '#263a51', gold = '#e5a823', shirt = '#127b82';
+  const tones = { ...tonesOf({ skin: '#be825a', hair: '#302824', top: shirt, pants: denim }), ...FIXED, shoe: '#f4eee2', cap: gold };
+  const at = (specs, x, y, z = 0) => specs.map(([tone, g]) => paint(g.clone().translate(x, y, z), tones[tone]));
+  const box = (color, x, y, z, w, h, d) => {
+    const g = new THREE.BoxGeometry(w, h, d).toNonIndexed().translate(x, y, z);
+    g.deleteAttribute('uv');
+    return paint(g, color);
+  };
+  const cap = [
+    ['cap', loft([[0.232, 0.170, 0.176, 0.182], [0.300, 0.164, 0.168, 0.174], [0.352, 0.128, 0.130, 0.136], [0.380, 0.070, 0.070, 0.074], [0.388, 0, 0, 0]], 14)],
+    ['cap', loft([[0.232, 0.118, 0.285, 0, 2.4], [0.248, 0.124, 0.292, 0, 2.4]], 12, { top: 'flat', bottom: 'flat' })],
   ];
-  for (const side of [-1, 1]) {
-    body.push(box(denim, side * 0.116, 0.44, 0, 0.18, 0.73, 0.22),
-      box('#f4eee2', side * 0.116, 0.06, 0.04, 0.19, 0.12, 0.32),
-      box(ink, side * 0.078, 1.555, 0.156, 0.032, 0.042, 0.012));
-  }
+  const neck = S.hip + S.neck, [sx, sy] = [S.shoulder[0], S.hip + S.shoulder[1]], leg = side => [...at(thigh, side * S.hipX, S.hip), ...at(shin, side * S.hipX, S.hip - S.thigh)];
+  const body = mergeGeometries([ // without the backpack; the empty arm hangs down
+    ...at(torso.filter(([tone]) => !/pack|strap/i.test(tone)), 0, S.hip),
+    ...at([...head, ...hairParts('fade'), ...cap], 0, neck), ...at(eyes, 0, neck + eyeY),
+    ...leg(-1), ...leg(1), ...at(upper, sx, sy), ...at(lower, sx, sy - S.upper),
+  ]).rotateY(Math.PI); // characters look along -z, a greeter along +z
   // A single moving part pivoted at the shoulder; the paper faces the player.
   const arm = [
-    box(shirt, 0, 0.12, 0, 0.15, 0.28, 0.18),
-    box(skin, 0, 0.36, 0, 0.115, 0.29, 0.13),
-    box('#925730', 0, 0.635, 0.06, 0.36, 0.46, 0.04),
-    box('#fff9e8', 0, 0.635, 0.086, 0.31, 0.405, 0.014),
-    box(denim, 0, 0.835, 0.105, 0.145, 0.055, 0.025),
+    mergeGeometries([...at(upper, 0, 0), ...at(lower, 0, -S.upper)]).rotateX(Math.PI),
+    box('#925730', 0, 0.665, 0.066, 0.36, 0.46, 0.03),
+    box('#fff9e8', 0, 0.665, 0.086, 0.31, 0.405, 0.014),
+    box(denim, 0, 0.865, 0.105, 0.145, 0.055, 0.025),
   ];
-  for (let row = 0; row < 5; row++) arm.push(box(denim, 0, 0.75 - row * 0.06, 0.096, 0.24, 0.012, 0.01));
-  return [mergeGeometries(body), mergeGeometries(arm)];
+  for (let row = 0; row < 5; row++) arm.push(box(denim, 0, 0.78 - row * 0.06, 0.096, 0.24, 0.012, 0.01));
+  return [body, mergeGeometries(arm)];
 }
 
 export function createPetitioners(heightAt, counter) {
@@ -148,7 +149,7 @@ export function createPetitioners(heightAt, counter) {
   const [bodies, arms] = petitionerParts().map(g => new THREE.InstancedMesh(g, material, STATIONS.length));
   group.add(bodies, arms);
   const pose = new THREE.Object3D(), wave = new THREE.Object3D();
-  wave.position.set(0.29, 1.29, 0.06);
+  wave.position.set(SKELETON.male.shoulder[0] + 0.01, SKELETON.male.hip + SKELETON.male.shoulder[1], 0);
   const encounters = STATIONS.map(() => ({ reach: 0, entry: 0, resolved: false, yaw: 0 }));
   let time = 0, score = 0, lastX = 0, lastZ = 0;
 
