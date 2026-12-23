@@ -61,7 +61,8 @@ function walk(points, y, speed = 4.6, dt = 1 / 30) {
 
 const meshOf = id => landmarks.group.children.find(o => o.name === `landmark:${id}`);
 const at = (id, pts) => pts.map(([u, v]) => { const p = meshOf(id).localToWorld(new THREE.Vector3(u, 0, v)); return [p.x, p.z]; });
-const EC = 'w25774723', KING = 'w25774796';
+const EC = 'w25774723', KING = 'w25774796', SU = 'w25774831', COURT = 'theater-courtyard';
+const world = (id, y) => y - meshOf(id).position.y; // the Student Union and its courtyard share a frame; their heights are world heights
 const scale = (id, h) => buildings.records.find(r => r.id === id).h / h;
 const portal = (u, v) => [-52.45 + 0.8639 * u + 0.5058 * v, -27.05 - 0.5036 * u + 0.8626 * v]; // King Library, from its corner at 4th Street
 
@@ -104,6 +105,15 @@ const STAIRS = [
   ['Hugh Gillis Hall, north entrance', 'w25774784', [[-202.77, -261], [-202.77, -257.4]], 0],
   ['King Library, corner steps on San Fernando Street', KING, [portal(10, -4), portal(10, 4)], 1.08],
   ['King Library, corner steps on 4th Street', KING, [portal(-4, 10), portal(4, 10)], 1.08],
+  ['Student Union, main entrance', SU, [[38.9, 37.5], [38.9, 32], [38.9, 23]], world(SU, 0.78)],
+  ['Student Union, terrace beside the main entrance', SU, [[38.9, 37.5], [38.9, 32.2], [28, 32.2]], world(SU, 0.78)],
+  ['Student Union, east entrance from the 9th Street walk', SU, [[107, 16], [100, 15.2]], world(SU, 0.75)],
+  ['Student Union, east entrance from the south', SU, [[98.2, 27.5], [98.2, 20.6]], world(SU, 0.75)],
+  ['Student Union, east entrance, corner of the steps', SU, [[102.4, 5.6], [99.8, 11]], world(SU, 0.75)],
+  ['Theater courtyard, long stair from the theater doors', COURT, [[78, 6.9], [79.9, 5], [79.9, 1.9], [78.9, 0], [78.4, -7], [78, -9.5], [78, -17.1]], world(COURT, 0.19)],
+  ['Theater courtyard, wide seat steps', COURT, [[86.4, -5], [86.4, -15.6]], world(COURT, 0.14)],
+  ['Theater courtyard, seat steps from the plaza', COURT, [[86, -5], [89.2, -13.5], [89.1, -15.9]], world(COURT, 0.14)],
+  ['Theater courtyard, outside stair to the upper doors', COURT, [[70, -19], [70, -15.1], [73.3, -15.1], [73.3, -7], [68, -5], [66, -5]], world(COURT, 3.82)],
 ];
 
 for (const [name, id, way, height] of STAIRS) test(`${name}: up and down`, () => {
@@ -155,11 +165,39 @@ const WALLS = [
   ['Corporation Yard, landing rail', 'w25790942', [250.5, -191], [250.5, -187], 3.2],
   ['Hugh Gillis Hall, door', 'w25774784', [-202.77, -257.4], [-202.77, -252], 0],
   ['King Library, lobby glass', KING, portal(10, 3), portal(10, 9), 1.1],
+  ['Student Union, doors of the main entrance', SU, [38.9, 23], [38.9, 19], world(SU, 0.78)],
+  ['Student Union, low wall beside the main steps', SU, [42.5, 32.6], [47, 32.6], world(SU, 0.78)],
+  ['Student Union, front wall of the terrace beside the main entrance', SU, [30, 32], [30, 36], world(SU, 0.78)],
+  ['Student Union, doors of the east entrance', SU, [100, 16], [96, 16], world(SU, 0.75)],
+  ['Theater courtyard, glass wall of the theater', COURT, [78, 6.8], [78, 11], world(COURT, -3.7)],
+  ['Theater courtyard, tall wall with the ivy', COURT, [90, 1], [96, 1], world(COURT, -3.7)],
+  ['Theater courtyard, pier of the bridge', COURT, [74, -4.8], [74, -1], world(COURT, -3.7)],
+  ['Theater courtyard, railing of the terrace', COURT, [88, 8], [88, 3], world(COURT, 0.75)],
+  ['Theater courtyard, railing of the bridge', COURT, [74, -5], [74, 1], world(COURT, 3.82)],
+  ['Theater courtyard, railing of the outside stair', COURT, [75.5, -11], [79, -11], world(COURT, 2.2)],
+  ['Theater courtyard, white wall from the plaza', COURT, [97, -6], [91, -6], world(COURT, 0.1)],
 ];
 
 test('walls, railings, columns and closed doors beside the stairs still block', () => {
   for (const [name, id, from, to, height] of WALLS) for (const [speed, dt] of [[4.6, 1 / 30], [22, id === EC ? 1 / 60 : 1 / 30]])
     assert.equal(walk(at(id, [from, to]), meshOf(id).position.y + height, speed, dt).arrived, false, `${name} at ${speed} m/s`);
+});
+
+test('Student Union: from the plaza up the slope to the east entrance, and nobody falls into the courtyard', () => {
+  const slope = walk(at(COURT, [[95.6, -6], [96.6, 0], [97.4, 5], [97.5, 8.6], [90, 9.2], [74, 6.8]]));
+  assert.ok(slope.arrived && Math.abs(slope.y - 0.75) < 0.02 && slope.up <= 0.2, `slope: ${JSON.stringify(slope)}`);
+  // Along the outside of its walls and railings, a step apart: the way to the middle ends at the wall or on the stairs.
+  for (const [u, v] of [[66.5, -22], [73, -20], [83.5, -20], [92, -18], [94, -12], [96.5, -4]]) {
+    const across = walk(at(COURT, [[u, v], [84, -2]]), undefined, 6);
+    assert.ok(across.drop < 1.1, `from ${u}, ${v}: a fall of ${across.drop.toFixed(2)} m`);
+  }
+  const { rings } = buildings.records.find(r => r.id === SU);
+  // The ground is closed everywhere on the plaza: a person stands at the height of the plaza, not below it.
+  for (let u = 64; u < 107; u += 0.7) for (let v = -34; v < 34; v += 0.7) {
+    const [[x, z]] = at(COURT, [[u, v]]), h = floor(x, z), pit = u > 67 && u < 92.9 && v > -17.4 && v < 12.6 || inside(rings, x, z);
+    const p = { x, y: 0.1, z }; landmarks.resolveCollision({ x: 1e5, y: 0, z: 1e5 }, R); landmarks.resolveCollision(p, R);
+    if (!pit && p.x === x && p.z === z) assert.ok(h > -0.15, `ground at ${h.toFixed(2)} at ${u.toFixed(1)}, ${v.toFixed(1)}`);
+  }
 });
 
 test('a player far from every landmark gets a quick answer', () => {
