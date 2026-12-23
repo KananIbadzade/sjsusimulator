@@ -1,9 +1,11 @@
-// landmarks/campus_gates.js: three campus gates of the same family as Boccardo Gate, one merged mesh each.
+// landmarks/campus_gates.js: four campus gates of the same family as Boccardo Gate, one merged mesh each.
 //   Lucas Gate: two towers on the lawn between the two walks at S 10th St and Paseo de San Carlos.
 //   San José National Bank Gate: a tower with two side piers and bench walls, and five pillars along S 7th St.
 //   Swenson Gate: two pylons at S 4th St, between Washington Square Hall and Yoshihiro Uchida Hall.
+//   Boyce Gate: two towers at E San Fernando St, each with an arch to a side pier, at the north end of the 9th Street walk.
 // Seen: Mapillary street and walk pictures (Lucas 15 Nov 2022 and 16 Oct 2023, Bank 10 Jan 2020, Swenson 1 Dec 2022) and a
-// 2008 Wikimedia Commons photo of the Bank Gate, "Portal (2529552181)".
+// 2008 Wikimedia Commons photo of the Bank Gate, "Portal (2529552181)". Boyce Gate: a 2005 Wikimedia Commons photo from the
+// street with its name on a pier, and Mapillary walk pictures of 15 Nov 2022. Its side toward the campus is inferred.
 // Measured (2020 LiDAR): the place of every tower, pier and pillar, tower width, eave, roof and ball heights, banner height.
 // Inferred: heights between the ground and the eave (from the photos, about 0.15 m), wall and bench depths, faces that no photo
 // shows, lit windows at night. The south Lucas tower and the Swenson pylons have lettering that no picture shows clearly, so it
@@ -139,5 +141,36 @@ export function swensonGate(ctx) {
     const [n, s] = vs.map(v => at(u, v));
     for (const p of [n, s]) tower(ctx.THREE, p, PYLON, 0.23);
     n.flat(S, -0.16, 0.16, 1.92, 2.32, 0.73, C.bronze);
+  });
+}
+
+export function boyceGate(ctx) {
+  const v = -252.3, us = [209.75, 219.9], side = 3.15, { Shape, Vector2, ExtrudeGeometry, SphereGeometry } = ctx.THREE;
+  const T = { half: 0.64, brick: 1.27, sill: 1.43, slits: [2.75, 3.75], off: 0, lantern: 4.6, win: [0.24, 4.9, 5.42], frieze: 5.85, eave: 6.2, over: 0.9, apex: 6.9 };
+  return gate(ctx, 214.8, v, us.flatMap((u, i) => [around(u, v, 0.85), around(u + (i ? side : -side), v, 0.68)]), at => {
+    us.forEach((u, i) => {
+      const t = at(u, v), s = i ? 1 : -1, p = at(u + s * side, v);
+      tower(ctx.THREE, t, T, 0.2);
+      t.text(N, ['SAN JOSE', 'STATE', 'UNIVERSITY'], 2.3, 0.13, 0.66, 1.1);
+      // the side pier with its stone ball
+      p.sq(0.67, -0.6, 0.2, C.concrete); p.sq(0.56, 0.2, 1.27, C.brick); p.sq(0.58, 1.27, 1.43, C.trim); p.sq(0.5, 1.43, 3.75, C.stucco);
+      for (const y of [2.54, 2.96, 3.54]) p.sq(0.506, y - 0.014, y + 0.014, C.joint);
+      p.sq(0.53, 3.75, 3.9, C.dark); p.sq(0.62, 3.9, 4.08, C.trim); p.put(new SphereGeometry(0.4, 14, 10).translate(0, 4.44, 0), C.trim);
+      for (const f of [S, E, N, W]) { p.medal(f, 0.73, 0.56, 0.7); p.flat(f, -0.065, 0.065, 2.56, 2.94, 0.52, C.slit); }
+      if (i) p.text(N, ['BOYCE', 'GATE'], 2.2, 0.13, 0.52, 0.8);
+      // the arch between them, with a top that falls from the tower to the pier
+      const a = 0.6, b = side - 0.46, soffit = [], top = [];
+      for (let k = 0; k <= 10; k++) {
+        const x = a + (b - a) * k / 10, c = (2 * k / 10 - 1) ** 2, y = 4.55 - 0.85 * (k / 10) ** 0.8;
+        soffit.push(new Vector2(s * x, 2.92 - 0.36 * c)); top.unshift([s * x, y]);
+      }
+      const wall = (pts, d, col) => t.put(new ExtrudeGeometry(new Shape(pts), { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2), col);
+      wall([...soffit, ...top.map(q => new Vector2(...q))], 0.7, C.stucco);
+      wall([...top.map(q => new Vector2(...q)), ...top.map(([x, y]) => new Vector2(x, y + 0.12)).reverse()], 0.8, C.trim);
+    });
+    at(us[0], v).flat(E, -0.16, 0.16, 1.95, 2.35, 0.66, C.bronze);
+    const mid = at(214.8, v), { BoxGeometry } = ctx.THREE; // the banner on two cables, high above the heads
+    mid.put(new BoxGeometry(6.4, 0.85, 0.03).translate(0, 3.95, 0), C.banner);
+    for (const y of [3.51, 4.39]) mid.put(new BoxGeometry(9, 0.02, 0.02).translate(0, y, 0), C.dark);
   });
 }

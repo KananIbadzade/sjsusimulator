@@ -43,7 +43,7 @@ import scienceBuilding from './science_building.js';
 import smithCarlosStatue from './smith_carlos_statue.js';
 import uchidaHall from './uchida_hall.js';
 import boccardoGate from './boccardo_gate.js';
-import { lucasGate, bankGate, swensonGate } from './campus_gates.js';
+import { lucasGate, bankGate, swensonGate, boyceGate } from './campus_gates.js';
 import paseoFountain from './paseo_fountain.js';
 import studentWellness from './student_wellness.js';
 import northParkingGarage from './north_parking_garage.js';
@@ -169,6 +169,7 @@ export function buildLandmarks(records, heightAt, grid) {
       ['lucas-gate', lucasGate],
       ['bank-gate', bankGate],
       ['swenson-gate', swensonGate],
+      ['boyce-gate', boyceGate],
       ['paseo-fountain', paseoFountain],
       ['tower-lawn-fountain', towerLawnFountain],
       ['uchida-bike-cage', uchidaBikeCage],
