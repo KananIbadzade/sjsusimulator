@@ -926,7 +926,7 @@ export default function buildEventCenter({ THREE, building, heightAt, paint, mer
 
     // 2. NW Flat Terrace & Curved Rotunda Deck (yNDeck = 4.54 m)
     if (yNDeck <= maxRel) {
-      if ((u >= -73.2 && u <= -39.3 && v >= -30.1 && v <= -16.6) || inRotunda(u, v)) {
+      if ((u >= -73.2 && u <= -39.3 && v >= -30.1 && v <= -16.6) || (inRotunda(u, v) && (u > -62.5 || v < -16.6))) { // the stair reaches the deck at u = -62.5
         best = Math.max(best, yNDeck);
       }
     }

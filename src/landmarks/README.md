@@ -15,6 +15,8 @@ Most buildings are extruded from their map footprint by `src/buildings.js`. The 
      material. Return a `THREE.Object3D` positioned in world space.
 3. **Register it** in `index.js`: `w123456789: myLibrary,`. The extruded building with that id disappears and yours
    stands in its place. Its footprint still blocks the player.
+   Stairs, ramps, porches and decks that people can use: list them with `walk_kit.js`, so that the player can climb
+   them, and add the way up to `test/stairs.test.js`.
 4. **Check it**: `toolkit.info.landmarks` lists what was built (a builder that throws only logs a warning), then put
    the camera where a real photo was taken and `await toolkit.snap('library-front', 30)`.
 
