@@ -90,6 +90,7 @@ const STAIRS = [
   ['Washington Square Hall, south door', 'w25774768', [[6.03, 24.5], [6.03, 21.7]], 0.52 * scale('w25774768', 12.14)],
   ['Spartan Complex East, porch steps', 'r7974256', [[67, -33.5], [67, -29.1], [65.8, -28.85], [65.55, -27.5]], 0.16],
   ['Spartan Complex East, porch side walk', 'r7974256', [[54.5, -28.8], [64.9, -28.87], [65.55, -27.5]], 0.16],
+  ['Student Union, steps to the café terrace', 'w25774831', [[-70.1, 37], [-70.1, 33], [-70.1, 28.5]], 0.04],
   ['Music Building, north door', 'w25774728', [[5.75, -35], [5.75, -31.7]], 0.34],
   ['Music Building, south door', 'w25774728', [[11.35, 38], [11.35, 35.1]], 0.34],
   ['Music Building, north-west door', 'w25774728', [[-2, -15.5], [1.1, -15.5]], 0.30],

@@ -680,11 +680,14 @@ export default function studentUnion({ THREE, building, palette, paint, mergeGeo
   // Lower Cafe Terrace raised pinkish-tan slab (u = -85..-27.5, south of curved planter curb to v = 31.8)
   const cafeNorth = sPtsPlanter.slice(2, 10); // u roughly -86..-30, v roughly 14..22
   prism([
-    [-85.0, 14.5], ...cafeNorth, [-27.5, 22.0], [-27.5, 31.8], [-85.0, 31.8],
+    [-85.0, 14.5], ...cafeNorth, [-27.5, 22.0], [-27.5, 31.8], [-68.2, 31.8], [-68.2, 30.55], [-72.0, 30.55],
+    [-72.6, 31.6], [-73.5, 31.3], [-78.85, 26.3], [-83.9, 24.0], [-85.0, 23.8], // makes room for the round plaza (chavez_plaza.js, which draws the wall)
   ], -1.10, cafeY, C.terrace);
+  // Four steps from the walk beside the end of that wall
+  for (let k = 0; k < 4; k++) box(-72.0, -68.2, -1.10, cafeY - (k + 1) * 0.114, 30.55 + k * 0.375, 30.93 + k * 0.375, C.steps);
   // Concrete retaining edge along south & west rim of Cafe Terrace (ground-paseo.jpg & student-union-tables.jpg)
-  box(-85.2, -27.5, -1.10, cafeY + 0.16, 31.45, 32.05, C.plinth);
-  box(-85.4, -84.8, -1.10, cafeY + 0.16, 14.5, 32.05, C.plinth);
+  box(-68.2, -27.5, -1.10, cafeY + 0.16, 31.45, 32.05, C.plinth);
+  box(-85.4, -84.8, -1.10, cafeY + 0.16, 14.5, 23.9, C.plinth);
 
   // 3 Square/rectangular tree planters along south edge of cafe terrace (wrapping existing LiDAR trees!)
   for (const [pu, pv, hw, hd] of [
@@ -909,6 +912,8 @@ export default function studentUnion({ THREE, building, palette, paint, mergeGeo
       return y0 + cafeY * (1 - t) + upperY * t;
     }
     // Lower Cafe Terrace (u in [-85.0, -27.5], v in [14.5, 31.8])
+    if (u >= -72.0 && u <= -68.2 && v > 30.55 && v <= 32.05) return y0 + cafeY - 0.57 * (v - 30.55) / 1.5; // the four steps
+    if (u < -72.0 && v > 24.2 + 0.455 * (u + 84) + 0.47 * Math.max(0, u + 79)) return -Infinity;            // the cut corner
     if (u >= -85.0 && u <= -27.5 && v >= 14.5 && v <= 31.8) return y0 + cafeY;
     return -Infinity;
   };
