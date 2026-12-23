@@ -24,8 +24,11 @@ export function lookFromAbove({ renderer, scene, objects, lamps = [], size }) {
   const target = (n, format, depthBuffer) => new THREE.WebGLRenderTarget(n, n, { format, type: THREE.HalfFloatType, depthBuffer, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
 
   const above = target(size, THREE.RedFormat, true);
-  above.texture.generateMipmaps = true; // openSky() reads the first smaller level, where a slanted edge has no steps
+  above.texture.generateMipmaps = true; // the height itself is read from a smaller, smoother level
   above.texture.minFilter = THREE.LinearMipmapNearestFilter;
+  const top = above.depthTexture = new THREE.DepthTexture(size, size, THREE.UnsignedShortType); // "is anything above this height?"
+  top.compareFunction = THREE.LessEqualCompare; // compares first and mixes after, so a slanted roof edge has no steps
+  top.minFilter = top.magFilter = THREE.LinearFilter;
   for (const o of objects) o?.traverse(m => { if (m.isMesh && !m.material.transparent) m.layers.enable(LAYER); });
   camera.layers.set(LAYER);
   scene.overrideMaterial = material(/* glsl */`
@@ -65,5 +68,7 @@ export function lookFromAbove({ renderer, scene, objects, lamps = [], size }) {
     U.uLamps.value = glow.texture;
   }
   U.uAbove.value = above.texture;
+  U.uAboveTop.value = top;
+  U.uAboveY.value.set(TOP, 1 / camera.far);
   U.uAboveBox.value.set(x0, z0, 1 / W, 1 / D);
 }

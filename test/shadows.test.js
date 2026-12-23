@@ -59,5 +59,5 @@ test('see-through things cast nothing, and Low has no maps at all', () => {
   shadows.setQuality(0);
   assert.deepEqual(frame(0, 2, 0), []);
   assert.equal(U.uShadow.value, 0);
-  for (const k of ['uShadowNear', 'uShadowFar', 'uShadowMove']) assert.ok(U[k].value?.isDepthTexture && U[k].value.version > 0, `${k} holds a real texture, or nothing would be drawn`);
+  for (const k of ['uShadowNear', 'uShadowFar', 'uShadowMove', 'uAboveTop']) assert.ok(U[k].value?.isDepthTexture && U[k].value.version > 0, `${k} holds a real texture, or nothing would be drawn`);
 });

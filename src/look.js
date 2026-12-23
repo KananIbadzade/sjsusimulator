@@ -84,7 +84,7 @@ const keys = [
   lighting(palette),
   lighting({
     skyTop: '#5e85c4', skyMid: '#efae93', horizon: '#ffd3af', horizonSun: '#ffae62', sun: '#ffbf6a',
-    sunElevation: 12, sunAzimuth: 262, sunTint: [1.38, 0.75, 0.37],
+    sunElevation: 12, sunAzimuth: 262, sunTint: [1.35, 0.78, 0.38],
     shadeMul: [0.55, 0.45, 0.47], bounce: [0.14, 0.058, 0.03],
     fog: [0.00031, 0.00009, 1 / 36, 0.91], fogDesat: 0.1,
   }),
@@ -113,7 +113,7 @@ U.uTime = { value: 0 };
 export const NO_MAP = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType);
 NO_MAP.compareFunction = THREE.LessEqualCompare;
 NO_MAP.needsUpdate = true;
-Object.assign(U, { uAbove: { value: null }, uAboveBox: { value: new THREE.Vector4() }, uLamps: { value: null } }); // above.js; a box of 0 = none
+Object.assign(U, { uAbove: { value: null }, uAboveBox: { value: new THREE.Vector4() }, uAboveTop: { value: NO_MAP }, uAboveY: { value: new THREE.Vector2() }, uLamps: { value: null } }); // above.js; a box of 0 = none
 U.uGrain = { value: grain() };
 U.uShadow = { value: 0 }; // 0 = no shadow maps; shadows.js fills the rest
 for (const k of ['Near', 'Far', 'Move']) Object.assign(U, { [`uShadow${k}`]: { value: NO_MAP }, [`uShadow${k}M`]: { value: new THREE.Matrix4() }, [`uShadow${k}T`]: { value: 0 } });
@@ -169,18 +169,18 @@ float sunShadow(vec3 wp, vec3 n) {
 }
 float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 // Light from the sky, 1 in the open: less under eaves, roofs and crowns, beside walls, and where a wall meets the ground.
-uniform sampler2D uAbove, uLamps; uniform vec4 uAboveBox;
+uniform sampler2D uAbove, uLamps; uniform highp sampler2DShadow uAboveTop; uniform vec4 uAboveBox; uniform vec2 uAboveY;
 float openSky(vec3 wp, vec3 n) {
   vec2 uv = (wp.xz + n.xz * 1.7 - uAboveBox.xy) * uAboveBox.zw; // in front of a wall, clear of its own roof
   float far = distance(cameraPosition, wp);
   if (uAboveBox.z == 0.0 || far > 260.0 || uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return 1.0;
   if (n.y < -0.5) return 0.75; // a ceiling
   uv.y = 1.0 - uv.y;
-  vec2 a = uAboveBox.zw * 1.3, b = vec2(a.x, -a.y) * 0.75; // two reads close by, two further out
-  vec4 top = vec4(textureLod(uAbove, uv + a, 1.0).r, textureLod(uAbove, uv - a, 1.0).r, textureLod(uAbove, uv + b, 1.0).r, textureLod(uAbove, uv - b, 1.0).r) - wp.y;
-  float over = dot(clamp((top - 0.25) * 0.45, 0.0, 1.0), vec4(0.25));             // the part of the sky that is covered
-  float foot = (1.0 - abs(n.y)) * exp(-1.3 * max(-dot(top, vec4(0.25)), 0.0));     // close over the ground in front of a wall
-  return mix(1.0 - 0.5 * over - 0.32 * foot * (1.0 - over), 1.0, smoothstep(160.0, 260.0, far));
+  vec2 a = uAboveBox.zw * vec2(1.1, 0.45), b = vec2(-a.y, a.x) * 1.7; // two soft reads close by, two further out and higher up
+  vec4 y = (uAboveY.x - wp.y - vec4(0.3, 0.6, 1.0, 1.4)) * uAboveY.y;
+  float open = 0.25 * (texture(uAboveTop, vec3(uv + a, y.x)) + texture(uAboveTop, vec3(uv - a, y.y)) + texture(uAboveTop, vec3(uv + b, y.z)) + texture(uAboveTop, vec3(uv - b, y.w)));
+  float foot = (1.0 - abs(n.y)) * open * open * exp(-1.3 * abs(wp.y - textureLod(uAbove, uv, 1.0).r)); // close over the ground in front of a wall
+  return mix(1.0 - 0.5 * (1.0 - open) - 0.32 * foot, 1.0, smoothstep(160.0, 260.0, far));
 }
 vec3 lampLight(vec3 albedo, vec3 n, vec3 wp) { // warm pools under the street lamps, up to about head height on walls
   vec2 uv = (wp.xz - uAboveBox.xy) * uAboveBox.zw;
