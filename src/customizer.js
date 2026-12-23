@@ -1,6 +1,7 @@
 import { AVATAR_PRESETS } from './avatar.js';
+import { cleanName, REFUSED } from './live_format.js';
 
-const key = 'sjsu.avatar';
+const key = 'sjsu.avatar', nameKey = 'sjsu.name';
 const choices = {
   body:      [['male', 'Male'], ['female', 'Female']],
   hairStyle: [['short', 'Short'], ['fade', 'Fade'], ['ponytail', 'Ponytail'], ['long', 'Long']],
@@ -13,7 +14,7 @@ const colors = {
   backpack: ['#e5a823', '#0055a2', '#90443e', '#3c745e', '#783e86', '#263545'],
 };
 
-export function createCustomizer(camera, player) {
+export function createCustomizer(camera, player, live) {
   const outfit = { ...AVATAR_PRESETS.male };
   let saved, angle = 0, target = 0;
   try { saved = JSON.parse(localStorage.getItem(key)); } catch { /* Storage may be disabled. */ }
@@ -29,6 +30,7 @@ export function createCustomizer(camera, player) {
   const buttons = {};
   const save = () => {
     player.setOutfit(outfit);
+    live.identify({ outfit });
     try { localStorage.setItem(key, JSON.stringify(outfit)); } catch { /* Keep this session's choices. */ }
   };
   const syncPressed = () => {
@@ -81,13 +83,70 @@ export function createCustomizer(camera, player) {
 
   syncPressed();
   player.setOutfit(outfit);
+
+  // ---- the name. The server has the last word; until it answers, the field shows what was saved here.
+  const field = document.getElementById('name'), note = document.getElementById('name-note'), HELP = note.textContent;
+  let mine = '', saving = null; // mine: the chosen name, '' for the server's "User 3". saving: what to do after the answer
+  try { mine = cleanName(localStorage.getItem(nameKey) || '').problem ? '' : localStorage.getItem(nameKey); } catch { /* Storage may be disabled. */ }
+  live.identify({ name: mine, outfit });
+  let shown = field.value = mine;
+  const say = (text, bad = false) => { note.textContent = text; note.classList.toggle('bad', bad); field.setAttribute('aria-invalid', String(bad)); };
+  function showName(name) { shown = field.value = name; }
+  function keepName(name) {
+    mine = name;
+    try { if (name) localStorage.setItem(nameKey, name); else localStorage.removeItem(nameKey); } catch { /* Keep it for this visit. */ }
+  }
+  // Returns false if the name cannot be sent. then() runs when the server has accepted it, or when there is no server.
+  function saveName(then = () => {}) {
+    const { name, problem } = field.value.trim() ? cleanName(field.value) : { name: '', problem: '' }; // empty: a default name, please
+    if (problem) { say(problem, true); field.focus(); return false; }
+    saving = { name, then };
+    say('Saving …');
+    live.identify({ name });
+    if (live.state === 'solo') answered('solo');
+    return true;
+  }
+  function answered(what) {
+    if (what === 'name') {
+      const asked = saving;
+      if (live.refused) {
+        keepName('');
+        showName(live.name);
+        say(REFUSED, true);
+        field.focus();
+        field.select();
+      } else if (asked || field.value === shown) { // not while somebody types
+        if (asked) { keepName(asked.name && live.name); say('Saved.'); }
+        showName(live.name);
+      }
+      saving = null;
+      if (!live.refused) asked?.then();
+    } else if (saving && live.state === 'solo') {
+      const { name, then } = saving;
+      saving = null;
+      keepName(name);
+      showName(name);
+      say('Saved on this device. No connection now.');
+      then();
+    }
+  }
+  live.listen(answered);
+  document.getElementById('save-name').onclick = () => saveName();
+  field.addEventListener('keydown', e => { // no key typed here may reach the game
+    e.stopPropagation();
+    if (e.key === 'Enter' && !e.isComposing) saveName();
+    if (e.key === 'Escape') { showName(shown); field.blur(); }
+  });
   document.getElementById('rotate').onclick = () => { target = target ? 0 : Math.PI; };
 
   return {
     open() {
       angle = target = 0;
       player.update(0);
-      document.getElementById('rotate').focus();
+      say(HELP);
+      live.start(); // for the name; nobody sees the visitor yet
+      document.getElementById('rotate').focus({ preventScroll: true }); // the name at the top stays in view
+      document.getElementById('editor').scrollTop = 0;
     },
     update(dt) {
       const { x, y, z } = player.pos;
@@ -101,6 +160,8 @@ export function createCustomizer(camera, player) {
       const w = innerWidth, h = innerHeight;
       camera.setViewOffset(w, h, portrait ? 0 : -0.19 * w, portrait ? h * 0.28 : 0, w, h);
     },
+    // Runs then() at once, or after a name that was typed but not saved.
+    finish(then) { if (field.value === shown) then(); else saveName(then); },
     close() {
       camera.clearViewOffset();
       player.rig.rotation.y = player.state.yaw;

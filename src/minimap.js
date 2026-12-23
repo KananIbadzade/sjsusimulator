@@ -219,7 +219,7 @@ export function createMinimap({ data, streets, field, buildings, landing, playin
     fCtx.fillStyle = fill; fCtx.fill();
     fCtx.strokeStyle = stroke; fCtx.lineWidth = line; fCtx.stroke();
   }
-  function drawBig(pos) {
+  function drawBig(pos, others) {
     const dpr = Math.min(2, devicePixelRatio || 1), cw = fullCanvas.clientWidth, ch = fullCanvas.clientHeight;
     if (cw !== width || ch !== height) { width = cw; height = ch; setView(view.x, view.z, view.k); }
     const w = Math.round(width * dpr), h = Math.round(height * dpr);
@@ -230,7 +230,7 @@ export function createMinimap({ data, streets, field, buildings, landing, playin
     fCtx.drawImage(sheet, 0, 0);
     fCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     for (const s of SHUTTLE_STOPS) dot(s.x, s.z, 6, '#0055a2', '#fff', 1.5);
-    // Dots for other people go here: dot(x, z, 4, color, '#fff', 1) for each, under the player and the marked place.
+    for (const [x, z] of others) dot(x, z, 5, '#082542', '#fff', 1.5); // other visitors
     dot(pos.x, pos.z, 7, '#e5a823', '#142233', 2);
     if (marked) {
       if (marked.rec) {
@@ -245,7 +245,7 @@ export function createMinimap({ data, streets, field, buildings, landing, playin
   }
 
   // Render rotated minimap crop (up = camera look direction) + full map when open.
-  function update(pos, yaw) {
+  function update(pos, yaw, others = []) {
     camYaw = yaw;
     const px = toX(pos.x), py = toY(pos.z);
     mCtx.save();
@@ -255,7 +255,11 @@ export function createMinimap({ data, streets, field, buildings, landing, playin
     const zoom = 2.4; // ~280 m across the minimap
     mCtx.scale(zoom, zoom);
     mCtx.drawImage(map, -px, -py);
-    // Dots for other people go here too, at (toX(x) - px, toY(z) - py), 2.4 times as large as drawn.
+    mCtx.fillStyle = '#082542'; mCtx.strokeStyle = '#fff'; mCtx.lineWidth = 0.6;
+    for (const [x, z] of others) {
+      if (Math.abs(x - pos.x) + Math.abs(z - pos.z) > 280) continue;
+      mCtx.beginPath(); mCtx.arc(toX(x) - px, toY(z) - py, 1.7, 0, Math.PI * 2); mCtx.fill(); mCtx.stroke();
+    }
     mCtx.restore();
 
     // Spartan Gold heading arrow at center
@@ -267,7 +271,7 @@ export function createMinimap({ data, streets, field, buildings, landing, playin
     mCtx.beginPath(); mCtx.moveTo(0, -6); mCtx.lineTo(4.5, 5); mCtx.lineTo(0, 2.5); mCtx.lineTo(-4.5, 5); mCtx.closePath(); mCtx.fill();
     mCtx.restore();
 
-    if (isOpen()) drawBig(pos);
+    if (isOpen()) drawBig(pos, others);
   }
 
   return { update, setOpen, isOpen };

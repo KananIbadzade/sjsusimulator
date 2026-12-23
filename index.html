@@ -99,6 +99,12 @@
 </main>
 <section class="panel" id="editor" aria-labelledby="editor-heading">
   <h2 id="editor-heading">Your character</h2>
+  <label for="name">Name</label>
+  <div class="name-row">
+    <input id="name" type="text" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="User 1" aria-describedby="name-note">
+    <button id="save-name">Save</button>
+  </div>
+  <p id="name-note" role="status">Other visitors see this name. 2 to 15 characters.</p>
   <div id="colors"></div>
   <div class="actions">
     <button class="action" id="rotate">Turn around</button>
@@ -113,6 +119,8 @@
   <div id="qualities" role="group" aria-label="Graphics quality"></div>
   <h3>Audio</h3>
   <div id="audio" role="group" aria-label="Audio"></div>
+  <h3>Other players</h3>
+  <div id="others" role="group" aria-label="Other players"></div>
   <h3>Controls</h3>
   <label for="sensitivity">Look sensitivity <output id="speed" for="sensitivity"></output></label>
   <input id="sensitivity" type="range" min="0.5" max="2" value="1" step="0.1">
@@ -137,6 +145,7 @@
   <div class="actions"><button class="action primary" id="close-settings">Done</button></div>
 </dialog>
 <div id="game">
+<div id="names" aria-hidden="true"></div>
 <div id="stick" hidden aria-hidden="true"><span></span></div>
 <div id="touch-actions">
   <button id="switch-ride" hidden>Bike</button>
@@ -146,6 +155,7 @@
   <button id="jump">Jump</button>
 </div>
 <button id="game-settings" class="hud">Settings</button>
+<div id="online" class="hud" title="People on the campus now, with you">Solo</div>
 <div id="dodges" class="hud" aria-live="polite" hidden>Clipboards dodged: 0</div>
 <div id="place" class="hud" aria-live="polite"><span class="code"></span><div class="meta"><div class="title"></div><div class="note"></div></div></div>
 <div id="mode-bar" class="hud">

@@ -19,8 +19,11 @@ import { createPlayer } from './player.js';
 import { buildCampusDocks } from './vehicles.js';
 import { createPetitioners, createSquirrels } from './campus_life.js';
 import { buildStreetProps } from './street_props.js';
+import { createLive, liveAddress } from './live.js';
+import { createOthers } from './others.js';
 import { createSeats } from './seats.js';
 import { createCrowd } from './crowd.js';
+import { AVATAR_PRESETS } from './avatar.js';
 import { createStudents } from './students.js';
 import { createMinimap } from './minimap.js';
 import { createLanding } from './landing.js';
@@ -183,7 +186,11 @@ export async function main() {
   const banner = createPlaceBanner({ data, buildings, el: $('place') });
   const ambience = createAmbience();
   const quality = createQuality({ renderer, camera, trees, touch, recovering });
-  const ui = createUI(camera, player, name === 'sjsu', quality, ambience);
+  // everybody else who has the site open now; without a server the game goes on alone
+  const live = createLive({ url: name === 'sjsu' ? liveAddress(location) : null, outfit: AVATAR_PRESETS.male });
+  const others = createOthers({ live, camera, buildings, seats, host: $('names'), max: touch ? 20 : 40 });
+  scene.add(others.group);
+  const ui = createUI(camera, player, name === 'sjsu', quality, ambience, live, others);
 
   // pre-painted minimap + the big map (M): search and click to travel
   const landing = createLanding({ data, field, buildings, floorAt, ceilAt: landmarks.ceilAt, roofed: landmarks.roofed, resolveCollision, trees, streets, pools });
@@ -220,18 +227,24 @@ export async function main() {
       petitioners?.update(dt, player.pos);
       banner.update(player.pos, performance.now());
       ambience.update(player, squirrels, isGreenZone(player.pos.x, player.pos.z));
-      minimap.update(player.pos, player.state.camYaw);
+      minimap.update(player.pos, player.state.camYaw, others.places);
     }
     props?.update();
     students?.update(dt, students.clock(), player.pos, touch || quality.state().tier === 'low');
     const fc = getFreeCam();
     if (fc) { camera.position.set(...fc.pos); camera.lookAt(...fc.at); }
+    others.group.visible = document.body.dataset.screen === 'play'; // also behind the settings
+    if (others.group.visible) {
+      const { yaw, mode, boost, ground, seat } = player.state, { x, y, z } = player.pos;
+      live.report({ x, y, z, yaw, mode, boost, ground, seat: seat ? seat.y - seat.floor : 0 });
+      others.update(dt, player.pos, quality.state().tier === 'low' ? 20 : 40);
+    }
     crowd?.update(dt, camera.position); sky.update(camera.position); trees.update(camera.position); paths?.update(camera.position); streets?.update(camera.position); grass?.update(camera.position);
     renderer.render(scene, camera);
   };
   const info = { name, buildings: buildings.stats, landmarks: landmarks.stats, trees: trees.stats, paths: paths?.stats, grass: grass?.stats };
   frame(0);
-  getFreeCam = installDebug({ renderer, scene, buildings, frame, player, heightAt, info, minimap, play: ui.play, quality, students }) || getFreeCam;
+  getFreeCam = installDebug({ renderer, scene, buildings, frame, player, heightAt, info, minimap, play: ui.play, quality, students, live, others, seats }) || getFreeCam;
 
   let last = performance.now();
   renderer.setAnimationLoop(t => {
