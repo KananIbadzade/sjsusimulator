@@ -13,6 +13,7 @@
 // texelFetch and blended by hand, no sin() hash), so lawn and paving are not flat colour up close. It fades out by 70 m.
 import * as THREE from 'three';
 import { U, LIGHT, FOG, palette } from './look.js';
+import { inside } from './geom.js';
 
 // Height in a cell with corners a b / c d, split into two triangles along b-c.
 const split = (a, b, c, d, u, v) => (u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v));
@@ -67,8 +68,9 @@ function grainTexture() {
 }
 
 // The terrain mesh, textured with the painted ground canvas (ground.js) in world space, plus an apron out to the
-// horizon so the edge of the data never shows as a cliff against the sky.
-export function buildTerrain(field, groundTex) {
+// horizon so the edge of the data never shows as a cliff against the sky. A swimming pool lies lower than the ground, so
+// triangles that touch one of the `pools` outlines are left out; the deck around the pool covers the gap.
+export function buildTerrain(field, groundTex, pools = []) {
   const { grid, x0, z0, W, D, sx, sz, cx, cz, core } = field;
   const pos = [], idx = [];
   for (let j = 0; j <= sz; j++) for (let i = 0; i <= sx; i++) {
@@ -80,6 +82,16 @@ export function buildTerrain(field, groundTex) {
   // small vertices on the shared side, so there is no T-junction and no crack. The centre lies on the diagonal, so the
   // fan is the same surface as the two triangles.
   const n = core ? core.n : 1, extra = new Map();
+  const side = (a, b, p) => (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0;
+  const crosses = (a, b, c, d) => side(a, b, c) !== side(a, b, d) && side(c, d, a) !== side(c, d, b);
+  const boxes = pools.map(r => [0, 1].flatMap(k => [Math.min(...r.map(p => p[k])), Math.max(...r.map(p => p[k]))]));
+  const apart = ([x0, x1, z0, z1], s) => s.every(p => p[0] < x0) || s.every(p => p[0] > x1) || s.every(p => p[1] < z0) || s.every(p => p[1] > z1);
+  const inPool = shape => pools.some((r, n) => !apart(boxes[n], shape) && (inside([r], ...shape[0]) || inside([shape], ...r[0])
+    || r.some((a, i) => shape.some((c, k) => crosses(a, r[(i + 1) % r.length], c, shape[(k + 1) % shape.length])))));
+  if (core) for (let k = 0; k < core.fine.length; k++) { // small cells around a pool, so that the gap stays under the deck
+    const x = x0 + (core.i0 + k % core.nx) * cx, z = z0 + (core.j0 + Math.floor(k / core.nx)) * cz;
+    if (inPool([[x, z], [x + cx, z], [x + cx, z + cz], [x, z + cz]])) core.fine[k] = 1;
+  }
   const isFine = (i, j) => !!core && i >= core.i0 && j >= core.j0 && i < core.i0 + core.nx && j < core.j0 + core.nz && core.fine[(j - core.j0) * core.nx + i - core.i0] === 1;
   const vertex = (p, q) => { // p, q in small cells from the lattice corner
     if (p % n === 0 && q % n === 0) return (q / n) * row + p / n;
@@ -115,6 +127,10 @@ export function buildTerrain(field, groundTex) {
       continue;
     }
     idx.push(a, c, b, c, d, b); // diagonal c-b: heightAt() splits the same way
+  }
+  if (pools.length) {
+    const at = v => [pos[v * 3], pos[v * 3 + 2]], all = idx.splice(0);
+    for (let k = 0; k < all.length; k += 3) { const t = all.slice(k, k + 3); if (!inPool(t.map(at))) idx.push(...t); }
   }
   // apron: every border vertex is pushed 8 km straight out at its own height, so the ground runs on to the horizon
   // with no seam or gap (outside the data it takes the plain ground colour)
