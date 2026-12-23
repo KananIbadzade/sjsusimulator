@@ -1,9 +1,10 @@
 // landmarks/art_building.js: Art Building (ART, OSM w25774609), a U of flat-roofed wings around a court open to the
 // north. The court is a notch outside the footprint ring, so it stays open and walkable.
-// One local reference, data-images/main-campus/ART/art-building.jpg (overhead from the south; no ground photo). It
+// One local reference, data-images/main-campus/ART/art-building.jpg (overhead from the south). It
 // decided the roof levels, the wall colours, the sunshades on the west, south and north-east court walls, the small
 // windows, the maroon ground-floor strip, the navy block, the rooftop solar groups, the shelter and the grey hopper.
-// Inferred: every window strip not seen in the overhead (all north, east and inner court walls, and the glass under
+// Three ground photos of August 2024 show the court walls: brick red below, salmon above, large windows in white frames.
+// Inferred: every window strip not seen in the overhead or in those photos (the north and east walls, and the glass under
 // the west sunshades), the storey heights, and the recess depths. No door is modelled where none is seen.
 // Roof levels are measured from USGS LiDAR: building.h is the main roof, and the red tower stands about 3 m above it.
 
@@ -32,6 +33,7 @@ export default function artBuilding({ THREE, building, palette, paint, mergeGeom
     shade: '#c09a8c',    // dusty pink top of the sunshades
     navy: '#2f4a72', navyDark: '#263c5e', // south-east block and roof stair house
     blue: '#3f66a0',     // small windows and blue glazing
+    salmon: '#cf957d', court: '#dbae98', courtRed: '#ab4634', courtBrick: '#983b2d', pipe: '#a45a42', pane: '#7f97a3', // court walls (ground photos)
     solar: '#272c4a', frame: '#a9adb8', grey: '#8f9296',
   };
 
@@ -48,9 +50,9 @@ export default function artBuilding({ THREE, building, palette, paint, mergeGeom
 
   // Walls are named by the side they face. `line` is the wall's u (E, W) or v (S, N); a0..a1 runs along it.
   const SIDE = { S: [0, 1, true], E: [Math.PI / 2, 1, false], N: [Math.PI, -1, true], W: [-Math.PI / 2, -1, false] };
-  const face = (side, line, a0, a1, ya, yb, col) => {
+  const face = (side, line, a0, a1, ya, yb, col, glow) => {
     const [rot, , alongU] = SIDE[side], m = (a0 + a1) / 2;
-    push(new THREE.PlaneGeometry(a1 - a0, yb - ya).rotateY(rot).translate(alongU ? m : line, (ya + yb) / 2, alongU ? line : m), col);
+    push(new THREE.PlaneGeometry(a1 - a0, yb - ya).rotateY(rot).translate(alongU ? m : line, (ya + yb) / 2, alongU ? line : m), col, glow);
   };
   // Box on a wall, from o0 to o1 metres outward of it.
   const on = (side, line, a0, a1, ya, yb, o0, o1, col, glow) => {
@@ -87,6 +89,14 @@ export default function artBuilding({ THREE, building, palette, paint, mergeGeom
     on(side, line, a - 0.5, a + 0.5, y - 0.75, y + 0.75, -0.05, 0.05, C.trim);
     on(side, line, a - 0.38, a + 0.38, y - 0.63, y + 0.63, 0, 0.09, C.blue, 0.85);
   };
+  // Large window of the court walls: a white frame and a grid of panes.
+  const gridWindow = (side, line, a0, a1, ya, yb, cols, rows) => {
+    const at = line + SIDE[side][1] * 0.08, bar = line + SIDE[side][1] * 0.1;
+    on(side, line, a0, a1, ya, yb, -0.05, 0.06, C.trim);
+    face(side, at, a0 + 0.1, a1 - 0.1, ya + 0.1, yb - 0.1, C.pane, 0.6);
+    for (let k = 1; k < cols; k++) { const a = a0 + (a1 - a0) * k / cols; face(side, bar, a - 0.045, a + 0.045, ya + 0.1, yb - 0.1, C.trim); }
+    for (let k = 1; k < rows; k++) { const y = ya + (yb - ya) * k / rows; face(side, bar + SIDE[side][1] * 0.01, a0 + 0.1, a1 - 0.1, y - 0.035, y + 0.035, C.trim); }
+  };
   const HEAD = [0.89 * M, 0.56 * M, 0.23 * M]; // window heads / sunshades of the three storeys
 
   // 1. West wing. West face: brick with three sunshades that run on across the tower (overhead).
@@ -94,8 +104,17 @@ export default function artBuilding({ THREE, building, palette, paint, mergeGeom
   for (const y of HEAD) sunshade('W', W, N1 + 0.6, S - 0.5, y);
   face('N', N1, W, CW, FOOT, M - PAR, C.pink);
   for (const a of [W + 4, CW - 4]) for (const f of [0.34, 0.68]) smallWindow('N', N1, a, f * M);
-  face('E', CW, N1, CS, FOOT, M - PAR, C.cream);
-  for (const y of HEAD) strip('E', CW, N1 + 2, CS - 2, y);
+  // Court side: a row of tall windows on the ground floor between red bands; above it only the two bays by the corner have any.
+  face('E', CW, N1, CS, 0.75, M - PAR, C.court);
+  face('E', CW, N1, CS, FOOT, 0.75, C.courtRed);
+  on('E', CW, N1, CS, 3.6, 3.74, -0.05, 0.06, C.courtRed);
+  for (let k = 0; k < 8; k++) {
+    const b = (CS - N1) / 8, a = N1 + b * k;
+    gridWindow('E', CW, a + 0.55, a + b - 0.55, 0.95, 3.5, 5, 5);
+    if (k > 5) for (const [ya, yb] of [[4.9, 6.9], [8.5, 11.3]]) gridWindow('E', CW, a + 0.55, a + b - 0.55, ya, yb, 4, 3);
+    else on('E', CW, a + b - 0.03, a + b + 0.03, 3.74, M - PAR, -0.05, 0.03, '#c99a85');
+  }
+  on('E', CW, N1, N1 + (CS - N1) * 0.75, 7.6, 7.66, -0.05, 0.03, '#c99a85');
 
   // 2. South-west tower: the highest roof. Its upper storey reaches 3.2 m further east, over the main roof.
   const NOTCH = [TL - 2.2, 0.25 * M]; // glazed recess at the foot of the tower's south wall (overhead)
@@ -122,22 +141,29 @@ export default function artBuilding({ THREE, building, palette, paint, mergeGeom
   face('S', S, NW, E, K - PAR, M - PAR, C.cream);
   for (const y of HEAD.slice(0, 2)) sunshade('S', S, B0, E - 19.6, y);
   for (const a of [TL + 2, E - 13.5]) for (const f of [0.34, 0.68]) smallWindow('S', S, a, f * M);
-  face('N', CS, CW, CE, FOOT, M - PAR, C.cream);
-  for (const y of HEAD) strip('N', CS, CW + 2, CE - 2, y);
+  face('N', CS, CW, CE, 3.35, M - PAR, C.salmon); // the court wall
+  face('N', CS, CW, CE, FOOT, 3.35, C.courtRed);
+  for (let k = 0; k < 9; k++) {
+    const b = (CE - CW) / 9, a = CW + b * k;
+    for (const [ya, yb, rows] of [[1, 3, 3], [4.9, 6.9, 3], [8.5, 11.3, 4]]) gridWindow('N', CS, a + 0.45, a + b - 0.45, ya, yb, 5, rows);
+    if (k === 1 || k === 5) on('N', CS, a - 0.09, a + 0.09, FOOT, M - PAR, -0.05, 0.16, C.pipe);
+  }
 
   // 4. North-east wing, one storey lower; the main roof runs 10.8 m into it. Its court face has a recessed brick storey,
   //    two pale sunshades, small windows at the north end and a blue second-storey strip at the inner corner (overhead).
   const Y1 = 0.25 * M;
-  face('W', CE, N2, STEP, Y1, L - PAR, C.pink);
-  face('W', CE, STEP, CS, Y1, M - PAR, C.pink);
+  face('W', CE, N2, STEP, Y1, L - PAR, C.courtRed);
+  face('W', CE, STEP, CS, Y1, M - PAR, C.courtRed);
   face('W', CE, N2, CS, FOOT, 0.1, C.floor);
-  face('W', CE, N2, N2 + 0.4, 0.1, Y1, C.brick);
-  recess('W', CE, N2 + 0.4, CS, 0.1, Y1, 0.4, C.brick, C.brick);
-  strip('W', CE + 0.4, N2 + 7, STEP - 0.6, HEAD[2] - 0.1, M * 0.12);
-  sunshade('W', CE, N2 + 7, STEP - 0.3, HEAD[1], C.trim);
-  on('W', CE, N2 + 7, STEP - 0.3, Y1 + 0.05, Y1 + 0.34, -0.05, 0.85, C.trim);
-  smallWindow('W', CE, N2 + 3.4, 0.46 * M);
-  smallWindow('W', CE + 0.4, N2 + 3.4, 0.15 * M);
+  face('W', CE, N2, N2 + 0.4, 0.1, Y1, C.courtBrick);
+  recess('W', CE, N2 + 0.4, CS, 0.1, Y1, 0.4, C.courtBrick, C.courtBrick);
+  for (let k = 0; k < 5; k++) {
+    const b = (STEP - N2 - 3) / 5, a = N2 + 3 + b * k;
+    gridWindow('W', CE + 0.4, a + 0.35, a + b - 0.35, 0.95, 2.75, 5, 3);
+    gridWindow('W', CE, a + 0.35, a + b - 0.35, 4.75, 6.7, 5, 3);
+  }
+  for (const y of [Y1 + 0.02, 6.95]) for (let k = 0; k < 4; k++) on('W', CE, N2 + 2.6, STEP - 0.3, y + k * 0.13, y + k * 0.13 + 0.05, 0.05 - (k ? 0 : 0.1), 0.95 - k * 0.2, C.frame); // sunshades of metal slats
+  smallWindow('W', CE, N2 + 1.5, 0.46 * M);
   on('W', CE, CS - 4.6, CS - 0.3, 0.34 * M, 0.52 * M, -0.05, 0.05, C.trim);
   for (let k = 0; k < 4; k++) on('W', CE, CS - 4.5 + k * 1.05, CS - 3.55 + k * 1.05, 0.35 * M, 0.51 * M, 0, 0.09, C.blue, 0.85);
   face('N', N2, CE, E, FOOT, L - PAR, C.pink);
@@ -162,9 +188,9 @@ export default function artBuilding({ THREE, building, palette, paint, mergeGeom
   flat(CE, E, STEP, CS, yM, C.roof);
   par(W, CW, N1, N1 + PW, M, C.pink);
   par(W, W + PW, N1 + PW, CS, M, C.brick);
-  par(CW - PW, CW, N1 + PW, CS, M, C.cream);
-  par(CW - PW, CE + PW, CS, CS + PW, M, C.cream);
-  par(CE, CE + PW, STEP + PW, CS, M, C.pink);
+  par(CW - PW, CW, N1 + PW, CS, M, C.court);
+  par(CW - PW, CE + PW, CS, CS + PW, M, C.salmon);
+  par(CE, CE + PW, STEP + PW, CS, M, C.courtRed);
   par(CE, E, STEP, STEP + PW, M, C.pink);
   par(E - PW, E, STEP + PW, S - PW, M, C.pink);
   par(TE, E, S - PW, S, M, C.cream);
