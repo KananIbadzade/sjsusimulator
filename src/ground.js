@@ -468,6 +468,7 @@ export function paintGround(data, field, renderer, maxSide = 4096, streets = nul
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  tex.onUpdate = () => { canvas.width = canvas.height = 0; }; // the graphics chip has it now; the page's copy is up to 150 MB
 
   // tree mask, 1 px per metre
   const m = document.createElement('canvas');
@@ -482,10 +483,12 @@ export function paintGround(data, field, renderer, maxSide = 4096, streets = nul
     plazas = polys;
   }
   paintWays(mc, data, field, 1, true); // last, so a plaza lawn patch never reopens a road or path
-  const px = mc.getImageData(0, 0, m.width, m.height).data;
+  const { width, height } = m, px = mc.getImageData(0, 0, width, height).data, mask = new Uint8Array(Math.ceil(width * height / 8)); // one bit per metre
+  for (let i = 0; i < width * height; i++) if (px[i * 4] > 127) mask[i >> 3] |= 1 << (i & 7);
+  const at = i => (mask[i >> 3] >> (i & 7) & 1) === 1;
   const blocked = (x, z) => {
     const i = Math.floor(x - field.x0), j = Math.floor(z - field.z0);
-    return i < 0 || j < 0 || i >= m.width || j >= m.height || px[(j * m.width + i) * 4] > 127;
+    return i < 0 || j < 0 || i >= width || j >= height || at(j * width + i);
   };
   return { texture: tex, blocked, plazas, inlays, zone: sjsu ? outsideZone : () => null };
 }

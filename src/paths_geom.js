@@ -295,7 +295,8 @@ export function buildPathGeometry({ data, field, heightAt, buildings, ground, fl
 
   const material = solidMaterial(), group = new THREE.Group(), meshes = [];
   group.name = 'paths-geom';
-  for (const { P, C } of chunks.values()) {
+  for (const [key, { P, C }] of chunks) {
+    chunks.delete(key); // the street joints keep this scope alive, but nobody needs the raw lists again
     if (!P.length) continue;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
