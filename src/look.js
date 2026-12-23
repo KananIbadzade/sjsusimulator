@@ -126,10 +126,16 @@ uniform vec3 uSunDir, uSunTint, uShadeMul, uBounce;
 uniform float uNight, uShadow, uShadowNearT, uShadowFarT, uShadowMoveT;
 uniform highp sampler2DShadow uShadowNear, uShadowFar, uShadowMove;
 uniform mat4 uShadowNearM, uShadowFarM, uShadowMoveM;
-float softTap(highp sampler2DShadow map, vec3 p, float r) { // four soft reads: an edge about three texels wide
-  vec2 t = r / vec2(textureSize(map, 0));
-  return 0.25 * (texture(map, p + vec3(t.x, t.y * 0.4, 0.0)) + texture(map, p + vec3(-t.x * 0.4, t.y, 0.0))
-    + texture(map, p + vec3(-t.x, -t.y * 0.4, 0.0)) + texture(map, p + vec3(t.x * 0.4, -t.y, 0.0)));
+float softTap(highp sampler2DShadow map, vec3 p) { // 5 x 5 texels in nine reads with tent weights: a round edge without steps
+  float n = float(textureSize(map, 0).x);
+  vec2 q = p.xy * n, c = floor(q + 0.5), f = q + 0.5 - c;
+  c = (c - 0.5) / n;
+  vec3 wx = vec3(4.0 - 3.0 * f.x, 7.0, 1.0 + 3.0 * f.x), wy = vec3(4.0 - 3.0 * f.y, 7.0, 1.0 + 3.0 * f.y);
+  vec3 x = vec3((3.0 - 2.0 * f.x) / wx.x - 2.0, (3.0 + f.x) / 7.0, f.x / wx.z + 2.0) / n + c.x;
+  vec3 y = vec3((3.0 - 2.0 * f.y) / wy.x - 2.0, (3.0 + f.y) / 7.0, f.y / wy.z + 2.0) / n + c.y;
+  vec3 r = vec3(0.0);
+  for (int j = 0; j < 3; j++) r[j] = dot(wx, vec3(texture(map, vec3(x.x, y[j], p.z)), texture(map, vec3(x.y, y[j], p.z)), texture(map, vec3(x.z, y[j], p.z))));
+  return dot(r, wy) / 144.0;
 }
 float rim(vec3 p) { vec2 e = abs(p.xy - 0.5); return max(e.x, e.y); } // 0.5 at the edge of a map
 float sunShadow(vec3 wp, vec3 n) {
@@ -138,14 +144,14 @@ float sunShadow(vec3 wp, vec3 n) {
   vec3 off = n * (1.0 + 1.5 * (1.0 - max(ndl, 0.0))); // step off the surface by a texel or two, so that it does not shade itself
   vec3 p = (uShadowNearM * vec4(wp + off * uShadowNearT, 1.0)).xyz;
   float s = 1.0, e = rim(p);
-  if (e < 0.49) s = softTap(uShadowNear, p, 1.1);
+  if (e < 0.49) s = softTap(uShadowNear, p);
   if (e > 0.43) {
     vec3 q = (uShadowFarM * vec4(wp + off * uShadowFarT, 1.0)).xyz;
-    float f = rim(q), wide = f < 0.49 ? mix(softTap(uShadowFar, q, 0.9), 1.0, smoothstep(0.42, 0.49, f)) : 1.0;
+    float f = rim(q), wide = f < 0.49 ? mix(softTap(uShadowFar, q), 1.0, smoothstep(0.42, 0.49, f)) : 1.0;
     s = mix(s, wide, smoothstep(0.43, 0.49, e));
   }
   p = (uShadowMoveM * vec4(wp + off * uShadowMoveT, 1.0)).xyz;
-  if (rim(p) < 0.49 && s > 0.0) s = min(s, softTap(uShadowMove, p, 1.1));
+  if (rim(p) < 0.49 && s > 0.0) s = min(s, softTap(uShadowMove, p));
   return s;
 }
 float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
