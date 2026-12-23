@@ -10,8 +10,8 @@ const used = crowd => crowd.group.children.filter(o => o.visible && o.count);
 const base = { x: 3, y: 1, z: -2, yaw: 0, outfit: AVATAR_PRESETS.male };
 
 test('60 people in every pose, build and hairstyle take 15 draw calls', () => {
-  const crowd = createCrowd({ max: 60 }), modes = ['foot', 'bike', 'scooter', 'fly', 'sit'], hair = ['short', 'fade', 'ponytail', 'long'];
-  for (let i = 0; i < 60; i++) crowd.set(i, { x: i, y: 0, z: 0, yaw: i, mode: modes[i % 5], speed: 3, outfit: { ...AVATAR_PRESETS[i % 2 ? 'male' : 'female'], hairStyle: hair[i % 4] } });
+  const crowd = createCrowd({ max: 60 }), modes = ['foot', 'bike', 'scooter', 'fly', 'sit', 'swim'], hair = ['short', 'fade', 'ponytail', 'long'];
+  for (let i = 0; i < 60; i++) crowd.set(i, { x: i, y: 0, z: 0, yaw: i, mode: modes[i % 6], speed: 3, outfit: { ...AVATAR_PRESETS[i % 2 ? 'male' : 'female'], hairStyle: hair[i % 4] } });
   crowd.update(1 / 60, eye);
   assert.equal(used(crowd).length, 15);
   assert.equal(crowd.group.children[2].count, 60, 'one head each');
@@ -23,7 +23,7 @@ test('60 people in every pose, build and hairstyle take 15 draw calls', () => {
 });
 
 test('each pose puts every body part where the avatar has it', () => {
-  for (const [mode, more] of Object.entries({ foot: { speed: 4.6 }, run: { mode: 'foot', speed: 9.5, boost: true }, jump: { mode: 'foot', ground: false }, fly: { speed: 20, vFwd: 18, vRight: 5 }, sit: { seat: 0.5 }, bike: { speed: 6 }, scooter: { speed: 6 } })) {
+  for (const [mode, more] of Object.entries({ foot: { speed: 4.6 }, run: { mode: 'foot', speed: 9.5, boost: true }, jump: { mode: 'foot', ground: false }, fly: { speed: 20, vFwd: 18, vRight: 5 }, sit: { seat: 0.5 }, bike: { speed: 6 }, scooter: { speed: 6 }, tread: { mode: 'swim' }, crawl: { mode: 'swim', speed: 2.6 } })) {
     const crowd = createCrowd({ max: 1 }), avatar = createAvatar(solidMaterial()), input = { mode, boost: false, ground: true, speed: 0, ...more };
     crowd.set(0, { ...base, ...input });
     for (let i = 0; i < 40; i++) {

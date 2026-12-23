@@ -6,10 +6,10 @@ import { DOORS } from './sjsu_places.js';
 const CLEAR = 0.9;                  // metres to any wall or fence
 const VIEW = 4.5, PITCH = -0.18;    // the camera of a walking player
 const DECK = 4;                     // a floor higher than this over the ground is a roof or an upper level
-const POOLS = [[44, 119.5, 151.8, 181.4], [119.5, 156.6, 98, 181.4]]; // the walled SRAC pool yard, campus grid u0, u1, v0, v1: its floor covers the water too
+const YARD = [[44, 119.5, 151.8, 181.4], [119.5, 156.6, 98, 181.4]]; // the walled SRAC pool yard, campus grid u0, u1, v0, v1
 const grid2 = (x, z) => [0.8585 * x - 0.5128 * z, 0.5128 * x + 0.8585 * z];
 
-export function createLanding({ data, field, buildings, floorAt, ceilAt, roofed, resolveCollision, trees, streets }) {
+export function createLanding({ data, field, buildings, floorAt, ceilAt, roofed, resolveCollision, trees, streets, pools }) {
   const { heightAt } = field, water = data.areas.filter(a => a.k === 'water').map(a => a.rings.map(toPts));
   let ways = null; // built at the first click: { a, b, w, road } in 32 m cells
   const waysNear = ([x0, z0, x1, z1], reach) => {
@@ -29,10 +29,11 @@ export function createLanding({ data, field, buildings, floorAt, ceilAt, roofed,
   const toWall = (r, x, z) => Math.sqrt(Math.min(...r.map((p, i) => closest(x, z, ...p, ...r[(i + 1) % r.length])[2])));
   const floor = (x, z, y = heightAt(x, z) + 0.5) => Math.max(heightAt(x, z), floorAt?.(x, z, y) ?? -Infinity);
 
+  const inYard = (x, z) => { const [u, v] = grid2(x, z); return YARD.some(([u0, u1, v0, v1]) => u > u0 && u < u1 && v > v0 && v < v1); };
+
   function open(x, z) {
     if (x < field.x0 + 20 || z < field.z0 + 20 || x > field.x0 + field.W - 20 || z > field.z0 + field.D - 20) return false;
-    const [u, v] = grid2(x, z);
-    if (POOLS.some(([u0, u1, v0, v1]) => u > u0 && u < u1 && v > v0 && v < v1) || water.some(r => inside(r, x, z))) return false;
+    if (pools?.floorAt(x, z) != null || water.some(r => inside(r, x, z))) return false;
     for (const [a, b] of [[0, 0], [CLEAR, 0], [-CLEAR, 0], [0, CLEAR], [0, -CLEAR]]) for (const rec of buildings.grid.at(x + a, z + b)) {
       for (const rings of [rec.rings, rec.collide || []]) {
         if (inside(rings, x, z) || rings.some(r => toWall(r, x, z) < CLEAR)) return false;
@@ -62,11 +63,13 @@ export function createLanding({ data, field, buildings, floorAt, ceilAt, roofed,
     return null;
   }
 
-  // The nearest good place to a point.
+  // The nearest good place to a point, on the same side of the pool yard's walls.
   function near(x, z, yaw = 0) {
     x = Math.min(field.x0 + field.W - 21, Math.max(field.x0 + 21, x)); z = Math.min(field.z0 + field.D - 21, Math.max(field.z0 + 21, z));
+    const yard = inYard(x, z);
     for (let r = 0; r < 160; r += r < 20 ? 1 : 3) for (let k = 0, n = Math.max(1, Math.round(r * 2)); k < n; k++) {
-      const a = k / n * Math.PI * 2, spot = stand(x + Math.cos(a) * r, z + Math.sin(a) * r, yaw);
+      const a = k / n * Math.PI * 2, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
+      const spot = inYard(px, pz) === yard && stand(px, pz, yaw);
       if (spot) return spot;
     }
     return null;
@@ -94,7 +97,7 @@ export function createLanding({ data, field, buildings, floorAt, ceilAt, roofed,
       if (wide && d > points[0].d + 12) break;
       for (const out of [8, 6, 4.5, 3, 2]) {
         const px = x + nx * out, pz = z + nz * out;
-        if ((wide && (out < 6 || [-6, -3, 3, 6].some(s => inBuilding(px + nz * s, pz - nx * s)))) || (!road && onRoad(px, pz))) continue;
+        if ((wide && (out < 6 || [-6, -3, 3, 6].some(s => inBuilding(px + nz * s, pz - nx * s)))) || (!road && onRoad(px, pz)) || inYard(px, pz)) continue;
         let clear = true;
         for (let t = 0.5; t < out && clear; t++) clear = !inBuilding(x + nx * t, z + nz * t);
         // another named building is nearer: the banner would show the wrong name

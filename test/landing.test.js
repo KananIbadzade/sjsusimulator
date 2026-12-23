@@ -14,8 +14,9 @@ import { inside, closest } from '../src/geom.js';
 const json = name => JSON.parse(readFileSync(new URL(`../data/${name}.json`, import.meta.url)));
 const data = json('sjsu'), streets = planStreetEdges({ data, streets: json('streets') }), field = makeHeightField(data.terrain);
 const buildings = buildBuildings(data, field.heightAt, new Set(Object.keys(LANDMARKS)));
-const { floorAt, ceilAt, roofed, resolveCollision } = buildLandmarks(buildings.records, field.heightAt, buildings.grid);
-const landing = createLanding({ data, field, buildings, floorAt, ceilAt, roofed, resolveCollision, streets });
+const { group, floorAt, ceilAt, roofed, resolveCollision } = buildLandmarks(buildings.records, field.heightAt, buildings.grid);
+const { pools } = group.getObjectByName('landmark:w1078136775').userData;
+const landing = createLanding({ data, field, buildings, floorAt, ceilAt, roofed, resolveCollision, streets, pools });
 const gap = (b, { x, z }) => Math.sqrt(Math.min(...b.rings[0].map((p, i) => closest(x, z, ...p, ...b.rings[0][(i + 1) % b.rings[0].length])[2])));
 
 function check(spot, name) {
@@ -60,4 +61,9 @@ test('every dot, lawn, plaza and park has a landing place, and open dots stay wh
 test('a click in a pool or on a roof lands beside it', () => {
   for (const [x, z] of [[185, 50], [150, 105], [1764, 1412]]) check(landing.near(x, z), `${x}, ${z}`);
   assert.equal(landing.open(185, 50), false);
+  for (const [x, z] of [[185, 50], [150, 105]]) { // on the deck, a few steps from the water
+    const spot = landing.near(x, z);
+    assert.equal(pools.floorAt(spot.x, spot.z), null);
+    assert.ok(pools.edge(spot.x, spot.z).d < 3 && Math.abs(spot.y - pools.level) < 0.2);
+  }
 });

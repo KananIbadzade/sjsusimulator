@@ -1,15 +1,15 @@
-// landmarks/uchida_hall.js: Yoshihiro Uchida Hall (YUH, OSM w649334874) and the two gate pylons on S 4th St.
+// landmarks/uchida_hall.js: Yoshihiro Uchida Hall (YUH, OSM w649334874).
 //
 // Seen: street photos from S 4th St, looking north-east to south-east, 1 December 2022 (west wall, south-west drum and porch,
-// north hall, pylons); an SJSU magazine photo of the north entrance, December 2014; 2012 ground photos (south end wall, west
+// north hall); an SJSU magazine photo of the north entrance, December 2014; 2012 ground photos (south end wall, west
 // wall, north-west drum, south side of the east wing); the campus map picture from above (roofs, terrace, solar panels).
-// Measured (2020 LiDAR): all roof levels, the barrel curves, the end walls, the terrace, the place of the pylons.
+// Measured (2020 LiDAR): all roof levels, the barrel curves, the end walls, the terrace.
 // Inferred: number of west bays, louver colors, south-east door, north end wall of the north hall.
 // From an earlier version, not checked again: east-alley entrance and planting, blue door on the north wall, curved corner
 // and door of the terrace, planting and benches in the north court, windows on the east wing's north and east walls.
 // Built in the campus-grid frame of the footprint (u = ENE along the walk, v = SSE along 4th St, origin at the NW corner of
 // the footprint), merged into ONE vertex-coloured mesh (1 draw call).
-export default function uchidaHall({ THREE, building, heightAt, paint, mergeGeometries, material }) {
+export default function uchidaHall({ THREE, building, paint, mergeGeometries, material }) {
   const ring = building.rings[0], y0 = building.base;
 
   // Campus-grid angle: length-weighted circular mean of the edge directions folded to 90 degrees.
@@ -23,7 +23,6 @@ export default function uchidaHall({ THREE, building, heightAt, paint, mergeGeom
   let O = ring[0], best = Infinity;
   for (const p of ring) { const [u, v] = rel(p, ring[0]); if (u + v < best) { best = u + v; O = p; } }
   const toWorld = (u, v) => [O[0] + u * c - v * s, O[1] + u * s + v * c];
-  const groundAt = (u, v) => { const [x, z] = toWorld(u, v); return heightAt(x, z) - y0; };
 
   const C = {
     stucco: '#ece5d6',      // near-white cream stucco (street photo 2022)
@@ -46,12 +45,6 @@ export default function uchidaHall({ THREE, building, heightAt, paint, mergeGeom
     louver: '#dcc59a',      // pale louvers over the buttresses
     metal: '#a9adaf',       // grey metal roofs
     dark: '#2a2521',        // recessed doors
-    pBrick: '#a24d37',      // pylon brick plinth
-    pStucco: '#ece3cf',     // pylon shaft
-    pCap: '#5a4032',        // pylon dark-brown tile cap
-    pTile: '#e0d6bf',       // pylon diamond tile
-    pTileIn: '#3d6d5c',     // pylon diamond tile centre
-    niche: '#4b5762',       // pylon arched window glass
     silver: '#d4d8dc',      // raised metallic Y. U. H. signage & pulls
     glassWarm: '#5c503f',   // warm-lit recessed vestibule lobby glass
     glassTint: '#3a4c56',   // tinted box-framed east alley window glass
@@ -530,48 +523,14 @@ export default function uchidaHall({ THREE, building, heightAt, paint, mergeGeom
   }
   onFace('N', 24.2, -2.3, 0.1, -0.9, 2.6, 0.06, C.brick);                                    // north-west door (2012 photo)
   onFace('N', 24.2, -1.9, -0.3, -0.1, 2.2, 0.1, C.dark, 0.5);
-  // ---------------------------------------------------------------- 8. Swenson Gate pylons (4th St mouth of the walk)
-  // Two square pylons at the back edge of the sidewalk. Place and height (cap edge 5.9 m) from the LiDAR, look from the 2022 street photo.
-  function pylon(u, v) {
-    const g = groundAt(u, v), w = 0.72, ws = 0.64, wc = 1.0;
-    box(u - w, u + w, g - 0.5, g + 1.25, v - w, v + w, C.pBrick);                             // brick plinth
-    box(u - w - 0.05, u + w + 0.05, g + 1.25, g + 1.42, v - w - 0.05, v + w + 0.05, C.trim);   // cap course
-    for (const [f, p] of [['N', v - w], ['S', v + w], ['W', u - w], ['E', u + w]]) {         // diamond tiles
-      const d = new THREE.BoxGeometry(0.42, 0.42, 0.04).rotateZ(Math.PI / 4), di = new THREE.BoxGeometry(0.18, 0.18, 0.05).rotateZ(Math.PI / 4);
-      const place = (geo, off) => {
-        if (f === 'N' || f === 'S') geo.translate(u, g + 0.65, p + (f === 'N' ? -off : off));
-        else geo.rotateY(Math.PI / 2).translate(p + (f === 'W' ? -off : off), g + 0.65, v);
-      };
-      place(d, 0.02); push(d, C.pTile); place(di, 0.04); push(di, C.pTileIn);
-    }
-    box(u - ws, u + ws, g + 1.42, g + 5.35, v - ws, v + ws, C.pStucco);                       // shaft
-    for (const [f, p] of [['N', v - ws], ['S', v + ws], ['W', u - ws], ['E', u + ws]]) {
-      const a = f === 'N' || f === 'S' ? u : v;
-      onFace(f, p, a - 0.06, a + 0.06, g + 2.9, g + 3.2, 0.04, C.dark);                       // small slot
-      onFace(f, p, a - 0.27, a + 0.27, g + 4.05, g + 4.75, 0.03, C.trim);                      // niche surround
-      onFace(f, p, a - 0.2, a + 0.2, g + 4.15, g + 4.75, 0.05, C.niche);                       // arched niche
-      const r = new THREE.CylinderGeometry(0.2, 0.2, 0.06, 8, 1, false, -Math.PI / 2, Math.PI).rotateX(Math.PI / 2);
-      if (f === 'N' || f === 'S') r.translate(a, g + 4.75, p + (f === 'N' ? -0.02 : 0.02));
-      else r.rotateY(Math.PI / 2).translate(p + (f === 'W' ? -0.02 : 0.02), g + 4.75, a);
-      push(r, C.niche);
-    }
-    box(u - ws - 0.08, u + ws + 0.08, g + 5.35, g + 5.55, v - ws - 0.08, v + ws + 0.08, C.trim); // cornice
-    box(u - ws - 0.02, u + ws + 0.02, g + 5.55, g + 5.75, v - ws - 0.02, v + ws + 0.02, C.pStucco);
-    cyl(u, v, 0, wc * Math.SQRT2, g + 5.75, g + 6.4, 4, C.pCap, Math.PI / 4);                  // hipped tile cap
-    cyl(u, v, 0.05, 0.05, g + 6.35, g + 6.5, 4, C.pCap);
-  }
-  const PYLONS = [[-12.2, -5.4], [-12.2, 0.7]];
-  for (const [u, v] of PYLONS) pylon(u, v);
-
   // ---------------------------------------------------------------- merge (1 draw call)
   const geo = mergeGeometries(parts.map(g => { const n = g.index ? g.toNonIndexed() : g; if (n.attributes.uv) n.deleteAttribute('uv'); if (n.attributes.normal) n.deleteAttribute('normal'); return n; }), false);
   geo.computeVertexNormals();
   const mesh = new THREE.Mesh(geo, material);
   mesh.position.set(O[0], y0, O[1]);
   mesh.rotation.y = -theta;
-  // The terrace stands outside the map outline, so it and the pylons get their own collision outlines.
+  // The terrace stands outside the map outline, so it gets its own collision outline.
   mesh.userData.collide = [ring, [...arcPts, [35.95, 31.28]].map(([u, v]) => toWorld(u, v)),
-    [[-8, 27], [-7, 27], [-7, 60], [-8, 60]].map(([u, v]) => toWorld(u, v)),               // buttress feet
-    ...PYLONS.map(([u, v]) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => toWorld(u + a * 0.75, v + b * 0.75)))];
+    [[-8, 27], [-7, 27], [-7, 60], [-8, 60]].map(([u, v]) => toWorld(u, v))];               // buttress feet
   return mesh;
 }
