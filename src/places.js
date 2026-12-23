@@ -4,7 +4,7 @@
 // rest of the world does there:
 //   name    for the seats table
 //   paving  [{ ring, color }]  painted over the ground in this order; walks end at its edge; palette.grass opens a lawn again
-//   clear   [ring]             no tree of the LiDAR bake, no bench and no lamp of street_props.js inside
+//   clear   [ring]             no tree of the LiDAR bake, no surveyed palm, no bench and no lamp of street_props.js inside
 //   trees   [[x, z, kind, height, crown radius, color]]  planted by hand, also inside `clear`; kind 0 round, 1 conifer,
 //                              2 fan palm, 3 date palm; the color of the crown may be left out
 //   pits    [{ ring, y }]      the ground inside lies at y and is not drawn: the model draws floor and walls. The hole in the

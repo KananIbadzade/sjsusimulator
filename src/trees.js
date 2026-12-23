@@ -244,7 +244,7 @@ export function buildTrees(data, heightAt, buildings, ground, streets = null) {
       const conifer = h >= 13 && h / Math.max(rad, 1.5) > 4.2 ? 1 : (r() < 0.08 ? 1 : 0);
       pts.push([t?.x ?? x, t?.z ?? z, conifer, h, rad, t || cut ? { x, z, gone: cut || !!t?.why } : undefined]);
     }
-    for (const p of palms) pts.push(p);
+    for (const [x, z, ...p] of palms) pts.push([x, z, ...p, { x, z, gone: keptClear(x, z) }]); // `clear` of a place takes a surveyed palm away too
     pts.push(...back);
     for (const [x, z, kind, h, rad, color] of PLANTED) pts.push([x, z, kind, h, rad, { x, z, planted: true, color }]);
   } else {
