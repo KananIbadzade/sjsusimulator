@@ -9,10 +9,14 @@ import { WALKS, RIDES, STROLLS } from './student_routes.js';
 
 export const PERIOD = 1200;
 const STEP = 0.5;                       // metres between two points of a track
-const FEW = { walks: 9, rides: 2, strolls: 3, groups: 1, sitters: 3 }; // on phones and at Low quality: 20 people instead of 48
-export const CROWD = 48;
-export const GROUPS = [{ x: 14, z: -6, n: 3, turn: 0.4 }, { x: -205, z: 22, n: 3, turn: 1.2 }, { x: -24, z: -58, n: 2, turn: 0 }, { x: 262, z: -34, n: 2, turn: 0.8 }];
-export const SITTERS = [[-0.2, 20.9], [-165, 44], [0.8, -94.8], [-184.6, -60]]; // the nearest place in seats.js
+const FEW = { walks: 18, rides: 4, strolls: 6, groups: 2, sitters: 6 }; // on phones and at Low quality: 40 people instead of 96
+export const CROWD = 96;
+export const GROUPS = [
+  { x: 14, z: -6, n: 3, turn: 0.4 }, { x: -205, z: 22, n: 3, turn: 1.2 }, { x: 258.6, z: -42.3, n: 2, turn: 0.8 }, { x: -95, z: 182, n: 4, turn: 0.3 },
+  { x: 222.5, z: 50.2, n: 2, turn: 2 }, { x: 190, z: -120, n: 2, turn: 1.1 }, { x: 20, z: -165, n: 2, turn: 0.2 }, { x: -285, z: -12, n: 2, turn: 2.6 },
+];
+// The nearest places in seats.js: friends at a table by the Student Union, at one in Campus Village and on a bench at Duncan Hall.
+export const SITTERS = [[0.8, -94.8], [-0.5, -94], [0.5, -93.7], [302, 19.3], [302.6, 18.9], [302.5, 19.4], [-114.7, 303.5], [-114, 303.2]];
 
 // Colors and hair from the character editor, chosen by number.
 const LOOKS = {
@@ -20,11 +24,19 @@ const LOOKS = {
   hair: ['#2a2420', '#5d3924', '#2a2420', '#a55332', '#ddba73'], top: ['#307860', '#f2efdf', '#b64450', '#323948', '#e5a823', '#0055a2', '#f2efdf'],
   pants: ['#2d3748', '#7b8794', '#5c4b3c', '#1f2937', '#4a5568'], backpack: ['#263545', '#90443e', '#3c745e', '#e5a823', '#783e86', '#0055a2'],
 };
-const outfit = i => {
-  const look = Object.fromEntries(Object.entries(LOOKS).map(([k, list], n) => [k, list[(i * (n + 1) + n) % list.length]]));
-  return { ...AVATAR_PRESETS.male, ...look, body: look.hairStyle === 'ponytail' || i % 3 === 1 ? 'female' : 'male' };
+const look = i => {
+  const parts = Object.fromEntries(Object.entries(LOOKS).map(([k, list], n) => [k, list[(i + Math.floor(i / (n + 4)) * (n + 2)) % list.length]]));
+  return { ...AVATAR_PRESETS.male, ...parts, body: parts.hairStyle === 'ponytail' || i % 3 === 1 ? 'female' : 'male' };
 };
+// How much two people look the same, 0 to 8: the top counts most, because one sees it from far away.
+export const likeness = (a, b) => Object.keys(LOOKS).reduce((sum, k) => sum + (a[k] === b[k] ? (k === 'top' ? 3 : 1) : 0), 0);
 
+// The seats of SITTERS, one each: the nearest place that no other student has.
+export function takeSeats(seats, floor) {
+  const found = SITTERS.map(([x, z]) => { const s = seats?.nearest(x, floor(x, z), z, 3); if (s) s.spot.by = SITTERS; return s; });
+  for (const s of found) if (s) s.spot.by = null;
+  return found;
+}
 export function groupPlaces({ x, z, n, turn }) {
   return Array.from({ length: n }, (_, i) => { const a = turn + i / n * Math.PI * 2, r = n === 2 ? 0.55 : 0.7; return { x: x + Math.sin(a) * r, z: z + Math.cos(a) * r, yaw: a }; });
 }
@@ -38,20 +50,21 @@ function lane(points, side, ends) {
   }
   line.push([...points.at(-1).slice(0, 2), points.at(-2)[2]]);
   const N = line.length, around = (i, r, pick) => { const m = Math.min(r, i, N - 1 - i); let sum = 0; for (let k = -m; k <= m; k++) sum += pick(i + k); return sum / (2 * m + 1); };
-  const round = line.map((_, i) => [around(i, 3, k => line[k][0]), around(i, 3, k => line[k][1])]);
+  const wide = ends ? 3 : 6, round = line.map((_, i) => [around(i, wide, k => line[k][0]), around(i, wide, k => line[k][1])]);
   const room = line.map((_, i) => { let r = 4; for (let k = Math.max(0, i - 4); k <= Math.min(N - 1, i + 4); k++) r = Math.min(r, line[k][2]); return r; });
-  const want = room.map((r, i) => Math.max(0, Math.min(side, r - 0.5, ends ? Math.max(0, Math.min(i, N - 1 - i) * STEP - 2) * 0.3 : side)));
-  return round.map(([x, z], i) => {
+  const want = room.map((r, i) => Math.max(0, Math.min(side, r - (ends ? 0.5 : 0.6), ends ? Math.max(0, Math.min(i, N - 1 - i) * STEP - 2) * 0.3 : side)));
+  const out = round.map(([x, z], i) => {
     const a = round[Math.max(0, i - 1)], b = round[Math.min(N - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, off = around(i, 4, k => want[k]);
     return { x: x - dz / l * off, z: z + dx / l * off, right: Math.max(0, room[i] - 0.5 - off), left: Math.max(0, room[i] - 0.5 + off) }; // how far one may step aside
   });
+  return ends ? out : out.map((p, i) => ({ ...p, x: around(i, 5, k => out[k].x), z: around(i, 5, k => out[k].z) })); // far from the line, a corner gets sharper
 }
 // The same line the other way round; the room belongs to the stretch after a point.
 const turned = points => points.map((_, i) => { const k = points.length - 1 - i; return [points[k][0], points[k][1], k ? points[k - 1][2] : 0]; });
 
 // The whole round of one student: its samples, the way at each, and the time at each.
 function track({ points, start = 0 }, mode, loop = mode === 'bike') { // loop: turns at the ends of its line instead of going in at a door
-  const ride = loop, side = mode === 'bike' ? 0.9 : 0.5, there = lane(points, side, !ride), home = lane(turned(points), side, !ride);
+  const ride = loop, side = mode === 'bike' ? 1.5 : loop ? 1.1 : 0.5, there = lane(points, side, !ride), home = lane(turned(points), side, !ride);
   const bend = (a, b) => { // half a circle between the two lanes at the end of a ride
     const cx = (a.x + b.x) / 2, cz = (a.z + b.z) / 2, dx = a.x - cx, dz = a.z - cz, n = 8;
     return Array.from({ length: n - 1 }, (_, i) => { const t = -(i + 1) / n * Math.PI, c = Math.cos(t), s = Math.sin(t); return { x: cx + dx * c - dz * s, z: cz + dx * s + dz * c, right: 0, left: 0 }; });
@@ -59,8 +72,9 @@ function track({ points, start = 0 }, mode, loop = mode === 'bike') { // loop: t
   const pts = ride ? [...there, ...bend(there.at(-1), home[0]), ...home, ...bend(home.at(-1), there[0]), { ...there[0] }] : [...there, ...home];
   const at = [0];
   for (let i = 1; i < pts.length; i++) at.push(at[i - 1] + (!ride && i === there.length ? 0 : Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z)));
-  const L = at.at(-1), rounds = Math.max(1, ride ? Math.round(PERIOD * (mode === 'bike' ? 4 : 1.4) / L) : Math.floor(PERIOD / (L / 1.45 + 24))), time = PERIOD / rounds;
-  const speed = ride ? L / time : Math.max(1.2, L / (time - 24)), rest = ride ? 0 : (time - L / speed) / 2;
+  // The number of rounds in the period is a power of two: two people who pass each other well once do so every time.
+  const L = at.at(-1), most = PERIOD * (mode === 'bike' ? 5 : 1.55) / L, rounds = 2 ** Math.max(0, Math.floor(Math.log2(ride ? most : PERIOD / (L / 1.5 + 24)))), time = PERIOD / rounds;
+  const speed = ride ? L / time : Math.max(1.05, L / (time - 24)), rest = ride ? 0 : (time - L / speed) / 2;
   return { pts, at, L, half: ride ? L : at[there.length - 1], join: there.length - 1, time, speed, rest, start, mode, loop, y: new Float32Array(pts.length).fill(NaN) };
 }
 
@@ -85,13 +99,33 @@ export function locate(T, t, out = {}) {
 
 export const planTracks = (walks = WALKS, rides = RIDES, strolls = STROLLS) => [...walks.map(w => track(w, 'foot')), ...rides.map(r => track(r, 'bike')), ...strolls.map(s => track(s, 'foot', true))];
 
+// Which people are often seen together: in one talking group, at one table, at one door, or near each other at 3 of 100 moments.
+export function company(people) {
+  const near = (p, q, r) => (p.x - q.x) ** 2 + (p.z - q.z) ** 2 < r * r, friends = people.map(() => []);
+  const ends = people.map(p => (p.T ? [p.T.pts[0], p.T.pts[p.T.join]] : [p])), seen = people.map(p => Array.from({ length: 100 }, (_, k) => (p.T ? locate(p.T, k * 11) : p)));
+  people.forEach((p, i) => {
+    for (let j = 0; j < i; j++) {
+      let times = ends[i].some(a => ends[j].some(b => near(a, b, 3))) ? 3 : 0;
+      for (let k = 0; k < 100 && times < 3; k++) { const a = seen[i][k], b = seen[j][k]; if (near(a, b, 8) && !a.inside && !b.inside) times++; }
+      if (times === 3) { friends[i].push(people[j]); friends[j].push(p); }
+    }
+  });
+  return friends;
+}
+
 // crowd: crowd.js, from its person number "first" on. seats: seats.js. floor(x, z): the height where people stand.
 export function createStudents({ crowd, first = 0, seats, floor }) {
   const people = [], tracks = planTracks();
   tracks.forEach((T, i) => { const ride = T.mode === 'bike', few = ride ? i - WALKS.length < FEW.rides : T.loop ? i - WALKS.length - RIDES.length < FEW.strolls : i < FEW.walks; people.push({ T, few, lag: 0, wait: 0, side: 0, go: 1, r: ride ? 0.5 : 0.28, at: {} }); });
   GROUPS.forEach((g, k) => groupPlaces(g).forEach((p, i) => people.push({ stand: p, group: g, turn: i, few: k < FEW.groups, r: 0.28, x: p.x, z: p.z })));
-  SITTERS.forEach(([x, z], k) => { const s = seats?.nearest(x, floor(x, z), z, 3); if (s) people.push({ seat: s, few: k < FEW.sitters, r: 0, x: s.x, z: s.z }); });
-  people.forEach((p, i) => { p.id = i; p.person = { x: 0, y: 0, z: 0, yaw: 0, mode: 'foot', speed: 0, talk: 0, outfit: outfit(i) }; });
+  takeSeats(seats, floor).forEach((s, k) => { if (s) people.push({ seat: s, few: k < FEW.sitters, r: 0, x: s.x, z: s.z }); });
+  const friends = company(people);
+  people.forEach((p, i) => { // of 16 outfits each takes the one least like those of its company, and never one that somebody has
+    const others = people.slice(0, i).map(o => [o.person.outfit, friends[i].includes(o)]);
+    const price = look => others.reduce((sum, [o, friend]) => { const same = likeness(look, o); return sum + (friend || same === 8 ? same ** 2 : 0); }, 0);
+    const [outfit] = Array.from({ length: 16 }, (_, k) => look(i + k * CROWD)).map(o => [o, price(o)]).reduce((a, b) => (b[1] < a[1] ? b : a));
+    p.id = i; p.person = { x: 0, y: 0, z: 0, yaw: 0, mode: 'foot', speed: 0, talk: 0, outfit };
+  });
   const height = (T, k) => (Number.isNaN(T.y[k]) ? T.y[k] = floor(T.pts[k].x, T.pts[k].z) : T.y[k]);
 
   // Is somebody at (x, z) in the way of p? Returns how far to the right of its way, or null.

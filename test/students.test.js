@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createStudents, CROWD, planTracks, locate, groupPlaces, GROUPS, PERIOD } from '../src/students.js';
-import { WALKS, RIDES } from '../src/student_routes.js';
+import { createStudents, CROWD, planTracks, locate, groupPlaces, takeSeats, likeness, company, GROUPS, SITTERS, PERIOD } from '../src/students.js';
+import { WALKS, RIDES, STROLLS } from '../src/student_routes.js';
 import { createSeats } from '../src/seats.js';
 import { STATIONS } from '../src/campus_life.js';
 import { inside, closest, Grid, toPts } from '../src/geom.js';
@@ -12,18 +12,22 @@ const seats = createSeats({ benches: world.props.benches, heightAt: world.standi
 const crowd = () => { const drawn = new Map(); return { drawn, set: (i, p) => drawn.set(i, { ...p }), hide: i => drawn.delete(i) }; };
 const crossings = streets.junctions.flatMap(J => J.crossings);
 const away = { x: 5000, y: 0, z: 5000 };
-// the points of a track without the last metres at a door, where the way leads through the porch and the door itself
-const open = (T, porch = 1.7) => T.pts.filter((p, i) => T.mode === 'bike' || Math.min(...[0, T.join, T.join + 1, T.pts.length - 1].map(k => Math.hypot(p.x - T.pts[k].x, p.z - T.pts[k].z))) > porch);
+// The points of a track without the last metres at a door, where the way leads through the porch and the door itself. The first
+// free place outside a door is the second point of a walk.
+const doorstep = i => (WALKS[i] ? Math.max(3, 0.5 + Math.max(...[WALKS[i].points, WALKS[i].points.toReversed()].map(([a, b]) => Math.hypot(a[0] - b[0], a[1] - b[1])))) : 0);
+const open = (T, porch = 1.7) => T.pts.filter((p, i) => T.loop || Math.min(...[0, T.join, T.join + 1, T.pts.length - 1].map(k => Math.hypot(p.x - T.pts[k].x, p.z - T.pts[k].z))) > porch);
 const name = (T, p) => `${T.mode} ${tracks.indexOf(T)} at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`;
 
-test('48 people, 20 on phones, the same for the same time', () => {
+test('96 people, 40 on phones, the same for the same time', () => {
   const a = crowd(), b = crowd(), one = createStudents({ crowd: a, seats, floor }), t = 1766440000;
   one.update(1 / 60, t, away, false);
+  assert.deepEqual([WALKS, RIDES, STROLLS, GROUPS, GROUPS.flatMap(groupPlaces), SITTERS].map(l => l.length), [40, 12, 16, 8, 20, 8]);
   assert.equal(one.people.length, CROWD);
-  assert.ok(one.people.filter(p => p.seat).length === 4 && a.drawn.size > 34);
+  assert.equal(CROWD, 96);
+  assert.ok(one.people.filter(p => p.seat).length === 8 && a.drawn.size > 75, `${a.drawn.size} people are outside`);
   one.update(1 / 60, t, away, true);
-  assert.equal(one.people.filter(p => p.few).length, 20);
-  assert.ok(a.drawn.size <= 20 && one.people.filter(p => p.seat && p.seat.spot.by).length === 3, 'the fourth seat is free again');
+  assert.equal(one.people.filter(p => p.few).length, 40);
+  assert.ok(a.drawn.size <= 40 && a.drawn.size > 28 && one.people.filter(p => p.seat && p.seat.spot.by).length === 6, 'two seats are free again');
   one.people.forEach(p => { if (p.seat) p.seat.spot.by = null; });
   const two = createStudents({ crowd: b, seats, floor });
   for (let k = 200; k >= 0; k--) two.update(1 / 30, t - k / 30, away, false); // somebody who came earlier
@@ -32,12 +36,14 @@ test('48 people, 20 on phones, the same for the same time', () => {
   two.people.concat(one.people).forEach(p => { if (p.seat) p.seat.spot.by = null; });
 });
 
-test('no way leads into a building, over a road beside the crosswalks, or up a high step', () => {
+test('no way leads into a building or water, over a road beside the crosswalks, or up a high step', () => {
+  const water = data.areas.filter(a => a.k === 'water').map(a => toPts(a.rings[0])), pools = world.landmarks.group.getObjectByName('landmark:w1078136775').userData.pools;
   let striped = 0;
   for (const T of tracks) {
     let last = null;
-    for (const p of open(T, T === tracks[WALKS.findIndex(w => w.to === 'Student Services Center')] ? 7 : 3)) {
+    for (const p of open(T, doorstep(tracks.indexOf(T)))) {
       assert.ok(!buildings.grid.at(p.x, p.z).some(b => inside(b.collide || b.rings, p.x, p.z)), `${name(T, p)} is inside a building`);
+      assert.ok(!water.some(r => inside([r], p.x, p.z)) && pools.floorAt(p.x, p.z) === null, `${name(T, p)} is in the water`);
       if (streets.find(p.x, p.z)?.kind === 'road') {
         assert.ok(crossings.some(x => closest(p.x, p.z, ...x.a, ...x.b)[2] < (x.width / 2 + 0.3) ** 2), `${name(T, p)} is on the road`);
         striped++;
@@ -82,6 +88,36 @@ test('nobody meets anybody else in the whole period', () => {
   }
 });
 
+// The squares of the planner: 60 m along the campus grid, from S 4th St to S 10th St and from E San Fernando St to E San Salvador St.
+test('every part of campus with walks sees people', () => {
+  const COLS = 11, ROWS = 9, square = (x, z) => { const i = Math.floor((0.8585 * x - 0.5128 * z + 318) / 60), j = Math.floor((0.5128 * x + 0.8585 * z + 272) / 60); return i >= 0 && j >= 0 && i < COLS && j < ROWS ? j * COLS + i : -1; };
+  const seen = Array.from({ length: COLS * ROWS }, () => new Set()), open = new Array(COLS * ROWS).fill(0), visit = (who, p) => { const q = square(p.x, p.z); if (q >= 0) seen[q].add(who); };
+  tracks.forEach((T, i) => { for (let t = 0; t < T.time; t += 1) { const p = locate(T, t); if (!p.inside) visit(i, p); } });
+  [...GROUPS.flatMap(groupPlaces), ...takeSeats(seats, floor)].forEach((p, i) => visit(`still ${i}`, p));
+  for (const p of data.paths) if (p.k === 'path') toPts(p.p).forEach(([x, z], i, all) => { // metres of walks
+    if (!i) return;
+    const [a, b] = all[i - 1], L = Math.hypot(x - a, z - b);
+    for (let d = 0.5; d < L; d++) { const px = a + (x - a) * d / L, pz = b + (z - b) * d / L, q = square(px, pz); if (q >= 0 && !buildings.grid.at(px, pz).some(b => inside(b.collide || b.rings, px, pz))) open[q]++; }
+  });
+  const empty = open.flatMap((m, q) => (m > 60 && !seen[q].size ? [`column ${q % COLS}, row ${Math.floor(q / COLS)}: ${m} m of walks`] : []));
+  assert.deepEqual(empty, []);
+  assert.ok(seen.filter(s => s.size).length >= 90 && seen.filter(s => s.size > 1).length >= 60, `${seen.filter(s => s.size).length} squares with people, ${seen.filter(s => s.size > 1).length} with more than one`);
+});
+
+test('people who are often together do not look the same', () => {
+  const { people } = createStudents({ crowd: crowd(), seats, floor }), friends = company(people);
+  people.forEach((p, i) => {
+    for (const o of people.slice(0, i)) {
+      const same = likeness(p.person.outfit, o.person.outfit); // 8 is the same in everything, 3 the same top alone
+      assert.ok(same < 8, `${i} and ${o.id} wear the same`);
+      if (friends[i].includes(o)) assert.ok(same < (p.T || o.T ? 5 : 3), `${i} and ${o.id} are often together: ${same}`);
+    }
+    if (p.group) assert.equal(friends[i].filter(o => o.group === p.group).length, p.group.n - 1);
+  });
+  assert.ok(people.every((p, i) => !p.seat || friends[i].some(o => o.seat)), 'nobody sits alone');
+  for (const k of ['skin', 'hair', 'top', 'pants', 'backpack']) assert.ok(new Set(people.map(p => p.person.outfit[k])).size >= 4, k);
+});
+
 test('people move smoothly: no jumps, no spinning', () => {
   for (const T of tracks) for (let t = 0, last = null; t < T.time; t += 0.1) {
     const p = locate(T, t);
@@ -103,7 +139,8 @@ test('a student does not walk into a player, passes when there is room, and gets
     for (let k = 0; k < 30 * 40; k++) { s.update(1 / 30, t += 1 / 30, player, false); if (me.shown) near = Math.min(near, Math.hypot(me.x - player.x, me.z - player.z)); }
     assert.ok(near > 0.55 && near < 3.5, `${T.mode} ${i} came as near as ${near.toFixed(2)} m`);
     const lag = me.lag;
-    for (let k = 0; k < 30 * 200; k++) s.update(1 / 30, t += 1 / 30, { x: mid.x + 30, y: 0, z: mid.z + 30 }, false);
+    // ten minutes: somebody who is late may walk behind a slower student for a while
+    for (let k = 0; k < 30 * 600 && me.lag; k++) s.update(1 / 30, t += 1 / 30, { x: mid.x + 30, y: 0, z: mid.z + 30 }, false);
     assert.ok(me.lag === 0, `${T.mode} ${i}: ${lag.toFixed(1)} s late, still ${me.lag.toFixed(1)} s`);
   }
 });
