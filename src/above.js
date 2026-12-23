@@ -4,7 +4,7 @@
 //            just over it meets the ground there: both get less light from the sky (openSky)
 //   uLamps   how much light do the street lamps throw on this spot, and how high is the ground under them? (night only)
 //
-//   lookFromAbove({ renderer, scene, objects, lamps, size })
+//   lookFromAbove({ renderer, scene, objects, lamps, size })     lamps: see lamps.js
 //
 // Nothing in it moves, so it costs one texture and no work per frame.
 import * as THREE from 'three';
@@ -59,7 +59,7 @@ export function lookFromAbove({ renderer, scene, objects, lamps = [], size }) {
       varying vec2 vDisc; varying float vY;
       void main() { float r = min(1.0, length(vDisc)), a = (1.0 - r * r); a *= a * a; gl_FragColor = vec4(a, a * vY, 0.0, 1.0); }`,
     { depthTest: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor }), lamps.length);
-    lamps.forEach(([x, y, z], i) => discs.setMatrixAt(i, at.makeTranslation(x, y, z)));
+    lamps.forEach(([x, , z, ground], i) => discs.setMatrixAt(i, at.makeTranslation(x, ground, z)));
     discs.frustumCulled = false;
     discs.layers.set(LAYER);
     stage.add(discs);

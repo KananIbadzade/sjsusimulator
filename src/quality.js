@@ -1,4 +1,6 @@
-// quality.js: Low / Medium / High / Auto quality presets and frame-time resolution scaler.
+// quality.js: Low / Medium / High / Auto quality presets and frame-time resolution scaler. On Auto the shadows go first when
+// frames get slow, so nobody loses resolution or a level because of them.
+import { U } from './look.js';
 
 export const QUALITY_MODES = [
   { id: 'auto', label: 'Auto' },
@@ -8,6 +10,7 @@ export const QUALITY_MODES = [
 ];
 
 const TIERS = ['low', 'medium', 'high'];
+const STEADY = 1200, TRIES = 2; // on Auto: frames without trouble before shadows come back, and how often
 
 export function createQuality({ renderer, camera, trees, shadows, touch, recovering }) {
   const presets = {
@@ -21,6 +24,7 @@ export function createQuality({ renderer, camera, trees, shadows, touch, recover
   let scale = 1.0;
   let lastW = 0, lastH = 0, lastRatio = 0;
   let avgMs = 16.6, sampleCount = 0, cooldown = 0;
+  let plain = false, steady = 0, tries = 0; // plain: Auto has switched the shadows off
 
   function applySize(force = false) {
     const w = innerWidth || 1280, h = innerHeight || 800;
@@ -36,7 +40,8 @@ export function createQuality({ renderer, camera, trees, shadows, touch, recover
 
   function applyTier() {
     trees.setQuality(presets[tier]);
-    shadows.setQuality(presets[tier].shadow);
+    shadows.setQuality(plain ? 0 : presets[tier].shadow);
+    U.uDetail.value = tier === 'low' || touch ? 0 : 1;
     applySize(true);
   }
 
@@ -47,6 +52,8 @@ export function createQuality({ renderer, camera, trees, shadows, touch, recover
     avgMs = 16.6;
     sampleCount = 0;
     cooldown = 0;
+    plain = false;
+    steady = tries = 0;
     tier = next === 'auto' ? (recovering ? 'low' : touch ? 'medium' : 'high') : next;
     applyTier();
   }
@@ -60,8 +67,14 @@ export function createQuality({ renderer, camera, trees, shadows, touch, recover
     if (sampleCount < 45) return;
 
     const idx = TIERS.indexOf(tier);
+    steady = plain && avgMs < 18 ? steady + 1 : 0;
+    if (steady > STEADY && tries < TRIES) { plain = false; steady = 0; tries++; applyTier(); cooldown = 45; return; }
     if (avgMs > 20.5) {
-      if (scale > 0.72) {
+      if (!plain && presets[tier].shadow) {
+        plain = true;
+        applyTier();
+        cooldown = 45;
+      } else if (scale > 0.72) {
         scale = Math.max(0.68, scale - 0.08);
         applySize();
         cooldown = 35;
@@ -92,6 +105,6 @@ export function createQuality({ renderer, camera, trees, shadows, touch, recover
     setMode,
     sample,
     resize: () => applySize(true),
-    state: () => ({ mode, tier, scale: +scale.toFixed(2) }),
+    state: () => ({ mode, tier, scale: +scale.toFixed(2), shadows: !plain && presets[tier].shadow > 0 }),
   };
 }

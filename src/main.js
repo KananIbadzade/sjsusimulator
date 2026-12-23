@@ -18,6 +18,7 @@ import { buildTrees } from './trees.js';
 import { buildSky } from './sky.js';
 import { createShadows } from './shadows.js';
 import { lookFromAbove } from './above.js';
+import { lampsIn, buildHalos } from './lamps.js';
 import { createPlayer } from './player.js';
 import { buildCampusDocks } from './vehicles.js';
 import { createPetitioners, createSquirrels } from './campus_life.js';
@@ -149,6 +150,8 @@ export async function main() {
   const standing = (x, z) => Math.max(heightAt(x, z), landmarks.floorAt?.(x, z, heightAt(x, z) + 0.5) ?? -Infinity); // on a terrace, not under it
   const props = name === 'sjsu' ? buildStreetProps(standing, ground, buildings) : null;
   const seats = props ? createSeats({ benches: props.benches, heightAt: standing }) : null;
+  const lamps = [...props?.lamps ?? [], ...lampsIn(landmarks.group, standing)], halos = buildHalos(lamps);
+  scene.add(halos.mesh);
   if (props) scene.add(props.group);
   const signs = streets ? buildStreetSigns({ frames: markings.frames, marks, heightAt, streets }) : null;
   if (signs) scene.add(signs.group);
@@ -238,7 +241,7 @@ export async function main() {
       minimap.update(player.pos, player.state.camYaw, others.places);
     }
     talk?.update(dt, minimap.isOpen() ? null : greeter);
-    props?.update();
+    halos.update();
     students?.update(dt, students.clock(), player.pos, touch || quality.state().tier === 'low');
     const fc = getFreeCam();
     if (fc) { camera.position.set(...fc.pos); camera.lookAt(...fc.at); }
@@ -256,9 +259,9 @@ export async function main() {
   for (const still of [buildings.group, landmarks.group, trees.group, docks.mesh, props?.group, signs?.group]) shadows.add(still);
   for (const moving of [player.rig, crowd?.group, others.group, squirrels?.mesh, petitioners?.group]) shadows.add(moving, true);
   for (const still of [landmarks.group, paths?.group, props?.group]) roughen(still);
-  const info = { name, buildings: buildings.stats, landmarks: landmarks.stats, trees: trees.stats, paths: paths?.stats, grass: grass?.stats };
+  const info = { name, buildings: buildings.stats, landmarks: landmarks.stats, trees: trees.stats, lamps: lamps.length, paths: paths?.stats, grass: grass?.stats };
   for (const g of [buildings.group, landmarks.group, paths?.group]) if (g) lean(g);
-  if (!recovering) lookFromAbove({ renderer, scene, objects: [terrain, buildings.group, landmarks.group, trees.group], lamps: props?.lamps, size: touch ? 1024 : 2048 });
+  if (!recovering) lookFromAbove({ renderer, scene, objects: [terrain, buildings.group, landmarks.group, trees.group], lamps, size: touch ? 1024 : 2048 });
   frame(0);
   getFreeCam = installDebug({ renderer, scene, buildings, frame, player, heightAt, info, minimap, play: ui.play, quality, students, live, others, seats }) || getFreeCam;
 

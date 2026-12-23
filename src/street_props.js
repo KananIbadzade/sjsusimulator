@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { inside } from './geom.js';
 import { keptClear as inPlace } from './places.js';
-import { paint, paintLit, palette, solidMaterial, U, LIGHT, FOG } from './look.js';
+import { paint, paintLit, palette, solidMaterial } from './look.js';
 
 // Surveyed against the SJSU bake. Local +Z faces out from the bench or banner.
 const BENCHES = [
@@ -115,29 +115,6 @@ function banner() {
   ]);
 }
 
-// Camera-facing quads at the lanterns avoid a fullscreen bloom pass.
-function haloMaterial() {
-  return new THREE.ShaderMaterial({
-    uniforms: { ...U }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    vertexShader: `
-      varying vec2 vDisc; varying vec3 vWorld;
-      void main() {
-        vDisc = uv * 2.0 - 1.0;
-        vec4 center = modelMatrix * instanceMatrix * vec4(0.0, 4.5, 0.0, 1.0);
-        vWorld = center.xyz;
-        gl_Position = projectionMatrix * (viewMatrix * center + vec4(position.xy, 0.0, 0.0));
-      }`,
-    fragmentShader: `${LIGHT}${FOG}
-      varying vec2 vDisc; varying vec3 vWorld;
-      void main() {
-        float a = 1.0 - smoothstep(0.0, 1.0, length(vDisc));
-        float fade = 1.0 - smoothstep(50.0, 140.0, distance(cameraPosition, vWorld));
-        gl_FragColor = vec4(fog(vec3(1.0, 0.48, 0.13), vWorld), a * a * uNight * fade * 0.45);
-        #include <colorspace_fragment>
-      }`,
-  });
-}
-
 export function buildStreetProps(heightAt, ground, buildings) {
   const group = new THREE.Group(), material = solidMaterial(), matrix = new THREE.Matrix4();
   const inBldg = (x, z) => buildings.grid.at(x, z).some(r => inside(r.rings, x, z));
@@ -174,7 +151,5 @@ export function buildStreetProps(heightAt, ground, buildings) {
   add('benches', bench(), seats);
   add('lamps', lamp(), poles, solidMaterial(true));
   add('banners', banner(), poles);
-  const halos = add('lamp-halos', new THREE.PlaneGeometry(2.6, 2.6), poles, haloMaterial());
-  if (halos) halos.frustumCulled = false;
-  return { group, benches: seats, lamps: poles.map(([x, z]) => [x, heightAt(x, z), z]), update() { if (halos) halos.visible = U.uNight.value > 0; } };
+  return { group, benches: seats, lamps: poles.map(([x, z]) => [x, heightAt(x, z) + 4.5, z, heightAt(x, z)]) }; // the bulbs, for lamps.js
 }
