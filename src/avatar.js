@@ -182,7 +182,7 @@ export function createAvatar(mat) {
   streaks.visible = false;
   root.add(streaks);
 
-  const own = { flyFwd: 0, flyRight: 0, run: 0 }; // what a pose keeps from frame to frame; crowd.js brings one for each person
+  const own = { flyFwd: 0, flyRight: 0, run: 0, swim: 0 }; // what a pose keeps from frame to frame; crowd.js brings one for each person
 
   function setOutfit({ body: build = 'male', hairStyle = 'short', skin, hair, top, pants = '#2d3748', backpack }) {
     const isFemale = build === 'female';
@@ -205,6 +205,7 @@ export function createAvatar(mat) {
     const flyFwd = blend.flyFwd = lerp(blend.flyFwd, mode === 'fly' ? THREE.MathUtils.clamp(vFwd / 12, -1, 1) : 0, 8);
     const flyRight = blend.flyRight = lerp(blend.flyRight, mode === 'fly' ? THREE.MathUtils.clamp(vRight / 12, -1, 1) : 0, 8);
     const runBlend = blend.run = lerp(blend.run, targetRun, 10);
+    const stroke = blend.swim = lerp(blend.swim, mode === 'swim' && moving ? 1 : 0, 6);
 
     // Reset base transforms
     root.position.set(0, 0, 0);
@@ -302,6 +303,21 @@ export function createAvatar(mat) {
         legs[i].knee.rotation.x = -thigh + (i ? 0.10 : -0.06);
         arms[i].shoulder.rotation.set(0.02, 0, arms[i].side * -0.09);
         arms[i].elbow.rotation.x = 0.88;
+      }
+    } else if (mode === 'swim') {
+      // y is the water surface. Moving: front crawl, one stroke of each arm per phase turn, legs flutter. Still: upright, treading water.
+      const mix = (still, swim) => still + (swim - still) * stroke, p = phase * Math.PI * 2, t = time * 2.6;
+      body.position.y = mix(-0.58 + Math.sin(time * 1.9) * 0.03, -0.20);
+      body.rotation.set(mix(-0.12, -1.28), mix(0, Math.sin(p) * 0.28), 0);
+      headPivot.rotation.set(mix(0.06, 1.12), mix(Math.sin(time * 0.5) * 0.2, -Math.sin(p) * 0.2), 0);
+      for (let i = 0; i < 2; i++) {
+        const side = arms[i].side, turn = Math.PI - (phase + i / 2) % 1 * Math.PI * 2; // over the water to the front, then down and back
+        const kick = Math.sin(p * 3 + i * Math.PI), tread = Math.sin(t + i * Math.PI);
+        arms[i].shoulder.rotation.set(mix(0.75 + Math.sin(t) * 0.15, turn), 0, side * mix(0.85 + Math.cos(t) * 0.25, 0.12));
+        arms[i].elbow.rotation.x = mix(0.55, 0.15 + Math.max(0, -Math.sin(turn)) * 0.95);
+        legs[i].hip.rotation.x = mix(0.55 + tread * 0.35, kick * 0.24);
+        legs[i].hip.rotation.z = side * mix(0.18, 0);
+        legs[i].knee.rotation.x = mix(-0.95 + tread * 0.35, -0.14 + kick * 0.12);
       }
     } else {
       // E-scooter: grounded on deck, staggered stance, gripping upright handlebars
