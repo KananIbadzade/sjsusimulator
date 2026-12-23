@@ -1,46 +1,40 @@
 // landmarks/science_building.js: Science Building (SCI, OSM w467837309), opened 1957, on S 4th St between the
 // King Library (north) and Washington Square Hall (south).
 //
-// Built from ground-level Street View photos of the S 4th St side (supplied by the art director, Mar 2026) and two
-// illustrated SJSU campus maps (plan and massing only):
-// - A long, flat-roofed, white mid-century bar along 4th St with an east arm at its south end (an L), plus a short
-//   wing at the arm's east end. The bar's south tip wraps round the north-west block of WSQ; walls shared with WSQ
-//   get no facade detail.
-// - A grey semi-basement base with vents, three rows of plain punched windows, and a thin orange-brown sunshade
-//   ("eyebrow") over every window row, running round the building, plus an orange fascia at the roof edge.
-// - The deep blue wall on 4th St (the 2.5 m-proud block in the footprint) with "SAN JOSE STATE UNIVERSITY" in plain
-//   white capitals (simple block lettering, not a logo).
-// - At the north end, next to KING, a covered pedestrian passage straight through the ground storey: wide concrete
-//   steps up from the 4th St sidewalk between red-brick cheek walls, blue round columns at the street face, darker
-//   columns inside, and a few steps down again on the campus side (the campus side is inferred: no photo seen).
-// - The east end of the arm (from Street View photos supplied by the art director, Dec 2026: the campus entrance seen
-//   from the Tower Lawn plaza, and the courtyard shared with WSQ): a ONE-storey white entrance block with a long
-//   blue-framed ribbon window in front of the 3-storey arm; south of it a two-storey salmon-pink stucco block with a
-//   thin orange-red fascia; between them a porch under the one-storey roof, held by square blue columns, a few steps
-//   up from the lawn. In front of the ribbon window, a hedge planter with a two-slab dark sculpture on a concrete plinth.
-// - The courtyard between that end and WSQ: a raised concrete walkway (low concrete side walls, steel pipe railings)
-//   from WSQ's north door to the porch, with a ramp down to the east along WSQ (the OSM footway). The inner garden west
-//   of the walkway (hedges, shrubs, white-flowering trees, lawn) is closed off by the walkway's railing wall.
-// The passage, porch, walkway, ramp and steps are walkable: the builder hands index.js collision outlines (the
-// footprint split at the passage plus columns, walkway walls and the sculpture planter), the floor and step heights,
-// and the ceilings over the passage and the porch (userData.collide / floorAt / roofed).
+// Sources:
+// - SJSU overhead map illustration (data-images/main-campus/SCI/science-building.jpg): L-shaped 3-storey white massing,
+//   NE east-arm rooftop penthouse, two stepped 2-storey salmon-pink south-east wings, 1-storey white connector to WSQ.
+// - 2020 Mapillary street photos along S 4th St on Wikimedia Commons (sequence afnmcbalam9bsqxpd3ztzn, 2020-01-10,
+//   frames 528145681516411..2970034046650935): deep navy-slate blue block (~10 m high, 3rd-floor windows & eyebrow
+//   running above it), 4 brown-framed 2nd-floor windows + full 3rd-floor row over the north passage, regular paired
+//   4th St window bays, solid white SW corner pier, tall white parapet with recessed vent slots and thin terracotta cap.
+// - 2020 USGS 3DEP LiDAR (CA_SantaClaraCounty_2020): 3-storey L roof 13.95 m / parapet 14.85 m, east-arm NE penthouse
+//   16.6 m, blue block 10.0 m, SW WSQ connector 6.1 m, mid pink wing 10.0 m / parapet 10.7 m, SE pink wing 7.5 m /
+//   parapet 8.4 m, NE 1-storey ribbon wing 5.0 m / parapet 5.2 m.
+// - Earlier art-director Street View views (Mar & Dec 2026): north passage brickwork & blue/dark columns, east Tower
+//   Lawn 1-storey ribbon entrance & blue-column porch, two-slab dark sculpture in hedge planter, WSQ courtyard walkway,
+//   pipe railings, ramp, and enclosed garden.
+//
+// The north passage, porch, walkway, ramp and steps are walkable via userData.collide / floorAt / roofed.
 // One merged vertex-coloured mesh with the shared material: 1 draw call.
 export default function scienceBuilding({ THREE, building, heightAt, paint, mergeGeometries, material }) {
   const ring = building.rings[0];
   const [x0, z0, x1, z1] = building.box;
   const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, y0 = building.base;
-  const H = Math.max(13.5, building.h || 14.3);
+  const H_ROOF = Math.max(13.8, (building.h || 14.3) - 0.35);
+  const H = H_ROOF + 0.85; // ~14.8 m parapet top (LiDAR: 13.95 m roof membrane, 14.9 m parapet)
 
   const C = {
     wall: '#ece9e1',      // white-cream painted concrete
     base: '#d3d1ca',      // light grey semi-basement base
-    band: '#b26e42',      // orange-brown sunshade eyebrows and roof fascia
+    band: '#a86943',      // warm terracotta-brown sunshade eyebrows and thin roof coping
     glass: '#39434d',
     frame: '#f4f2ec',
-    louver: '#c9c7c0',    // small horizontal vent slots between window rows
+    louver: '#b9b7b0',    // small recessed horizontal vent slots
+    parapetVent: '#595c60',
     vent: '#6b6f72',
     planter: '#e7e5de',
-    blue: '#3355ad',      // deep blue lettered wall
+    blue: '#243d5c',      // deep slate-navy lettered wall (2020 Mapillary 4th St photos)
     letter: '#f6f6f2',
     brick: '#a3584a',
     brickCap: '#b9715f',
@@ -50,12 +44,12 @@ export default function scienceBuilding({ THREE, building, heightAt, paint, merg
     colDark: '#2a3348',
     soffit: '#5a5d61',
     door: '#3b3f44',
-    brownFrame: '#7c5236',
+    brownFrame: '#744c33',
     rail: '#2b2e32',
-    roof: '#a9a8a2',
+    roof: '#a7a6a0',
     mech: '#bebdb7',
-    pink: '#d99a83',      // salmon-pink stucco of the east-end block
-    fascia: '#c25a34',    // thin orange-red fascia (pink block, porch canopy, one-storey block)
+    pink: '#d99a83',      // salmon-pink stucco of the south-east wings
+    fascia: '#c25a34',    // thin orange-red fascia (pink blocks, porch canopy, one-storey block)
     porchBlue: '#2f57b3', // square blue porch columns
     ribbon: '#2c4f9c',    // blue frames of the ribbon windows and porch doors
     ribbonGlass: '#58738a',
@@ -77,6 +71,7 @@ export default function scienceBuilding({ THREE, building, heightAt, paint, merg
   const cT = Math.cos(T), sT = Math.sin(T);
   const toUV = ([x, z]) => { const dx = x - cx, dz = z - cz; return [dx * cT + dz * sT, -dx * sT + dz * cT]; };
   const toXZ = ([u, v]) => [cx + u * cT - v * sT, cz + u * sT + v * cT];
+  const gAt = (u, v) => (heightAt ? heightAt(...toXZ([u, v])) : y0 + 0.3) - y0; // local ground height
   let walk = null; // collision outline and walkable surfaces for the passage (set below when the footprint matches)
 
   const parts = [];
@@ -107,28 +102,38 @@ export default function scienceBuilding({ THREE, building, heightAt, paint, merg
 
   const P = ring.map(toUV);
   if (P.length !== 30) { // unexpected data: plain white block so the landmark never disappears
-    prism(P, -0.6, H, C.wall);
+    prism(P, -1.2, H, C.wall);
     return finish();
   }
 
-  // ---- Key lines, all read from the footprint --------------------------------------------------------------------
-  const vWest = P[6][1], vEast = (P[14][1] + P[15][1]) / 2;       // 4th St face and campus face of the bar
+  // ---- Key lines, all read from the footprint and verified against 2020 LiDAR -------------------------------------
   const uN = Math.max(P[7][0], P[14][0]) + 1.1;                     // passage north wall
   const uS = P[6][0] - 2.2;                                         // passage south wall (white pier, then blue wall)
   const blue = [P[3], P[4], P[5], P[6]];                            // 2.5 m-proud block on 4th St
   const uBlue0 = Math.min(P[5][0], P[4][0]), uBlue1 = Math.max(P[5][0], P[4][0]);
   const B1 = atU(P[6], P[7], uS), B2 = atU(P[6], P[7], uN), E1 = atU(P[14], P[15], uN), E2 = atU(P[14], P[15], uS);
-  const PASS_Y = 5.0, FLOOR_Y = 1.28, BLUE_H = 12.2;
-  // East end: the 3-storey arm stops at the line v = vArm; east of it a one-storey entrance block (the bump P17-P20)
-  // and, south of that, the two-storey pink block. The porch sits in the footprint's notch in front of the pink block.
+  const PASS_Y = 5.0, FLOOR_Y = 1.28, BLUE_H = 10.0;                // LiDAR: blue block top 9.8–10.1 m
+  // Six non-overlapping volumes partitioning P[0..29]:
+  // 1. 3-storey white L-shaped core (stops cleanly at u ~ 19.7..20.6 on the south, v = vArm on the east)
+  // 2. SW 1-storey white connector to WSQ (P28-P29-P0-P1, LiDAR 6.1 m)
+  // 3. South-central 2-storey pink wing (P27-P26-P25-M, LiDAR roof 10.0 m / parapet 10.7 m)
+  // 4. South-east lower pink wing (M-P25-P24-P23-P22-P21-P20-Jb-J, LiDAR roof 7.5 m / parapet 8.4 m)
+  // 5. NE 1-storey white ribbon-window entrance wing (P17-P18-P19-P20-Jb, LiDAR roof 5.0 m / parapet 5.2 m)
+  // 6. 4th St deep navy blue block (P3-P4-P5-P6, LiDAR 10.0 m)
   const vArm = P[16][1];
-  const J = [P[20][0], vArm], K = [P[25][0], vArm];
-  const bump = [P[17], P[18], P[19], P[20], J];
-  const pink = [J, P[20], P[21], P[22], P[23], P[24], P[25], K];
-  const ONE_H = 4.7, PINK_H = 8.6;
+  const J = [20.65, vArm];                                          // SE corner of 3-storey east arm (LiDAR u ~ 20.6)
+  const Jb = [P[20][0], vArm];                                      // SE inner corner of 1-storey ribbon block
+  const M = [20.35, P[25][1]];                                      // step line (v = -11.41) between mid and low pink wings
+  const conn = [P[28], P[29], P[0], P[1]];
+  const bump = [P[17], P[18], P[19], P[20], Jb];
+  const pinkMid = [P[27], P[26], P[25], M];
+  const pinkLow = [M, P[25], P[24], P[23], P[22], P[21], P[20], Jb, J];
+  const CONN_ROOF = 5.95, CONN_H = 6.2;
+  const ONE_ROOF = 4.95, ONE_H = 5.15;
+  const PINK_MID_ROOF = 9.95, PINK_MID_H = 10.25;
+  const PINK_ROOF = 7.55, PINK_H = 8.4;
 
-  // Main outline without the blue block, with the passage split points inserted (tags name the edges). It stays the
-  // collision outline; the 3-storey core is the same outline with the east end cut back to the arm (corner K).
+  // Main outline without the blue block, with the passage split points inserted (stays the collision outline).
   const main = [];
   for (let i = 0; i < 30; i++) {
     if (i >= 3 && i <= 5) continue;
@@ -141,64 +146,29 @@ export default function scienceBuilding({ THREE, building, heightAt, paint, merg
   const slice = sliceOf(main);
   const northPiece = slice(idx('7w'), idx('passE'));                // B2 .. P14, E1
   const southPiece = slice(idx('14s'), idx('passW'));               // E2 .. P6, B1
-  const EAST = new Set([17, 18, 19, 20, 21, 22, 23, 24]);
+  // 3-storey L-shaped core outline: excludes SW connector (P29, P0) and east/SE lower wings (P17..P26).
+  const CUT = new Set([0, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 29]);
   const core = [];
-  for (const o of main) { if (EAST.has(o.tag)) continue; core.push(o); if (o.tag === 16) core.push({ p: K, tag: 'K' }); }
+  for (const o of main) {
+    if (CUT.has(o.tag)) continue;
+    core.push(o);
+    if (o.tag === 16) { core.push({ p: J, tag: 'armS_low' }); core.push({ p: M, tag: 'armS_mid' }); }
+  }
   const mainPts = main.map(o => o.p), corePts = core.map(o => o.p);
   const southCore = sliceOf(core)(core.findIndex(o => o.tag === '14s'), core.findIndex(o => o.tag === 'passW'));
-  const WSQ_TAGS = new Set([26, 27, 28, 29]);
 
-  // ---- Massing ----------------------------------------------------------------------------------------------------
-  prism(northPiece, -0.6, PASS_Y, C.wall);
-  prism(southCore, -0.6, PASS_Y, C.wall);
-  prism(corePts, PASS_Y, H, C.wall);
-  prism(bump, -0.6, ONE_H, C.wall);
-  prism(pink, -0.6, PINK_H, C.pink);
-  prism(blue, -0.6, BLUE_H, C.blue);
-  box(Math.min(P[3][0], P[6][0]) + 0.02, Math.max(P[3][0], P[6][0]) - 0.02, BLUE_H, BLUE_H + 0.12,
-    Math.min(P[4][1], P[5][1]) - 2.6, Math.max(P[4][1], P[5][1]) + 0.04, C.wall); // coping on the blue block
-
-  // Roofs: grey membrane inset from the outline so the white parapet coping reads round the edge.
+  // ---- Geometry helpers for outward normals, walls, and recessed parapet roofs ------------------------------------
   const pip = (pts, u, v) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [ui, vi] = pts[i], [uj, vj] = pts[j]; if ((vi > v) !== (vj > v) && u < (uj - ui) * (v - vi) / (vj - vi) + ui) c = !c; } return c; };
-  const inset = (pts, d) => {
-    const n = pts.length, out = [];
-    const area = pts.reduce((s, p, i) => { const q = pts[(i + 1) % n]; return s + p[0] * q[1] - q[0] * p[1]; }, 0);
-    const sg = area > 0 ? 1 : -1;
-    const line = i => { const a = pts[i], b = pts[(i + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]); const nx = -(b[1] - a[1]) / L * sg, nz = (b[0] - a[0]) / L * sg; return [[a[0] + nx * d, a[1] + nz * d], [(b[0] - a[0]) / L, (b[1] - a[1]) / L]]; };
-    for (let i = 0; i < n; i++) {
-      const [p1, d1] = line((i - 1 + n) % n), [p2, d2] = line(i), den = d1[0] * d2[1] - d1[1] * d2[0];
-      if (Math.abs(den) < 1e-6) { out.push(p2); continue; }
-      const t = ((p2[0] - p1[0]) * d2[1] - (p2[1] - p1[1]) * d2[0]) / den;
-      out.push([p1[0] + d1[0] * t, p1[1] + d1[1] * t]);
-    }
-    return out;
-  };
-  flat(inset(corePts.filter((p, i, a) => { const q = a[(i + 1) % a.length]; return Math.hypot(q[0] - p[0], q[1] - p[1]) > 0.05; }), 0.4), H + 0.02, C.roof);
-  flat(inset(bump, 0.3), ONE_H + 0.02, C.roof);
-  flat(inset(pink, 0.3), PINK_H + 0.02, C.roof);
-
-  // Rooftop mechanical boxes (plain grey) on the bar and on the arm's east end.
-  const bu = (P[2][0] + P[14][0]) / 2, bv = (vWest + vEast) / 2;
-  box(bu - 4, bu + 4, H, H + 2.1, bv - 3.2, bv + 2.2, C.mech);
-  box(bu - 24, bu - 20, H, H + 1.4, bv - 2.5, bv + 1.5, C.mech);
-  const au = (P[15][0] + P[25][0]) / 2, av = (P[16][1] + P[25][1]) / 2;
-  box(au - 3, au + 3, H, H + 2.4, av - 4, av + 2, C.mech);
-
-  // ---- Facades, edge by edge ---------------------------------------------------------------------------------------
-  // Each feature is built in an edge frame: x along the wall (viewer's right), y up, z out of the wall.
   const outward = (a, b, poly = mainPts) => {
     const L = Math.hypot(b[0] - a[0], b[1] - a[1]), du = (b[0] - a[0]) / L, dv = (b[1] - a[1]) / L;
     let nu = -dv, nv = du; const m = lerp2(a, b, 0.5);
-    if (pip(poly, m[0] + nu * 0.05, m[1] + nv * 0.05) || pip(blue, m[0] + nu * 0.05, m[1] + nv * 0.05)) { nu = -nu; nv = -nv; }
+    if (pip(poly, m[0] + nu * 0.05, m[1] + nv * 0.05) || (poly === mainPts && pip(blue, m[0] + nu * 0.05, m[1] + nv * 0.05))) { nu = -nu; nv = -nv; }
     return [nu, nv];
   };
-  const convexAt = (prev, cur, next, poly) => { // does the outline turn inward at `cur` (an outside corner)?
+  const convexAt = (prev, cur, next, poly) => {
     const [nu, nv] = outward(prev, cur, poly), d2 = [next[0] - cur[0], next[1] - cur[1]];
     return (d2[0] * nu + d2[1] * nv) / Math.hypot(d2[0], d2[1]) < -0.2;
   };
-
-  // A wall's own frame: x along the wall (viewer's right), y up, z out of the wall; eb = box, quad = plane, x(p) = the
-  // x of a footprint point projected on the wall.
   function frame(a, b, poly) {
     const [nu, nv] = outward(a, b, poly);
     const X = [nv, -nu];                                   // up x n, in (u, v)
@@ -209,22 +179,66 @@ export default function scienceBuilding({ THREE, building, heightAt, paint, merg
       at: x => [a[0] + X[0] * x, a[1] + X[1] * x],
       x: p => (p[0] - a[0]) * X[0] + (p[1] - a[1]) * X[1],
       eb(xs, xe, ya, yb, z0e, z1e, col, glow = 0) {
-        if (xe - xs < 1e-3) return;
+        if (xe - xs < 1e-3 || yb - ya < 1e-3 || z1e - z0e < 1e-3) return;
         push(new THREE.BoxGeometry(xe - xs, yb - ya, z1e - z0e).translate((xs + xe) / 2, (ya + yb) / 2, (z0e + z1e) / 2).applyMatrix4(m), col, glow);
       },
       quad: (xc, yc, w, h, z, col, glow = 0) => push(new THREE.PlaneGeometry(w, h).translate(xc, yc, z).applyMatrix4(m), col, glow),
     };
   }
+  const parapetRoof = (pts, yRoof, yTop, wallCol, capCol, thick = 0.36) => {
+    const clean = pts.filter((p, i, a) => { const q = a[(i + 1) % a.length]; return Math.hypot(q[0] - p[0], q[1] - p[1]) > 0.05; });
+    flat(clean, yRoof + 0.02, C.roof);
+    for (let i = 0; i < clean.length; i++) {
+      const a = clean[i], b = clean[(i + 1) % clean.length];
+      const F = frame(a, b, clean);
+      F.eb(F.xmin, F.xmax, yRoof - 0.02, yTop, -thick, 0, wallCol);
+      if (capCol) F.eb(F.xmin - 0.03, F.xmax + 0.03, yTop - 0.06, yTop + 0.04, -thick - 0.02, 0.04, capCol);
+    }
+  };
 
+  // ---- Massing (all bases seated at -1.25 m so nothing floats at the -1.05 m north end) ---------------------------
+  const BASE_Y = -1.25;
+  prism(northPiece, BASE_Y, PASS_Y, C.wall);
+  prism(southCore, BASE_Y, PASS_Y, C.wall);
+  prism(corePts, PASS_Y, H_ROOF, C.wall);
+  parapetRoof(corePts, H_ROOF, H, C.wall, C.band, 0.38);
+
+  prism(conn, BASE_Y, CONN_ROOF, C.wall);
+  parapetRoof(conn, CONN_ROOF, CONN_H, C.wall, C.band, 0.28);
+
+  prism(pinkMid, BASE_Y, PINK_MID_ROOF, C.pink);
+  parapetRoof(pinkMid, PINK_MID_ROOF, PINK_MID_H, C.pink, C.fascia, 0.3);
+
+  prism(pinkLow, BASE_Y, PINK_ROOF, C.pink);
+  parapetRoof(pinkLow, PINK_ROOF, PINK_H, C.pink, C.fascia, 0.3);
+
+  prism(bump, BASE_Y, ONE_ROOF, C.wall);
+  parapetRoof(bump, ONE_ROOF, ONE_H, C.wall, C.fascia, 0.28);
+
+  prism(blue, BASE_Y, BLUE_H, C.blue);
+  // Thin terracotta-brown coping cap along the top of the deep navy block (2020 Mapillary photos).
+  box(Math.min(P[3][0], P[6][0]) - 0.02, Math.max(P[3][0], P[6][0]) + 0.02, BLUE_H, BLUE_H + 0.12,
+    Math.min(P[4][1], P[5][1]) - 2.6, Math.max(P[4][1], P[5][1]) + 0.05, C.band);
+
+  // Rooftop penthouse on the NE corner of the 3-storey east arm (science-building.jpg + LiDAR 16.5–16.8 m at u 9.6..16.0, v -25.6..-19.2).
+  const pentPts = [[9.6, -25.6], [16.0, -25.6], [16.0, -19.2], [9.6, -19.2]];
+  prism(pentPts, H_ROOF - 0.05, 16.4, C.wall);
+  parapetRoof(pentPts, 16.4, 16.68, C.wall, C.band, 0.28);
+  // Two slender rooftop exhaust stacks on the 4th St bar visible in 2020 Mapillary S 4th St views.
+  for (const u of [1.5, 12.2]) {
+    push(new THREE.CylinderGeometry(0.18, 0.18, 1.35, 8).translate(u, H_ROOF + 0.68, 21.8), C.mech);
+  }
+
+  // ---- Facades, edge by edge ---------------------------------------------------------------------------------------
   function facade(a, b, opt) {
     const F = frame(a, b, opt.poly), { L, xmin, xmax, at, eb, quad } = F;
     if (L < 0.3) return;
     const ok = (x, yA, yB) => !opt.blocked?.(at(x), yA, yB);
     const top = opt.top;
-    // band extension past outside corners (ext0 belongs to corner a, ext1 to corner b)
     const fwd = F.x(b) > 0, eMin = fwd ? opt.ext0 || 0 : opt.ext1 || 0, eMax = fwd ? opt.ext1 || 0 : opt.ext0 || 0;
-    const bandRun = (y, t, d, col) => { // continuous band, split round blocked stretches
-      const s = xmin - (d > 0.3 ? eMin : 0), e = xmax + (d > 0.3 ? eMax : 0), step = 0.25;
+    const bandRun = (y, t, d, col, padMin = 0, padMax = 0) => { // continuous band, split round blocked stretches
+      const s = xmin + padMin - (d > 0.3 ? eMin : 0), e = xmax - padMax + (d > 0.3 ? eMax : 0), step = 0.25;
+      if (e <= s) return;
       let run = null;
       for (let x = s; x <= e + 1e-6; x += step) {
         const free = ok(Math.min(Math.max(x, xmin), xmax), y, y + t);
@@ -232,73 +246,152 @@ export default function scienceBuilding({ THREE, building, heightAt, paint, merg
         if ((!free || x + step > e + 1e-6) && run !== null) { eb(run, free ? e : x, y, y + t, 0, d, col); run = null; }
       }
     };
+    const wMin = xmin + (opt.padMin || 0), wMax = xmax - (opt.padMax || 0), wSpan = wMax - wMin;
     // base course, vents and planters
     if (!opt.noBase) {
-      bandRun(-0.5, 2.8, 0.04, C.base);
+      bandRun(-1.1, 3.4, 0.04, C.base);
       const nv2 = Math.floor(L / 3.2);
       for (let k = 0; k < nv2; k++) {
         const x = xmin + (k + 0.5) * (L / nv2);
         if (!ok(x, 0, 2.3)) continue;
         if (hash(opt.seed, k, 9) < 0.55) quad(x, 0.75, 0.95, 0.45, 0.05, C.vent);
-        if (opt.planters && k % 2 === 0) eb(x - 0.8, x + 0.8, -0.1, 0.45, 0.06, 0.5, C.planter);
+        if (opt.planters && k % 2 === 0 && x > wMin && x < wMax) eb(x - 0.8, x + 0.8, -0.5, 0.45, 0.06, 0.5, C.planter);
       }
     }
     // window rows, eyebrows and spandrel vents
     const rows = [[2.7, 4.45, 4.6], [6.5, 8.25, 8.4], [10.3, 12.05, 12.2]];
-    const nb = Math.floor((L - 0.6) / 2.9);
+    const nb = Math.max(0, Math.floor((wSpan - 0.6) / 2.9));
     rows.forEach(([wy0, wy1, by], r) => {
       if (wy1 > top - 0.4) return;
       const custom = opt.special?.(r, quad, xmin, xmax);
       for (let k = 0; k < nb && !custom; k++) {
-        const x = xmin + (k + 0.5) * (L / nb), t = hash(opt.seed, k), t2 = hash(opt.seed, k, r + 1);
+        const x = wMin + (k + 0.5) * (wSpan / nb), t = hash(opt.seed, k), t2 = hash(opt.seed, k, r + 1);
         if (!ok(x, wy0, wy1)) continue;
         const win = (xc, w) => { quad(xc, (wy0 + wy1) / 2, w + 0.16, wy1 - wy0 + 0.16, 0.03, C.frame); quad(xc, (wy0 + wy1) / 2, w, wy1 - wy0, 0.05, C.glass, 0.5); };
-        if (t < 0.7 && t2 > 0.05) { win(x - 0.58, 0.98); win(x + 0.58, 0.98); }
-        else if (t < 0.92 && t2 > 0.05) win(x, 1.3);
-        else quad(x, wy0 + 0.6, 1.15, 0.32, 0.04, C.louver);
-        if (r < 2 && hash(opt.seed, k, r + 7) < 0.3 && ok(x, wy1 + 0.4, wy1 + 1.6)) quad(x + 0.3, wy1 + 1.15, 1.1, 0.28, 0.04, C.louver);
+        if (opt.regular) {
+          win(x - 0.56, 0.96); win(x + 0.56, 0.96);
+          if (r < 2 && k % 2 === 0 && ok(x, wy1 + 0.4, wy1 + 1.5)) quad(x, wy1 + 1.05, 1.15, 0.28, 0.04, C.parapetVent);
+        } else {
+          if (t < 0.7 && t2 > 0.05) { win(x - 0.58, 0.98); win(x + 0.58, 0.98); }
+          else if (t < 0.92 && t2 > 0.05) win(x, 1.3);
+          else quad(x, wy0 + 0.6, 1.15, 0.32, 0.04, C.louver);
+          if (r < 2 && hash(opt.seed, k, r + 7) < 0.3 && ok(x, wy1 + 0.4, wy1 + 1.6)) quad(x + 0.3, wy1 + 1.15, 1.1, 0.28, 0.04, C.louver);
+        }
       }
-      if ((opt.bandRows || [0, 1, 2]).includes(r) && by < top - 0.5) bandRun(by, 0.13, 0.55, C.band);
+      if ((opt.bandRows || [0, 1, 2]).includes(r) && by < top - 0.5) bandRun(by, 0.13, 0.58, C.band, opt.padMin || 0, opt.padMax || 0);
     });
-    // roof fascia
-    bandRun(top - 0.32, 0.32, 0.06, C.band);
+    // Regular recessed horizontal vents along the smooth white parapet band (seen in 2020 Mapillary 4th St views).
+    if (opt.parapetVents && top > 13.5) {
+      const nPV = Math.floor((wSpan - 2) / 7.5);
+      for (let k = 0; k < nPV; k++) {
+        const x = wMin + (k + 0.5) * (wSpan / nPV);
+        if (ok(x, 13.1, 13.8)) quad(x, 13.45, 1.15, 0.28, 0.04, C.parapetVent);
+      }
+    }
+    // Thin terracotta roof fascia at the parapet lip.
+    bandRun(top - 0.18, 0.20, 0.05, C.band);
   }
 
-  // Blocked stretches: behind the blue block (below its top) and across the passage openings (below the soffit).
-  const behindBlue = ([u], yA) => u > uBlue0 - 0.05 && u < uBlue1 + 0.05 && yA < BLUE_H - 0.1;
+  // Blocked behind the deep navy block only below its 10.0 m top so 3rd-floor windows and eyebrow run continuously above it.
+  const behindBlue = ([u], yA) => u > uBlue0 - 0.05 && u < uBlue1 + 0.05 && yA < BLUE_H + 0.05;
 
   const n = core.length;
   for (let i = 0; i < n; i++) {
     const a = core[i], b = core[(i + 1) % n], tag = a.tag;
-    if (WSQ_TAGS.has(tag)) { // shared with WSQ: only the roof fascia, above WSQ's eaves
-      facade(a.p, b.p, { top: H, seed: 30 + i, poly: corePts, noBase: true, blocked: (p, yA) => yA < H - 0.4 });
-      continue;
-    }
     const prev = core[(i - 1 + n) % n].p, next = core[(i + 2) % n].p;
     const opt = {
       top: H, seed: i + 1, poly: corePts,
-      ext0: convexAt(prev, a.p, b.p, corePts) ? 0.62 : 0, ext1: convexAt(a.p, b.p, next, corePts) ? 0.62 : 0,
-      planters: tag === 2 || tag === 0,
+      ext0: convexAt(prev, a.p, b.p, corePts) ? 0.55 : 0, ext1: convexAt(a.p, b.p, next, corePts) ? 0.55 : 0,
+      planters: tag === 2,
     };
-    if (tag === 2) opt.blocked = (p, yA) => behindBlue(p, yA);
-    // The arm's east walls rise above the one-storey block (north of J) and the pink block (south of J).
-    if (tag === 16 || tag === 'K') { opt.noBase = true; opt.blocked = ([u], yA) => yA < (u < J[0] - 0.05 ? ONE_H : PINK_H) + 0.25; }
+    if (tag === 2) { // 4th St main bar facade: regular paired windows, blank SW corner pier, continuous 3rd floor over blue block
+      opt.regular = true;
+      opt.parapetVents = true;
+      opt.blocked = (p, yA) => behindBlue(p, yA);
+      // Edge runs P[2] (south, x=0) -> P[3] (north, x=-L): keep a 2.5 m blank white pier at the SW corner (x near 0).
+      opt.ext0 = 0;
+      opt.padMax = 2.5;
+    }
+    if (tag === 1 || tag === 28 || tag === 27) { // south end wall of 3-storey bar facing WSQ
+      opt.noBase = true;
+      opt.bandRows = [];
+      opt.ext0 = 0; opt.ext1 = 0;
+      if (tag === 28) { // exposed east portion of the south end wall above the 1-storey connector & WSQ
+        opt.blocked = (p, yA) => yA < CONN_H + 0.3;
+        opt.special = (r, quad, xmin, xmax) => {
+          if (r === 1 || r === 2) {
+            const wy = r === 1 ? 7.35 : 11.15;
+            const xc = xmin + (xmax - xmin) * 0.35;
+            for (const dx of [-0.55, 0.55]) { quad(xc + dx, wy, 1.05, 1.65, 0.03, C.frame); quad(xc + dx, wy, 0.88, 1.48, 0.05, C.glass, 0.5); }
+          }
+          return true;
+        };
+      } else {
+        opt.blocked = (p, yA) => yA < H - 0.3; // blank corner / WSQ-abutting stretch
+      }
+    }
+    if (tag === 'armS_low') { // east arm south wall above the lower SE pink wing (8.4 m)
+      opt.noBase = true; opt.bandRows = []; opt.regular = true; opt.ext0 = 0; opt.ext1 = 0;
+      opt.blocked = (p, yA) => yA < PINK_H + 0.35;
+    }
+    if (tag === 'armS_mid') { // east arm south wall above the taller mid pink wing (10.25 m)
+      opt.noBase = true; opt.bandRows = []; opt.regular = true; opt.ext0 = 0; opt.ext1 = 0;
+      opt.blocked = (p, yA) => yA < PINK_MID_H + 0.02;
+    }
+    if (tag === 16) { // east end of the 3-storey arm rising above the 1-storey ribbon block
+      opt.noBase = true; opt.blocked = (p, yA) => yA < ONE_H + 0.25;
+    }
     if (tag === 'passE') { opt.noBase = true; opt.blocked = (p, yA) => yA < PASS_Y; }
-    if (tag === 6 || tag === '7w') opt.bandRows = [2];  // the passage block: only the top eyebrow
+    if (tag === 6 || tag === '7w') { opt.bandRows = [2]; opt.parapetVents = true; }
     if (typeof tag === 'number' && tag >= 7 && tag <= 13) opt.bandRows = []; // plain north end by KING
     if (tag === 'passW') {
-      opt.noBase = true; opt.blocked = (p, yA) => yA < PASS_Y; opt.bandRows = [2];
-      // Above the passage: three brown-framed windows on the 2nd floor, two small windows on the 3rd.
+      opt.noBase = true; opt.blocked = (p, yA) => yA < PASS_Y; opt.bandRows = [2]; opt.parapetVents = true;
+      // Above the north passage (2020 Mapillary photos): 4 brown-framed windows on 2nd floor, full paired windows on 3rd.
       opt.special = (r, quad, xmin, xmax) => {
         const w = xmax - xmin;
-        if (r === 1) for (const f of [0.22, 0.5, 0.78]) { quad(xmin + w * f, 7.2, 1.55, 1.7, 0.03, C.brownFrame); quad(xmin + w * f, 7.2, 1.25, 1.4, 0.05, C.glass, 0.5); }
-        if (r === 2) { for (const f of [0.3, 0.45]) quad(xmin + w * f, 10.4, 0.6, 0.55, 0.05, C.glass, 0.5); quad(xmin + w * 0.7, 9.6, 1.0, 0.28, 0.04, C.louver); }
-        return true;
+        if (r === 1) {
+          for (const f of [0.14, 0.38, 0.62, 0.86]) {
+            quad(xmin + w * f, 7.25, 1.48, 1.75, 0.03, C.brownFrame);
+            quad(xmin + w * f, 7.25, 1.18, 1.45, 0.05, C.glass, 0.5);
+          }
+          quad(xmin + w * 0.86, 8.95, 0.95, 0.26, 0.04, C.parapetVent);
+          return true;
+        }
+        return false; // 3rd floor renders standard paired windows under the continuous 3rd-floor eyebrow
       };
     }
     facade(a.p, b.p, opt);
   }
-  // Side faces of the blue block (no windows): just the roof fascia above the block is handled by edge 2.
+
+  // ---- SW 1-storey white connector wing to WSQ (P28-P29-P0-P1, LiDAR 6.1 m) ---------------------------------------
+  {
+    const F = frame(P[0], P[1], conn); // west face along 4th St
+    F.eb(F.xmin, F.xmax, -1.0, 2.3, 0, 0.04, C.base);
+    const nb = 3;
+    for (let k = 0; k < nb; k++) {
+      const x = F.xmin + (k + 0.5) * (F.L / nb);
+      F.quad(x - 0.52, 3.6, 1.04, 1.78, 0.03, C.frame); F.quad(x - 0.52, 3.6, 0.88, 1.62, 0.05, C.glass, 0.5);
+      F.quad(x + 0.52, 3.6, 1.04, 1.78, 0.03, C.frame); F.quad(x + 0.52, 3.6, 0.88, 1.62, 0.05, C.glass, 0.5);
+    }
+    F.eb(F.xmin - 0.04, F.xmax + 0.04, CONN_H - 0.16, CONN_H + 0.04, 0, 0.06, C.band);
+    const Fs = frame(P[29], P[0], conn); // south face meeting WSQ
+    Fs.eb(Fs.xmin - 0.04, Fs.xmax + 0.04, CONN_H - 0.16, CONN_H + 0.04, 0, 0.06, C.band);
+  }
+
+  // ---- South-central 2-storey pink wing (P27-P26-P25-M, LiDAR 10.0 m roof / 10.65 m parapet) ----------------------
+  {
+    const Fs = frame(P[25], P[26], pinkMid); // south face toward WSQ courtyard: 2 rows of 4 small windows (science-building.jpg)
+    for (const wy of [4.2, 7.6]) {
+      for (let k = 0; k < 4; k++) {
+        const x = Fs.xmin + 1.2 + (k + 0.5) * ((Fs.L - 2.4) / 4);
+        Fs.quad(x, wy, 1.28, 1.62, 0.03, C.frame);
+        Fs.quad(x, wy, 1.08, 1.42, 0.05, C.glass, 0.5);
+      }
+    }
+    Fs.eb(Fs.xmin - 0.06, Fs.xmax + 0.06, PINK_MID_H - 0.24, PINK_MID_H + 0.04, 0, 0.07, C.fascia);
+    const Fe = frame(M, P[25], pinkMid); // east step face above pinkLow
+    Fe.eb(Fe.xmin - 0.06, Fe.xmax + 0.06, PINK_MID_H - 0.24, PINK_MID_H + 0.04, 0, 0.07, C.fascia);
+  }
 
   // ---- Blue wall lettering: SAN JOSE / STATE / UNIVERSITY in a plain 3x5 block font ------------------------------
   {
@@ -312,8 +405,8 @@ export default function scienceBuilding({ THREE, building, heightAt, paint, merg
     const [nu, nv] = outward(a, b), X = [nv, -nu];
     const m = new THREE.Matrix4().set(X[0], 0, nu, a[0], 0, 1, 0, 0, X[1], 0, nv, a[1], 0, 0, 0, 1);
     const L = Math.hypot(b[0] - a[0], b[1] - a[1]), dir = ((b[0] - a[0]) * X[0] + (b[1] - a[1]) * X[1]) > 0 ? 1 : -1;
-    const px = 0.15, pw = 0.12, x0l = L * 0.46;
-    [['SAN JOSE', 6.45], ['STATE', 5.2], ['UNIVERSITY', 3.95]].forEach(([text, ytop]) => {
+    const px = 0.16, pw = 0.13, x0l = L * 0.44;
+    [['SAN JOSE', 5.85], ['STATE', 4.55], ['UNIVERSITY', 3.25]].forEach(([text, ytop]) => {
       let x = x0l;
       for (const ch of text) {
         if (ch === ' ') { x += pw * 3; continue; }
@@ -337,7 +430,6 @@ export default function scienceBuilding({ THREE, building, heightAt, paint, merg
   // ---- East end: one-storey entrance block, pink block, porch, sculpture, walkway to WSQ, locked garden ---------------
   const east = { collide: [], floorAt: () => -Infinity, roofed: () => false };
   {
-    const gAt = (u, v) => (heightAt ? heightAt(...toXZ([u, v])) : y0 + 0.3) - y0; // local ground height
     // slab: a box whose top runs linearly from yt0 at v0 to yt1 at v1 (ramps and the walls along them)
     const slab = (u0, u1, v0, v1, yb, yt0, yt1, col) => {
       const g = new THREE.BoxGeometry(u1 - u0, 1, v1 - v0), p = g.attributes.position;
@@ -383,8 +475,16 @@ export default function scienceBuilding({ THREE, building, heightAt, paint, merg
     const RU0 = 43.0, RU1 = 46.2, RV1 = -48.5;                   // ramp along the OSM footway, down to the east
     const yD = Math.max(gAt(25, PV0 - 1), gAt(40, -33), gAt(50, -33)) + 0.52; // deck: about half a metre above grade
     const yR = gAt((RU0 + RU1) / 2, RV1);
-    const gS = gAt(25.5, PV0 - 1.2), nS = Math.max(2, Math.round((yD - gS) / 0.15)), rS = (yD - gS) / nS, runS = 0.34;
+    // Porch steps descend cleanly to the Tower Lawn grade so there is no step cliff at the landing edge.
+    const runS = 0.34;
     const SU0 = uJ + 0.35, SU1 = PU1 - 0.2;                       // porch steps across the front
+    const gFoot = gAt(25.5, PV0 - 2.6);
+    const nS = Math.max(4, Math.min(8, Math.round((yD - gFoot) / 0.16)));
+    const stepFoot = PV0 - (nS - 1) * runS;
+    const gS = Math.max(gAt(SU0, stepFoot), gAt(25.5, stepFoot), gAt(SU1, stepFoot)) + 0.05;
+    const rS = (yD - gS) / nS;
+    const padEnd = stepFoot - 2.2;
+    const gPadEnd = Math.max(gAt(SU0, padEnd), gAt(25.5, padEnd), gAt(SU1, padEnd)) + 0.06;
     const WT = 0.45;                                             // walls rise this far above the walking surface
 
     // One-storey entrance block: white walls, long blue-framed ribbon windows, thin orange-red fascia.
@@ -399,17 +499,17 @@ export default function scienceBuilding({ THREE, building, heightAt, paint, merg
     const gR = gAt(8, vFront - 1);
     {
       const F = frame(P[18], P[19], bump); // east face toward Tower Lawn
-      ribbon(F, F.x(atU(P[18], P[19], -1.2)), F.x(atU(P[18], P[19], 17.8)), gR + 1.45, gR + 2.85);
+      ribbon(F, F.x(atU(P[18], P[19], -1.2)), F.x(atU(P[18], P[19], 17.8)), gR + 1.55, gR + 3.0);
       fascia(F, ONE_H);
     }
     {
       const F = frame(P[17], P[18], bump); // north end
-      ribbon(F, F.xmin + 1.6, F.xmax - 1.6, gR + 1.45, gR + 2.85);
+      ribbon(F, F.xmin + 1.6, F.xmax - 1.6, gR + 1.55, gR + 3.0);
       fascia(F, ONE_H);
     }
     {
       const F = frame(P[16], P[17], bump); // west side of the block's north part (the rest stands against the arm)
-      ribbon(F, F.xmin + 1.2, F.xmax - 1.5, gR + 1.45, gR + 2.85);
+      ribbon(F, F.xmin + 1.2, F.xmax - 1.5, gR + 1.55, gR + 3.0);
       fascia(F, ONE_H);
     }
     {
@@ -420,36 +520,35 @@ export default function scienceBuilding({ THREE, building, heightAt, paint, merg
       F.quad(xc, yD + 1.3, 0.08, 2.5, 0.065, C.ribbon);
       fascia(F, ONE_H);
     }
-    // Pink block: plain stucco, a storefront in the porch, a few vents, orange-red fascia round the top.
-    for (let i = 0; i < pink.length; i++) {
-      const a = pink[i], b = pink[(i + 1) % pink.length];
-      if (a === P[25] || a === K) continue;                      // against the 3-storey arm
-      const F = frame(a, b, pink);
+    // Lower SE pink block: plain stucco, a storefront in the porch, a few vents, orange-red fascia round the top.
+    for (let i = 0; i < pinkLow.length; i++) {
+      const a = pinkLow[i], b = pinkLow[(i + 1) % pinkLow.length];
+      if (a === M || a === J || a === Jb || a === P[25]) continue; // interior joins against core / pinkMid / bump
+      const F = frame(a, b, pinkLow);
       fascia(F, PINK_H);
       if (a === P[20]) {                                         // east face behind the porch and the walkway
         const xs = F.x(atU(P[20], P[21], uJ + 0.9)), xe = F.x(atU(P[20], P[21], PU1 - 1.0));
         ribbon(F, xs, xe, yD + 0.05, yD + 2.75);
         F.quad(F.x(atU(P[20], P[21], 33.8)), yD + 0.9, 1.6, 0.9, 0.03, C.louver);
-        F.quad(F.x(atU(P[20], P[21], 25.5)), PINK_H - 2.2, 2.2, 0.8, 0.03, C.louver);
+        F.quad(F.x(atU(P[20], P[21], 25.5)), PINK_H - 2.0, 2.2, 0.8, 0.03, C.louver);
       }
       if (a === P[23]) {                                         // south face to the garden
         F.quad(F.xmin + F.L * 0.3, 1.6, 1.8, 0.7, 0.03, C.louver);
-        F.quad(F.xmin + F.L * 0.72, 5.4, 1.2, 1.2, 0.03, C.louver);
+        F.quad(F.xmin + F.L * 0.72, 5.2, 1.2, 1.2, 0.03, C.louver);
       }
     }
 
     // Porch: raised floor, canopy with fascia, three square blue columns, steps down to the lawn with handrails.
-    box(uJ + 0.02, PU1, gS - 0.4, yD, PV0, vPink - 0.02, C.deck);
+    box(uJ + 0.02, PU1, gS - 0.6, yD, PV0, vPink - 0.02, C.deck);
     box(uJ + 0.02, PU1 + 0.15, ONE_H - 0.42, ONE_H - 0.06, PV0 - 0.3, vPink - 0.02, C.canopy);
     box(uJ + 0.02, PU1 + 0.22, ONE_H - 0.46, ONE_H - 0.02, PV0 - 0.37, PV0 - 0.3, C.fascia);
     box(PU1 + 0.15, PU1 + 0.22, ONE_H - 0.46, ONE_H - 0.02, PV0 - 0.37, vPink - 0.02, C.fascia);
     const porchCols = [24.0, 26.7, 29.4].map(u => [u, vFront + 0.25]);
     for (const [u, v] of porchCols) box(u - 0.21, u + 0.21, yD - 0.02, ONE_H - 0.42, v - 0.21, v + 0.21, C.porchBlue);
-    for (let k = 1; k < nS; k++) box(SU0, SU1, gS - 0.4, yD - k * rS, PV0 - k * runS, PV0 - (k - 1) * runS, C.concrete);
-    const stepFoot = PV0 - (nS - 1) * runS;
+    for (let k = 1; k < nS; k++) box(SU0, SU1, gPadEnd - 0.6, yD - k * rS, PV0 - k * runS, PV0 - (k - 1) * runS, C.concrete);
     for (const u of [SU0 + 0.12, SU1 - 0.12]) railing([u, PV0 + 0.05], [u, stepFoot - 0.15], yD, gS, 0.9, 3);
-    // Tight grey concrete entry landing pad directly at the porch steps (stays clear of the sculpture & hedges).
-    box(SU0 - 1.4, SU1 + 1.4, gS - 0.55, gS + 0.04, stepFoot - 4.2, stepFoot + 0.2, C.concrete);
+    // Gently sloped concrete entry apron from the foot of the steps down to the plaza grade (no floating cliff).
+    slab(SU0 - 1.2, SU1 + 1.2, padEnd, stepFoot + 0.15, gPadEnd - 0.6, gPadEnd, gS + 0.02, C.concrete);
 
     // Raised walkway from WSQ's door to the porch, side walls with pipe railings, ramp east along WSQ.
     box(PU1, uWsq, gAt(40, -33) - 0.4, yD, BV0, BV1, C.deck);
@@ -506,7 +605,7 @@ export default function scienceBuilding({ THREE, building, heightAt, paint, merg
     east.floorAt = (u, v) => {
       if (u >= uJ && u <= PU1 && v >= PV0 && v <= vPink + 0.05) return yD;              // porch
       if (u > PU1 && u <= uWsq + 0.3 && v >= BV0 - 0.3 && v <= BV1 + 0.35) return yD;    // walkway deck
-      if (u >= SU0 - 1.4 && u <= SU1 + 1.4 && v >= stepFoot - 4.2 && v < stepFoot) return gS + 0.04; // landing pad
+      if (u >= SU0 - 1.2 && u <= SU1 + 1.2 && v >= padEnd && v < stepFoot) return gPadEnd + (gS + 0.02 - gPadEnd) * (v - padEnd) / (stepFoot - padEnd);
       if (u >= SU0 && u <= SU1 && v < PV0 && v >= stepFoot) return yD - Math.ceil((PV0 - v) / runS) * rS;
       if (u >= RU0 - 0.3 && u <= RU1 + 0.3 && v < BV0 - 0.3 && v >= RV1) return yR + (yD - yR) * (v - RV1) / (BV0 - RV1);
       return -Infinity;
@@ -517,10 +616,13 @@ export default function scienceBuilding({ THREE, building, heightAt, paint, merg
   // ---- The pedestrian passage through the north end ----------------------------------------------------------------
   {
     const vW = Math.max(B1[1], B2[1]), vE = Math.min(E1[1], E2[1]);
-    const w = uS - uN;
+    const w = uS - uN, uMid = (uN + uS) / 2;
     box(uN, uS, PASS_Y - 0.03, PASS_Y - 0.01, vE - 0.02, vW + 0.02, C.soffit);   // ceiling
-    box(uN, uS, -0.6, FLOOR_Y, vE + 2.0, vW, C.floor);                        // raised floor
-    for (let k = 0; k < 6; k++) box(uN, uS, -0.6, FLOOR_Y * (6 - k) / 7, vE + 2.0 - (k + 1) * 0.34, vE + 2.0 - k * 0.34, C.concrete); // steps down, campus side
+    box(uN, uS, BASE_Y, FLOOR_Y, vE + 2.0, vW, C.floor);                         // raised floor
+    // Campus-side steps descend smoothly from FLOOR_Y to the campus terrace height.
+    const gE = Math.min(FLOOR_Y - 0.2, gAt(uMid, vE - 0.2));
+    const nE = Math.max(4, Math.round((FLOOR_Y - gE) / 0.16)), campusRun = 0.34, eRise = (FLOOR_Y - gE) / nE;
+    for (let k = 0; k < nE; k++) box(uN, uS, BASE_Y, FLOOR_Y - (k + 1) * eRise, vE + 2.0 - (k + 1) * campusRun, vE + 2.0 - k * campusRun, C.concrete);
     // Inside walls: brick wainscot and doors on both sides.
     for (const [uw, s] of [[uN, 1], [uS, -1]]) {
       box(uw, uw + s * 0.05, FLOOR_Y, FLOOR_Y + 1.0, vE + 2.0, vW - 0.3, C.brick);
@@ -535,32 +637,34 @@ export default function scienceBuilding({ THREE, building, heightAt, paint, merg
       col(uN + w * f, (vW + vE) / 2 + 1.0, C.colDark);
       col(uN + w * f, vE + 2.4, C.colDark);
     }
-    // Wide steps up from the 4th St sidewalk.
-    const sU0 = uN + 0.35, sU1 = uS - 0.35, N = 8, rise = FLOOR_Y / N, run = 0.38;
-    for (let i = 1; i <= N; i++) box(sU0, sU1, -0.4, i * rise, vW - 0.2, vW + (N - i + 1) * run, C.concrete);
-    const runOut = N * run;
-    box(uN - 1.2, uS + 1.4, -0.55, 0.05, vW - 0.4, vW + runOut + 1.4, C.paver);
+    // Wide steps up from the 4th St sidewalk, seated on the actual sidewalk grade gW (eliminates the 0.59 m drop).
+    const sU0 = uN + 0.35, sU1 = uS - 0.35, N = 10, run = 0.36, runOut = N * run;
+    const gW = gAt(uMid, vW + runOut + 0.5);
+    const rise = (FLOOR_Y - gW) / N;
+    for (let i = 1; i <= N; i++) box(sU0, sU1, gW - 0.5, gW + i * rise, vW - 0.2, vW + (N - i + 1) * run, C.concrete);
+    box(uN - 1.2, uS + 1.4, gW - 0.55, gW + 0.04, vW - 0.4, vW + runOut + 1.4, C.paver);
     for (const f of [0.18, 0.5, 0.82]) { // handrails: posts and a sloped rail
       const u = sU0 + (sU1 - sU0) * f;
-      for (const t of [0.15, 0.95]) { const v = vW + runOut * (1 - t), y = FLOOR_Y * t; box(u - 0.03, u + 0.03, y, y + 0.95, v - 0.03, v + 0.03, C.rail); }
-      const g = new THREE.BoxGeometry(0.05, 0.05, Math.hypot(runOut * 0.8, FLOOR_Y * 0.8));
-      g.rotateX(Math.atan2(FLOOR_Y * 0.8, runOut * 0.8)).translate(u, FLOOR_Y * 0.55 + 0.93, vW + runOut * 0.45);
+      for (const t of [0.12, 0.95]) { const v = vW + runOut * (1 - t), y = gW + (FLOOR_Y - gW) * t; box(u - 0.03, u + 0.03, y, y + 0.95, v - 0.03, v + 0.03, C.rail); }
+      const dy = (FLOOR_Y - gW) * 0.83, dv = runOut * 0.83;
+      const g = new THREE.BoxGeometry(0.05, 0.05, Math.hypot(dv, dy));
+      g.rotateX(Math.atan2(dy, dv)).translate(u, gW + (FLOOR_Y - gW) * 0.535 + 0.93, vW + runOut * 0.465);
       push(g, C.rail);
     }
-    // Red-brick cheek walls and planters framing the stairs.
-    box(uN - 0.35, sU0, -0.4, FLOOR_Y + 1.0, vW - 0.1, vW + 1.6, C.brick);
-    box(uN - 0.35, sU0, -0.4, FLOOR_Y + 0.2, vW + 1.6, vW + runOut + 0.25, C.brick);
+    // Red-brick cheek walls and planters framing the stairs (seated below grade).
+    box(uN - 0.35, sU0, gW - 0.6, FLOOR_Y + 1.0, vW - 0.1, vW + 1.6, C.brick);
+    box(uN - 0.35, sU0, gW - 0.6, FLOOR_Y + 0.15, vW + 1.6, vW + runOut + 0.25, C.brick);
     box(uN - 0.4, sU0 + 0.05, FLOOR_Y + 1.0, FLOOR_Y + 1.08, vW - 0.1, vW + 1.65, C.brickCap);
-    box(uN - 4.2, uN - 0.35, -0.4, 1.9, vW + 0.2, vW + 1.4, C.brick);           // tall brick planter wall, north
+    box(uN - 4.2, uN - 0.35, gW - 0.6, 1.9, vW + 0.2, vW + 1.4, C.brick);        // tall brick planter wall, north
     box(uN - 4.25, uN - 0.3, 1.9, 1.98, vW + 0.15, vW + 1.45, C.brickCap);
-    box(sU1, uS + 1.7, -0.4, 1.05, vW - 0.1, vW + 1.5, C.brick);                // low brick planter, south
+    box(sU1, uS + 1.7, gW - 0.6, 1.05, vW - 0.1, vW + 1.5, C.brick);             // low brick planter, south
     box(sU1 - 0.05, uS + 1.75, 1.05, 1.12, vW - 0.12, vW + 1.55, C.brickCap);
 
     // Walkable passage: collide with the two pieces on either side of it (the blue block goes back on the south
     // piece) and with each column, stand on the steps and the raised floor, and keep the camera under the passage ceiling.
     const south = southPiece.slice();
     south.splice(south.indexOf(P[6]), 0, P[3], P[4], P[5]);
-    const stepsOut = vW + N * run, campusRun = 0.34, campusFoot = vE + 2.0 - 6 * campusRun;
+    const stepsOut = vW + runOut, campusFoot = vE + 2.0 - nE * campusRun;
     walk = {
       collide: [northPiece, south, ...cols.map(([u, v]) => Array.from({ length: 8 }, (_, k) =>
         [u + 0.32 * Math.cos(k * Math.PI / 4), v + 0.32 * Math.sin(k * Math.PI / 4)])), ...east.collide].map(r => r.map(toXZ)),
@@ -568,11 +672,11 @@ export default function scienceBuilding({ THREE, building, heightAt, paint, merg
         const [u, v] = toUV([x, z]);
         const e = east.floorAt(u, v);
         if (e > -Infinity) return y0 + e;
-        if (v > vW && u > uN - 1.2 && u < uS + 1.4 && (v > stepsOut || u < uN - 0.35 || u > uS) && v < stepsOut + 1.4) return y0 + 0.05; // brick base
+        if (v > vW && u > uN - 1.2 && u < uS + 1.4 && (v > stepsOut || u < uN - 0.35 || u > uS) && v < stepsOut + 1.4) return y0 + gW + 0.04;
         if (u < uN || u > uS || v > stepsOut || v < campusFoot) return -Infinity;
-        if (v > vW) return u < sU0 || u > sU1 ? -Infinity : y0 + Math.min(N, N - Math.floor((v - vW) / run)) * rise;
+        if (v > vW) return u < sU0 || u > sU1 ? -Infinity : y0 + gW + Math.min(N, N - Math.floor((v - vW) / run)) * rise;
         if (v >= vE + 2.0) return y0 + FLOOR_Y;
-        return y0 + FLOOR_Y * (6 - Math.min(5, Math.floor((vE + 2.0 - v) / campusRun))) / 7;
+        return y0 + FLOOR_Y - (Math.min(nE - 1, Math.floor((vE + 2.0 - v) / campusRun)) + 1) * eRise;
       },
       roofed(x, y, z) {
         const [u, v] = toUV([x, z]);
