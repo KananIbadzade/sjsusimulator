@@ -5,6 +5,8 @@
 // ground-02.jpg (diamond base band), ground-03.jpg and ground-facade.jpg (east front), ground-01.jpg (west end).
 // Sizes come only from the baked footprint and h (10.6 m); photos give proportions. One merged mesh, 1 draw call.
 
+import { walkKit } from './walk_kit.js';
+
 export default function dwightBentelHall({ THREE, building, palette, paint, mergeGeometries, material }) {
   const [x0, z0, x1, z1] = building.box;
   const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, y0 = building.base;
@@ -221,6 +223,7 @@ export default function dwightBentelHall({ THREE, building, palette, paint, merg
   }
 
   // 5. Brick arch entry (ground-arch.jpg + overhead): a projecting brick portal with brick reveals and stone imposts.
+  const walk = walkKit();
   const LAND = 0.6;                         // landing / threshold height above the pad
   {
     const e = E(18), r = 1.3, R = 2.4, ys = LAND + 2.2, D = 0.55, N = 10;
@@ -239,31 +242,38 @@ export default function dwightBentelHall({ THREE, building, palette, paint, merg
     for (const sg of [-1, 1]) ebox(e, archS + sg * (r + 0.58) - 0.64, archS + sg * (r + 0.58) + 0.64, ys - 0.42, ys, 0.2, D + 0.1, C.trim);
     // Brick piers carrying the arch down to the ground below the landing.
     ebox(e, archS - R, archS + R, -0.3, LAND - 0.02, 0, D, C.brick);
+    for (const sg of [-1, 1]) walk.wall(ARCH_U + sg * r, ARCH_U + sg * R, V(18), V(18) + D, -0.3, ys);
   }
   // Walkway from the arch to the front path (overhead): steps on the west lane, ramp on the east lane,
   // low stucco walls with brick caps, brick piers with stone caps at the front ends.
   {
     const vF = V(18), vEnd = vF + 7.0, uW = ARCH_U - 2.8, uE = ARCH_U + 2.8, uMid = ARCH_U - 0.1;
     box(uW + 0.02, uE - 0.02, -0.5, LAND, vF - 0.1, vF + 1.6, C.paving);                 // landing at the arch
+    walk.box(uW, uE, vF - 0.1, vF + 1.6, -0.5, LAND);
+    // Both lanes come out just above the lawn, which lies higher than the pad at the arch.
+    const nS = 4, END = 0.23, fall = LAND - END;
     // West lane: four broad garden steps.
-    const nS = 4;
     for (let k = 0; k < nS; k++) {
       const vA = vF + 1.6 + k * (vEnd - vF - 1.6) / nS, vB2 = vF + 1.6 + (k + 1) * (vEnd - vF - 1.6) / nS;
-      box(uW + 0.3, uMid - 0.1, -0.5, LAND - (k + 1) * LAND / (nS + 1), vA, vB2, C.steps);
+      box(uW + 0.3, uMid - 0.1, -0.5, LAND - (k + 1) * fall / (nS + 1), vA, vB2, C.steps);
+      walk.box(uW + 0.3, uMid - 0.1, vA, vB2, -0.5, LAND - (k + 1) * fall / (nS + 1));
     }
     // East lane: a straight ramp down to the path.
-    const len = vEnd - vF - 1.6, ang = Math.atan2(LAND, len), thick = 0.3;
-    const rg = new THREE.BoxGeometry(uE - 0.3 - uMid - 0.1, thick, Math.hypot(len, LAND));
-    rg.rotateX(ang).translate((uMid + 0.1 + uE - 0.3) / 2, LAND / 2 - thick / 2 * Math.cos(ang), vF + 1.6 + len / 2);
+    const len = vEnd - vF - 1.6, ang = Math.atan2(fall, len), thick = 0.3;
+    const rg = new THREE.BoxGeometry(uE - 0.3 - uMid - 0.1, thick, Math.hypot(len, fall));
+    rg.rotateX(ang).translate((uMid + 0.1 + uE - 0.3) / 2, (LAND + END) / 2 - thick / 2 * Math.cos(ang), vF + 1.6 + len / 2);
     push(rg, C.paving);
     box(uMid + 0.1, uE - 0.3, -0.5, 0.02, vF + 1.6, vEnd, C.paving);
+    walk.ramp(uMid + 0.1, uE - 0.3, vF + 1.6, vEnd, LAND, END, 'v');
     // Low walls and caps.
     for (const [ua, ub] of [[uW, uW + 0.3], [uMid - 0.1, uMid + 0.1], [uE - 0.3, uE]]) {
       box(ua, ub, -0.3, LAND + 0.75, vF - 0.05, vEnd - 0.35, C.wall);
+      walk.wall(ua, ub, vF - 0.05, vEnd - 0.35, -0.5, LAND + 0.85);
       box(ua - 0.04, ub + 0.04, LAND + 0.75, LAND + 0.85, vF - 0.05, vEnd - 0.35, C.brick);
     }
     for (const uc of [uW + 0.15, uE - 0.15]) {
       box(uc - 0.3, uc + 0.3, -0.3, LAND + 1.0, vEnd - 0.6, vEnd, C.brick);
+      walk.wall(uc - 0.3, uc + 0.3, vEnd - 0.6, vEnd, -0.5, LAND + 1.16);
       box(uc - 0.36, uc + 0.36, LAND + 1.0, LAND + 1.16, vEnd - 0.66, vEnd + 0.06, C.trim);
     }
   }
@@ -272,11 +282,14 @@ export default function dwightBentelHall({ THREE, building, palette, paint, merg
   {
     const uA = U(8), uB = U(7), vA = V(7), vB = Math.max(V(6), V(9)) + 0.5, T = 0.6, sA = 17.6, sB = 21.2;
     box(uA + 0.02, uB - 0.02, -0.5, T, vA - 0.1, vB, C.paving);
+    walk.box(uA, uB, vA - 0.1, vB, -0.5, T);
     for (const [ua, ub] of [[uA + 0.02, sA], [sB, uB - 0.02]]) {
       box(ua, ub, T, T + 0.85, vB - 0.3, vB, C.wall);
+      walk.wall(ua, ub, vB - 0.3, vB, -0.5, T + 0.95);
       box(ua - 0.03, ub + 0.03, T + 0.85, T + 0.95, vB - 0.33, vB + 0.03, C.brick);
     }
     for (let k = 0; k < 3; k++) box(sA, sB, -0.5, T - (k + 1) * T / 4, vB + 0.4 * k, vB + 0.4 * (k + 1), C.steps);
+    walk.ramp(sA, sB, vB, vB + 1.2, T * 0.75, 0, 'v', { rise: T / 4 });
   }
 
   // 7. Roofs. A frustum over a rectangle: tile slopes (with eave overhang) or plain stucco walls per side,
@@ -392,5 +405,6 @@ export default function dwightBentelHall({ THREE, building, palette, paint, merg
   const mesh = new THREE.Mesh(geo, material);
   mesh.position.set(cx, y0, cz);
   mesh.rotation.y = -theta;
+  walk.install(mesh);
   return mesh;
 }

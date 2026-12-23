@@ -33,6 +33,8 @@
 //   12 m wide SPXC breezeway tunnel (u in [-85.2, -73.2], centered on OSM path[4037] at u = -79.5) 100% walkable
 //   with >= 4.5 m clear corridor between the two column rows.
 // - One merged vertex-coloured mesh sharing solidMaterial(true): 1 draw call.
+import { walkKit } from './walk_kit.js';
+
 export default function spartanComplex({ THREE, building, heightAt, palette, paint, mergeGeometries, material }) {
   const outerRing = building.rings[0];
   const innerRing = building.rings[1] || null;
@@ -316,6 +318,7 @@ export default function spartanComplex({ THREE, building, heightAt, palette, pai
 
   // ---- Key Elevations & Tunnel Coordinates (verified against OSM r7974256 & path[4037]) --------------------------
   const Y_SINK = -0.85;       // sink all foundations cleanly below lowest NE terrain (-0.45 m)
+  const porch = walkKit();
   const FLOOR_Y = 0.14;       // SPXC tunnel paved floor (cleanly above terrain +0.04..+0.06 m)
   const TUNNEL_H = 4.30;      // clear SPXC breezeway ceiling soffit
   const BRIDGE_H = 10.60;     // SPXC tunnel bridge roof parapet
@@ -882,6 +885,14 @@ export default function spartanComplex({ THREE, building, heightAt, palette, pai
     for (const su of [pU1 + 1.2, pU1 + 2.6, pU1 + 3.9]) {
       push(new THREE.IcosahedronGeometry(0.58, 0).scale(1.15, 0.78, 1.0).translate(su, 0.92, -29.2), C.hedge);
     }
+    // Walking: porch, cascading steps and the side walk; piers, curbs, planter and handrails block.
+    porch.box(pU0 - 0.3, pU1 + 0.3, -29.8, vWall + 0.1, Y_SINK, 0.16);
+    for (let s = 0; s < 3; s++) porch.box(uC - 3.55 - s * 0.45, uC + 3.55 + s * 0.45, -30.35 - s * 0.52, -29.75, Y_SINK, 0.03 - s * 0.16);
+    porch.box(55.8, 63.6, -29.55, -27.85, Y_SINK, 0.12);
+    for (const [a, b] of [[pU0, pU0 + 1.15], [uC - 0.36, uC + 0.36], [pU1 - 1.15, pU1]]) porch.wall(a, b, vPort, vWall, Y_SINK, 4.45);
+    porch.wall(55.8, 64.2, -29.72, -29.48, Y_SINK, 1.02);
+    porch.wall(pU1 + 0.1, pU1 + 4.8, -30.5, -28.0, Y_SINK, 0.62);
+    for (const hu of [uC - 1.35, uC + 1.35]) porch.wall(hu - 0.035, hu + 0.035, -31.5, -29.4, Y_SINK, 0.69);
     // Slim silver steel pipe handrails along steps & ADA ramp
     box(55.8, 64.2, 0.95, 1.02, -29.60, -29.52, C.railSilver);
     for (let ru = 56.0; ru <= 64.0; ru += 2.0) box(ru - 0.035, ru + 0.035, 0.12, 1.0, -29.60, -29.52, C.railSilver);
@@ -1054,6 +1065,7 @@ export default function spartanComplex({ THREE, building, heightAt, palette, pai
     mesh.rotation.y = -T;
     mesh.position.set(cx, y0, cz);
     if (walk) Object.assign(mesh.userData, walk);
+    porch.install(mesh);
     return mesh;
   }
 }

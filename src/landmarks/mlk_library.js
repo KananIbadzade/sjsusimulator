@@ -15,6 +15,8 @@
 // - Three 4-story street-grid podium volumes (NW open 2-story corner portal at 4th & San Fernando, San Fernando NE wing,
 //   and 4th St SW wing) with deeply recessed paired/single punched windows on levels 3-4.
 // - Stepped, light-capped rooftop mechanical penthouse and crisp parapet coping.
+import { walkKit } from './walk_kit.js';
+
 export default function mlkLibrary({ THREE, building, heightAt, paint, mergeGeometries, material }) {
   const [x0, z0, x1, z1] = building.box;
   const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
@@ -905,12 +907,26 @@ export default function mlkLibrary({ THREE, building, heightAt, paint, mergeGeom
 
   // Portal ceiling soffit + stepped civic granite stairs with low concrete cheek walls (ground-12, ground-14)
   extrudePoly(nwUpperPoly, H_PORTAL - 0.20, H_PORTAL + 0.02, C.precastDark);
+  // A low first step in front (the walk lies 0.6 m below the second one); the top step runs back to the lobby glass.
+  edgeBox(P[0], P[1], 1.5, sfL - 3.0, -0.25, 0.42, 1.2, 1.6, C.plinth);
   edgeBox(P[0], P[1], 1.5, sfL - 3.0, 0.35, 0.72, -1.8, 1.2, C.plinth);
-  edgeBox(P[0], P[1], 2.2, sfL - 3.4, 0.72, 1.08, -2.5, 0.3, C.plinth);
+  edgeBox(P[0], P[1], 2.2, sfL - 3.4, 0.72, 1.08, -insetLobby - 0.05, 0.3, C.plinth);
   edgeBox(P[0], P[1], sfL - 3.6, sfL - 3.1, 0.35, 1.45, -1.0, 1.3, C.precast);
+  edgeBox(P[18], P[0], 2.8, f4L - 1.5, -0.25, 0.42, 1.2, 1.6, C.plinth);
   edgeBox(P[18], P[0], 2.8, f4L - 1.5, 0.35, 0.72, -1.8, 1.2, C.plinth);
-  edgeBox(P[18], P[0], 3.2, f4L - 2.2, 0.72, 1.08, -2.5, 0.3, C.plinth);
+  edgeBox(P[18], P[0], 3.2, f4L - 2.2, 0.72, 1.08, -insetLobby - 0.05, 0.3, C.plinth);
   edgeBox(P[18], P[0], 2.6, 3.1, 0.35, 1.45, -1.0, 1.3, C.precast);
+  // Walking under the portal, from corner P[0]: u along San Fernando Street, v along 4th Street, both into the building.
+  const portal = walkKit();
+  for (const [d0, d1, a, b, y] of [[-1.6, 1.8, 0, 0, 0.42], [-1.2, 1.8, 0, 0, 0.72], [-0.3, insetLobby, 0.7, 0.4, 1.08]]) {
+    portal.box(1.5 + a, sfL - 3.0 - b, d0, d1, -0.8, y);
+    portal.box(d0, d1, 1.5 + a, f4L - 2.8 - b, -0.8, y);
+  }
+  portal.wall(0, pierS, 0, pierS, -0.8, H_PORTAL);
+  portal.wall(sfL - 3.6, sfL, 0, 5.2, -0.8, H_PORTAL);
+  portal.wall(0, 5.2, f4L - 3.2, f4L, -0.8, H_PORTAL);
+  portal.wall(sfL - 3.6, sfL - 3.1, -1.3, 1.0, -0.8, 1.45);
+  portal.wall(-1.3, 1.0, f4L - 3.1, f4L - 2.6, -0.8, 1.45);
 
   // =========================================================================
   // 7. SAN FERNANDO NE 4-STORY EXTENSION (Vertices 3 -> 4 -> 5, 19.6 m LiDAR; ground-11, ground-12 far left)
@@ -1139,7 +1155,9 @@ export default function mlkLibrary({ THREE, building, heightAt, paint, mergeGeom
   // 2) Detached monumental grey support pier at P[9]
   // 3) Slim walled bamboo planter (d = 7.4..9.4, keeping the 7.4 m south walkway clear)
   const toWorld = ([x, z]) => [x + cx, z + cz];
-  const buildingRing = plinthPoly.map(toWorld);
+  const fromPortal = (u, v) => [P[0][0] + sfx * u + f4x * v, P[0][1] + sfz * u + f4z * v];
+  const buildingRing = [[0, f4L - 3.2], [insetLobby, f4L - 3.2], [insetLobby, insetLobby], [sfL - 3.6, insetLobby], [sfL - 3.6, 0]] // open corner portal
+    .map(p => fromPortal(...p)).concat(plinthPoly.slice(1)).map(toWorld);
   const pierRing = pierBasePts.map(toWorld);
   const bedRing = [
     [bed.u0 - 0.05, bed.d0],
@@ -1158,5 +1176,9 @@ export default function mlkLibrary({ THREE, building, heightAt, paint, mergeGeom
     const dOut910 = (lx - P[9][0]) * n910x + (lz - P[9][1]) * n910z;
     return dOut910 <= (y < y0 + 5.9 ? 2.25 : 0.2);
   };
+  portal.install(mesh, {
+    uv: (x, z) => { const a = x - cx - P[0][0], b = z - cz - P[0][1]; return [a * sfx + b * sfz, a * f4x + b * f4z]; },
+    xz: (u, v) => toWorld(fromPortal(u, v)),
+  });
   return mesh;
 }

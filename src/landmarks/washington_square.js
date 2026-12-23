@@ -10,6 +10,8 @@
 //   lanterns, carved "NATURAL SCIENCES" frieze & scrolled corbels, pierced stonework Juliet balcony, paired arched 2nd-floor
 //   windows in a red-brick arch with subtle curved tile accent, brick/concrete steps with stepped cheek walls & loop handrails,
 //   and the freestanding red-brick "WASHINGTON SQUARE HALL" monument sign.
+import { walkKit } from './walk_kit.js';
+
 export default function washingtonSquare({ THREE, building, palette, paint, mergeGeometries, material }) {
   const outer = building.rings[0];
   const [x0, z0, x1, z1] = building.box;
@@ -158,6 +160,7 @@ export default function washingtonSquare({ THREE, building, palette, paint, merg
   // 1. EXACT FOOTPRINT VOLUMES (w25774768 17-vertex local plan + 2020 LiDAR)
   // =========================================================================
   const Y_FOOT = -0.85;   // sunk below ground pad so nothing floats on slopes
+  const walk = walkKit(), q = (building.h || 12.14) / 12.14;
   const Y_PLINTH = 1.58;  // red-brick water-table top (sills sit directly on its stone coping!)
   const Y_SILL1 = 1.72;   // top of stone water-table coping / bottom of 1st-floor windows
   const Y_BELT = 5.45;    // horizontal string course between 1st & 2nd stories
@@ -663,8 +666,8 @@ export default function washingtonSquare({ THREE, building, palette, paint, merg
     }
     // Middle landing (u = UP - 2.21 .. UP - 2.95, y = 0.45)
     box(UP - 2.95, UP - 2.21, Y_FOOT, 0.45, VP - 2.24, VP + 2.24, C.concrete);
-    // 4 concrete risers descending from y = 0.45 down to entry walk level (y = -0.03)
-    for (let s = 0; s < 4; s++) {
+    // 7 concrete risers descending from y = 0.45 down to the entry walk (y = -0.5)
+    for (let s = 0; s < 7; s++) {
       const su = UP - 2.95 - (s + 1) * 0.36;
       const sy = 0.45 - (s + 1) * 0.12;
       box(su, UP - 2.95, Y_FOOT, sy, VP - 2.24, VP + 2.24, s % 2 ? C.concrete : C.concreteTop);
@@ -699,6 +702,19 @@ export default function washingtonSquare({ THREE, building, palette, paint, merg
       beam([UP - 4.35, 0.86, vr], [UP - 4.71, 0.86, vr], rT, rT, C.iron);
       beam([UP - 4.35, 0.48, vr], [UP - 4.71, 0.48, vr], 0.032, 0.032, C.iron);
     }
+
+    // Walking: landing in the arch, brick flight, middle landing, concrete flight; brick flanks, cheeks and handrails block.
+    // Heights are scaled like the geometry at the end.
+    walk.box(UP - 0.85, UF + 0.1, VP - 2.18, VP + 2.18, Y_FOOT, 1.05 * q);
+    walk.ramp(UP - 2.21, UP - 0.85, VP - 2.18, VP + 2.18, 0.30 * q, 0.90 * q, 'u', { rise: 0.15 * q });
+    walk.box(UP - 2.95, UP - 2.21, VP - 2.24, VP + 2.24, Y_FOOT, 0.45 * q);
+    walk.ramp(UP - 5.47, UP - 2.95, VP - 2.24, VP + 2.24, -0.51 * q, 0.33 * q, 'u', { rise: 0.12 * q });
+    for (const sgn of [-1, 1]) {
+      walk.wall(UP - 0.06, UF + 0.05, VP + sgn * ARCH_R, VP + sgn * 4.24, Y_FOOT, 5);
+      walk.wall(UP - 0.94, UP, VP + sgn * 2.16, VP + sgn * 2.54, Y_FOOT, 1.13);
+      walk.wall(UP - 5.91, UP - 2.14, VP + sgn * 2.22, VP + sgn * 2.54, Y_FOOT, 0.59);
+    }
+    for (const vr of [VP - 1.92, VP, VP + 1.92]) walk.wall(UP - 4.74, UP - 0.04, vr - 0.03, vr + 0.03, Y_FOOT, 1.94);
 
     // (4h) Freestanding Low Brick Monument Sign Wall ("WASHINGTON SQUARE HALL") & brick garden wall (ground-signed-entry.jpg!)
     //      All-brick cap (NO overhanging beige slab), dark bronze plaque with subtle light lettering highlight!
@@ -792,6 +808,8 @@ export default function washingtonSquare({ THREE, building, palette, paint, merg
         wallQuad('S', VS + 0.15, wu - 0.80, wu + 0.80, 3.36, 3.75, C.doorGlass);
         box(wu - 1.45, wu + 1.45, Y_FOOT, 0.52, VS, VS + 0.95, C.brick);
         box(wu - 1.65, wu + 1.65, Y_FOOT, 0.24, VS + 0.95, VS + 1.55, C.concrete);
+        walk.box(wu - 1.45, wu + 1.45, VS, VS + 0.95, Y_FOOT, 0.52 * q);
+        walk.box(wu - 1.65, wu + 1.65, VS + 0.95, VS + 1.55, Y_FOOT, 0.24 * q);
       } else {
         addWindow('S', VS, wu, Y_SILL1, 4.68, 1.68, { sill: false });
       }
@@ -833,5 +851,6 @@ export default function washingtonSquare({ THREE, building, palette, paint, merg
   const mesh = new THREE.Mesh(geo, material);
   mesh.position.set(cx, y0, cz);
   mesh.rotation.y = -axisAng;
+  walk.install(mesh);
   return mesh;
 }

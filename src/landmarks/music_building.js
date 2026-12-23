@@ -22,6 +22,7 @@
 //
 // Inferred (not directly seen in a ground photo): exact fretwork bar dimensions, rail post count,
 // north end and east courtyard window rhythms of MUS, and east/north facade openings of Music Annex.
+import { walkKit } from './walk_kit.js';
 import { addBlockText } from './garage_kit.js';
 
 const DEFAULT_MUSIC_RING = [
@@ -299,6 +300,9 @@ function makeBuilder({ THREE, ox, oz, y0, heightAt, paint, mergeGeometries, mate
     }
   };
 
+  const walk = walkKit(); // steps, landings and handrails at the entrances
+  const solid = (a, b, s0, s1, d0, d1, yA, yB) =>
+    walk.prism([[s0, d0], [s1, d0], [s1, d1], [s0, d1]].map(([s, d]) => edgePt(a, b, s, d)), yA, yB);
   const addCanopyEntrance = (a, b, sCenter, opts) => {
     const {
       alcoveW = 3.5,
@@ -360,11 +364,13 @@ function makeBuilder({ THREE, ox, oz, y0, heightAt, paint, mergeGeometries, mate
     const landW0 = s0 - 0.22, landW1 = s1 + 0.22;
     const baseFoot = Math.min(-0.45, gLocal - 0.25);
     edgeBox(a, b, landW0, landW1, baseFoot, landingY, 0.01, landingD, concreteCol);
+    solid(a, b, landW0, landW1, 0, landingD, baseFoot, landingY);
     const tread = 0.36;
     const riser = Math.max(0.11, (landingY - gLocal) / Math.max(1, steps));
     for (let k = 1; k <= steps; k++) {
       const sy = Math.max(gLocal + 0.03, landingY - k * riser);
       edgeBox(a, b, landW0, landW1, baseFoot, sy, landingD + (k - 1) * tread, landingD + k * tread, concreteCol);
+      solid(a, b, landW0, landW1, landingD + (k - 1) * tread, landingD + k * tread, baseFoot, sy);
     }
     edgeBox(a, b, landW0 - 0.15, landW0, baseFoot, landingY + 0.08, 0.01, landingD + steps * tread, concreteDark);
     edgeBox(a, b, landW1, landW1 + 0.15, baseFoot, landingY + 0.08, 0.01, landingD + steps * tread, concreteDark);
@@ -373,6 +379,7 @@ function makeBuilder({ THREE, ox, oz, y0, heightAt, paint, mergeGeometries, mate
       const dEnd = landingD + steps * tread - 0.08;
       const yEnd = Math.max(gLocal + 0.04, landingY - steps * riser);
       for (const sRail of [landW0 + 0.12, landW1 - 0.12]) {
+        solid(a, b, sRail - 0.03, sRail + 0.03, landingD - 0.10, dEnd, baseFoot, landingY + 0.93);
         const [uTop, vTop] = edgePt(a, b, sRail, landingD - 0.10);
         const [uBot, vBot] = edgePt(a, b, sRail, dEnd);
         tube(uTop, landingY, vTop, uTop, landingY + 0.90, vTop, 0.025, 6, trimCol);
@@ -402,7 +409,7 @@ function makeBuilder({ THREE, ox, oz, y0, heightAt, paint, mergeGeometries, mate
 
   return {
     toUV, toXZ, gy, push, box, edgeBox, edgePt, tube, prismUV, hipRoof, ringBand,
-    addFlatCap, addSolarArray, addWindowBand, addCanopyEntrance, finalize,
+    addFlatCap, addSolarArray, addWindowBand, addCanopyEntrance, finalize, walk,
   };
 }
 
@@ -913,6 +920,7 @@ export default function musicBuilding({ THREE, building, heightAt, palette, pain
   const mesh = B.finalize(outerW);
   mesh.userData.collide.push(...barriers);
   mesh.userData.floorAt = entryFloor;
+  B.walk.install(mesh);
   return mesh;
 }
 
