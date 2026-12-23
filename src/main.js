@@ -20,6 +20,8 @@ import { buildCampusDocks } from './vehicles.js';
 import { createPetitioners, createSquirrels } from './campus_life.js';
 import { buildStreetProps } from './street_props.js';
 import { createSeats } from './seats.js';
+import { createCrowd } from './crowd.js';
+import { createStudents } from './students.js';
 import { createMinimap } from './minimap.js';
 import { createLanding } from './landing.js';
 import { installDebug } from './debug.js';
@@ -156,6 +158,9 @@ export async function main() {
   };
   const floorAt = streets ? (x, z, y) => Math.max(landmarks.floorAt(x, z, y), heightAt(x, z) + streets.lift(x, z)) : landmarks.floorAt;
   const resolveCollision = (pos, r) => { landmarks.resolveCollision?.(pos, r); signs?.resolveCollision(pos, r); };
+  const crowd = seats ? createCrowd({ max: 24 }) : null;
+  const students = crowd ? createStudents({ crowd, seats, floor: (x, z) => Math.max(standing(x, z), heightAt(x, z) + streets.lift(x, z)) }) : null;
+  if (crowd) scene.add(crowd.group);
   const showSeat = near => { // near: 'near' a free place, 'sit' while sitting, null otherwise
     const text = near === 'sit' ? 'Stand up' : 'Sit down';
     $('sit').hidden = $('seat-hint').hidden = !near;
@@ -163,7 +168,7 @@ export async function main() {
     $('seat-hint').textContent = `C  ${text}`;
   };
   const player = createPlayer({ camera, dom: canvas, heightAt, buildings, docks, seats, onMode: syncModeUI, onSeat: showSeat, playing,
-    floorAt, ceilAt: landmarks.ceilAt, roofed: landmarks.roofed, resolveCollision });
+    floorAt, ceilAt: landmarks.ceilAt, roofed: landmarks.roofed, resolveCollision: (pos, r) => { resolveCollision(pos, r); students?.resolveCollision(pos, r); } });
   scene.add(player.rig);
   modeBtns.forEach(b => b.addEventListener('click', () => player.setMode(b.dataset.mode)));
   syncModeUI('foot');
@@ -217,14 +222,15 @@ export async function main() {
       minimap.update(player.pos, player.state.camYaw);
     }
     props?.update();
+    students?.update(dt, students.clock(), player.pos, touch || quality.state().tier === 'low');
     const fc = getFreeCam();
     if (fc) { camera.position.set(...fc.pos); camera.lookAt(...fc.at); }
-    sky.update(camera.position); trees.update(camera.position); paths?.update(camera.position); streets?.update(camera.position); grass?.update(camera.position);
+    crowd?.update(dt, camera.position); sky.update(camera.position); trees.update(camera.position); paths?.update(camera.position); streets?.update(camera.position); grass?.update(camera.position);
     renderer.render(scene, camera);
   };
   const info = { name, buildings: buildings.stats, landmarks: landmarks.stats, trees: trees.stats, paths: paths?.stats, grass: grass?.stats };
   frame(0);
-  getFreeCam = installDebug({ renderer, scene, buildings, frame, player, heightAt, info, minimap, play: ui.play, quality }) || getFreeCam;
+  getFreeCam = installDebug({ renderer, scene, buildings, frame, player, heightAt, info, minimap, play: ui.play, quality, students }) || getFreeCam;
 
   let last = performance.now();
   renderer.setAnimationLoop(t => {
