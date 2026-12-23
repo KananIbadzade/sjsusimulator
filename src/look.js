@@ -137,7 +137,7 @@ export function setHour(hour) {
 // sky that a point sees: openSky() reads it from the picture of above.js.
 export const LIGHT = /* glsl */`
 uniform vec3 uSunDir, uSunTint, uShadeMul, uBounce;
-uniform float uNight, uShadow, uShadowNearT, uShadowFarT, uShadowMoveT;
+uniform float uDetail, uNight, uShadow, uShadowNearT, uShadowFarT, uShadowMoveT;
 uniform highp sampler2DShadow uShadowNear, uShadowFar, uShadowMove;
 uniform mat4 uShadowNearM, uShadowFarM, uShadowMoveM;
 float softTap(highp sampler2DShadow map, vec3 p) { // 5 x 5 texels in nine reads with tent weights: a round edge without steps
@@ -182,14 +182,15 @@ uniform sampler2D uAbove, uLamps; uniform highp sampler2DShadow uAboveTop; unifo
 float openSky(vec3 wp, vec3 n) {
   vec2 uv = (wp.xz + n.xz * 1.7 - uAboveBox.xy) * uAboveBox.zw; // in front of a wall, clear of its own roof
   float far = distance(cameraPosition, wp);
-  if (uAboveBox.z == 0.0 || far > 260.0 || uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return 1.0;
+  if (uAboveBox.z == 0.0 || far > 260.0 || (uDetail == 0.0 && far > 90.0) || uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return 1.0;
   if (n.y < -0.5) return 0.75; // a ceiling
   uv.y = 1.0 - uv.y;
   vec2 a = uAboveBox.zw * vec2(1.1, 0.45), b = vec2(-a.y, a.x) * 1.7; // two soft reads close by, two further out and higher up
   vec4 y = (uAboveY.x - wp.y - vec4(0.3, 0.6, 1.0, 1.4)) * uAboveY.y;
-  float open = 0.25 * (texture(uAboveTop, vec3(uv + a, y.x)) + texture(uAboveTop, vec3(uv - a, y.y)) + texture(uAboveTop, vec3(uv + b, y.z)) + texture(uAboveTop, vec3(uv - b, y.w)));
+  float open = 0.5 * (texture(uAboveTop, vec3(uv + a, y.x)) + texture(uAboveTop, vec3(uv - a, y.y)));
+  if (uDetail > 0.0) open = 0.5 * open + 0.25 * (texture(uAboveTop, vec3(uv + b, y.z)) + texture(uAboveTop, vec3(uv - b, y.w)));
   float foot = (1.0 - abs(n.y)) * open * open * exp(-1.3 * abs(wp.y - textureLod(uAbove, uv, 1.0).r)); // close over the ground in front of a wall
-  return mix(1.0 - 0.5 * (1.0 - open) - 0.32 * foot, 1.0, smoothstep(160.0, 260.0, far));
+  return mix(1.0 - 0.5 * (1.0 - open) - 0.32 * foot, 1.0, uDetail > 0.0 ? smoothstep(160.0, 260.0, far) : smoothstep(50.0, 90.0, far));
 }
 vec3 lampLight(vec3 albedo, vec3 n, vec3 wp) { // warm pools under the street lamps, up to about head height on walls
   vec2 uv = (wp.xz - uAboveBox.xy) * uAboveBox.zw;
@@ -221,8 +222,8 @@ vec3 lightOn(vec3 albedo, vec3 n, vec3 wp) {
 // toe for the darks and a soft shoulder, so that white walls and low sun keep their detail (plain ACES would bleach the brick).
 export const FOG = /* glsl */`
 vec3 film(vec3 x) {
-  vec3 toe = 0.2 * pow(max(x, 0.0) / 0.2, vec3(1.22)), top = 1.0 - 0.45 * exp((0.55 - x) / 0.45);
-  return mix(mix(toe, x, smoothstep(0.0, 0.2, x)), top, step(0.55, x));
+  vec3 d = clamp(x, 0.0, 0.2), top = 1.0 - 0.45 * exp((0.55 - x) / 0.45);
+  return mix(max(x, 0.0) * (0.52 + d * (5.6 - 16.0 * d)), top, step(0.55, x));
 }
 uniform vec3 uHorizon, uHorizonSun, uSkyTop, uSkyMid, uSunColor; uniform vec4 uFog; uniform float uFogDesat;
 vec3 horizonColor(vec3 dir) {
@@ -235,6 +236,11 @@ vec3 skyColor(vec3 d) { // the painted sky without the sun itself; also what gla
   vec3 sky = h < 0.18 ? mix(horizonColor(d), uSkyMid, smoothstep(0.0, 0.18, h)) : mix(uSkyMid, uSkyTop, smoothstep(0.18, 0.85, h));
   return sky * mix(0.92, 1.0, 0.5 + 0.5 * dot(normalize(d.xz + 1e-5), normalize(uSunDir.xz + 1e-5))) + halo(d); // deeper away from the sun
 }
+vec3 haze(vec3 dir) { // skyColor() at the horizon, in fewer steps
+  float a = max(dot(dir, uSunDir), 0.0), c = dot(normalize(dir.xz + 1e-5), normalize(uSunDir.xz + 1e-5)), e = max(c, 0.0);
+  a *= a; a *= a; a *= a; e *= e;
+  return mix(uHorizon, uHorizonSun, e * e) * (0.96 + 0.04 * c) + uSunColor * 0.25 * a * a;
+}
 vec3 fog(vec3 col, vec3 wp) {
   col = film(col);
   vec3 v = wp - cameraPosition; float d = length(v), k = uFog.z;
@@ -245,13 +251,13 @@ vec3 fog(vec3 col, vec3 wp) {
   float f = min((1.0 - (1.0 - fd) * exp(-uFog.y * max(hi, 0.0))) * (1.0 + 0.5 * sun * sun * sun), uFog.w); // thicker toward the sun
   f = max(f, smoothstep(2500.0, 6500.0, d)); // the plain beyond the city ends in the sky, without a line
   col = mix(col, vec3(dot(col, vec3(0.299, 0.587, 0.114))), uFogDesat * f);
-  return mix(col, skyColor(vec3(dir.x, min(dir.y, 0.0), dir.z)), f);
+  return mix(col, haze(dir), f);
 }`;
 
 // What a surface is made of, near the camera only: grain and small bumps for concrete, plaster, asphalt and lawn, courses on
 // brick, rows on tiled roofs. A vertex only knows its colour, so the colour tells brick from plaster. Nothing here is a picture.
 export const SURFACE = /* glsl */`
-uniform sampler2D uGrain; uniform float uDetail;
+uniform sampler2D uGrain;
 vec3 reflection(vec3 col, vec3 n, vec3 wp, float glass) { // the sky and the dim houses across the street, more at a flat angle
   vec3 view = normalize(wp - cameraPosition), r = reflect(view, n);
   if (uDetail == 0.0) return col;
@@ -299,7 +305,7 @@ vec3 surface(vec3 c, vec3 n, vec3 wp) {
 // Trees: clumps of leaves on the crown, rings or furrows on the trunk, and light that comes through the leaves when you look
 // toward the sun. A crown is a smooth ball, so its own shadow is read a step closer to the sun, or its facets would show.
 const LEAVES = /* glsl */`
-uniform sampler2D uGrain; uniform float uDetail;
+uniform sampler2D uGrain;
 vec3 leaves(vec3 c, vec3 wp) {
   float far = distance(cameraPosition, wp);
   if (uDetail == 0.0 || far > 160.0) return c;
@@ -310,11 +316,11 @@ vec3 leaves(vec3 c, vec3 wp) {
   float small = textureLod(uGrain, q.xy, b).r + textureLod(uGrain, q.zy + 0.2, b).r - 1.0;
   return c * (1.0 + (1.0 - smoothstep(80.0, 160.0, far)) * (0.10 * big + 0.22 * (big - sun) + 0.26 * small));
 }
-vec3 bark(vec3 c, vec3 at, vec3 wp) { // at: the place on the prototype; rings on a palm (tall, no branches), furrows on other trunks
+vec3 bark(vec3 c, vec3 wp) { // rings around the trunk, and furrows along it
   float far = distance(cameraPosition, wp), near = 1.0 - smoothstep(18.0, 45.0, far);
   if (uDetail == 0.0 || near <= 0.0) return c;
   float l = max(0.0, log2(far * 0.0008 * 64.0) + 0.5);
-  float ring = textureLod(uGrain, vec2(at.y * 0.19, (at.x + at.z) * 0.02), max(0.0, l - 2.4)).r, furrow = textureLod(uGrain, at.xz * 0.62 + at.y * 0.012, l).r;
+  float ring = textureLod(uGrain, vec2(wp.y * 0.19, (wp.x + wp.z) * 0.02), max(0.0, l - 2.4)).r, furrow = textureLod(uGrain, wp.xz * 0.3 + wp.y * 0.006, l).r;
   return c * (1.0 + near * (0.34 * (ring - 0.5) + 0.40 * (furrow - 0.5)));
 }
 vec3 leafLight(vec3 c, vec3 n, vec3 wp) {
@@ -346,9 +352,6 @@ export function solidMaterial(emissive = false, leaves = false) {
       #ifdef USE_INSTANCING_COLOR
       attribute float aTint; // how much the per-instance colour applies (trees: crown 1, trunk 0)
       #endif
-      #ifdef LEAVES
-      varying float vLeaf; varying vec3 vBark;
-      #endif
       void main() {
         mat4 m = modelMatrix;
         #ifdef USE_INSTANCING
@@ -361,11 +364,11 @@ export function solidMaterial(emissive = false, leaves = false) {
         #ifdef USE_INSTANCING_COLOR
         vCol *= mix(vec3(1.0), instanceColor, aTint);
         #endif
-        #ifdef LEAVES
-        vLeaf = aTint; vBark = position;
-        #endif
         vec4 wp = m * vec4(position, 1.0); vWorld = wp.xyz;
         vN = normalize(mat3(m) * normal);
+        #ifdef LEAVES
+        vN *= 0.25 + 0.75 * aTint; // the length says what it is: crown 1, trunk 0.25
+        #endif
         gl_Position = projectionMatrix * viewMatrix * wp;
       }`,
     fragmentShader: /* glsl */`${LIGHT}${FOG}
@@ -374,7 +377,6 @@ export function solidMaterial(emissive = false, leaves = false) {
       #endif
       #ifdef LEAVES
       ${LEAVES}
-      varying float vLeaf; varying vec3 vBark;
       #endif
       varying vec3 vCol, vN, vWorld;
       #ifdef NIGHT_LIGHTS
@@ -386,7 +388,7 @@ export function solidMaterial(emissive = false, leaves = false) {
         col = surface(col, n, vWorld);
         #endif
         #ifdef LEAVES
-        col = vLeaf > 0.5 ? leafLight(leaves(col, vWorld), n, vWorld) : lightOn(bark(col, vBark, vWorld), n, vWorld);
+        col = dot(vN, vN) > 0.2 ? leafLight(leaves(col, vWorld), n, vWorld) : lightOn(bark(col, vWorld), n, vWorld);
         #else
         col = lightOn(col, n, vWorld);
         #endif
