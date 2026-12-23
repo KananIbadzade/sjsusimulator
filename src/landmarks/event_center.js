@@ -15,6 +15,8 @@
 // - Recessed 1-story "SPORT CLUB" pavilion with white-mullioned storefront glazing & terracotta tile shed roof
 // - SW Box Office pavilion with recessed ticket windows, sloped striped awning, digital marquee, and
 //   elevated south concourse promenade with pierced concrete parapet openings.
+import { walkKit } from './walk_kit.js';
+
 export default function buildEventCenter({ THREE, building, paint, mergeGeometries, material }) {
   const outer = building.rings[0];
   const [x0, z0, x1, z1] = building.box;
@@ -68,11 +70,14 @@ export default function buildEventCenter({ THREE, building, paint, mergeGeometri
 
   const parts = [];
   const push = (g, col, glow = 0) => parts.push(paint(g, col, glow));
+  const walk = walkKit(); // every block below the roofs that a player can touch or stand on
 
   // Axis-aligned box in local (u, v, y) using exact min/max bounds.
+  let stepping = false; // true while a flight is drawn: it is one slope for the player, not many blocks
   const span = (u0, u1, v0, v1, yb, yt, col, glow = 0) => {
     const du = u1 - u0, dv = v1 - v0, dy = yt - yb;
     if (du <= 0.001 || dv <= 0.001 || dy <= 0.001) return;
+    if (!stepping && Math.min(du, dv) > 0.3 && yb < 11) walk.box(u0, u1, v0, v1, yb, yt);
     push(new THREE.BoxGeometry(du, dy, dv).translate((u0 + u1) / 2, (yb + yt) / 2, (v0 + v1) / 2), col, glow);
   };
 
@@ -87,6 +92,7 @@ export default function buildEventCenter({ THREE, building, paint, mergeGeometri
     g.rotateX(-Math.PI / 2);
     g.translate(0, yb, 0);
     push(g, col, glow);
+    walk.prism(pts, yb, yt);
   }
 
   // Extrude a 2D profile in (v, y) along u from u0 to u1.
@@ -138,6 +144,8 @@ export default function buildEventCenter({ THREE, building, paint, mergeGeometri
   function grandStairs(uStart, uEnd, v0, v1, yStart, yEnd, steps, railCount = 3) {
     const du = (uEnd - uStart) / steps;
     const dy = (yEnd - yStart) / steps;
+    walk.ramp(uStart, uEnd, v0, v1, yStart, yEnd, 'u', { rise: dy });
+    stepping = true;
     profileV([
       [uStart, Math.min(-0.6, yStart - 0.6)],
       [uEnd, Math.min(-0.6, yStart - 0.6)],
@@ -153,6 +161,7 @@ export default function buildEventCenter({ THREE, building, paint, mergeGeometri
     }
     for (let r = 0; r < railCount; r++) {
       const rv = v0 + ((r + 1) / (railCount + 1)) * (v1 - v0);
+      walk.wall(uStart + 0.2, uEnd - 0.2, rv - 0.04, rv + 0.04, yStart, yEnd + 1.05);
       barUY(rv, 0.08, uStart + 0.2, yStart + 1.05, uEnd - 0.2, yEnd + 1.05, 0.08, C.metalLight);
       for (const frac of [0.05, 0.35, 0.65, 0.95]) {
         const pu = uStart + frac * (uEnd - uStart);
@@ -160,6 +169,15 @@ export default function buildEventCenter({ THREE, building, paint, mergeGeometri
         span(pu - 0.04, pu + 0.04, rv - 0.04, rv + 0.04, py - 0.05, py + 1.05, C.metalDark);
       }
     }
+    stepping = false;
+  }
+
+  // Straight railing along v on the open edge of the upper deck (y = 7.64), like the ones on the stairs.
+  function deckRail(u, v0, v1) {
+    for (const y of [8.16, 8.66]) span(u - 0.04, u + 0.04, v0, v1, y, y + 0.08, C.metalLight);
+    const n = Math.ceil((v1 - v0) / 3);
+    for (let k = 0; k <= n; k++) { const v = v0 + 0.04 + (v1 - v0 - 0.08) * k / n; span(u - 0.04, u + 0.04, v - 0.04, v + 0.04, 7.6, 8.7, C.metalDark); }
+    walk.wall(u - 0.04, u + 0.04, v0, v1, 7.6, 8.74);
   }
 
   // Sleek tall square concrete beacon pylon tower with horizontal reveals & open steel pyramid lantern cap.
@@ -210,21 +228,25 @@ export default function buildEventCenter({ THREE, building, paint, mergeGeometri
   // Lower North grand staircase facing 7th St Plaza: sunlit steps start forward of the portal bridge
   grandStairs(-73.1, -56.5, -29.1, -17.9, 0.05, 5.2, 16, 3);
 
+  span(-74.1, -73.1, -29.1, -17.9, -0.8, -0.2, C.paving); // lowest step: the plaza lies half a metre below the plinth here
+
   // North outer cheek & stepped retaining wall (v in [-30.2, -29.1])
   span(-73.3, -56.5, -30.2, -29.1, -0.8, 3.6, C.terracotta);
   span(-73.3, -56.5, -30.2, -29.1, 3.6, 6.1, C.concrete);
   span(-73.35, -56.45, -30.26, -29.04, 6.1, 6.32, C.concreteLight);
 
   // South cheek wall of North stair (v in [-17.9, -16.8])
-  span(-73.3, -63.4, -17.9, -16.8, -0.8, 3.5, C.terracotta);
-  span(-73.3, -63.4, -17.9, -16.8, 3.5, 5.9, C.concrete);
-  span(-73.35, -63.35, -17.96, -16.74, 5.9, 6.1, C.concreteLight);
+  // It runs on along the rotunda up to the terrace, so that no slot stays open beside the steps.
+  span(-73.3, -56.5, -17.9, -16.8, -0.8, 3.5, C.terracotta);
+  span(-73.3, -56.5, -17.9, -16.8, 3.5, 5.9, C.concrete);
+  span(-73.35, -56.45, -17.96, -16.74, 5.9, 6.1, C.concreteLight);
 
   // Iconic North "ARENA ENTRANCE" portal bridge beam set slightly back so 6 sunlit steps show below
   // and upper steps climb clearly behind/above it (matches wiki_dsc03932.jpg)
-  span(-69.2, -66.8, -30.3, -16.7, 3.70, 6.05, C.concrete);
+  // Its underside leaves 1.9 m over the highest step below it.
+  span(-69.2, -66.8, -30.3, -16.7, 4.30, 6.05, C.concrete);
   span(-69.28, -66.72, -30.36, -16.64, 6.05, 6.24, C.concreteLight);
-  span(-69.15, -66.85, -29.1, -17.9, 3.60, 3.71, C.concreteDark);
+  span(-69.15, -66.85, -29.1, -17.9, 4.20, 4.31, C.concreteDark);
   span(-69.26, -69.20, -28.0, -19.2, 4.55, 5.15, C.signBlue);
   span(-69.25, -69.20, -28.2, -19.0, 4.42, 4.50, C.concreteDark);
 
@@ -263,6 +285,8 @@ export default function buildEventCenter({ THREE, building, paint, mergeGeometri
   span(-42.55, -24.5, -30.26, -29.04, 8.7, 8.92, C.concreteLight);
   span(-32.0, -23.8, -29.2, -16.8, -0.8, 7.5, C.concrete);
   span(-32.0, -24.0, -29.1, -16.8, 7.5, 7.64, C.paving);
+  span(-42.5, -32.0, -17.5, -16.8, -0.8, 8.7, C.concrete); // south side wall, like the north one: no open slot beside the steps
+  span(-42.55, -32.0, -17.54, -16.76, 8.7, 8.92, C.concreteLight);
 
   // =========================================================================
   // 2. CENTRAL "SPORT CLUB" PAVILION & ICONIC GEOMETRIC TILE MEDALLION TOWER
@@ -356,6 +380,7 @@ export default function buildEventCenter({ THREE, building, paint, mergeGeometri
     [-35.5, 7.65],
     [-48.4, 5.38],
   ], -2.5, 16.4, C.tileRoof);
+  walk.ramp(-48.4, -35.5, -2.5, 16.4, 5.38, 7.65);
   for (let rv = -1.6; rv <= 15.6; rv += 1.9) {
     barUY(rv, 0.22, -48.35, 5.42, -35.55, 7.68, 0.14, C.tileRidge);
   }
@@ -363,6 +388,12 @@ export default function buildEventCenter({ THREE, building, paint, mergeGeometri
   // Elevated West Concourse Terrace behind Sport Club (u in [-36.0, -24.0])
   span(-36.0, -24.0, -16.8, 16.3, -0.8, 7.5, C.concrete);
   span(-36.0, -24.0, -16.8, 16.3, 7.5, 7.64, C.paving);
+  // Railings where the upper deck ends in the air: over the Sport Club roof and beside the chamfered arena corners.
+  deckRail(-35.9, -16.76, 16.2);
+  deckRail(-24.1, -29.0, -21.4);
+  deckRail(-24.1, 18.1, 25.8);
+  walk.wall(-41.3, -36.0, -16.8, -2.4, -0.8, 8.7);                                     // closed shaft behind the medallion tower
+  walk.prism([[-24, 18.2], [-15.7, 26], [-24, 26]], -0.8, 7.5);                         // closed shaft behind the box-office stairs
 
   // Cylindrical concrete bollard planters along the forecourt edge
   for (const [bu, bv] of [[-52.0, -11.5], [-49.5, -5.5], [-49.2, 2.5], [-49.2, 10.5]]) {
@@ -717,11 +748,15 @@ export default function buildEventCenter({ THREE, building, paint, mergeGeometri
     }
   }
 
+  walk.box(uTrussW, uTrussE, vN, vS, yBot, yTop); // the arena drum
+
   // Merge all geometry parts into a single non-indexed BufferGeometry (1 draw call)
   const geo = mergeGeometries(parts.map(g => (g.index ? g.toNonIndexed() : g).deleteAttribute('uv')));
   geo.computeVertexNormals();
   const mesh = new THREE.Mesh(geo, material);
   mesh.position.set(ox, y0, oz);
   mesh.rotation.y = rotY;
+  walk.install(mesh);
+  mesh.userData.collide = []; // the blocks above stop the player, not the outline on the map
   return mesh;
 }
