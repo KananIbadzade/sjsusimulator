@@ -2,10 +2,16 @@
 // The Student Services Center is its ground floor; the entrance is under the spiral ramp on 9th Street.
 //
 // Seen (Mapillary 360 street photos, reference only, plus the campus map drawings of the building):
-// - S 9th St, Dec 2022: pale concrete drum in four sloping tiers that S-curves into the deck walls, floating over a dark
-//   entrance with one square column in front; raised dark letters on its two shoulders; open decks with slab edges and
-//   three-bar pale rails under a deep pale top band; white ground storey wall north of the drum, brick planters; stair
-//   tower of concrete slabs with an open railed strip.
+// - S 9th St, Dec 1 2022 (Mapillary 360 pKeys 159553899735856, 674195770769991, 720838915647488, 1175238366738910):
+//   pale concrete drum in four sloping tiers that S-curves into the deck walls, floating over a deep shadowed SSC
+//   entrance arcade with one square pale concrete column tucked cleanly under the lip plus two recessed interior piers;
+//   continuous sloping bottom lip down to stepped pale-tan concrete bench/planter ledges on the south shoulder;
+//   warm terracotta brick-paver forecourt seated flush on sidewalk grade with three square concrete bollards and a low
+//   square concrete plinth on the north side; recessed storefront with ochre side alcove, framed roll-up panel, deep
+//   navy accent wall (no logo), and silver-aluminum glazed double doors with transom, push bars, and recessed soffit
+//   downlights; raised dark letters on both shoulders; open decks with slab edges and three-bar pale rails under a deep
+//   pale top band; white ground storey wall north of the drum behind a sloped red-brick bank; glazed ground storey
+//   south of the drum; stair towers of concrete slabs with an open railed strip.
 // - S 9th St at Elizabeth St, Dec 2022: dark red-brown vertical fins on the north face and round the corner, a round blue
 //   duct, a car exit, a sloped brick bank, a low brick enclosure on 9th St.
 // - E San Fernando St: fins bay by bay, slab edges in the gaps, glass ground storey set back behind a sloped brick bank,
@@ -18,14 +24,18 @@
 // Local frame: u = east-north-east, v = south-south-east, y = world height.
 import { addBlockText } from './garage_kit.js';
 
-export default function northParkingGarage({ THREE, building, paint, mergeGeometries, material }) {
+export default function northParkingGarage({ THREE, building, heightAt, paint, mergeGeometries, material }) {
   const C = {
-    pale: '#d9d5cb', wall: '#cbc6bb', band: '#d3cfc5', shade: '#a29d94', joint: '#9b968c', slab: '#4c4946', soffit: '#403d3b',
+    pale: '#d9d5cb', wall: '#cbc6bb', band: '#d3cfc5', shade: '#a29d94', joint: '#9b968c', slab: '#4c4946', soffit: '#383635',
     dark: '#232224', core: '#212022', fin: '#4d2b27', brick: '#a5594c', brickHi: '#b86f5f', cap: '#cfc8bb', rail: '#d6d9d8',
-    glass: '#2c4a52', deck: '#6b6766', ramp: '#605d5d', line: '#d8d6cf', blue: '#2f68b8', letter: '#3b3835', green: '#5d7d42',
-    paver: '#a8796b', yellow: '#cfa84a', post: '#8d9296', lamp: '#f4ecd2',
+    glass: '#2c4a52', glassDeep: '#1d323a', deck: '#6b6766', ramp: '#605d5d', line: '#d8d6cf', blue: '#2f68b8', navy: '#223e68',
+    letter: '#35322f', green: '#5d7d42', paver: '#a97364', paverEdge: '#8e5c4f', yellow: '#d2b26e', sandstone: '#c8b6a2',
+    sandCap: '#dcd0c1', frame: '#4a4f54', post: '#8d9296', lamp: '#f4ecd2',
   };
   const FOOT = -1.4, L = [3.6, 6.7, 9.8, 12.9], DECK = 16, TOP = 17, SLAB = 0.45, FIN0 = 3.0, BAND0 = 14.9, FLOOR = -0.36;
+  const xz = (u, v) => [0.8585 * u + 0.5128 * v, -0.5128 * u + 0.8585 * v];
+  // Drawn 9th St sidewalk sits 0.15 m above terrain heightAt; fall back to FLOOR if heightAt is absent.
+  const grade = (u, v) => { if (!heightAt) return FLOOR; const [x, z] = xz(u, v); return heightAt(x, z) + 0.15; };
 
   // ---- triangles, collected by colour ----
   const bags = new Map();
@@ -117,9 +127,18 @@ export default function northParkingGarage({ THREE, building, paint, mergeGeomet
   // ground storey on 9th Street
   box(229.86, 230.3, FOOT, 3.05, -405.9, -382.4, C.pale, 'yYU');
   for (const [v0, v1] of [open[0], open[2], open[3]]) {
-    box(229.86, 230.2, FOOT, 1.5, v0, v1, C.brick, 'yU');
-    quad([231.6, 1.4, v0], [231.6, 1.4, v1], [231.6, 3.2, v1], [231.6, 3.2, v0], [-1, 0, 0], C.glass);
-    quad([230.2, 1.4, v0], [231.6, 1.4, v0], [231.6, 1.4, v1], [230.2, 1.4, v1], [0, 1, 0], C.shade);
+    box(229.86, 230.22, FOOT, 1.42, v0, v1, C.brick, 'yU');
+    box(229.80, 230.28, 1.42, 1.54, v0, v1, C.cap, 'U');
+    quad([231.55, 1.48, v0], [231.55, 1.48, v1], [231.55, 3.16, v1], [231.55, 3.16, v0], [-1, 0, 0], C.glassDeep);
+    quad([230.22, 1.48, v0], [231.55, 1.48, v0], [231.55, 1.48, v1], [230.22, 1.48, v1], [0, 1, 0], C.shade);
+    // crisp storefront header, transom, and vertical mullions on the recessed SSC ground glazing
+    box(231.42, 231.58, 3.05, 3.18, v0, v1, C.frame, 'U');
+    box(231.44, 231.56, 2.52, 2.60, v0, v1, C.rail, 'U');
+    const mn = Math.max(4, Math.round((v1 - v0) / 2.8));
+    for (let i = 0; i <= mn; i++) {
+      const mv = v0 + 0.08 + (v1 - v0 - 0.16) * i / mn;
+      box(231.44, 231.56, 1.48, 3.12, mv - 0.045, mv + 0.045, C.rail, 'yYU');
+    }
   }
   // low brick enclosure at the north end
   box(226.3, 229.86, FOOT, 1.75, -430.2, -416.75, C.brick, 'yU');
@@ -215,50 +234,139 @@ export default function northParkingGarage({ THREE, building, paint, mergeGeomet
   for (const dv of [-4.3, 4.3]) box(CU - 0.3, CU + 0.3, FOOT, 14, CV + dv - 0.3, CV + dv + 0.3, C.pale, 'y');
   quad([230, FLOOR, -374], [241, FLOOR, -374], [241, FLOOR, -362.5], [230, FLOOR, -362.5], [0, 1, 0], C.shade);
 
-  // drum wall: floats over the entrance, comes down to the ground on its south side
-  const lip = i => i <= 8 ? 3.3 : Math.max(1.75, 3.3 - (i - 8) * 0.125);
-  const drum = path.slice(0, 27).map((p, i) => [p[0], p[1], i <= 20 ? lip(i) : FOOT, p[4] + 1.1]);
+  // drum wall: floats over the entrance, slopes continuously down to the stepped base on its south side
+  const lip = i => i <= 11 ? 3.26 - i * 0.01 : Math.max(0.55, 3.15 - (i - 11) * (2.60 / 12));
+  const drum = path.slice(0, 27).map((p, i) => [p[0], p[1], i <= 23 ? lip(i) : FOOT, p[4] + 1.1]);
   const south = [[231.3, -356], [231.5, -353.7]].map(([u, v], i) => [u, v, FOOT, 13.95 - i * 0.2]);
-  wall(drum.slice(0, 21), -0.35, 0, C.pale, { bottom: true });
-  wall([[drum[20][0], drum[20][1], FOOT, drum[20][3]], ...drum.slice(21), ...south], -0.35, 0, C.pale);
+  wall(drum.slice(0, 24), -0.35, 0, C.pale, { bottom: true });
+  wall([[drum[23][0], drum[23][1], FOOT, drum[23][3]], ...drum.slice(24), ...south], -0.35, 0, C.pale);
   const line9 = [...drum, ...south];
   for (const k of [1, 2, 3]) wall(line9.map(([u, v, , y]) => [u, v, y - 3.35 * k - 0.04, y - 3.35 * k + 0.04]), 0, 0.03, C.joint, { faceA: false, top: false });
   // dark backing over the low south shoulder, under the deck
   quad([231.5, 13, -354.1], [233, 13, -354.1], [233, C1, -354.1], [231.5, C1, -354.1], [0, 0, -1], C.dark);
 
   // entrance of the Student Services Center, under the drum
-  const back = [[231.4, -382.3], [231.9, -378.5], [230.6, -375.5], [229, -372], [228.6, -368.4], [228.6, -365], [228, -361.8], [225.6, -362.1]].map(p => [...p, FOOT, 3.4]);
-  wall(back, -0.2, 0, C.wall, { top: false });
-  for (let i = 0; i < 20; i++) { // soffit: from the lip back past the wall
-    const a = drum[i], b = drum[i + 1], f = p => [p[0] + (232 - p[0]) * 0.9, 3.35, p[1] + (CV - p[1]) * 0.35];
-    quad([a[0], a[2] + 0.02, a[1]], [b[0], b[2] + 0.02, b[1]], f(b), f(a), [0, -1, 0], C.soffit);
+  const back = [
+    [231.4, -382.4], [231.9, -378.4], [230.8, -375.2], [229.4, -372.0],
+    [228.8, -368.4], [228.8, -365.0], [228.5, -361.4], [227.2, -359.8],
+  ].map(p => [...p, FOOT, 3.45]);
+  wall(back, -0.22, 0, C.wall, { top: false });
+  // continuous shadowed arcade soffit from drum inner lip back past the recessed lobby wall
+  for (let i = 0; i < 23; i++) {
+    const a = drum[i], b = drum[i + 1];
+    const sy = p => Math.max(p[2] + 0.02, Math.min(3.32, p[2] + 0.28));
+    const bk = p => [Math.max(p[0] + 5.2, 232.6), sy(p), p[1] + (CV - p[1]) * 0.22];
+    quad([a[0], a[2] + 0.015, a[1]], [b[0], b[2] + 0.015, b[1]], bk(b), bk(a), [0, -1, 0], C.soffit);
   }
-  for (let i = 0; i < 21; i++) { const a = path[i], b = path[i + 1]; quad([a[0] + 0.1, FLOOR, a[1]], [b[0] + 0.1, FLOOR, b[1]], [233, FLOOR, b[1]], [233, FLOOR, a[1]], [0, 1, 0], C.paver); }
+  // close the narrow gap where the north end of the drum meets the north ground wall
+  box(229.8, 231.6, FOOT, 3.35, -382.7, -382.3, C.wall, 'yY');
+  // warm terracotta brick-paver forecourt seated cleanly on the sloped 9th St sidewalk grade (+3.4 cm)
+  const paverEdge = [];
+  for (let i = 0; i <= 23; i++) {
+    const p = path[i];
+    const blend = Math.max(0, Math.min(1, (i - 3) / 6));
+    const outerU = (1 - blend) * 224.8 + blend * Math.max(222.75, p[0] - 0.55);
+    paverEdge.push([outerU, p[1]]);
+  }
+  const P_COLS = 6;
+  for (let i = 0; i < paverEdge.length - 1; i++) {
+    const [u0a, v0] = paverEdge[i], [u0b, v1] = paverEdge[i + 1];
+    const u1a = 232.4, u1b = 232.4;
+    for (let c = 0; c < P_COLS; c++) {
+      const f0 = c / P_COLS, f1 = (c + 1) / P_COLS;
+      const ua0 = u0a + (u1a - u0a) * f0, ua1 = u0a + (u1a - u0a) * f1;
+      const ub0 = u0b + (u1b - u0b) * f0, ub1 = u0b + (u1b - u0b) * f1;
+      const y00 = grade(ua0, v0) + 0.034, y10 = grade(ua1, v0) + 0.034;
+      const y01 = grade(ub0, v1) + 0.034, y11 = grade(ub1, v1) + 0.034;
+      quad([ua0, y00, v0], [ub0, y01, v1], [ub1, y11, v1], [ua1, y10, v0], [0, 1, 0], c === 0 ? C.paverEdge : C.paver);
+    }
+  }
+  // recessed soffit downlights under the curved concrete canopy
+  for (const [lu, lv] of [[228.5, -378.8], [227.6, -375.6], [226.4, -372.4], [226.0, -369.0], [226.3, -365.8]]) {
+    const ly = lv > -371.5 ? 2.86 : 3.22;
+    box(lu - 0.16, lu + 0.16, ly - 0.03, ly + 0.02, lv - 0.16, lv + 0.16, C.lamp, 'Y', 1);
+  }
   const pane = (i, t0, t1, y0, y1, o, hex, glow = 0) => { // flat panel on the back wall, o metres in front
     const [a, b] = [back[i], back[i + 1]], du = b[0] - a[0], dv = b[1] - a[1], l = Math.hypot(du, dv), n = [-dv / l, du / l];
     const q = (t, y) => [a[0] + du * t + n[0] * o, y, a[1] + dv * t + n[1] * o];
     quad(q(t0, y0), q(t1, y0), q(t1, y1), q(t0, y1), [n[0], 0, n[1]], hex, glow);
   };
-  pane(0, 0.05, 0.95, FLOOR, 3, 0.04, C.yellow);
-  for (const i of [1, 2, 3, 4, 5]) {
-    pane(i, 0.03, 0.97, FLOOR + 0.1, 2.7, 0.04, C.glass);
-    for (const t of [0.03, 0.34, 0.65, 0.95]) pane(i, t, t + 0.03, FLOOR, 2.75, 0.07, C.rail);
-    pane(i, 0.03, 0.98, 2.15, 2.25, 0.08, C.rail);
+  // Bay 0 (far north under drum): ochre side wall, dark recessed service door, framed roll-up panel
+  pane(0, 0.02, 0.42, FOOT, 3.15, 0.03, C.yellow);
+  pane(0, 0.08, 0.34, FOOT, 2.28, 0.06, C.dark);
+  pane(0, 0.42, 0.50, FOOT, 3.15, 0.08, C.shade);
+  pane(0, 0.50, 0.96, FOOT, 2.75, 0.05, C.pale);
+  pane(0, 0.50, 0.96, 2.75, 3.15, 0.06, C.shade);
+  for (const hy of [0.55, 1.15, 1.75, 2.35]) pane(0, 0.52, 0.94, hy, hy + 0.03, 0.07, C.joint);
+  // Bay 1 (north-center): deep SJSU navy architectural feature wall (no trademarked logos)
+  pane(1, 0.02, 0.98, FOOT, 2.95, 0.04, C.navy);
+  pane(1, 0.02, 0.98, FOOT, 0.18, 0.06, C.dark);
+  pane(1, 0.02, 0.06, FOOT, 3.05, 0.09, C.shade);
+  pane(1, 0.94, 0.98, FOOT, 3.05, 0.09, C.shade);
+  // Bays 2, 3, 4 (main glazed SSC storefront & central double entry doors at bay 3)
+  for (const i of [2, 3, 4]) {
+    const isMainDoor = i === 3;
+    pane(i, 0.02, 0.98, FOOT, 2.86, 0.04, isMainDoor ? C.glassDeep : C.glass);
+    // dark perimeter frame & overhead vestibule header
+    pane(i, 0.01, 0.99, 2.74, 2.94, 0.08, C.frame);
+    pane(i, 0.01, 0.99, FOOT, 0.08, 0.08, C.frame);
+    // transom bar & silver aluminum mullions
+    pane(i, 0.02, 0.98, 2.12, 2.22, 0.09, C.rail);
+    for (const t of [0.02, 0.34, 0.65, 0.95]) pane(i, t, t + 0.035, FOOT, 2.86, 0.09, C.rail);
+    if (isMainDoor) {
+      // double glass entry doors in center bay (push bars, bottom kickplates, warm interior lobby light above transom)
+      pane(i, 0.18, 0.82, 2.36, 2.62, 0.055, C.lamp, 0.6);
+      pane(i, 0.485, 0.515, 0.08, 2.12, 0.10, C.rail);
+      for (const [t0, t1] of [[0.06, 0.48], [0.52, 0.94]]) {
+        pane(i, t0, t1, 0.08, 0.24, 0.10, C.rail);     // bottom kickplate
+        pane(i, t0 + 0.05, t1 - 0.05, 0.94, 1.01, 0.11, C.rail); // stainless push bar
+      }
+    } else {
+      // glazed storefront sidelights with clean low sill rail
+      pane(i, 0.02, 0.98, 0.18, 0.26, 0.09, C.rail);
+    }
   }
-  pane(1, 0.1, 0.9, 2.78, 2.92, 0.09, C.lamp, 1); pane(3, 0.1, 0.9, 2.78, 2.92, 0.09, C.lamp, 1);
-  box(223.75, 224.65, FOOT, 3.1, -372.3, -371.4, C.pale, 'yY'); // the square column at the front
-  wall([[224.9, -366.8], [225.2, -364.4], [226.2, -362.6]].map(p => [...p, FOOT, 0.25]), -0.5, 0, C.brick);
+  // Bay 5 (south recessed glazing tucked behind stepped concrete ledges)
+  pane(5, 0.02, 0.98, FOOT, 2.45, 0.04, C.glassDeep);
+  for (const t of [0.02, 0.34, 0.66, 0.95]) pane(5, t, t + 0.035, FOOT, 2.45, 0.08, C.rail);
+  pane(5, 0.02, 0.98, 1.75, 1.84, 0.08, C.rail);
 
-  // raised letters, as read on both shoulders of the drum
+  // main square concrete column tucked cleanly under the curved drum lip (never poking proud of drum face)
+  box(224.22, 225.02, FOOT, 2.98, -372.32, -371.52, C.pale, 'yY');
+  box(224.28, 224.96, 2.94, 3.16, -372.26, -371.58, C.shade, 'yY');
+  // two recessed interior structural piers visible inside the shadowed SSC arcade (north of student path)
+  box(227.35, 228.00, FOOT, 3.32, -375.55, -374.90, C.shade, 'yY');
+  box(226.75, 227.40, FOOT, 3.28, -373.25, -372.60, C.shade, 'yY');
+
+  // stepped pale-tan concrete retaining bench/planter ledges tucked under the descending south drum lip
+  const ledge1 = [[224.7, -366.6], [225.2, -364.2], [226.5, -361.4], [228.1, -359.3]];
+  const ledge2 = [[225.5, -366.3], [226.0, -364.0], [227.2, -361.4], [228.5, -359.6]];
+  wall(ledge1.map(([u, v]) => [u, v, FOOT, grade(u, v) + 0.42]), -0.85, 0, C.sandstone);
+  wall(ledge1.map(([u, v]) => [u, v, grade(u, v) + 0.42, grade(u, v) + 0.50]), -0.88, 0.04, C.sandCap);
+  wall(ledge2.map(([u, v]) => [u, v, FOOT, grade(u, v) + 0.78]), -0.75, 0, C.sandstone);
+  wall(ledge2.map(([u, v]) => [u, v, grade(u, v) + 0.78, grade(u, v) + 0.86]), -0.78, 0.04, C.sandCap);
+
+  // low square pale concrete seat/planter plinth & three square concrete bollards on the north forecourt apron
+  const plinthY = grade(226.4, -381.0);
+  box(225.4, 227.4, FOOT, plinthY + 0.34, -382.0, -380.0, C.shade, 'yY');
+  box(225.28, 227.52, plinthY + 0.34, plinthY + 0.48, -382.12, -379.88, C.pale);
+  const bollards = [[223.9, -374.6], [223.9, -377.4], [224.5, -380.1]];
+  for (const [bu, bv] of bollards) {
+    const by = grade(bu, bv);
+    box(bu - 0.19, bu + 0.19, FOOT, by + 0.66, bv - 0.19, bv + 0.19, C.pale, 'yY');
+    box(bu - 0.21, bu + 0.21, by + 0.66, by + 0.73, bv - 0.21, bv + 0.21, C.sandCap);
+  }
+
+  // raised letters, horizontally level on both shoulders of the drum
   const run = [0];
   for (let i = 1; i < line9.length; i++) run.push(run[i - 1] + Math.hypot(line9[i][0] - line9[i - 1][0], line9[i][1] - line9[i - 1][1]));
-  const onDrum = (s, h) => { // h: metres above the lowest joint
+  const onDrum = (s, yAbs) => {
     let i = 0; while (i < run.length - 2 && run[i + 1] < s) i++;
     const t = (s - run[i]) / (run[i + 1] - run[i]), a = line9[i], b = line9[i + 1], du = b[0] - a[0], dv = b[1] - a[1], l = Math.hypot(du, dv), n = [-dv / l, 0, du / l];
-    return { p: [a[0] + du * t + n[0] * 0.06, a[3] + (b[3] - a[3]) * t - 10.05 + h, a[1] + dv * t + n[2] * 0.06], n };
+    return { p: [a[0] + du * t + n[0] * 0.055, yAbs, a[1] + dv * t + n[2] * 0.055], n };
   };
-  for (const c of [9.5, 24.5]) for (const [text, h] of [['STUDENT SERVICES', -0.5], ['CENTER', -1.15]])
-    addBlockText(text, { sCenter: c, yCenter: h, letterH: 0.45, emitRect: (s0, s1, y0, y1) => {
+  for (const [c, yTop] of [[9.4, 5.02], [24.6, 3.78]]) for (const [text, dy] of [['STUDENT SERVICES', 0], ['CENTER', -0.60]])
+    addBlockText(text, { sCenter: c, yCenter: yTop + dy, letterH: 0.42, emitRect: (s0, s1, y0, y1) => {
       const a = onDrum(s0, y0);
       quad(a.p, onDrum(s1, y0).p, onDrum(s1, y1).p, onDrum(s0, y1).p, a.n, C.letter);
     } });
@@ -299,12 +407,21 @@ export default function northParkingGarage({ THREE, building, paint, mergeGeomet
     }
   }
 
-  // ---- planters at the foot of the 9th Street wall ----
+  // ---- sloped brick bank & planters at the foot of the 9th Street wall ----
   const planters = [[-401.6, -384.6], [-351.5, -337], [-321, -301.5]];
-  for (const [v0, v1] of planters) {
-    box(227.9, 229.74, FOOT, 0.4, v0, v1, C.brick, 'yYU');
-    box(227.85, 228.2, 0.4, 0.55, v0, v1, C.brickHi, 'y');
-    quad([228.2, 0.44, v0], [229.86, 0.44, v0], [229.86, 0.44, v1], [228.2, 0.44, v1], [0, 1, 0], C.green);
+  for (const [idx, [v0, v1]] of planters.entries()) {
+    if (idx === 0) {
+      // north of the spiral: sloped red-brick battered bank against the white ground wall (seen in Mapillary Dec 2022)
+      quad([227.9, FOOT, v0], [227.9, FOOT, v1], [229.86, 1.25, v1], [229.86, 1.25, v0], [-0.75, 0.66, 0], C.brickHi);
+      for (const [vv, nv] of [[v0, -1], [v1, 1]]) {
+        quad([227.9, FOOT, vv], [229.86, FOOT, vv], [229.86, 1.25, vv], [227.9, FOOT, vv], [0, 0, nv], C.brick);
+      }
+      box(229.74, 229.92, 1.22, 1.34, v0, v1, C.cap, 'U');
+    } else {
+      box(227.9, 229.74, FOOT, 0.4, v0, v1, C.brick, 'yYU');
+      box(227.85, 228.2, 0.4, 0.55, v0, v1, C.brickHi, 'y');
+      quad([228.2, 0.44, v0], [229.86, 0.44, v0], [229.86, 0.44, v1], [228.2, 0.44, v1], [0, 1, 0], C.green);
+    }
   }
 
   // ---- roof: stall lines and lights ----
@@ -329,8 +446,9 @@ export default function northParkingGarage({ THREE, building, paint, mergeGeomet
     return paint(g, hex, glow);
   });
   const mesh = new THREE.Mesh(mergeGeometries(parts).rotateY(Math.atan2(0.5128, 0.8585)), material);
-  const xz = (u, v) => [0.8585 * u + 0.5128 * v, -0.5128 * u + 0.8585 * v];
   mesh.userData.collide = [building.rings[0], ...planters.map(([a, b]) => [xz(227.9, a), xz(229.7, a), xz(229.7, b), xz(227.9, b)]),
+    [xz(225.28, -382.12), xz(227.52, -382.12), xz(227.52, -379.88), xz(225.28, -379.88)],
+    ...bollards.map(([u, v]) => [xz(u - 0.21, v - 0.21), xz(u + 0.21, v - 0.21), xz(u + 0.21, v + 0.21), xz(u - 0.21, v + 0.21)]),
     ...ducts.map(([u, v]) => [xz(u - 0.45, v - 0.45), xz(u + 0.45, v - 0.45), xz(u + 0.45, v + 0.45), xz(u - 0.45, v + 0.45)])];
   return mesh;
 }
