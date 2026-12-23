@@ -1,23 +1,26 @@
 // landmarks/faculty_offices.js: Faculty Offices Building (FOB, OSM w25774806).
 //
-// Modeled directly from ground-level photographs of SJSU's Faculty Offices Building along Paseo de San Antonio
-// (West end / NW vestibule, South ribbon facade with crape myrtles & bollards, and East terracotta-rust stair
-// tower & NE corner entrance):
+// Original model from ground-level photos along Paseo de San Antonio; Wave 10 refined against 2020 USGS 3DEP LiDAR
+// and campus overhead illustrations (faculty-offices.jpg, spartan-memorial.jpg, spartan-complex-center.jpg;
+// Mapillary checked at 37.33460,-121.88261 — no daytime walkway coverage around FOB):
 // - Mapped onto the exact 12-vertex OSM footprint in its native campus-grid frame (T = -0.536911 rad, +u = ENE,
 //   +v = SSE), sunk -0.70 m below building.base and merged into ONE non-indexed vertex-colored mesh (1 draw call,
 //   <= 12,000 triangles, UVs stripped, vertex normals computed).
-// - Main 2-story warm cream-white stucco wing (H = 8.10 m) with crisp terracotta-clay base band (y = -0.70..1.15 m),
-//   continuous 1st & 2nd floor horizontal ribbon bands alternating muted sage-green metal panels and recessed 2-pane
-//   dark sliding windows (slim aluminum frames + center mullions + varied warm night glow via paintLit), raised
-//   smooth-stucco SW & SE projecting south stair bays (y = 8.75 m), flat gravel roof with parapets & 2 low HVAC units.
-// - Signature East projecting monolithic terracotta-rust stair tower (u = +31.14..+35.64, v = -1.51..+1.35,
-//   rising to y = 10.90 m with flat coping).
+// - Main 2-story warm cream-white stucco wing (H = 7.97 m from data/sjsu.json; parapet top ~8.66 world y vs LiDAR
+//   8.55..8.80) with terracotta-clay base band (y = -0.70..1.15 m), continuous 1st & 2nd floor horizontal ribbon bands
+//   alternating muted sage-green metal panels and recessed 2-pane dark sliding windows (slim aluminum frames + center
+//   mullions + varied warm night glow via paintLit), flush SW & SE projecting south bays (matching LiDAR 8.55..8.72
+//   world y and overhead maps), recessed gravel roof (7.80 world y vs LiDAR median 7.80), and one center-south
+//   rooftop HVAC unit (9.05..9.38 world y vs LiDAR 9.01..9.40).
+// - Signature East projecting monolithic terracotta-rust stair/elevator tower (u = +31.14..+35.64, v = -1.51..+1.35,
+//   parapet top at H + 0.68 = 8.65 m above pad / ~9.30 world y matching LiDAR 9.15..9.36 and recessed roof 8.90).
 // - Recessed NE & NW corner ground-floor entry vestibules beneath the overhanging 2nd floor, each supported by a
 //   round grey concrete corner column, with double aluminum glass doors, ceiling downlight, wall-pack light, and
 //   dark architectural sign bar above the NE entrance.
-// - Grounded site details matching reference photos: dark-purple ornamental plum tree beside the terracotta tower,
-//   light concrete bench, square tan aggregate trash bin, small yellow fire hydrant on the NE lawn corner, neat
-//   north foundation shrubs, and south mulch bed with 4 pink-blooming crape myrtles and 9 glowing dark path bollards.
+// - Grounded site details: dark-purple ornamental plum tree beside the terracotta tower, light concrete bench
+//   (seat preserved for src/seats.js), square tan aggregate trash bin, yellow fire hydrant seated on the NE lawn
+//   corner clear of paved walkways, north foundation shrubs, and south mulch bed with 4 pink-blooming crape myrtles
+//   and 9 glowing dark path bollards.
 
 export default function facultyOffices({ THREE, building, heightAt, paint, mergeGeometries, material }) {
   const y0 = building.base;
@@ -76,17 +79,16 @@ export default function facultyOffices({ THREE, building, heightAt, paint, merge
   const V_TWR0  = valid12 ? (ringUV[3][1] + ringUV[4][1]) / 2 : -1.498;
   const V_TWR1  = valid12 ? (ringUV[5][1] + ringUV[6][1]) / 2 : 1.332;
 
-  // Vertical datums (metres above y0 = building.base)
+  // Vertical datums (metres above y0 = building.base ≈ 0.65 world y; calibrated to 2020 USGS LiDAR)
   const Y_FOOT  = -0.70;
   const Y_BASE  = 1.15;                  // top of terracotta-clay base plinth / 1st floor sill
   const Y_F1_T  = 2.85;                  // top of 1st floor ribbon band
   const Y_PORCH = 3.35;                  // underside soffit of overhanging 2nd floor at NE & NW vestibules
   const Y_F2_B  = 4.65;                  // bottom of 2nd floor ribbon band
   const Y_F2_T  = 6.35;                  // top of 2nd floor ribbon band
-  const H       = building.h || 8.10;    // main 2-story roofline (8.10 m)
-  const Y_ROOF  = H - 0.42;              // recessed flat gravel roof membrane
-  const H_BAY   = H + 0.65;              // raised parapet on SW & SE projecting south stair bays (8.75 m)
-  const H_TOWER = H + 2.80;              // monolithic East terracotta-rust stair tower (10.90 m)
+  const H       = building.h || 7.97;    // main 2-story parapet top (~8.62 world y; LiDAR 8.55..8.80)
+  const Y_ROOF  = H - 0.82;              // recessed flat gravel roof membrane (~7.80 world y; LiDAR median 7.80)
+  const H_TOWER = H + 0.68;              // East terracotta-rust stair/elevator tower (~9.30 world y; LiDAR 9.15..9.36)
 
   // Recessed corner vestibule limits (NE & NW ground floor)
   const U_NW_IN = U_W + 3.05;            // ~ -29.24 (inner east wall of NW vestibule)
@@ -232,85 +234,84 @@ export default function facultyOffices({ THREE, building, heightAt, paint, merge
   box(U_SE0, U_E, Y_F2_B, Y_F2_T, V_N, V_TWR1, C.stucco);
   box(U_SE0, U_E, Y_F2_B, Y_F2_T, V_S - INSET, V_S, C.stucco);
 
-  // --- 1f. Upper Parapet Fascia & Roof Deck (y = Y_F2_T..H = 6.35..8.10 m) ---
-  // Solid floor-to-roof volume up to Y_ROOF
+  // --- 1f. Upper Parapet Fascia, Flush SW/SE South Bays & Roof Deck (y = Y_F2_T..H) ---
+  // Solid floor-to-roof volume up to Y_ROOF (main body + flush SW & SE projecting south bays)
   box(U_W, U_E, Y_F2_T, Y_ROOF, V_N, V_S, C.stucco);
-  // Recessed gravel roof surface inside parapets
+  box(U_W, U_SW1, Y_FOOT, Y_ROOF, V_S, V_SW_S, C.stucco);
+  box(U_SE0, U_E, Y_FOOT, Y_ROOF, V_S, V_SE_S, C.stucco);
+
+  // Recessed flat gravel roof surface inside parapets (flowing seamlessly into SW & SE bays)
   const P_THK = 0.36;
   box(U_W + P_THK, U_E - P_THK, Y_ROOF, Y_ROOF + 0.05, V_N + P_THK, V_S - P_THK, C.roof);
-  // 4 perimeter parapet walls (y = Y_ROOF..H)
+  box(U_W + P_THK, U_SW1 - P_THK, Y_ROOF, Y_ROOF + 0.05, V_S - P_THK, V_SW_S - P_THK, C.roof);
+  box(U_SE0 + P_THK, U_E - P_THK, Y_ROOF, Y_ROOF + 0.05, V_S - P_THK, V_SE_S - P_THK, C.roof);
+
+  // Non-overlapping perimeter parapet walls (y = Y_ROOF..H) following the exact notched footprint
   box(U_W, U_E, Y_ROOF, H, V_N, V_N + P_THK, C.stucco);
-  box(U_W, U_E, Y_ROOF, H, V_S - P_THK, V_S, C.stucco);
-  box(U_W, U_W + P_THK, Y_ROOF, H, V_N + P_THK, V_S - P_THK, C.stucco);
-  box(U_E - P_THK, U_E, Y_ROOF, H, V_N + P_THK, V_S - P_THK, C.stucco);
-  // Crisp overhanging parapet metal coping cap around main roof (stopping cleanly at SW & SE raised stair bays)
+  box(U_W, U_W + P_THK, Y_ROOF, H, V_N + P_THK, V_SW_S, C.stucco);
+  box(U_E - P_THK, U_E, Y_ROOF, H, V_N + P_THK, V_SE_S, C.stucco);
+  box(U_W + P_THK, U_SW1, Y_ROOF, H, V_SW_S - P_THK, V_SW_S, C.stucco);
+  box(U_SW1 - P_THK, U_SW1, Y_ROOF, H, V_S - P_THK, V_SW_S - P_THK, C.stucco);
+  box(U_SW1, U_SE0, Y_ROOF, H, V_S - P_THK, V_S, C.stucco);
+  box(U_SE0, U_SE0 + P_THK, Y_ROOF, H, V_S - P_THK, V_SE_S - P_THK, C.stucco);
+  box(U_SE0, U_E - P_THK, Y_ROOF, H, V_SE_S - P_THK, V_SE_S, C.stucco);
+
+  // Crisp overhanging parapet metal coping cap around entire flush roof (split cleanly at East tower)
   const C_OVR = 0.03;
   box(U_W - C_OVR, U_E + C_OVR, H, H + 0.09, V_N - C_OVR, V_N + P_THK + C_OVR, C.coping);
-  box(U_SW1, U_SE0, H, H + 0.09, V_S - P_THK - C_OVR, V_S + C_OVR, C.coping);
-  box(U_W - C_OVR, U_W + P_THK + C_OVR, H, H + 0.09, V_N + P_THK, V_S - 0.60, C.coping);
-  box(U_E - P_THK - C_OVR, U_E + C_OVR, H, H + 0.09, V_N + P_THK, V_S - 0.60, C.coping);
+  box(U_W - C_OVR, U_W + P_THK + C_OVR, H, H + 0.09, V_N + P_THK + C_OVR, V_SW_S + C_OVR, C.coping);
+  box(U_E - P_THK - C_OVR, U_E + C_OVR, H, H + 0.09, V_N + P_THK + C_OVR, V_TWR0, C.coping);
+  box(U_E - P_THK - C_OVR, U_E + C_OVR, H, H + 0.09, V_TWR1, V_SE_S + C_OVR, C.coping);
+  box(U_W + P_THK + C_OVR, U_SW1 + C_OVR, H, H + 0.09, V_SW_S - P_THK - C_OVR, V_SW_S + C_OVR, C.coping);
+  box(U_SW1 - P_THK - C_OVR, U_SW1 + C_OVR, H, H + 0.09, V_S - P_THK - C_OVR, V_SW_S - P_THK - C_OVR, C.coping);
+  box(U_SW1 + C_OVR, U_SE0 - C_OVR, H, H + 0.09, V_S - P_THK - C_OVR, V_S + C_OVR, C.coping);
+  box(U_SE0 - C_OVR, U_SE0 + P_THK + C_OVR, H, H + 0.09, V_S - P_THK - C_OVR, V_SE_S - P_THK - C_OVR, C.coping);
+  box(U_SE0 - C_OVR, U_E - P_THK - C_OVR, H, H + 0.09, V_SE_S - P_THK - C_OVR, V_SE_S + C_OVR, C.coping);
 
-  // Subtle dark roof scuppers near top of North & South parapets (Photo 2!)
+  // Subtle dark roof scuppers near top of North & South parapets
   for (const su of [-20.5, -6.5, 7.5, 21.5]) {
     box(su - 0.11, su + 0.11, H - 0.62, H - 0.44, V_S - 0.01, V_S + 0.03, C.signDark);
     box(su - 0.11, su + 0.11, H - 0.62, H - 0.44, V_N - 0.03, V_N + 0.01, C.signDark);
   }
 
   // ============================================================================
-  // 2. SW & SE PROJECTING SOUTH STAIR / END BAYS (Plain smooth cream stucco, raised parapet)
-  //    Matches Photo 2 left foreground cleanly!
-  // ============================================================================
-  function buildSouthEndBay(u0, u1, vSBay) {
-    // Solid smooth cream stucco from ground all the way up to raised parapet H_BAY (8.75 m)
-    box(u0, u1, Y_FOOT, H_BAY - 0.28, V_S, vSBay, C.stucco);
-    // Raise parapet slightly over the adjacent roof corner strip too (clean step silhouette in Photo 2!)
-    box(u0, u1, H, H_BAY - 0.28, V_S - 0.60, V_S, C.stucco);
-    // Recessed bay roof & parapet walls
-    const t = 0.30;
-    const vB0 = V_S - 0.60;
-    box(u0 + t, u1 - t, H_BAY - 0.28, H_BAY - 0.23, vB0 + t, vSBay - t, C.roof);
-    box(u0, u1, H_BAY - 0.28, H_BAY, vB0, vB0 + t, C.stucco);
-    box(u0, u1, H_BAY - 0.28, H_BAY, vSBay - t, vSBay, C.stucco);
-    box(u0, u0 + t, H_BAY - 0.28, H_BAY, vB0 + t, vSBay - t, C.stucco);
-    box(u1 - t, u1, H_BAY - 0.28, H_BAY, vB0 + t, vSBay - t, C.stucco);
-    // Coping cap
-    box(u0 - C_OVR, u1 + C_OVR, H_BAY, H_BAY + 0.09, vB0 - C_OVR, vB0 + t + C_OVR, C.coping);
-    box(u0 - C_OVR, u1 + C_OVR, H_BAY, H_BAY + 0.09, vSBay - t - C_OVR, vSBay + C_OVR, C.coping);
-    box(u0 - C_OVR, u0 + t + C_OVR, H_BAY, H_BAY + 0.09, vB0 + t, vSBay - t, C.coping);
-    box(u1 - t - C_OVR, u1 + C_OVR, H_BAY, H_BAY + 0.09, vB0 + t, vSBay - t, C.coping);
-  }
-  buildSouthEndBay(U_W, U_SW1, V_SW_S);
-  buildSouthEndBay(U_SE0, U_E, V_SE_S);
-
-  // ============================================================================
-  // 3. EAST PROJECTING MONOLITHIC TERRACOTTA-RUST STAIR TOWER (Photo 3 hero!)
-  //    Exact footprint vertices [3..6]: u = +31.17..+35.61, v = -1.50..+1.33, H = 10.90 m
+  // 2. EAST PROJECTING MONOLITHIC TERRACOTTA-RUST STAIR / ELEVATOR TOWER
+  //    Exact footprint vertices [3..6]: u = +31.17..+35.61, v = -1.50..+1.33,
+  //    parapet top H_TOWER = H + 0.68 (~9.30 world y, recessed roof ~8.90 world y per 2020 LiDAR)
   // ============================================================================
   {
     const t = 0.34;
     const uT0 = U_E - 0.08; // anchor 8 cm inside main wall so junction is razor-sharp with zero hairline gap
-    // Bold pure monolithic terracotta-rust stucco shaft (sunk -0.70 m below base)
-    box(uT0, U_TWR1, Y_FOOT, H_TOWER - 0.34, V_TWR0, V_TWR1, C.tower);
+    const yTwrRoof = H_TOWER - 0.40; // ~8.25 m above pad (~8.90 world y, matches LiDAR 8.90)
+    // Bold monolithic terracotta-rust stucco shaft (sunk -0.70 m below base)
+    box(uT0, U_TWR1, Y_FOOT, yTwrRoof, V_TWR0, V_TWR1, C.tower);
     // Recessed flat roof inside tower parapet
-    box(uT0 + t, U_TWR1 - t, H_TOWER - 0.34, H_TOWER - 0.28, V_TWR0 + t, V_TWR1 - t, C.roof);
+    box(uT0 + t, U_TWR1 - t, yTwrRoof, yTwrRoof + 0.05, V_TWR0 + t, V_TWR1 - t, C.roof);
     // Parapet walls (terracotta)
-    box(uT0, U_TWR1, H_TOWER - 0.34, H_TOWER, V_TWR0, V_TWR0 + t, C.tower);
-    box(uT0, U_TWR1, H_TOWER - 0.34, H_TOWER, V_TWR1 - t, V_TWR1, C.tower);
-    box(uT0, uT0 + t, H_TOWER - 0.34, H_TOWER, V_TWR0 + t, V_TWR1 - t, C.tower);
-    box(U_TWR1 - t, U_TWR1, H_TOWER - 0.34, H_TOWER, V_TWR0 + t, V_TWR1 - t, C.tower);
-    // Crisp flat coping cap at y = 10.90..11.00 m
-    box(uT0 - C_OVR, U_TWR1 + C_OVR, H_TOWER, H_TOWER + 0.10, V_TWR0 - C_OVR, V_TWR0 + t + C_OVR, C.towerCap);
-    box(uT0 - C_OVR, U_TWR1 + C_OVR, H_TOWER, H_TOWER + 0.10, V_TWR1 - t - C_OVR, V_TWR1 + C_OVR, C.towerCap);
-    box(uT0 - C_OVR, uT0 + t + C_OVR, H_TOWER, H_TOWER + 0.10, V_TWR0 + t, V_TWR1 - t, C.towerCap);
-    box(U_TWR1 - t - C_OVR, U_TWR1 + C_OVR, H_TOWER, H_TOWER + 0.10, V_TWR0 + t, V_TWR1 - t, C.towerCap);
+    box(uT0, U_TWR1, yTwrRoof, H_TOWER, V_TWR0, V_TWR0 + t, C.tower);
+    box(uT0, U_TWR1, yTwrRoof, H_TOWER, V_TWR1 - t, V_TWR1, C.tower);
+    box(uT0, uT0 + t, yTwrRoof, H_TOWER, V_TWR0 + t, V_TWR1 - t, C.tower);
+    box(U_TWR1 - t, U_TWR1, yTwrRoof, H_TOWER, V_TWR0 + t, V_TWR1 - t, C.tower);
+    // Crisp flat coping cap at y = H_TOWER..H_TOWER + 0.08 (~9.38 world y; LiDAR parapet 9.15..9.36)
+    box(uT0 - C_OVR, U_TWR1 + C_OVR, H_TOWER, H_TOWER + 0.08, V_TWR0 - C_OVR, V_TWR0 + t + C_OVR, C.towerCap);
+    box(uT0 - C_OVR, U_TWR1 + C_OVR, H_TOWER, H_TOWER + 0.08, V_TWR1 - t - C_OVR, V_TWR1 + C_OVR, C.towerCap);
+    box(uT0 - C_OVR, uT0 + t + C_OVR, H_TOWER, H_TOWER + 0.08, V_TWR0 + t + C_OVR, V_TWR1 - t - C_OVR, C.towerCap);
+    box(U_TWR1 - t - C_OVR, U_TWR1 + C_OVR, H_TOWER, H_TOWER + 0.08, V_TWR0 + t + C_OVR, V_TWR1 - t - C_OVR, C.towerCap);
 
-    // Subtle ground-level rear stair exit door on the tower's South face (facing courtyard, tucked behind SE bay)
+    // Ground-level rear stair exit door on the tower's South face (separate frame members so door leaf is never buried)
     const dU0 = U_TWR0 + 1.35, dU1 = U_TWR0 + 2.45;
-    box(dU0 - 0.06, dU1 + 0.06, 0.0, 2.22, V_TWR1 - 0.02, V_TWR1 + 0.06, C.alum);
-    box(dU0, dU1, 0.04, 2.16, V_TWR1, V_TWR1 + 0.04, C.serviceDoor);
-    // Small subtle window peeking behind purple plum tree at junction of tower north face & east wall (Photo 3!)
+    const gDoor = gy((dU0 + dU1) / 2, V_TWR1 + 0.15);
+    const yD0 = Math.min(0.0, gDoor - 0.02), yD1 = yD0 + 2.18;
+    // Aluminum outer jambs & header (6 cm proud) framing the terracotta service door leaf (3.5 cm proud)
+    box(dU0 - 0.06, dU0, yD0, yD1 + 0.06, V_TWR1 - 0.01, V_TWR1 + 0.06, C.alum);
+    box(dU1, dU1 + 0.06, yD0, yD1 + 0.06, V_TWR1 - 0.01, V_TWR1 + 0.06, C.alum);
+    box(dU0, dU1, yD1, yD1 + 0.06, V_TWR1 - 0.01, V_TWR1 + 0.06, C.alum);
+    box(dU0, dU1, yD0, yD1, V_TWR1 - 0.01, V_TWR1 + 0.035, C.serviceDoor);
+    // Subtle dark vertical door handle bar
+    box(dU0 + 0.12, dU0 + 0.17, yD0 + 0.88, yD0 + 1.12, V_TWR1 + 0.035, V_TWR1 + 0.07, C.signDark);
+    // Small subtle window peeking behind purple plum tree at junction of tower north face & east wall
     box(U_TWR0 + 0.12, U_TWR0 + 1.10, 1.25, 2.45, V_TWR0 - 0.05, V_TWR0 + 0.02, C.alum);
-    box(U_TWR0 + 0.18, U_TWR0 + 1.04, 1.31, 2.39, V_TWR0 - 0.03, V_TWR0 + 0.01, C.glass, 0.45);
+    box(U_TWR0 + 0.18, U_TWR0 + 1.04, 1.31, 2.39, V_TWR0 - 0.06, V_TWR0 - 0.01, C.glass, 0.45);
   }
 
   // ============================================================================
@@ -519,22 +520,18 @@ export default function facultyOffices({ THREE, building, heightAt, paint, merge
   buildVestibule(false); // NW entrance (Photo 1)
 
   // ============================================================================
-  // 7. ROOFTOP MECHANICAL HVAC UNITS (2 low clean units on flat gravel roof)
+  // 7. ROOFTOP MECHANICAL HVAC UNIT (Placed from 2020 LiDAR: u = 0..6.5, v = 0.5..3.0, y = 9.0..9.4 world y)
   // ============================================================================
   function buildRoofHVAC(u0, u1, v0, v1, hUnit) {
     box(u0, u1, Y_ROOF, Y_ROOF + hUnit, v0, v1, C.mech);
-    box(u0 - 0.04, u1 + 0.04, Y_ROOF + hUnit, Y_ROOF + hUnit + 0.08, v0 - 0.04, v1 + 0.04, C.coping);
+    box(u0 - 0.04, u1 + 0.04, Y_ROOF + hUnit, Y_ROOF + hUnit + 0.07, v0 - 0.04, v1 + 0.04, C.coping);
     // Dark louver grilles on North & South faces
-    box(u0 + 0.40, u1 - 0.40, Y_ROOF + 0.25, Y_ROOF + hUnit - 0.20, v0 - 0.03, v0 + 0.02, C.mechDark);
-    box(u0 + 0.40, u1 - 0.40, Y_ROOF + 0.25, Y_ROOF + hUnit - 0.20, v1 - 0.02, v1 + 0.03, C.mechDark);
+    box(u0 + 0.35, u1 - 0.35, Y_ROOF + 0.25, Y_ROOF + hUnit - 0.18, v0 - 0.03, v0 + 0.01, C.mechDark);
+    box(u0 + 0.35, u1 - 0.35, Y_ROOF + 0.25, Y_ROOF + hUnit - 0.18, v1 - 0.01, v1 + 0.03, C.mechDark);
   }
-  buildRoofHVAC(-15.5, -10.5, -2.1, 0.7, 1.25);
-  buildRoofHVAC(9.5, 14.5, -2.1, 0.7, 1.25);
-  // Two low cylindrical roof exhaust vents
-  cyl(-2.0, -0.8, Y_ROOF, Y_ROOF + 0.55, 0.34, 0.30, 8, C.mech);
-  cyl(-2.0, -0.8, Y_ROOF + 0.55, Y_ROOF + 0.68, 0.42, 0.44, 8, C.mechDark);
-  cyl(21.0, -0.8, Y_ROOF, Y_ROOF + 0.55, 0.34, 0.30, 8, C.mech);
-  cyl(21.0, -0.8, Y_ROOF + 0.55, Y_ROOF + 0.68, 0.42, 0.44, 8, C.mechDark);
+  // Single compact center-south rooftop mechanical unit matching LiDAR returns (9.01, 9.04, 9.40, 8.69 world y)
+  buildRoofHVAC(-0.2, 6.4, 0.5, 3.0, 1.22);
+  buildRoofHVAC(3.0, 4.7, 0.9, 2.4, 1.56);
 
   // ============================================================================
   // 8. SOUTH WALKWAY LANDSCAPING (Photo 2!)
@@ -657,9 +654,9 @@ export default function facultyOffices({ THREE, building, heightAt, paint, merge
     box(tu - 0.18, tu + 0.18, g + 0.88, g + 0.91, tv - 0.18, tv + 0.18, C.trashHole);
   }
 
-  // Small bright yellow fire hydrant on the NE lawn corner (Photo 3!)
+  // Small bright yellow fire hydrant seated on the NE lawn corner clear of paved walkways
   {
-    const hu = 35.30, hv = -7.05;
+    const hu = 34.20, hv = -4.20;
     const g = gy(hu, hv);
     // Ground concrete collar pad
     cyl(hu, hv, g - 0.14, g + 0.04, 0.24, 0.26, 10, C.concrete);
