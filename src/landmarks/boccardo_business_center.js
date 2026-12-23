@@ -13,11 +13,13 @@
 //   the middle and the ramp starts below it; flat roof with a parapet, one penthouse and solar panel arrays.
 // Inferred with no photo: the east face (brick, one window strip on the bar part, mirroring the west end), the wing's
 // north face (plain brick, mostly hidden by Business Tower), the floor heights, and the penthouse/solar sizes.
-// The west ramp climbs to the second floor and is open underneath (photo, overhead). It is not walkable: the
+// The west ramp climbs to the second floor and is open underneath (photo, overhead). It is walkable up to its door. The
 // footprint alone blocks the player.
 //
 // Upper floors stand flush on the footprint edge; the ground floor is pulled in (inside the footprint). The OSM
 // footprint keeps blocking the player (no userData overrides). One merged mesh, shared material, 1 draw call.
+
+import { walkKit } from './walk_kit.js';
 
 export default function boccardoBusinessCenter({ THREE, building, palette, paint, mergeGeometries, material }) {
   const [x0, z0, x1, z1] = building.box;
@@ -237,6 +239,7 @@ export default function boccardoBusinessCenter({ THREE, building, palette, paint
     [4.5, 15.5, -25.5, -9.5], [9.0, 15.5, -9.5, -4.0], [17.0, 21.5, -23.0, 2.0], // wing arrays
   ]) for (let u = u0; u < u1 - 0.5; u += 2.1) rbox(u, Math.min(u + 1.7, u1), v0, v1, yR + 0.12, yR + 0.24, C.solar); // panel rows
 
+  let stairs = null; // sets the player hooks for the west ramp once the mesh stands in its place
   // 8. West ramp: from the second floor below the window strip, down two stepped flights with a landing between them.
   //    Its reach is about 0.55 of the end wall's length in the overhead.
   {
@@ -253,6 +256,20 @@ export default function boccardoBusinessCenter({ THREE, building, palette, paint
     }
     for (const [a, b] of [[s0 - 0.03, s0 + 0.2], [s1 - 0.2, s1 + 0.03]]) edgeProfile(e, a, b, band(-0.12, 0.95).map(([o, y]) => [o === OUT ? o + 0.04 : o, y]), C.rampCap); // parapets
     edgeBox(e, s0 + 0.35, s1 - 0.35, TOP + 0.02, TOP + 2.2, 0, 0.05, C.glass); // door at the top landing
+    // Walking, in (outward, along the wall): the landings and flights as drawn, and their parapets.
+    const walk = walkKit();
+    line.slice(1).forEach(([ob, yb], i) => {
+      const [oa, ya] = line[i], rise = ya === yb ? 0 : (ya - yb) / 9;
+      walk.ramp(i ? oa : 0, ob, s0, s1, ya + 0.02, yb + 0.02, 'u', { rise, deep: T });
+      for (const s of [s0 + 0.085, s1 - 0.085]) walk.wall(i ? oa : 0, ob, s - 0.115, s + 0.115, yb - 0.12, ya + 0.95);
+    });
+    stairs = mesh => {
+      const c = Math.cos(mesh.rotation.y), n = Math.sin(mesh.rotation.y), O = mesh.position;
+      walk.install(mesh, {
+        uv: (x, z) => { const u = (x - O.x) * c - (z - O.z) * n - e.a[0], v = (x - O.x) * n + (z - O.z) * c - e.a[1]; return [u * e.n[0] + v * e.n[1], u * e.t[0] + v * e.t[1]]; },
+        xz: (o, s) => { const u = e.a[0] + e.t[0] * s + e.n[0] * o, v = e.a[1] + e.t[1] * s + e.n[1] * o; return [O.x + u * c + v * n, O.z - u * n + v * c]; },
+      });
+    };
   }
 
   const geo = mergeGeometries(parts, false);
@@ -260,5 +277,6 @@ export default function boccardoBusinessCenter({ THREE, building, palette, paint
   const mesh = new THREE.Mesh(geo, material);
   mesh.position.set(cx, y0, cz);
   mesh.rotation.y = -theta;
+  stairs(mesh);
   return mesh;
 }

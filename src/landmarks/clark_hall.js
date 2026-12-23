@@ -30,6 +30,8 @@
 // - East end bay glazing (mirrored from west end photo + LiDAR) and NW/NE exterior corner exit landings
 // - Exact north-half mechanical penthouse louver orientation and individual solar panel row spacing.
 
+import { walkKit } from './walk_kit.js';
+
 export default function clarkHall({ THREE, building, paint, mergeGeometries, material }) {
   const [x0, z0, x1, z1] = building.box;
   const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, y0 = building.base;
@@ -288,6 +290,7 @@ export default function clarkHall({ THREE, building, paint, mergeGeometries, mat
     }
   }
 
+  const walk = walkKit();
   function southCornerStair(signU) {
     // signU = -1 for SW corner, +1 for SE corner
     const tallEdgeU = signU * 35.95;
@@ -337,6 +340,10 @@ export default function clarkHall({ THREE, building, paint, mergeGeometries, mat
     slopedV(railU0, railU1, lY + 1.02, runV0, 1.20, runV1, 0.06, C.rail);
     slopedV(railU0, railU1, lY + 0.56, runV0, 0.74, runV1, 0.045, C.rail);
     box(railU0, railU1, 0.25, 1.24, runV1 - 0.07, runV1, C.rail);
+    walk.box(landU0, landU1, lV0, lV1, lY - 0.24, lY);
+    walk.ramp(landU0, landU1, runV0, runV1, lY, 0.25, 'v', { rise: (lY - 0.25) / steps, deep: 0.35 });
+    walk.wall(railU0, railU1, lV0, runV1, 0.25, lY + 1.02);
+    walk.wall(landU0, landU1, lV0, lV0 + 0.06, lY - 0.24, lY + 1.02);
   }
   southCornerStair(-1); // SW exterior stair (ground-front.jpg + clark-hall.jpg)
   southCornerStair(1);  // SE exterior stair (clark-hall-tables.jpg + clark-hall.jpg)
@@ -688,5 +695,6 @@ export default function clarkHall({ THREE, building, paint, mergeGeometries, mat
   const mesh = new THREE.Mesh(geo, material);
   mesh.position.set(cx, y0, cz);
   mesh.rotation.y = -theta;
+  walk.install(mesh);
   return mesh;
 }

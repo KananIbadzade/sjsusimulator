@@ -9,6 +9,8 @@
 // Inferred: window strips under the yard ledges (as on the south face), windows on the yard side of the south arm (LiDAR
 // sills), the doors under the west canopies, and the plain walls at the north-east step.
 
+import { walkKit } from './walk_kit.js';
+
 export default function industrialStudies({ THREE, building, heightAt, palette, paint, mergeGeometries, material }) {
   // Campus frame: +u east-north-east, +v south-south-east. Heights below are world levels for a pad at 0.07.
   const K = Math.hypot(0.8585, 0.5128), cT = 0.8585 / K, sT = 0.5128 / K, lift = building.base - 0.07;
@@ -223,11 +225,14 @@ export default function industrialStudies({ THREE, building, heightAt, palette, 
   cap('W', W, Q, NS);
   wall('W', W, SN, S, FOOT, WALL, C.wall);
   const tall = (v, ya, yb) => { on('W', W, v - 0.6, v + 0.6, ya, yb, -0.05, 0.05, C.trim); on('W', W, v - 0.5, v + 0.5, ya + 0.1, yb - 0.1, 0, 0.09, C.glass, 0.85); };
-  const FL = 0.75, stoop = (v0, v1) => box(W - 1.5, W + 0.01, v0, v1, FOOT, FL, C.paving);
+  const walk = walkKit();
+  const FL = 0.75, stoop = (v0, v1) => { box(W - 1.5, W + 0.01, v0, v1, FOOT, FL, C.paving); walk.box(W - 1.5, W, v0, v1, FOOT, FL); };
   door('W', W, -253, 1, FL);
   stoop(-254, -251.6);
   push(new THREE.ExtrudeGeometry(new THREE.Shape([[-251.6, FOOT], [-251.6, FL], [-246, -0.2], [-246, FOOT]].map(([v, y]) => new THREE.Vector2(-v, y))), // ramp
     { depth: 1.5, bevelEnabled: false }).rotateY(Math.PI / 2).translate(W - 1.5, 0, 0), C.paving);
+  walk.ramp(W - 1.5, W, -251.6, -246, FL, -0.2, 'v');
+  walk.wall(W - 1.475, W - 1.425, -254, -246, FOOT, FL + 0.95);
   const rail = (v0, y0, v1, y1) => push(new THREE.BoxGeometry(0.05, 0.05, Math.hypot(v1 - v0, y1 - y0)).rotateX(Math.atan2(y0 - y1, v1 - v0)).translate(W - 1.45, (y0 + y1) / 2, (v0 + v1) / 2), C.dark);
   rail(-254, FL + 0.95, -251.6, FL + 0.95);
   rail(-251.6, FL + 0.95, -246, 0.75);
@@ -236,6 +241,7 @@ export default function industrialStudies({ THREE, building, heightAt, palette, 
   door('W', W, -239.6, 1, FL);
   stoop(-240.9, -238.5);
   for (let k = 1; k < 4; k++) box(W - 1.5, W - 0.01, -238.5 + (k - 1) * 0.3, -238.5 + k * 0.3, FOOT, FL - k * 0.24, C.paving);
+  walk.ramp(W - 1.5, W, -238.5, -237.6, FL - 0.24, FL - 0.96, 'v', { rise: 0.24 });
   on('W', W, -241, -238.45, 3.2, 3.38, -0.05, 1.3, C.wall);
   tall(-154.2, 3.15, 6.6);
   door('W', W, -154.2, 1, 0.03);
@@ -285,5 +291,6 @@ export default function industrialStudies({ THREE, building, heightAt, palette, 
   const mesh = new THREE.Mesh(mergeGeometries(parts, false), material);
   mesh.position.y = lift;
   mesh.rotation.y = Math.atan2(sT, cT);
+  walk.install(mesh);
   return mesh;
 }

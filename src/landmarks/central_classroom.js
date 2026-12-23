@@ -29,6 +29,8 @@
 //    - Budget: 1 draw call, <= 4,500 triangles, 0 NaNs.
 
 // Shared helper: convert all parts to non-indexed, strip UV/normals, merge, compute flat/clean normals.
+import { walkKit } from './walk_kit.js';
+
 function finalizeMergedMesh(THREE, parts, mergeGeometries, material, x, y, z, rotY) {
   const clean = parts.map(g => {
     const ni = g.index ? g.toNonIndexed() : g;
@@ -114,6 +116,7 @@ export default function centralClassroom({ THREE, building, heightAt, palette, p
 
   const U_BAR_MID  = (U_BAR_W + U_EAST) / 2;   // +5.04
   const V_PORTAL   = 3.00;                     // central 2-story arched Paseo entrance
+  const walk = walkKit();
   const Y_FOOT     = -0.60;
   const Y_PLINTH   = 0.92;
   const Y_EAVE     = 8.45;
@@ -593,6 +596,8 @@ export default function centralClassroom({ THREE, building, heightAt, palette, p
     }
 
     // Flanking concrete entry steps & cheek walls descending to Paseo de Cesar Chavez
+    for (const [o, w, y] of [[0.95, 2.85, 0.36], [1.55, 3.05, 0.24], [2.15, 3.20, 0.12]]) walk.box(U_EAST - 0.1, pFace + o, V_PORTAL - w, V_PORTAL + w, Y_FOOT, y);
+    for (const sgn of [-1, 1]) walk.wall(pFace, pFace + 2.28, V_PORTAL + sgn * 2.90, V_PORTAL + sgn * 3.37, Y_FOOT, 0.7);
     box(U_EAST - 0.85, pFace + 0.95, Y_FOOT, 0.36, V_PORTAL - 2.85, V_PORTAL + 2.85, C.concCap);
     box(pFace + 0.95, pFace + 1.55, Y_FOOT, 0.24, V_PORTAL - 3.05, V_PORTAL + 3.05, C.concrete);
     box(pFace + 1.55, pFace + 2.15, Y_FOOT, 0.12, V_PORTAL - 3.20, V_PORTAL + 3.20, C.concrete);
@@ -990,6 +995,8 @@ export default function centralClassroom({ THREE, building, heightAt, palette, p
     box(U_SW_PORCH - 0.12, U_BAR_W + 0.08, Y_FOOT, 0.44, V_SW_N - 0.12, V_SW_S + 0.12, C.concrete);
     box(U_SW_PORCH - 0.14, U_BAR_W + 0.08, 0.44, 0.48, V_SW_N - 0.14, V_SW_S + 0.14, C.concCap);
 
+    walk.box(U_SW_PORCH - 0.14, U_BAR_W + 0.08, V_SW_N - 0.14, V_SW_S + 0.14, Y_FOOT, 0.48);
+
     // 7 square stucco arcade piers along west edge (u = -8.25) with shallow arches kept strictly BELOW roof soffit
     const nBays = 6;
     const baySpan = (V_SW_S - V_SW_N) / nBays;
@@ -997,6 +1004,7 @@ export default function centralClassroom({ THREE, building, heightAt, palette, p
     for (let i = 0; i <= nBays; i++) {
       const pv = V_SW_N + i * baySpan;
       box(U_SW_PORCH, U_SW_PORCH + 0.44, 0.48, 0.76, pv - 0.24, pv + 0.24, C.plinth);
+      walk.wall(U_SW_PORCH, U_SW_PORCH + 0.44, pv - 0.24, pv + 0.24, Y_FOOT, archTop);
       box(U_SW_PORCH + 0.03, U_SW_PORCH + 0.41, 0.76, 2.26, pv - 0.20, pv + 0.20, C.stucco);
       box(U_SW_PORCH - 0.02, U_SW_PORCH + 0.46, 2.26, 2.38, pv - 0.26, pv + 0.26, C.sill);
       box(U_SW_PORCH + 0.03, U_SW_PORCH + 0.41, 2.38, archTop, pv - 0.20, pv + 0.20, C.stucco);
@@ -1011,6 +1019,7 @@ export default function centralClassroom({ THREE, building, heightAt, palette, p
     box(U_SW_PORCH + 0.04, U_BAR_W, 2.86, archTop, V_SW_N - 0.02, V_SW_N + 0.38, C.stucco);
     box(U_SW_PORCH + 0.04, U_BAR_W, 2.86, archTop, V_SW_S - 0.38, V_SW_S + 0.02, C.stucco);
 
+    walk.wall(U_SW_PORCH, U_BAR_W, V_SW_N - 0.2, V_SW_S + 0.2, archTop, 4.4); // the roof above it
     // Sloped clay-tile hipped porch roof leaning cleanly against main bar's west wall
     const pUa = U_SW_PORCH - pOv, pUb = U_BAR_W + 0.05;
     const pVa = V_SW_N - pOv, pVb = V_SW_S + pOv;
@@ -1093,6 +1102,14 @@ export default function centralClassroom({ THREE, building, heightAt, palette, p
     // Low planted shrub bed hugging the south wall of the middle-south wing
     box(-14.4, -10.5, Y_FOOT, 0.56, V_MID_S + 0.08, 22.25, C.hedge);
     box(-14.35, -10.55, 0.56, 0.62, V_MID_S + 0.13, 22.20, C.hedgeTop);
+    // Walking: patio, connecting walk, ramp and landing, with the rails beside them
+    walk.box(fU0 + 0.15, rU0, 22.4, 29.2, Y_FOOT, low);
+    walk.box(rU0, U_BAR_W, V_MID_S, rStart, Y_FOOT, low);
+    walk.ramp(rU0, rU1, rStart, rEnd, low, high, 'v');
+    walk.box(rU0, U_SW_PORCH - 0.1, rEnd, landEnd, Y_FOOT, high);
+    walk.wall(rU0 + 0.03, rU0 + 0.09, rStart, landEnd, Y_FOOT, high + 0.94);
+    walk.wall(rU1 - 0.09, rU1 - 0.03, rStart, rEnd, Y_FOOT, high + 0.94);
+    walk.wall(rU0, rU1, landEnd - 0.09, landEnd - 0.03, Y_FOOT, high + 0.94);
     // Raised upper ramp landing flush with the porch deck (y = 0.44)
     box(rU0, U_SW_PORCH - 0.12, Y_FOOT, high, rEnd, landEnd, C.concCap);
     // Sloped concrete ramp surface + solid base under ramp
@@ -1132,7 +1149,10 @@ export default function centralClassroom({ THREE, building, heightAt, palette, p
     }
   }
 
-  return finalizeMergedMesh(THREE, parts, mergeGeometries, material, cx, y0, cz, rotY);
+  const mesh = finalizeMergedMesh(THREE, parts, mergeGeometries, material, cx, y0, cz, rotY);
+  walk.install(mesh);
+  mesh.userData.collide = [outer.filter((_, i) => i !== 2 && i !== 3)]; // without the two porch corners: the arcade is open
+  return mesh;
 }
 
 // =============================================================================

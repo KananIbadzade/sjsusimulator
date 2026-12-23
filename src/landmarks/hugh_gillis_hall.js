@@ -16,6 +16,7 @@
 //
 // Campus frame: x = u (east-north-east), z = v (south-south-east). Heights are world y with the pad at -0.14. Block
 // edges and roof levels are measured from the 2020 USGS LiDAR.
+import { walkKit } from './walk_kit.js';
 import { addBlockText } from './garage_kit.js';
 
 export default function hughGillisHall({ THREE, building, palette, paint, mergeGeometries, material }) {
@@ -157,6 +158,10 @@ export default function hughGillisHall({ THREE, building, palette, paint, mergeG
   on(N, e0 + 0.35, e1 - 0.35, HEAD - 0.4, HEAD, -1.5, 0.7, C.frame);
   on(N, e0 + 0.35, e1 - 0.35, FLOOR, HEAD - 0.4, -1.5, -1.35, C.dark);
   for (let k = 0; k < 3; k++) on(N, e0 + 0.35, e1 - 0.35, FOOT, FLOOR - k * 0.18, -1.4, 0.02 + k * 0.3, C.floor);
+  // Walking: the three steps into the recess, up to the closed door, between the two sides of the frame.
+  const walk = walkKit(), nu = s => N[0][0] + s, face = -258.1;
+  for (let k = 0; k < 3; k++) walk.box(nu(e0 + 0.35), nu(e1 - 0.35), face - 0.02 - k * 0.3, face + 1.4, FOOT, FLOOR - k * 0.18);
+  for (const s of [e0, e1 - 0.35]) walk.wall(nu(s), nu(s + 0.35), face - 0.7, face + 1.5, FOOT, HEAD);
 
   // South wall: 17 ribbon bays; from the east, three louvred groups, then single windows.
   const S = seg(SOUTH);
@@ -257,5 +262,8 @@ export default function hughGillisHall({ THREE, building, palette, paint, mergeG
   const mesh = new THREE.Mesh(mergeGeometries(parts, false), material);
   mesh.position.y = building.base + 0.14;
   mesh.rotation.y = Math.atan2(0.5128, 0.8585);
+  // The outline on the map, opened at the recess of the north entrance (between its corners 11 and 12).
+  const world = walk.install(mesh), door = [[e0, 0], [e0, 1.35], [e1, 1.35], [e1, 0]].map(([s, o]) => world(nu(s), face + o));
+  mesh.userData.collide = [[...building.rings[0].slice(0, 12), ...door, ...building.rings[0].slice(12)]];
   return mesh;
 }

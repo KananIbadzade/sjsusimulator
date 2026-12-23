@@ -5,7 +5,9 @@
 // - international-house.jpg (overhead, seen from the south): six columns, a front gable bar and two gabled side wings
 //   around a flat roof, small and long dormers, chimneys, south-east windows and door, front ramp, rear deck.
 // Inferred: the north-west wall (the south-east window rhythm, no door), the rear wall rhythm, floor and sill heights.
-// The frieze carries no lettering and the flags are plain stripes. Steps, ramp and deck have no collision.
+// The frieze carries no lettering and the flags are plain stripes. The rear deck is closed: nothing leads up to it.
+
+import { walkKit } from './walk_kit.js';
 
 export default function internationalHouse({ THREE, building, palette, paint, mergeGeometries, material }) {
   // Footprint order (data/sjsu.json): P0 south corner, P1-P4 the portico, P5 west, P6 north, P7 east.
@@ -146,6 +148,8 @@ export default function internationalHouse({ THREE, building, palette, paint, me
   on(SE, 8.5, 9.7, 0.3, 2.75, -0.05, 0.08, C.trim);
   on(SE, 8.65, 9.55, 0.32, 2.6, 0, 0.12, '#e9e6df');
   on(SE, 8.95, 9.25, 1.9, 2.3, 0, 0.15, C.glass);
+  const kit = walkKit();
+  for (let k = 0; k < 2; k++) kit.box(-0.75 - k * 0.4, 0, 8.5, 9.7, -0.3, 0.3 - k * 0.15);
   for (let k = 0; k < 2; k++) on(SE, 8.5 + k * 0.02, 9.7 - k * 0.02, -0.3, 0.3 - k * 0.15, 0.02, 0.75 + k * 0.4, C.porch);
   on(SE, 5.35, 7.4, -0.3, 0.06, 0.02, 1.0, palette.road);
   on(SE, 5.3, 7.5, -0.3, 0.36, 1.0, 1.16, C.trim);
@@ -165,12 +169,15 @@ export default function internationalHouse({ THREE, building, palette, paint, me
 
   // 7. Portico floor and the brick steps in front of it (four risers, ground-portico.jpg).
   box(PU0 + 0.05, PU1 - 0.05, -0.5, FLOOR, PV + 0.34, 0.05, C.porch);
+  kit.box(PU0, PU1, PV, 0.05, -0.5, FLOOR);
+  kit.ramp(PU0, PU1, PV - 1.08, PV, 0, FLOOR * 0.75, 'v', { rise: FLOOR / 4 });
   for (let k = 0; k < 4; k++) {
     const y = FLOOR * (4 - k) / 4, v1 = PV + 0.36 - k * 0.36, e = 0.02 + k * 0.012;
     box(PU0 + e, PU1 - e, -0.5, y - 0.055, v1 - 0.33, v1, C.brickDark);
     box(PU0 + e - 0.015, PU1 - e + 0.015, y - 0.055, y + (k ? 0 : 0.012), v1 - 0.365, v1 + 0.02, C.brick); // nosing course
   }
   for (const u of [UC - 1.25, UC + 1.25]) { // the two stair rails (overhead)
+    kit.wall(u - 0.035, u + 0.035, PV - 1.08, PV, -0.5, FLOOR + 0.92);
     for (const [v, y] of [[PV + 0.0, FLOOR], [PV - 1.05, 0]]) box(u - 0.025, u + 0.025, y, y + 0.9, v - 0.05, v, C.rail);
     alongU([[PV, FLOOR + 0.86], [PV, FLOOR + 0.92], [PV - 1.05, 0.92], [PV - 1.05, 0.86]], u - 0.035, u + 0.035, C.rail);
   }
@@ -178,6 +185,7 @@ export default function internationalHouse({ THREE, building, palette, paint, me
   // 8. Six square columns with recessed panels, and a half column on the wall at each end.
   const NC = 6, HW = 0.27, colV = PV + 0.42, colU = k => PU0 + 0.42 + (PU1 - PU0 - 0.84) * k / (NC - 1);
   const column = (u, v0, v1) => {
+    kit.wall(u - HW, u + HW, v0, v1, -0.5, SOFFIT);
     const ring = (y0, y1, g, col) => box(u - HW - g, u + HW + g, y0, y1, v0 - g, v1 + g, col);
     ring(FLOOR - 0.05, FLOOR + 0.13, 0.13, C.brick);
     ring(FLOOR + 0.13, FLOOR + 0.27, 0.09, C.trim);
@@ -257,6 +265,13 @@ export default function internationalHouse({ THREE, building, palette, paint, me
   const A0 = PU1 + 0.01, A1 = PU1 + 1.65, VT = -7.6, VC = -5.95, B1 = W - 0.4, MID = 0.3;
   alongU([[-0.12, -0.4], [-0.12, FLOOR - 0.02], [PV, FLOOR - 0.02], [VC, MID], [VT, MID], [VT, -0.4]], A0, A1, C.porch);
   alongV([[A1, -0.4], [A1, MID], [B1, 0.03], [B1, -0.4]], VT, VC, C.porch);
+  kit.box(A0 - 0.01, A1, PV, 0, -0.4, FLOOR - 0.02);
+  kit.ramp(A0, A1, VC, PV, MID, FLOOR - 0.02, 'v');
+  kit.box(A0, A1, VT, VC, -0.4, MID);
+  kit.ramp(A1, B1, VT, VC, MID, 0.03);
+  kit.wall(A0 + 0.04, A0 + 0.08, VT + 0.08, PV - 0.15, -0.4, FLOOR + 0.95);
+  kit.wall(A1 - 0.08, A1 - 0.04, VC, -0.2, -0.4, FLOOR + 0.95);
+  kit.wall(A0 + 0.06, B1 - 0.05, VT + 0.04, VT + 0.08, -0.4, MID + 0.95);
   const post = (u, v, y) => box(u - 0.025, u + 0.025, y - 0.05, y + 0.93, v - 0.025, v + 0.025, C.rail);
   const walk = v => (v > PV ? FLOOR : v < VC ? MID : MID + (FLOOR - MID) * (v - VC) / (PV - VC)) - 0.02;
   const railV = (u, a, b) => {
@@ -278,6 +293,7 @@ export default function internationalHouse({ THREE, building, palette, paint, me
   // 13. Raised timber deck behind the east corner (overhead).
   box(1.8, 6.8, -0.5, 0.72, D + 0.02, D + 2.5, C.porch);
   box(1.72, 6.88, 0.72, 0.84, D + 0.07, D + 2.58, C.wood);
+  kit.wall(1.72, 6.88, D, D + 2.58, -0.5, 1.79);
   for (const y of [1.3, 1.72]) {
     box(1.78, 6.82, y, y + 0.07, D + 2.44, D + 2.5, C.rail);
     for (const u of [1.8, 6.74]) box(u, u + 0.06, y + 0.01, y + 0.06, D + 0.08, D + 2.44, C.rail);
@@ -287,5 +303,7 @@ export default function internationalHouse({ THREE, building, palette, paint, me
   const mesh = new THREE.Mesh(mergeGeometries(parts, false), material);
   mesh.position.set(P[0][0], building.base, P[0][1]);
   mesh.rotation.y = Math.atan2(-(P[5][1] - P[0][1]), P[5][0] - P[0][0]); // local +u onto P0 -> P5
+  kit.install(mesh);
+  mesh.userData.collide = [[P[0], P[5], P[6], P[7]]]; // the walls; the portico in front of them is open
   return mesh;
 }

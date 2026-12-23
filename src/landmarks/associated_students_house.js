@@ -11,6 +11,8 @@
 // floor heights and opening positions are proportions read from the photos, laid on that footprint.
 // One merged, vertex-coloured mesh on the shared material (1 draw call).
 
+import { walkKit } from './walk_kit.js';
+
 export default function associatedStudentsHouse({ THREE, building, mergeGeometries, paint, palette, material }) {
   const [x0, z0, x1, z1] = building.box;
   const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
@@ -252,8 +254,12 @@ export default function associatedStudentsHouse({ THREE, building, mergeGeometri
   const cols = [[P[3][0] + 0.3, 11.2], [bayU - 3.2, 11.2], [bayU + 2.5, 11.2], [P[23][0] - 0.35, 11.2],
     [colW, P[7][1] - 0.4], [colW, (P[7][1] + westRear) / 2], [colW, westRear + 0.35]];
   const RAIL = DECK + 0.9;
+  // Walking: the porch, both flights of steps and the ramp. Heights are scaled like the geometry at the end.
+  const walk = walkKit(), q = (building.h || 10.7) / 10.7, block = (u0, u1, v0, v1) => walk.wall(u0, u1, v0, v1, -0.3, RAIL * q);
+  walk.prism(P, -0.6, DECK * q);
   for (const [u, v] of cols) {
     box(u - 0.23, u + 0.23, DECK, RAIL, v - 0.23, v + 0.23, C.trim);
+    block(u - 0.23, u + 0.23, v - 0.23, v + 0.23);
     box(u - 0.26, u + 0.26, RAIL, RAIL + 0.08, v - 0.26, v + 0.26, C.trim);
     push(new THREE.CylinderGeometry(0.18, 0.2, yBeam - RAIL - 0.2, 10, 1).translate(u, (RAIL + 0.08 + yBeam - 0.12) / 2, v), C.trim);
     box(u - 0.22, u + 0.22, yBeam - 0.14, yBeam, v - 0.22, v + 0.22, C.trim);
@@ -261,6 +267,7 @@ export default function associatedStudentsHouse({ THREE, building, mergeGeometri
   const rail = (a, b) => {
     beam([a[0], RAIL - 0.04, a[1]], [b[0], RAIL - 0.04, b[1]], 0.12, 0.08, C.trim);
     beam([a[0], DECK + 0.12, a[1]], [b[0], DECK + 0.12, b[1]], 0.1, 0.07, C.trim);
+    block(Math.min(a[0], b[0]) - 0.03, Math.max(a[0], b[0]) + 0.03, Math.min(a[1], b[1]) - 0.03, Math.max(a[1], b[1]) + 0.03);
     const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.floor(L / 0.2);
     for (let i = 1; i < n; i++) {
       const t = i / n, u = a[0] + (b[0] - a[0]) * t, v = a[1] + (b[1] - a[1]) * t;
@@ -282,16 +289,21 @@ export default function associatedStudentsHouse({ THREE, building, mergeGeometri
   for (let i = 1; i <= 6; i++) { stairPts.push([sV + i * tread, DECK - (i - 1) * rise], [sV + i * tread, DECK - i * rise]); }
   stairPts.push([sV + 6 * tread, -0.3]);
   profile(stairPts, 'v', sU0, sU1, C.floor);
+  walk.box(sU0, sU1, sV - 0.2, sV + 0.01, -0.3, DECK * q);
+  walk.ramp(sU0, sU1, sV, sV + 6 * tread, DECK * q, 0, 'v', { rise: rise * q });
   for (const u of [sU0 - 0.22, sU1]) {
     profile([[sV - 0.1, -0.3], [sV - 0.1, DECK + 0.1], [sV + 6 * tread - 0.25, 0.35], [sV + 6 * tread - 0.25, -0.3]], 'v', u, u + 0.22, C.trim);
     beam([u + 0.11, RAIL, sV + 0.1], [u + 0.11, 0.95, sV + 6 * tread - 0.3], 0.16, 0.1, C.trim);
     box(u - 0.04, u + 0.26, -0.2, 1.0, sV + 6 * tread - 0.3, sV + 6 * tread + 0.05, C.trim);
+    block(u, u + 0.22, sV - 0.1, sV + 6 * tread + 0.05);
   }
   const wU = P[3][0] - 0.05, wV0 = P[5][1] + 0.45, wV1 = P[3][1] - 0.35;
   const wsteps = [[wU + 0.2, -0.3], [wU + 0.2, DECK]];
   for (let i = 1; i <= 6; i++) wsteps.push([wU - i * 0.27, DECK - (i - 1) * rise], [wU - i * 0.27, DECK - i * rise]);
   wsteps.pop(); wsteps.push([wU - 6 * 0.27, -0.3]);
   profile(wsteps, 'u', wV0, wV1, C.floor);
+  walk.box(wU - 0.01, wU + 0.2, wV0, wV1, -0.3, DECK * q);
+  walk.ramp(wU - 6 * 0.27, wU, wV0, wV1, 0, DECK * q, 'u', { rise: rise * q });
 
   // 10. Access ramp on the east side (ground-front.jpg, overheads): a landing at porch level off the porch's east
   //     end, then a concrete ramp running back along the east wall, white pipe rails on both sides.
@@ -300,9 +312,13 @@ export default function associatedStudentsHouse({ THREE, building, mergeGeometri
   profile([[lV0, -0.3], [lV0, DECK], [rEnd, 0.02], [rEnd, -0.3]], 'v', rU0, rU1, C.conc);
   for (const u of [rU0 + 0.05, rU1 - 0.05]) {
     beam([u, DECK + 0.9, lV0], [u, 0.92, rEnd], 0.06, 0.06, C.trim);
+    block(u - 0.03, u + 0.03, rEnd, u > rU0 + 1 ? lV1 : lV0);
     for (let i = 0; i <= 6; i++) { const v = lV0 + (rEnd - lV0) * i / 6, y = DECK + (0.02 - DECK) * i / 6; box(u - 0.03, u + 0.03, y, y + 0.9, v - 0.03, v + 0.03, C.trim); }
   }
   beam([rU1 - 0.05, DECK + 0.9, lV0], [rU1 - 0.05, DECK + 0.9, lV1], 0.06, 0.06, C.trim);
+  walk.box(P[23][0] - 0.05, rU1, lV0, lV1, -0.3, (DECK - 0.02) * q);
+  walk.ramp(rU0, rU1, rEnd, lV0, 0.02, DECK * q, 'v');
+  block(P[23][0], rU1, lV1 - 0.08, lV1 - 0.02);
   beam([P[23][0], DECK + 0.9, lV1 - 0.05], [rU1 - 0.05, DECK + 0.9, lV1 - 0.05], 0.06, 0.06, C.trim);
 
   const geo = mergeGeometries(parts, false);
@@ -311,5 +327,7 @@ export default function associatedStudentsHouse({ THREE, building, mergeGeometri
   const mesh = new THREE.Mesh(geo, material);
   mesh.position.set(cx, building.base, cz);
   mesh.rotation.y = -alpha;
+  const world = walk.install(mesh);
+  mesh.userData.collide = [M, Rw].map(r => r.map(p => world(...p))); // the walls; the porch around them is open
   return mesh;
 }

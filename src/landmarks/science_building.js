@@ -506,6 +506,7 @@ export default function scienceBuilding({ THREE, building, heightAt, paint, merg
     east.floorAt = (u, v) => {
       if (u >= uJ && u <= PU1 && v >= PV0 && v <= vPink + 0.05) return yD;              // porch
       if (u > PU1 && u <= uWsq + 0.3 && v >= BV0 - 0.3 && v <= BV1 + 0.35) return yD;    // walkway deck
+      if (u >= SU0 - 1.4 && u <= SU1 + 1.4 && v >= stepFoot - 4.2 && v < stepFoot) return gS + 0.04; // landing pad
       if (u >= SU0 && u <= SU1 && v < PV0 && v >= stepFoot) return yD - Math.ceil((PV0 - v) / runS) * rS;
       if (u >= RU0 - 0.3 && u <= RU1 + 0.3 && v < BV0 - 0.3 && v >= RV1) return yR + (yD - yR) * (v - RV1) / (BV0 - RV1);
       return -Infinity;
@@ -567,6 +568,7 @@ export default function scienceBuilding({ THREE, building, heightAt, paint, merg
         const [u, v] = toUV([x, z]);
         const e = east.floorAt(u, v);
         if (e > -Infinity) return y0 + e;
+        if (v > vW && u > uN - 1.2 && u < uS + 1.4 && (v > stepsOut || u < uN - 0.35 || u > uS) && v < stepsOut + 1.4) return y0 + 0.05; // brick base
         if (u < uN || u > uS || v > stepsOut || v < campusFoot) return -Infinity;
         if (v > vW) return u < sU0 || u > sU1 ? -Infinity : y0 + Math.min(N, N - Math.floor((v - vW) / run)) * rise;
         if (v >= vE + 2.0) return y0 + FLOOR_Y;

@@ -12,6 +12,8 @@
 // Inferred: heights of the dock, ramp and middle landing, the dark end of the enclosure, sizes of the machines, and the
 // depth of each canopy. The north walls face the closed yard, no photo shows them, and they are plain.
 
+import { walkKit } from './walk_kit.js';
+
 export default function corporationYardTrades({ THREE, heightAt, paint, mergeGeometries, material }) {
   // Campus frame (u east-north-east, v south-south-east) and world height.
   const UW = 229.55, UE = 306.85, VN = -219.5, VM = -206, VS = -191.95, UL = 268.05, FOOT = -0.5, TOP = 7.75;
@@ -121,6 +123,7 @@ export default function corporationYardTrades({ THREE, heightAt, paint, mergeGeo
 
   // 7. The two steel stairs, which rise to the east to a landing and an upper door.
   const FLOOR = 3.2, WIDE = 1.5, DEEP = 2.15; // stair width, landing depth
+  const steps = walkKit();
   const stair = (uFoot, uTop, uEnd) => {
     const y0 = ground(uFoot, VS + 0.8), o2 = VS + DEEP, n = 16, run = (uTop - uFoot) / n, rise = (FLOOR - y0) / n, o0 = VS + 0.12, o1 = VS + WIDE;
     for (let k = 0; k < n - 1; k++) box(uFoot + k * run, uFoot + (k + 1) * run + 0.02, y0 + (k + 1) * rise - 0.06, y0 + (k + 1) * rise, o0 + 0.05, o1 - 0.05, C.steel);
@@ -131,6 +134,12 @@ export default function corporationYardTrades({ THREE, heightAt, paint, mergeGeo
     railing([uTop + 0.03, FLOOR, o2], [uEnd - 0.03, FLOOR, o2], C.steel);
     railing([uEnd - 0.03, FLOOR, VS + 0.1], [uEnd - 0.03, FLOOR, o2], C.steel);
     for (const u of [uTop + 0.08, uEnd - 0.08]) box(u - 0.06, u + 0.06, FOOT, FLOOR - 0.2, o2 - 0.12, o2, C.steel);
+    steps.ramp(uFoot, uTop, VS, o1, y0, FLOOR, 'u', { rise, deep: 0.3 });
+    steps.box(uTop, uEnd, VS, o2 + 0.05, FLOOR - 0.22, FLOOR);
+    steps.wall(uFoot, uTop, o1 - 0.04, o1 + 0.04, FOOT, FLOOR + 1);
+    for (const u of [uTop + 0.03, uEnd - 0.03]) steps.wall(u - 0.04, u + 0.04, u > uTop + 1 ? VS : o1, o2, FLOOR - 0.2, FLOOR + 1);
+    steps.wall(uTop, uEnd, o2 - 0.04, o2 + 0.04, FLOOR - 0.2, FLOOR + 1);
+    for (const u of [uTop + 0.08, uEnd - 0.08]) steps.wall(u - 0.06, u + 0.06, o2 - 0.12, o2, FOOT, FLOOR);
     hoodSouth(uTop + 0.2, uEnd - 0.1, 5.95, FLOOR, DEEP);
     south(uTop + 0.9, uTop + 1.9, FLOOR, 5.25, -0.02, 0.05, C.blueDoor);
   };
@@ -169,15 +178,15 @@ export default function corporationYardTrades({ THREE, heightAt, paint, mergeGeo
 
   const geo = mergeGeometries(parts, false);
   geo.computeVertexNormals();
-  const mesh = new THREE.Mesh(geo, material), O = VS + WIDE + 0.08, OL = VS + DEEP + 0.08;
+  const mesh = new THREE.Mesh(geo, material);
   mesh.rotation.y = a;
-  // The walls, the stairs, the enclosure, the dock and the lower boxes block. So do the railings and the posts outside.
+  // The walls, the enclosure, the dock and the lower boxes block. So do the railings and the posts outside.
   const thin = ([p, , r], [q, , t]) => [[Math.min(p, q) - 0.04, Math.min(r, t) - 0.04], [Math.max(p, q) + 0.04, Math.min(r, t) - 0.04],
     [Math.max(p, q) + 0.04, Math.max(r, t) + 0.04], [Math.min(p, q) - 0.04, Math.max(r, t) + 0.04]];
   mesh.userData.collide = [
     [[UW, VM], [249.3, VM], [249.3, -209.4], [253.9, -209.4], [253.9, VM], [UL, VM], [UL, VN], [286, VN],
-      [286, -222.6], [301, -222.6], [301, -227.75], [UE, -227.75], [UE, VS], [297, VS], [297, OL], [293.7, OL], [293.7, O], [288.6, O], [288.6, VS], [E1, VS], [E1, VE], [E0, VE], [E0, VS],
-      [251.9, VS], [251.9, OL], [248.8, OL], [248.8, O], [243.6, O], [243.6, VS], [UW, VS]],
+      [286, -222.6], [301, -222.6], [301, -227.75], [UE, -227.75], [UE, VS], [E1, VS], [E1, VE], [E0, VE], [E0, VS],
+      [UW, VS]],
     ...rails.map(([p, q]) => thin(p, q)),
     ...[[299.06, VS + 1.51], [301.54, VS + 1.51], [UE + 2.99, -195.9], [UE + 2.99, -193.3]].map(([u, v]) => thin([u, 0, v], [u, 0, v])),
   ].map(r => r.map(([u, v]) => world(u, v)));
@@ -189,5 +198,6 @@ export default function corporationYardTrades({ THREE, heightAt, paint, mergeGeo
     if (v <= L.v1) return u <= L.u2 ? L.y + (L.turn - L.y) * (u - L.u1) / (L.u2 - L.u1) : u <= L.u3 ? L.turn : walkAt(u);
     return u >= L.u2 && u <= L.u3 ? L.turn + (yEnd - L.turn) * (v - L.v1) / (L.v2 - L.v1) : -Infinity;
   };
+  steps.install(mesh); // the two steel stairs
   return mesh;
 }
