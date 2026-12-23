@@ -150,6 +150,14 @@ float softTap(highp sampler2DShadow map, vec3 p) { // 5 x 5 texels in nine reads
   for (int j = 0; j < 3; j++) r[j] = dot(wx, vec3(texture(map, vec3(x.x, y[j], p.z)), texture(map, vec3(x.y, y[j], p.z)), texture(map, vec3(x.z, y[j], p.z))));
   return dot(r, wy) / 144.0;
 }
+float crispTap(highp sampler2DShadow map, vec3 p) { // the same with 3 x 3 texels in four reads
+  float n = float(textureSize(map, 0).x);
+  vec2 q = p.xy * n, c = floor(q + 0.5), f = q + 0.5 - c, a = 3.0 - 2.0 * f, b = 1.0 + 2.0 * f;
+  c = (c - 0.5) / n;
+  vec2 u = ((2.0 - f) / a - 1.0) / n + c, v = (f / b + 1.0) / n + c;
+  return (a.x * a.y * texture(map, vec3(u, p.z)) + b.x * a.y * texture(map, vec3(v.x, u.y, p.z))
+    + a.x * b.y * texture(map, vec3(u.x, v.y, p.z)) + b.x * b.y * texture(map, vec3(v, p.z))) / 16.0;
+}
 float rim(vec3 p) { vec2 e = abs(p.xy - 0.5); return max(e.x, e.y); } // 0.5 at the edge of a map
 float sunShadow(vec3 wp, vec3 n) {
   float ndl = dot(n, uSunDir);
@@ -164,7 +172,7 @@ float sunShadow(vec3 wp, vec3 n) {
     s = mix(s, wide, smoothstep(0.43, 0.49, e));
   }
   p = (uShadowMoveM * vec4(wp + off * uShadowMoveT, 1.0)).xyz;
-  if (rim(p) < 0.49 && s > 0.0) s = min(s, softTap(uShadowMove, p));
+  if (rim(p) < 0.49 && s > 0.0) s = min(s, crispTap(uShadowMove, p));
   return s;
 }
 float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
