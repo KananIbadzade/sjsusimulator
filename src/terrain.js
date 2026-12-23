@@ -143,6 +143,7 @@ export function buildTerrain(field, groundTex, pools = []) {
   geo.setIndex(idx);
   geo.computeVertexNormals();
   const mat = new THREE.ShaderMaterial({
+    defines: { GROUND: 1 },
     uniforms: { ...U, uMap: { value: groundTex }, uRect: { value: new THREE.Vector4(x0, z0, W, D) }, uEdge: { value: new THREE.Color(palette.ground) } },
     vertexShader: /* glsl */`
       varying vec3 vWorld, vN;

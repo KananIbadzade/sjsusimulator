@@ -270,6 +270,9 @@ float glassy(vec3 c, vec3 n) { // dark blue-grey is glass
 }
 const vec2 ALONG = vec2(0.8585, -0.5128), ACROSS = vec2(0.5128, 0.8585); // the two directions of the campus grid
 vec3 surface(vec3 c, vec3 n, vec3 wp) {
+  #ifndef GROUND
+  if (uDetail == 0.0) return c;
+  #endif
   float far = distance(cameraPosition, wp);
   bool level = abs(n.y) > 0.6;
   vec2 side = abs(dot(n.xz, ALONG)) > abs(dot(n.xz, ACROSS)) ? ACROSS : ALONG;
@@ -278,7 +281,7 @@ vec3 surface(vec3 c, vec3 n, vec3 wp) {
   if (far > 70.0) return c;
   float near = 1.0 - smoothstep(25.0, 70.0, far), px = max(length(dx), length(dy)) + 1e-5; // px: metres in one pixel
   float big = textureGrad(uGrain, p * 0.028, dx * 0.028, dy * 0.028).r + textureGrad(uGrain, p.yx * 0.11, dx.yx * 0.11, dy.yx * 0.11).r - 1.0;
-  if (uDetail == 0.0) return c * (1.0 + 0.07 * near * big);
+  if (uDetail == 0.0) return c * (1.0 + 0.07 * near * big); // on Low only the ground has a little grain, as before
   float light = luma(c), red = c.r / max(c.g, 1e-3), lawn = smoothstep(1.25, 1.7, c.g / max(c.r, c.b));
   // two sizes of grain; the small one is read twice, a little towards the sun, which gives bumps with a lit and a dark side
   vec2 sun = level ? vec2(dot(uSunDir.xz, ALONG), dot(uSunDir.xz, ACROSS)) : vec2(dot(uSunDir.xz, side), uSunDir.y);
