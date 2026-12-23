@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { closest, inside } from '../src/geom.js';
-import { lucasGate, bankGate, swensonGate } from '../src/landmarks/campus_gates.js';
+import { lucasGate, bankGate, swensonGate, boyceGate } from '../src/landmarks/campus_gates.js';
 
 const data = JSON.parse(readFileSync(new URL('../data/sjsu.json', import.meta.url)));
 const ctx = { THREE, heightAt: () => 0, paint: g => g, mergeGeometries, material: new THREE.MeshBasicMaterial() };
@@ -14,6 +14,7 @@ const GATES = [
   ['Lucas', lucasGate, 2, [[303.2, 90.2], [303.2, 79.4], [303.2, 98]]],
   ['Bank', bankGate, 6, [[17.6, 254.4], [15.4, 250], [15.4, 241.2], [15.4, 232.4], [15.4, 221.5]]],
   ['Swenson', swensonGate, 2, [[-314.4, -18.2]]],
+  ['Boyce', boyceGate, 4, [[214.8, -252.3], [208.15, -252.3], [221.45, -252.3], [204.5, -252.3]]],
 ];
 
 for (const [name, build, solids, ways] of GATES) test(`${name} gate: small, open to walk through, clear of roads`, () => {
