@@ -61,7 +61,7 @@ function walk(points, y, speed = 4.6, dt = 1 / 30) {
 
 const meshOf = id => landmarks.group.children.find(o => o.name === `landmark:${id}`);
 const at = (id, pts) => pts.map(([u, v]) => { const p = meshOf(id).localToWorld(new THREE.Vector3(u, 0, v)); return [p.x, p.z]; });
-const EC = 'w25774723', KING = 'w25774796', SU = 'w25774831', COURT = 'theater-courtyard';
+const EC = 'w25774723', KING = 'w25774796', SU = 'w25774831', COURT = 'theater-courtyard', SB = 'w411543435', ATM = 'w411542756';
 const world = (id, y) => y - meshOf(id).position.y; // the Student Union and its courtyard share a frame; their heights are world heights
 const scale = (id, h) => buildings.records.find(r => r.id === id).h / h;
 const portal = (u, v) => [-52.45 + 0.8639 * u + 0.5058 * v, -27.05 - 0.5036 * u + 0.8626 * v]; // King Library, from its corner at 4th Street
@@ -114,6 +114,9 @@ const STAIRS = [
   ['Theater courtyard, wide seat steps', COURT, [[86.4, -5], [86.4, -15.6]], world(COURT, 0.14)],
   ['Theater courtyard, seat steps from the plaza', COURT, [[86, -5], [89.2, -13.5], [89.1, -15.9]], world(COURT, 0.14)],
   ['Theater courtyard, outside stair to the upper doors', COURT, [[70, -19], [70, -15.1], [73.3, -15.1], [73.3, -7], [68, -5], [66, -5]], world(COURT, 3.82)],
+  ['Service Building, front steps', SB, [[1.2, 1.3], [5.5, 1.4], [8, 1.6]], 1.17 - meshOf(SB).position.y],
+  ['Service Building, long ramp', SB, [[0.6, 5.2], [15.1, 5.2], [15.1, 1.6], [8, 1.6]], 1.17 - meshOf(SB).position.y],
+  ['Service Building, east ramp', SB, [[20.5, -17.4], [20.5, -11], [18.85, -11], [18.85, -17]], 1.17 - meshOf(SB).position.y],
 ];
 
 for (const [name, id, way, height] of STAIRS) test(`${name}: up and down`, () => {
@@ -176,6 +179,13 @@ const WALLS = [
   ['Theater courtyard, railing of the bridge', COURT, [74, -5], [74, 1], world(COURT, 3.82)],
   ['Theater courtyard, railing of the outside stair', COURT, [75.5, -11], [79, -11], world(COURT, 2.2)],
   ['Theater courtyard, white wall from the plaza', COURT, [97, -6], [91, -6], world(COURT, 0.1)],
+  ['Service Building, door', SB, [8, 1.6], [8, -2], 0.95],
+  ['Service Building, railing of the deck', SB, [8, 1.6], [8, 4.2], 0.95],
+  ['Service Building, railing of the long ramp', SB, [8, 4.95], [8, 7.5], 0.5],
+  ['Service Building, railing of the east ramp', SB, [20.2, -12], [22.5, -12], 0.5],
+  ['Service Building, slatted fence', SB, [35, -10], [35, -14], 0.3],
+  ['Campus ATM Center, wall with the machines', ATM, [5, 2], [5, -3], 0],
+  ['Campus ATM Center, column', ATM, [9.03, 1.5], [9.03, -0.5], 0],
 ];
 
 test('walls, railings, columns and closed doors beside the stairs still block', () => {
