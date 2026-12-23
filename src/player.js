@@ -8,14 +8,17 @@ import { createAvatar } from './avatar.js';
 const R = 0.38, EYE = 1.62;
 const SWIM = 1.3, FLOAT = 0.62; // deeper than SWIM a person swims; FLOAT: the view's height over the water then
 export const STRIDE = 1.55;
+export const stepLength = speed => (speed < 4.6 ? 0.25 + speed * 0.283 : 1.55 + (speed - 4.6) * 0.175); // metres on foot: faster means longer steps, so the feet do not slide
+const FLIP = { up: 7.6, time: 0.72 }; // the second jump in the air: m/s, and seconds for the forward flip
 export const MODES = {
-  foot:    { label: 'On Foot',   walk: 4.6,  boost: 9.5,  accel: 34, turn: 12, jump: 6.2, dist: 4.5, fovBoost: 4, lean: 0 },
+  foot:    { label: 'On Foot',   walk: 6.0,  boost: 12.4, accel: 44, turn: 12, jump: 6.2, dist: 4.5, fovBoost: 4, lean: 0.13 },
   bike:    { label: 'Bicycle',   walk: 14.5, boost: 22.0, accel: 16, turn: 6.5, jump: 4.8, dist: 5.8, fovBoost: 9, lean: 0.24 },
   scooter: { label: 'E-Scooter', walk: 13.5, boost: 20.0, accel: 22, turn: 8.5, jump: 5.2, dist: 5.4, fovBoost: 8, lean: 0.20 },
   fly:     { label: 'Fly',       walk: 22,   boost: 70,   accel: 90, turn: 8,   jump: 0,   dist: 7.2, fovBoost: 12, lean: 0.35 },
   sit:     { label: 'Sitting',   walk: 0,    boost: 0,    accel: 34, turn: 12,  jump: 0,   dist: 4.2, fovBoost: 0, lean: 0 },
   swim:    { label: 'Swimming',  walk: 2.6,  boost: 4.4,  accel: 9,  turn: 6,   jump: 0,   dist: 4.8, fovBoost: 2, lean: 0 }, // starts and ends by itself; y is the water surface
 };
+const RIDES = ['bike', 'scooter'];
 const MOVE_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 
 export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, docks, seats, pools, onMode, onSeat, playing, floorAt, ceilAt, roofed, resolveCollision }) {
@@ -27,6 +30,7 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
   const st = {
     mode: 'foot', yaw: 0, camYaw: 0, camPitch: -0.18, sensitivity: 1,
     vx: 0, vz: 0, vy: 0, ground: true, phase: 0, lean: 0, camDist: 4.5, boost: false,
+    flip: 0, flipped: false, // 0 to 1 through a flip; one flip until the feet touch the ground
     seat: null, // while sitting: the place from seats.js
   };
   const keys = new Set();
@@ -49,7 +53,7 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
 
   function setMode(next) {
     if (!MODES[next] || next === st.mode || next === 'swim') return;
-    if (next !== 'fly' && (st.mode === 'swim' || climb || (MODES[next].lean && wet()))) return; // in the water: swim, or fly away
+    if (next !== 'fly' && (st.mode === 'swim' || climb || (RIDES.includes(next) && wet()))) return; // in the water: swim, or fly away
     climb = null;
     if (next === 'sit') return sit();
     if (st.seat) rise();
@@ -58,6 +62,7 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
   function change(next) {
     if (st.mode === 'fly' || next === 'fly') st.vx = st.vz = st.vy = 0;
     st.mode = next;
+    st.flip = 0;
     bike.group.visible = next === 'bike';
     scooter.group.visible = next === 'scooter';
     onMode?.(next, MODES[next].label);
@@ -156,7 +161,7 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
     if (pos.y - floor > 0.45) st.ground = false;
     if (pos.y > pools.level - 0.05) { dry = true; return; }
     if (dry) { dry = false; pools.splash(pos.x, pos.z, Math.min(1.3, 0.35 - st.vy * 0.12)); }
-    if (MODES[st.mode].lean) setMode('foot');
+    if (RIDES.includes(st.mode)) setMode('foot');
     if (pos.y < pools.level - SWIM) {
       bob = 0; bobSpeed = Math.max(-4, st.vy * 0.5); push = 0;
       step('swim', pools.level);
@@ -166,13 +171,17 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
 
   // ---- input
   const stick = { x: 0, y: 0, boost: false };
-  function jump() {
+  function jump(held = false) {
     if (st.seat) return setMode('foot');
     if (st.mode === 'swim') {
       if (pools.edge(pos.x, pos.z).d > 1.6 || !climbOut()) bobSpeed = 1.6;
       return;
     }
-    if (!st.ground) return;
+    if (!st.ground) { // a second press in the air: higher, with a forward flip
+      if (held || st.mode !== 'foot' || climb || st.flipped) return;
+      st.vy = FLIP.up; st.flip = 0.001; st.flipped = true;
+      return;
+    }
     st.vy = MODES[st.mode].jump;
     st.ground = false;
   }
@@ -192,7 +201,7 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
     if (!playing()) return;
     if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
     keys.add(e.code);
-    if (e.code === 'Space') jump();
+    if (e.code === 'Space') jump(e.repeat);
     if (e.code === 'Digit1') setMode('foot');
     if (e.code === 'Digit2') setMode('bike');
     if (e.code === 'Digit3') setMode('scooter');
@@ -305,7 +314,7 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
     } else if (climb) climbing(dt);
     else if (!sitting && !swimming) {
       st.vy -= 16 * dt; pos.y += st.vy * dt;
-      if (pos.y <= g) { pos.y = g; st.vy = 0; st.ground = true; }
+      if (pos.y <= g) { pos.y = g; st.vy = 0; st.ground = true; st.flipped = false; }
       else if (st.ground && pos.y - g < 0.45 && st.vy <= 0) pos.y = g;
       if (ceilAt) {
         const c = ceilAt(pos.x, pos.z, pos.y), room = c - g;
@@ -318,7 +327,9 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
     }
 
     const moved = Math.hypot(pos.x - x0, pos.z - z0);
-    st.phase = (st.phase + moved / (STRIDE * (st.boost && !swimming ? 1.5 : 1) * 2)) % 1;
+    const stride = st.mode === 'foot' ? stepLength(speed) : STRIDE * (st.boost && !swimming ? 1.5 : 1);
+    st.phase = (st.phase + moved / (stride * 2)) % 1;
+    if (st.flip) st.flip = st.ground || st.flip >= 1 ? 0 : Math.min(1, st.flip + dt / FLIP.time);
     const targetLean = cfg.lean ? THREE.MathUtils.clamp(-yawDelta * 1.4, -cfg.lean, cfg.lean) * Math.min(1, speed / 6) : 0;
     st.lean += (targetLean - st.lean) * Math.min(1, dt * 8);
 
@@ -336,7 +347,7 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
     const hRx = Math.cos(st.yaw), hRz = -Math.sin(st.yaw);
     const vFwd = st.vx * hFx + st.vz * hFz;
     const vRight = st.vx * hRx + st.vz * hRz;
-    avatar.animate({ mode: st.mode, speed, boost: st.boost, ground: st.ground, phase: st.phase, dt, time: animTime, walkSpeed: cfg.walk, yawDelta, vFwd, vRight, seat: sitting ? st.seat.y - st.seat.floor : 0 });
+    avatar.animate({ mode: st.mode, speed, boost: st.boost, ground: st.ground, phase: st.phase, dt, time: animTime, walkSpeed: cfg.walk, yawDelta, vFwd, vRight, seat: sitting ? st.seat.y - st.seat.floor : 0, turn: yawDelta, vy: st.vy, flip: st.flip });
     if (st.mode === 'bike') for (const w of bike.wheels) w.rotation.x -= moved / bike.wheelR;
     else if (st.mode === 'scooter') for (const w of scooter.wheels) w.rotation.x -= moved / scooter.wheelR;
 
