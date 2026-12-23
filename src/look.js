@@ -99,6 +99,12 @@ const keys = [
 // Keep the same uniform objects across every shader. Only update on a time change.
 export const U = Object.fromEntries(Object.entries(lighting(palette)).map(([key, value]) => [key, { value }]));
 U.uTime = { value: 0 };
+// A shadow sampler must always hold a real depth texture: with none, the browser refuses to draw the whole mesh.
+export const NO_MAP = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType);
+NO_MAP.compareFunction = THREE.LessEqualCompare;
+NO_MAP.needsUpdate = true;
+U.uShadow = { value: 0 }; // 0 = no shadow maps; shadows.js fills the rest
+for (const k of ['Near', 'Far', 'Move']) Object.assign(U, { [`uShadow${k}`]: { value: NO_MAP }, [`uShadow${k}M`]: { value: new THREE.Matrix4() }, [`uShadow${k}T`]: { value: 0 } });
 export function setHour(hour) {
   if (!Number.isFinite(hour)) return;
   const h = THREE.MathUtils.clamp(hour, TIMES[0].hour, TIMES.at(-1).hour);
@@ -114,10 +120,34 @@ export function setHour(hour) {
 
 // Two-tone lighting. One sun; each fragment is lit or in shade with a tight terminator. Shade multiplies the
 // surface's own colour (it keeps its hue: red stays red, grass stays green) and never gets brighter than ~60% of lit.
-// There are no shadow maps in the starter; `shadow` is there so you can plug one in (0 = in cast shadow, 1 = lit).
+// `shadow` is 0 in a cast shadow and 1 in the sun: sunShadow() reads it from the maps of shadows.js.
 export const LIGHT = /* glsl */`
 uniform vec3 uSunDir, uSunTint, uShadeMul, uBounce;
-uniform float uNight;
+uniform float uNight, uShadow, uShadowNearT, uShadowFarT, uShadowMoveT;
+uniform highp sampler2DShadow uShadowNear, uShadowFar, uShadowMove;
+uniform mat4 uShadowNearM, uShadowFarM, uShadowMoveM;
+float softTap(highp sampler2DShadow map, vec3 p, float r) { // four soft reads: an edge about three texels wide
+  vec2 t = r / vec2(textureSize(map, 0));
+  return 0.25 * (texture(map, p + vec3(t.x, t.y * 0.4, 0.0)) + texture(map, p + vec3(-t.x * 0.4, t.y, 0.0))
+    + texture(map, p + vec3(-t.x, -t.y * 0.4, 0.0)) + texture(map, p + vec3(t.x * 0.4, -t.y, 0.0)));
+}
+float rim(vec3 p) { vec2 e = abs(p.xy - 0.5); return max(e.x, e.y); } // 0.5 at the edge of a map
+float sunShadow(vec3 wp, vec3 n) {
+  float ndl = dot(n, uSunDir);
+  if (uShadow <= 0.0 || ndl < -0.06) return 1.0; // a face that looks away from the sun is in shade anyway
+  vec3 off = n * (1.0 + 1.5 * (1.0 - max(ndl, 0.0))); // step off the surface by a texel or two, so that it does not shade itself
+  vec3 p = (uShadowNearM * vec4(wp + off * uShadowNearT, 1.0)).xyz;
+  float s = 1.0, e = rim(p);
+  if (e < 0.49) s = softTap(uShadowNear, p, 1.1);
+  if (e > 0.43) {
+    vec3 q = (uShadowFarM * vec4(wp + off * uShadowFarT, 1.0)).xyz;
+    float f = rim(q), wide = f < 0.49 ? mix(softTap(uShadowFar, q, 0.9), 1.0, smoothstep(0.42, 0.49, f)) : 1.0;
+    s = mix(s, wide, smoothstep(0.43, 0.49, e));
+  }
+  p = (uShadowMoveM * vec4(wp + off * uShadowMoveT, 1.0)).xyz;
+  if (rim(p) < 0.49 && s > 0.0) s = min(s, softTap(uShadowMove, p, 1.1));
+  return s;
+}
 float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 vec3 twoTone(vec3 albedo, vec3 n, float shadow) {
   float ndl = dot(n, uSunDir);
@@ -126,7 +156,7 @@ vec3 twoTone(vec3 albedo, vec3 n, float shadow) {
   vec3 sun = albedo * uSunTint;
   vec3 form = albedo * mix(uShadeMul, vec3(0.80, 0.80, 0.86), 0.6) + albedo * uBounce * wall; // turned away: sees sky
   vec3 castShade = albedo * uShadeMul + albedo * uBounce * wall * 0.5;                            // in a cast shadow
-  vec3 shade = ndl < 0.0 ? form : castShade;
+  vec3 shade = mix(form, castShade, smoothstep(-0.05, 0.12, ndl));
   shade *= min(1.0, 0.6 * luma(sun) / max(luma(shade), 1e-4));
   sun *= mix(1.0, mix(0.82, 1.0, clamp(ndl, 0.0, 1.0)), wall); // two sunlit faces of a box still differ
   return mix(shade, sun, lit) + uNight * vec3(0.005, 0.009, 0.025);
@@ -188,7 +218,7 @@ export function solidMaterial(emissive = false) {
       varying float vGlow;
       #endif
       void main() {
-        vec3 col = twoTone(vCol, normalize(vN), 1.0);
+        vec3 n = normalize(vN), col = twoTone(vCol, n, sunShadow(vWorld, n));
         #ifdef NIGHT_LIGHTS
         col += uNight * vGlow * vec3(1.0, 0.55, 0.19);
         #endif
@@ -239,14 +269,14 @@ export function waterMaterial() {
         if (vFoam > 0.5) {
           float shimmer = 0.88 + 0.12 * sin(vLocal.y * 9.0 - uTime * 9.5 + r * 6.0);
           vec3 spray = mix(vCol, vec3(0.95, 0.98, 1.0), shimmer * 0.65);
-          col = twoTone(spray, n, 1.0) + uNight * vec3(0.14, 0.16, 0.22);
+          col = twoTone(spray, n, sunShadow(vWorld, n)) + uNight * vec3(0.14, 0.16, 0.22);
         } else {
           float wave = 0.5 + 0.5 * sin(r * 6.0 - uTime * 3.8);
           float fres = pow(1.0 - max(dot(normalize(cameraPosition - vWorld), vec3(0.0, 1.0, 0.0)), 0.0), 2.5);
           vec3 base = mix(vCol, uSkyMid * 0.85, clamp(0.18 + 0.42 * fres + 0.08 * wave, 0.0, 0.72));
           float ringFoam = smoothstep(0.75, 0.98, wave) * smoothstep(2.2, 0.4, r) * 0.45;
           base = mix(base, vec3(0.92, 0.96, 1.0), ringFoam);
-          col = twoTone(base, normalize(vec3(sin(r * 6.0 - uTime * 3.8) * 0.12, 1.0, cos(r * 6.0 - uTime * 3.8) * 0.12)), 1.0);
+          col = twoTone(base, normalize(vec3(sin(r * 6.0 - uTime * 3.8) * 0.12, 1.0, cos(r * 6.0 - uTime * 3.8) * 0.12)), sunShadow(vWorld, vec3(0.0, 1.0, 0.0)));
           col += uNight * vec3(0.04, 0.08, 0.12);
         }
         gl_FragColor = vec4(fog(col, vWorld), 1.0);
@@ -323,13 +353,14 @@ export function poolWater({ position, aDepth }, [cx, cy, cz]) {
           }
           vec3 n = normalize(vec3(g.x, 1.0, g.y)), view = normalize(cameraPosition - vWorld), under = refract(-view, n, 0.75);
           float way = vDepth / max(-under.y, 0.3), deep = 1.0 - exp(-0.42 * way), up = max(dot(view, n), 0.0), fresnel = pow(1.0 - up, 4.0);
-          vec3 col = twoTone(mix(uShallow, uDeep, deep), vec3(0.0, 1.0, 0.0), 1.0);
-          float light = near * web(p + under.xz * way) * (1.0 - 0.55 * deep);
+          float sun = sunShadow(vWorld, vec3(0.0, 1.0, 0.0));
+          vec3 col = twoTone(mix(uShallow, uDeep, deep), vec3(0.0, 1.0, 0.0), sun);
+          float light = near * web(p + under.xz * way) * (1.0 - 0.55 * deep) * (0.35 + 0.65 * sun);
           col += light * 0.34 * uSunTint + uNight * vec3(0.015, 0.16, 0.21) * (0.6 + light);
           float alpha = mix(0.24, 0.84, deep) + light * 0.12;
           col = mix(col, uSkyMid, 0.6 * fresnel);
           alpha = mix(alpha, 0.92, 0.7 * fresnel);
-          float glint = near * smoothstep(0.985, 0.999, dot(reflect(-view, n), uSunDir)) * (1.0 - uNight), foam = min(0.75, crest);
+          float glint = near * smoothstep(0.985, 0.999, dot(reflect(-view, n), uSunDir)) * (1.0 - uNight) * sun, foam = min(0.75, crest);
           col = mix(col, uSunTint, max(0.7 * glint, foam * 0.6));
           gl_FragColor = vec4(fog(col, vWorld), max(alpha, max(glint * 0.8, foam)));
         }

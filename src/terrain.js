@@ -177,7 +177,8 @@ export function buildTerrain(field, groundTex, pools = []) {
         vec3 albedo = off ? uEdge : texture2D(uMap, vec2(uv.x, 1.0 - uv.y)).rgb;
         float near = 1.0 - smoothstep(25.0, 70.0, distance(cameraPosition, vWorld));
         if (near > 0.0) albedo *= 1.0 + near * 0.08 * (grain(vWorld.xz * 0.4) * 0.6 + grain(vWorld.xz * 1.7) * 0.4 - 0.5);
-        gl_FragColor = vec4(fog(twoTone(albedo, normalize(vN), 1.0), vWorld), 1.0);
+        vec3 n = normalize(vN);
+        gl_FragColor = vec4(fog(twoTone(albedo, n, sunShadow(vWorld, n)), vWorld), 1.0);
         #include <colorspace_fragment>
       }`,
   });

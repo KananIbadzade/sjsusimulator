@@ -16,6 +16,7 @@ import { buildGrass } from './grass.js';
 import { buildBuildings } from './buildings.js';
 import { buildTrees } from './trees.js';
 import { buildSky } from './sky.js';
+import { createShadows } from './shadows.js';
 import { createPlayer } from './player.js';
 import { buildCampusDocks } from './vehicles.js';
 import { createPetitioners, createSquirrels } from './campus_life.js';
@@ -188,7 +189,8 @@ export async function main() {
   // top sliding building info & campus history notification bar (<= 4 Hz)
   const banner = createPlaceBanner({ data, buildings, el: $('place') });
   const ambience = createAmbience();
-  const quality = createQuality({ renderer, camera, trees, touch, recovering });
+  const shadows = createShadows({ renderer, scene, heightAt });
+  const quality = createQuality({ renderer, camera, trees, shadows, touch, recovering });
   // everybody else who has the site open now; without a server the game goes on alone
   const live = createLive({ url: name === 'sjsu' ? liveAddress(location) : null, outfit: AVATAR_PRESETS.male });
   const others = createOthers({ live, camera, buildings, seats, host: $('names'), max: touch ? 20 : 40 });
@@ -245,8 +247,12 @@ export async function main() {
       others.update(dt, player.pos, quality.state().tier === 'low' ? 20 : 40);
     }
     crowd?.update(dt, camera.position); sky.update(camera.position); trees.update(camera.position); paths?.update(camera.position); streets?.update(camera.position); grass?.update(camera.position);
+    shadows.update(camera);
     renderer.render(scene, camera);
+    scene.matrixWorldAutoUpdate = true;
   };
+  for (const still of [buildings.group, landmarks.group, trees.group, docks.mesh, props?.group, signs?.group]) shadows.add(still);
+  for (const moving of [player.rig, crowd?.group, others.group, squirrels?.mesh, petitioners?.group]) shadows.add(moving, true);
   const info = { name, buildings: buildings.stats, landmarks: landmarks.stats, trees: trees.stats, paths: paths?.stats, grass: grass?.stats };
   for (const g of [buildings.group, landmarks.group, paths?.group]) if (g) lean(g);
   frame(0);

@@ -9,11 +9,11 @@ export const QUALITY_MODES = [
 
 const TIERS = ['low', 'medium', 'high'];
 
-export function createQuality({ renderer, camera, trees, touch, recovering }) {
+export function createQuality({ renderer, camera, trees, shadows, touch, recovering }) {
   const presets = {
-    low:    { maxPx: 1.0e6, dpr: touch ? 2 : 1, treeFar: 750,  lodNear: 120 },
-    medium: { maxPx: touch ? 1.6e6 : 2.3e6, dpr: 2, treeFar: 1150, lodNear: 180 },
-    high:   { maxPx: touch ? 2.0e6 : 3.7e6, dpr: 2, treeFar: 1600, lodNear: 240 },
+    low:    { maxPx: 1.0e6, dpr: touch ? 2 : 1, treeFar: 750,  lodNear: 120, shadow: 0 },
+    medium: { maxPx: touch ? 1.6e6 : 2.3e6, dpr: 2, treeFar: 1150, lodNear: 180, shadow: touch ? 0 : 1024 },
+    high:   { maxPx: touch ? 2.0e6 : 3.7e6, dpr: 2, treeFar: 1600, lodNear: 240, shadow: touch ? 0 : 2048 },
   };
 
   let mode = recovering ? 'low' : 'auto';
@@ -36,6 +36,7 @@ export function createQuality({ renderer, camera, trees, touch, recovering }) {
 
   function applyTier() {
     trees.setQuality(presets[tier]);
+    shadows.setQuality(presets[tier].shadow);
     applySize(true);
   }
 
