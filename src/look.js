@@ -103,6 +103,7 @@ U.uTime = { value: 0 };
 export const NO_MAP = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType);
 NO_MAP.compareFunction = THREE.LessEqualCompare;
 NO_MAP.needsUpdate = true;
+Object.assign(U, { uAbove: { value: null }, uAboveBox: { value: new THREE.Vector4() }, uLamps: { value: null } }); // above.js; a box of 0 = none
 U.uShadow = { value: 0 }; // 0 = no shadow maps; shadows.js fills the rest
 for (const k of ['Near', 'Far', 'Move']) Object.assign(U, { [`uShadow${k}`]: { value: NO_MAP }, [`uShadow${k}M`]: { value: new THREE.Matrix4() }, [`uShadow${k}T`]: { value: 0 } });
 export function setHour(hour) {
@@ -120,7 +121,8 @@ export function setHour(hour) {
 
 // Two-tone lighting. One sun; each fragment is lit or in shade with a tight terminator. Shade multiplies the
 // surface's own colour (it keeps its hue: red stays red, grass stays green) and never gets brighter than ~60% of lit.
-// `shadow` is 0 in a cast shadow and 1 in the sun: sunShadow() reads it from the maps of shadows.js.
+// `shadow` is 0 in a cast shadow and 1 in the sun: sunShadow() reads it from the maps of shadows.js. `open` is the part of the
+// sky that a point sees: openSky() reads it from the picture of above.js.
 export const LIGHT = /* glsl */`
 uniform vec3 uSunDir, uSunTint, uShadeMul, uBounce;
 uniform float uNight, uShadow, uShadowNearT, uShadowFarT, uShadowMoveT;
@@ -155,7 +157,28 @@ float sunShadow(vec3 wp, vec3 n) {
   return s;
 }
 float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
-vec3 twoTone(vec3 albedo, vec3 n, float shadow) {
+// Light from the sky, 1 in the open: less under eaves, roofs and crowns, beside walls, and where a wall meets the ground.
+uniform sampler2D uAbove, uLamps; uniform vec4 uAboveBox;
+float openSky(vec3 wp, vec3 n) {
+  vec2 uv = (wp.xz + n.xz * 1.7 - uAboveBox.xy) * uAboveBox.zw; // in front of a wall, clear of its own roof
+  float far = distance(cameraPosition, wp);
+  if (uAboveBox.z == 0.0 || far > 260.0 || uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return 1.0;
+  if (n.y < -0.5) return 0.75; // a ceiling
+  uv.y = 1.0 - uv.y;
+  vec2 a = uAboveBox.zw * 1.3, b = vec2(a.x, -a.y) * 0.75; // two reads close by, two further out
+  vec4 top = vec4(textureLod(uAbove, uv + a, 1.0).r, textureLod(uAbove, uv - a, 1.0).r, textureLod(uAbove, uv + b, 1.0).r, textureLod(uAbove, uv - b, 1.0).r) - wp.y;
+  float over = dot(clamp((top - 0.25) * 0.45, 0.0, 1.0), vec4(0.25));             // the part of the sky that is covered
+  float foot = (1.0 - abs(n.y)) * exp(-1.3 * max(-dot(top, vec4(0.25)), 0.0));     // close over the ground in front of a wall
+  return mix(1.0 - 0.5 * over - 0.32 * foot * (1.0 - over), 1.0, smoothstep(160.0, 260.0, far));
+}
+vec3 lampLight(vec3 albedo, vec3 n, vec3 wp) { // warm pools under the street lamps, up to about head height on walls
+  vec2 uv = (wp.xz - uAboveBox.xy) * uAboveBox.zw;
+  if (uNight <= 0.0 || uAboveBox.z == 0.0 || uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return vec3(0.0);
+  vec2 l = textureLod(uLamps, vec2(uv.x, 1.0 - uv.y), 0.0).rg;
+  float up = wp.y - l.g / max(l.r, 1e-3);
+  return albedo * vec3(1.15, 0.62, 0.19) * uNight * min(l.r, 1.2) * (0.45 + 0.35 * max(n.y, 0.0)) * (1.0 - smoothstep(1.5, 5.0, abs(up)));
+}
+vec3 twoTone(vec3 albedo, vec3 n, float shadow, float open) {
   float ndl = dot(n, uSunDir);
   float lit = smoothstep(-0.05, 0.12, ndl) * shadow;
   float wall = 1.0 - abs(n.y);
@@ -165,7 +188,11 @@ vec3 twoTone(vec3 albedo, vec3 n, float shadow) {
   vec3 shade = mix(form, castShade, smoothstep(-0.05, 0.12, ndl));
   shade *= min(1.0, 0.6 * luma(sun) / max(luma(shade), 1e-4));
   sun *= mix(1.0, mix(0.82, 1.0, clamp(ndl, 0.0, 1.0)), wall); // two sunlit faces of a box still differ
-  return mix(shade, sun, lit) + uNight * vec3(0.005, 0.009, 0.025);
+  return mix(shade * open, sun * mix(1.0, open, 0.3), lit) + uNight * vec3(0.005, 0.009, 0.025) * open;
+}
+// All light on a surface at wp. Every material starts here and ends in fog().
+vec3 lightOn(vec3 albedo, vec3 n, vec3 wp) {
+  return twoTone(albedo, n, sunShadow(wp, n), openSky(wp, n)) + lampLight(albedo, n, wp);
 }`;
 
 // Fog to the horizon colour: exponential distance fog plus analytic height fog, capped so far silhouettes survive.
@@ -231,7 +258,7 @@ export function solidMaterial(emissive = false) {
       varying float vGlow;
       #endif
       void main() {
-        vec3 n = normalize(vN), col = twoTone(vCol, n, sunShadow(vWorld, n));
+        vec3 n = normalize(vN), col = lightOn(vCol, n, vWorld);
         #ifdef NIGHT_LIGHTS
         col += uNight * vGlow * vec3(1.35, 0.72, 0.24);
         #endif
@@ -282,14 +309,14 @@ export function waterMaterial() {
         if (vFoam > 0.5) {
           float shimmer = 0.88 + 0.12 * sin(vLocal.y * 9.0 - uTime * 9.5 + r * 6.0);
           vec3 spray = mix(vCol, vec3(0.95, 0.98, 1.0), shimmer * 0.65);
-          col = twoTone(spray, n, sunShadow(vWorld, n)) + uNight * vec3(0.14, 0.16, 0.22);
+          col = lightOn(spray, n, vWorld) + uNight * vec3(0.14, 0.16, 0.22);
         } else {
           float wave = 0.5 + 0.5 * sin(r * 6.0 - uTime * 3.8);
           float fres = pow(1.0 - max(dot(normalize(cameraPosition - vWorld), vec3(0.0, 1.0, 0.0)), 0.0), 2.5);
           vec3 base = mix(vCol, uSkyMid * 0.85, clamp(0.18 + 0.42 * fres + 0.08 * wave, 0.0, 0.72));
           float ringFoam = smoothstep(0.75, 0.98, wave) * smoothstep(2.2, 0.4, r) * 0.45;
           base = mix(base, vec3(0.92, 0.96, 1.0), ringFoam);
-          col = twoTone(base, normalize(vec3(sin(r * 6.0 - uTime * 3.8) * 0.12, 1.0, cos(r * 6.0 - uTime * 3.8) * 0.12)), sunShadow(vWorld, vec3(0.0, 1.0, 0.0)));
+          col = twoTone(base, normalize(vec3(sin(r * 6.0 - uTime * 3.8) * 0.12, 1.0, cos(r * 6.0 - uTime * 3.8) * 0.12)), sunShadow(vWorld, vec3(0.0, 1.0, 0.0)), 1.0);
           col += uNight * vec3(0.04, 0.08, 0.12);
         }
         gl_FragColor = vec4(fog(col, vWorld), 1.0);
@@ -348,7 +375,7 @@ export function poolWater({ position, aDepth }, [cx, cy, cz]) {
       }
       void main() {
         if (vDepth < 0.0) {
-          gl_FragColor = vec4(fog(twoTone(vec3(0.86, 0.95, 1.0), vec3(0.0, 1.0, 0.0), 1.0), vWorld), 0.9);
+          gl_FragColor = vec4(fog(twoTone(vec3(0.86, 0.95, 1.0), vec3(0.0, 1.0, 0.0), 1.0, 1.0), vWorld), 0.9);
         } else {
           vec2 p = vWorld.xz, g = vec2(0.0);
           float far = distance(cameraPosition, vWorld), near = 1.0 - smoothstep(30.0, 90.0, far), crest = 0.0;
@@ -367,7 +394,7 @@ export function poolWater({ position, aDepth }, [cx, cy, cz]) {
           vec3 n = normalize(vec3(g.x, 1.0, g.y)), view = normalize(cameraPosition - vWorld), under = refract(-view, n, 0.75);
           float way = vDepth / max(-under.y, 0.3), deep = 1.0 - exp(-0.42 * way), up = max(dot(view, n), 0.0), fresnel = pow(1.0 - up, 4.0);
           float sun = sunShadow(vWorld, vec3(0.0, 1.0, 0.0));
-          vec3 col = twoTone(mix(uShallow, uDeep, deep), vec3(0.0, 1.0, 0.0), sun);
+          vec3 col = twoTone(mix(uShallow, uDeep, deep), vec3(0.0, 1.0, 0.0), sun, 1.0);
           float light = near * web(p + under.xz * way) * (1.0 - 0.55 * deep) * (0.35 + 0.65 * sun);
           col += light * 0.34 * uSunTint + uNight * vec3(0.015, 0.16, 0.21) * (0.6 + light);
           float alpha = mix(0.24, 0.84, deep) + light * 0.12;

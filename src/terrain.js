@@ -178,7 +178,7 @@ export function buildTerrain(field, groundTex, pools = []) {
         float near = 1.0 - smoothstep(25.0, 70.0, distance(cameraPosition, vWorld));
         if (near > 0.0) albedo *= 1.0 + near * 0.08 * (grain(vWorld.xz * 0.4) * 0.6 + grain(vWorld.xz * 1.7) * 0.4 - 0.5);
         vec3 n = normalize(vN);
-        gl_FragColor = vec4(fog(twoTone(albedo, n, sunShadow(vWorld, n)), vWorld), 1.0);
+        gl_FragColor = vec4(fog(lightOn(albedo, n, vWorld), vWorld), 1.0);
         #include <colorspace_fragment>
       }`,
   });

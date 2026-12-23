@@ -283,7 +283,7 @@ function buildingMaterial() {
             light = uNight * detail * glass * step(0.45, room) * room;
           }
         }
-        vec3 lit = twoTone(col, n, sunShadow(vWorld, n)) + light * vec3(1.15, 0.6, 0.2);
+        vec3 lit = lightOn(col, n, vWorld) + light * vec3(1.15, 0.6, 0.2);
         gl_FragColor = vec4(fog(lit, vWorld), 1.0);
         #include <colorspace_fragment>
       }`,

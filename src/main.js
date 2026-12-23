@@ -17,6 +17,7 @@ import { buildBuildings } from './buildings.js';
 import { buildTrees } from './trees.js';
 import { buildSky } from './sky.js';
 import { createShadows } from './shadows.js';
+import { lookFromAbove } from './above.js';
 import { createPlayer } from './player.js';
 import { buildCampusDocks } from './vehicles.js';
 import { createPetitioners, createSquirrels } from './campus_life.js';
@@ -127,7 +128,8 @@ export async function main() {
   const buildings = buildBuildings(data, heightAt, new Set(Object.keys(LANDMARKS)));
   const landmarks = buildLandmarks(buildings.records, heightAt, buildings.grid);
   const pools = landmarks.group.getObjectByName('landmark:w1078136775')?.userData.pools; // the swimming pools of the recreation center
-  scene.add(buildTerrain(field, ground.texture, pools?.outlines), buildings.group, landmarks.group);
+  const terrain = buildTerrain(field, ground.texture, pools?.outlines);
+  scene.add(terrain, buildings.group, landmarks.group);
   // crisp walk, road, curb and plaza-edge strips over the painted ground, drawn near the camera only
   const paths = name === 'sjsu' ? buildPathGeometry({ data, field, heightAt, buildings, ground, floorAt: landmarks.floorAt,
     skipIds: new Set(Object.keys(LANDMARKS)), range: touch ? 220 : 360, streets, markings }) : null;
@@ -255,6 +257,7 @@ export async function main() {
   for (const moving of [player.rig, crowd?.group, others.group, squirrels?.mesh, petitioners?.group]) shadows.add(moving, true);
   const info = { name, buildings: buildings.stats, landmarks: landmarks.stats, trees: trees.stats, paths: paths?.stats, grass: grass?.stats };
   for (const g of [buildings.group, landmarks.group, paths?.group]) if (g) lean(g);
+  if (!recovering) lookFromAbove({ renderer, scene, objects: [terrain, buildings.group, landmarks.group, trees.group], lamps: props?.lamps, size: touch ? 1024 : 2048 });
   frame(0);
   getFreeCam = installDebug({ renderer, scene, buildings, frame, player, heightAt, info, minimap, play: ui.play, quality, students, live, others, seats }) || getFreeCam;
 
