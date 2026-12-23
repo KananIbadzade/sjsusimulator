@@ -10,6 +10,7 @@ import { paintGround } from './ground.js';
 import { planStreetEdges } from './street_edges.js';
 import { planMarkings } from './street_markings.js';
 import { buildStreetSigns } from './street_signs.js';
+import { lean } from './lean.js';
 import { buildPathGeometry } from './paths_geom.js';
 import { buildGrass } from './grass.js';
 import { buildBuildings } from './buildings.js';
@@ -247,6 +248,7 @@ export async function main() {
     renderer.render(scene, camera);
   };
   const info = { name, buildings: buildings.stats, landmarks: landmarks.stats, trees: trees.stats, paths: paths?.stats, grass: grass?.stats };
+  for (const g of [buildings.group, landmarks.group, paths?.group]) if (g) lean(g);
   frame(0);
   getFreeCam = installDebug({ renderer, scene, buildings, frame, player, heightAt, info, minimap, play: ui.play, quality, students, live, others, seats }) || getFreeCam;
 
