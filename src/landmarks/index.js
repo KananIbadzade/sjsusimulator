@@ -73,6 +73,8 @@ import chavezPlaza from './chavez_plaza.js';
 import artCourtyard from './art_courtyard.js';
 import theaterCourtyard from './theater_courtyard.js';
 import northWalk from './north_walk.js';
+import campusAtmCenter from './campus_atm_center.js';
+import serviceBuilding from './service_building.js';
 
 export const LANDMARKS = {
   s4: exampleTower,          // "Tower" in data/sample.json
@@ -135,6 +137,8 @@ export const LANDMARKS = {
   r5333616: alquistBuilding, // Alfred E. Alquist Building (ALQ)
   w25774765: westGarage,       // SJSU West Garage (4th St & San Salvador)
   w956530357: southCampusGarage, // South Campus Parking Garage (SCG, S 10th St & E Alma Ave)
+  w411542756: campusAtmCenter, // Campus ATM Center
+  w411543435: serviceBuilding, // Service Building
 };
 
 export function buildLandmarks(records, heightAt, grid) {
