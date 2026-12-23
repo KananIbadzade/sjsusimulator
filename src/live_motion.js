@@ -3,7 +3,7 @@
 // runs through a wall and slides back.
 import { SEND_MS } from './live_format.js';
 
-export const DELAY = 450;  // ms: one send, one beat of the server, and a little for an uneven connection
+export const DELAY = 550;  // ms: one send, one beat of the server, and some room for an uneven connection
 const JUMP = 25;           // metres between two places: more is a trip by map, and nobody slides across the campus
 const KEEP = 12;           // places remembered
 

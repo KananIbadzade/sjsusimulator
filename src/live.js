@@ -1,13 +1,14 @@
 // live.js: the connection to everybody else on the campus (server/). The game goes on without it: then `state` is 'solo'.
 //
-//   const live = createLive({ url: liveAddress(location), name, outfit, onChange });
-//   live.start();
+//   const live = createLive({ url: liveAddress(location), name, outfit });
+//   live.start();             // others see nobody until the first report()
 //   live.report(me);        // every frame: { x, y, z, yaw, mode, boost, ground, seat }; it sends only what is new, at most 5 times a second
 //   live.update();          // every frame: moves the people below
 //   live.people             // Map: id -> { id, name, person }, person as crowd.js wants it
 //   live.dots               // Map: id -> [x, z] of everybody further away, for the maps; refreshed every few seconds
 //   live.state, live.online, live.name, live.refused
-//   live.identify(name, outfit)   live.close()
+//   live.listen(what => ...)  // after a change; what: 'state', 'name' (the server's answer about the name) or 'count'
+//   live.identify({ name, outfit })   live.close()
 import { VERSION, SEND_MS, PING_MS, PING, PONG, CLOSE, packState, packLook, unpackState, unpackLook } from './live_format.js';
 import { createTrack, DELAY } from './live_motion.js';
 
@@ -24,22 +25,24 @@ export function liveAddress({ hostname, host, search }) {
   return port === null ? null : `ws://${hostname}:${+port || 8787}/live`;
 }
 
-export function createLive({ url, name = '', outfit, onChange = () => {}, Socket = globalThis.WebSocket, page = globalThis.document,
+export function createLive({ url, name = '', outfit, Socket = globalThis.WebSocket, page = globalThis.document,
   now = () => performance.now(), random = Math.random }) {
-  const people = new Map(), dots = new Map();
-  const live = { state: 'solo', online: 1, name, refused: false, people, dots, start, close, report, update, identify };
+  const people = new Map(), dots = new Map(), listeners = [];
+  const live = { state: 'solo', online: 1, name, refused: false, people, dots, start, close, report, update, identify, listen: f => listeners.push(f) };
   let socket = null, wanted = false, welcome = 0, tries = 0;
   let retryTimer, pingTimer, answerTimer, hiddenTimer;
   let look = packLook(outfit), wish = name; // the name to ask for; '' lets the server choose: "User 1" and so on
+  let asked = '';                           // name and look of the last question to the server
   let mine = null, sent = '', sentAt = -Infinity, behind = null;
 
-  function change(state) { live.state = state; onChange(live); }
+  const tell = what => listeners.forEach(f => f(what));
+  function change(state) { live.state = state; tell('state'); }
   function stopRetry() { clearTimeout(retryTimer); retryTimer = null; }
   function send(message) { if (socket?.readyState === 1) socket.send(message); }
 
   function start() {
     wanted = true;
-    if (!url || !Socket || socket || !mine || page?.hidden) return; // report() and the page's return try again
+    if (!url || !Socket || socket || page?.hidden) return; // the page's return tries again
     stopRetry();
     welcome = 0;
     let s;
@@ -48,7 +51,8 @@ export function createLive({ url, name = '', outfit, onChange = () => {}, Socket
     change('connecting');
     expectAnswer();
     s.onopen = () => {
-      sent = String(mine); sentAt = now();
+      sent = String(mine); sentAt = mine ? now() : -Infinity;
+      asked = JSON.stringify([wish, look]);
       s.send(JSON.stringify(['h', VERSION, wish, look, mine]));
       ping();
     };
@@ -100,15 +104,19 @@ export function createLive({ url, name = '', outfit, onChange = () => {}, Socket
     const [kind, ...m] = JSON.parse(text);
     if (kind === 'w') {
       live.id = m[0];
+      if (asked !== JSON.stringify([wish, look])) { live.state = 'online'; return ask(); } // something changed while we waited
       live.name = wish = m[1]; // after a break ask for the same name again
+      asked = JSON.stringify([wish, look]);
       live.refused = !!m[2];  // then show REFUSED from live_format.js
       welcome ||= now();
-      change('online');
+      live.state = 'online';
+      tell('state');
+      tell('name');
     } else if (kind === 'c') {
       live.online = m[0];
       dots.clear();
       for (let i = 0; i < m[1].length; i += 3) if (m[1][i] !== live.id && !people.has(m[1][i])) dots.set(m[1][i], [m[1][i + 1], m[1][i + 2]]);
-      onChange(live);
+      tell('count');
     } else if (kind === 't') nearby(...m);
   }
 
@@ -138,21 +146,23 @@ export function createLive({ url, name = '', outfit, onChange = () => {}, Socket
   function report(me) {
     const state = packState(me);
     if (!state) return; // outside the world: others see the last place inside
-    const first = !mine;
     mine = state;
-    if (first && wanted) return start();
     if (live.state !== 'online' || now() - sentAt < (people.size ? SEND_MS : ALONE_MS)) return;
     const text = String(state);
     if (text === sent) return;
     sent = text;
     sentAt = now();
-    send(`["s",${text}]`);
+    send(`["s",${Math.round(sentAt)},${text}]`);
   }
 
-  function identify(newName, newOutfit) {
+  function identify({ name: newName = wish, outfit: newOutfit }) {
     wish = newName;
-    look = packLook(newOutfit);
-    if (live.state === 'online') send(JSON.stringify(['i', wish, look]));
+    if (newOutfit) look = packLook(newOutfit);
+    if (live.state === 'online') ask();
+  }
+  function ask() {
+    asked = JSON.stringify([wish, look]);
+    send(`["i",${asked.slice(1)}`);
   }
 
   // A hidden tab leaves the campus; it comes back when it is seen again. A page in the browser's back list too.

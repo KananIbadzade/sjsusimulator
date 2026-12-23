@@ -42,8 +42,8 @@ try {
     assert.equal(await raw(null).ready, false);
   });
   const tricks = {
-    'a giant message (2 MB)': 'x'.repeat(2e6), 'broken JSON': '["s",1,2', 'NaN': '["s",NaN,0,0,0,0,0]', 'infinity': '["s",1e999,0,0,0,0,0]',
-    'a place outside the world': '["s",99999999,0,0,0,0,0]', 'binary data': new Uint8Array(64), 'a second hello': hello,
+    'a giant message (2 MB)': 'x'.repeat(2e6), 'broken JSON': '["s",1,2', 'NaN': '["s",1,NaN,0,0,0,0,0]', 'infinity': '["s",1,1e999,0,0,0,0,0]',
+    'a place outside the world': '["s",1,99999999,0,0,0,0,0]', 'binary data': new Uint8Array(64), 'a second hello': hello,
   };
   for (const [name, message] of Object.entries(tricks)) await check(`${name} ends the connection`, async () => {
     const s = raw();
@@ -62,7 +62,7 @@ try {
     const s = raw();
     await s.ready;
     s.send(hello);
-    for (let i = 0; i < 5000; i++) s.send(`["s",${i},0,0,0,0,2]`);
+    for (let i = 0; i < 5000; i++) s.send(`["s",${i},${i},0,0,0,0,2]`);
     assert.equal(await within(5000, s.ended), CLOSE.tooFast);
   });
   await check('an impossible name becomes a default name', async () => {

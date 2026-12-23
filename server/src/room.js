@@ -31,7 +31,7 @@ export class Room {
   }
 
   // known: id -> version of the name and look that this visitor has; null: unknown, so the next message starts from nothing.
-  fresh(kept) { return { ...kept, known: null, version: 1, moved: 0, text: '', tokens: BURST, last: 0 }; }
+  fresh(kept) { return { ...kept, known: null, version: 1, moved: 0, offset: null, text: '', tokens: BURST, last: 0 }; }
   keep(ws, { id, seen, name, look, state }) { ws.serializeAttachment({ id, seen, name, look, state }); }
 
   // ---- coming and going
@@ -108,7 +108,11 @@ export class Room {
     const m = readMessage(text);
     if (!m || (m.kind === 'h') !== !p.name) return this.kick(ws, CLOSE.bad); // hello first, and only once
     if (m.kind === 'h' && m.version !== VERSION) return this.kick(ws, CLOSE.version);
-    if (m.state) { p.state = m.state; p.moved = now; }
+    if (m.state) {
+      if (!p.state) this.lastSlow = 0; // somebody new on the campus: tell everybody the new count at the next beat
+      p.state = m.state;
+      p.moved = m.kind === 's' ? this.sentAt(p, m.clock, now) : now;
+    }
     if (m.look) {
       const given = giveName(m.name, p.name, new Set([...this.people.values()].filter(q => q !== p).map(q => q.name)));
       p.name = given.name;
@@ -116,10 +120,17 @@ export class Room {
       p.version++;
       this.keep(ws, p);
       this.send(ws, JSON.stringify(['w', p.id, p.name, given.refused ? 1 : 0]));
-      if (m.kind === 'h') this.lastSlow = 0; // tell everybody the new count at the next beat
     }
     this.news = true;
     this.wake();
+  }
+  // When a place was sent, on our clock. Messages arrive unevenly; the page's clock does not. offset: from its clock to ours with the
+  // fastest message so far. It gives way slowly. The answer is never later than now and at most a second earlier, whatever the clock says.
+  sentAt(p, clock, now) {
+    const late = now - clock;
+    if (p.offset === null || late < p.offset || late > p.offset + 1000) p.offset = late;
+    else p.offset += (late - p.offset) * 0.02;
+    return Math.round(clock + p.offset);
   }
   send(ws, text) {
     try { ws.send(text); } catch { this.leave(ws); }
@@ -130,7 +141,7 @@ export class Room {
 
   beat(now) {
     this.timer = null;
-    const here = [...this.people].filter(([, p]) => p.name);
+    const here = [...this.people].filter(([, p]) => p.name && p.state); // whoever is still choosing a name is not shown and not counted
     for (const [ws, p] of here) if (p.moved) { p.text = `[${p.id},${now - p.moved},${p.state}]`; this.keep(ws, p); }
     for (const [ws, p] of here) {
       const text = this.around(p, here, now);

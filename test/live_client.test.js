@@ -67,9 +67,8 @@ const look = packLook(AVATAR_PRESETS.female), state = o => packState({ ...person
 
 test('it says hello, then sends only what is new: once a second alone, 5 times a second in company', t => {
   const { live, sockets, wait } = setup(t);
-  live.start();
-  assert.equal(sockets.length, 0); // nobody to show yet
   live.report(person);
+  live.start();
   const s = sockets[0];
   s.open();
   assert.deepEqual(JSON.parse(s.sent[0]), ['h', VERSION, '', packLook(AVATAR_PRESETS.male), state({})]);
@@ -83,6 +82,26 @@ test('it says hello, then sends only what is new: once a second alone, 5 times a
   const n = s.sent.length;
   for (let i = 0; i < 200; i++) { wait(20); live.report({ ...person, x: walk.x }); }
   assert.equal(s.sent.length, n); // standing still costs nothing
+});
+
+test('in the character editor it has a name but no place; a change while it connects is not lost', t => {
+  const { live, sockets, wait } = setup(t), heard = [];
+  live.listen(what => heard.push(what));
+  live.start();
+  const s = sockets[0];
+  s.readyState = 1; s.onopen();
+  assert.equal(JSON.parse(s.sent[0])[4], null);
+  live.identify({ name: 'Ana' });
+  s.get(['w', 7, 'User 4', 0]);
+  assert.deepEqual(JSON.parse(s.sent.at(-1)), ['i', 'Ana', packLook(AVATAR_PRESETS.male)]);
+  assert.ok(!heard.includes('name')); // the answer to the old question is not news
+  s.get(['w', 7, 'Ana', 0]);
+  assert.deepEqual([live.state, live.name, heard.at(-1)], ['online', 'Ana', 'name']);
+  live.report(person); // on the campus: at once
+  assert.deepEqual(JSON.parse(s.sent.at(-1)), ['s', Date.now(), ...state({})]);
+  live.identify({ outfit: AVATAR_PRESETS.female });
+  assert.deepEqual(JSON.parse(s.sent.at(-1)), ['i', 'Ana', look]);
+  live.close(); wait(100);
 });
 
 test('it shows the others smoothly and forgets them when they go', t => {

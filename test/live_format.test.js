@@ -15,17 +15,19 @@ test('a state survives the way there and back', () => {
 });
 
 test('a person outside the world or with a broken number is not sent', () => {
-  for (const bad of [{ x: NaN }, { y: Infinity }, { z: 9999 }, { x: -5000 }, { yaw: NaN }, { mode: 'swim' }]) assert.equal(packState({ ...me, ...bad }), null);
+  for (const bad of [{ x: NaN }, { y: Infinity }, { z: 9999 }, { x: -5000 }, { yaw: NaN }, { mode: 'dance' }]) assert.equal(packState({ ...me, ...bad }), null);
 });
 
 test('the server reads our messages and nothing else', () => {
   const state = packState(me), look = packLook(outfit);
   assert.equal(readMessage(JSON.stringify(['h', VERSION, 'Ana', look, state])).name, 'Ana');
+  assert.equal(readMessage(JSON.stringify(['h', VERSION, 'Ana', look, null])).state, null);
+  assert.equal(unpackState(packState({ ...me, mode: 'swim' })).mode, 'swim');
   assert.equal(readMessage(JSON.stringify(['h', 99])).version, 99);
-  assert.deepEqual(readMessage(JSON.stringify(['s', ...state])).state, state);
+  assert.deepEqual(readMessage(JSON.stringify(['s', 5, ...state])).state, state);
   assert.equal(readMessage(JSON.stringify(['i', 'Ana', look])).kind, 'i');
-  for (const bad of ['', '{', 'null', '{}', '[]', '["s"]', '["s",NaN,0,0,0,0,0]', '["s",1e999,0,0,0,0,0]', '["s",null,0,0,0,0,0]', '["s",1.5,0,0,0,0,0]',
-    '["s","1",0,0,0,0,0]', '["s",999999999,0,0,0,0,0]', '["s",0,0,0,360,0,0]', '["s",0,0,0,0,9,0]', '["s",0,0,0,0,4,0]', '["s",0,0,0,0,0,0,46]', '["x",1]',
+  for (const bad of ['', '{', 'null', '{}', '[]', '["s"]', '["s",1,NaN,0,0,0,0,0]', '["s",1,1e999,0,0,0,0,0]', '["s",1,null,0,0,0,0,0]', '["s",1,1.5,0,0,0,0,0]',
+    '["s",1,"1",0,0,0,0,0]', '["s",1,999999999,0,0,0,0,0]', '["s",1,0,0,0,360,0,0]', '["s",1,0,0,0,0,9,0]', '["s",1,0,0,0,0,4,0]', '["s",1,0,0,0,0,0,0,46]', '["s",-1,0,0,0,0,0,0]', '["s",0,0,0,0,0,0]', '["x",1]',
     `["h",${VERSION},"Ana"]`, `["h",${VERSION},7,${JSON.stringify([look, state]).slice(1)}`, '["i","Ana",[0,0,0,0,0,0,16777216]]',
     JSON.stringify(['i', 'a'.repeat(MAX_MESSAGE), look]), new ArrayBuffer(8)]) assert.equal(readMessage(bad), null, String(bad).slice(0, 60));
 });

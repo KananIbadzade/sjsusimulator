@@ -1,8 +1,8 @@
 // live_format.js: the messages between the page and the live server, and the simple name rules. Both sides import this file.
 //
 // Every message is a small JSON array. The first item says what it is.
-//   page to server    ["h", VERSION, name, look, state]   hello, once, first
-//                     ["s", ...state]                      I moved
+//   page to server    ["h", VERSION, name, look, state]   hello, once, first; state null: not on the campus yet, only choosing a name
+//                     ["s", clock, ...state]               I moved; clock: ms on the page's own clock, for even steps
 //                     ["i", name, look]                    my name or outfit changed
 //                     "p"                                  still here
 //   server to page    ["w", id, name, refused]             welcome, and again after "i"; refused: 1 if the wish was not allowed and name is a default one
@@ -10,8 +10,8 @@
 //                                                          moves: [id, age, ...state], gone: ids, or 0 = forget all others first
 //                     ["c", online, dots]                  everybody, slowly; dots: id, x, z, id, x, z ... in metres
 //                     "q"                                  answer to "p"
-// state: x, y, z in cm, yaw in degrees, mode, flags (1 boost, 2 on the ground), and only while sitting: height of the seat in cm
-// look:  body, hairStyle, then five colors as numbers.   age: ms since the server got the state.
+// state: x, y, z in cm, yaw in degrees, mode, flags (1 boost, 2 on the ground), and only while sitting: height of the seat in cm. While swimming y is the water
+// look:  body, hairStyle, then five colors as numbers.   age: how old the state is, in ms.
 export const VERSION = 1;
 export const SEND_MS = 200;       // at most 5 states a second, and the server's beat
 export const PING_MS = 30000;
@@ -19,7 +19,7 @@ export const PING = 'p', PONG = 'q';
 export const MAX_MESSAGE = 512;
 export const CLOSE = { full: 4001, version: 4002, tooFast: 4003, bad: 4004, silent: 4005, tooMany: 4006 };
 
-const MODES = ['foot', 'bike', 'scooter', 'fly', 'sit'];
+const MODES = ['foot', 'bike', 'scooter', 'fly', 'sit', 'swim'];
 const BODIES = ['male', 'female'], HAIR = ['short', 'fade', 'ponytail', 'long'], COLORS = ['skin', 'hair', 'top', 'pants', 'backpack'];
 const LIMITS = [[-130000, 220000], [-6000, 40000], [-100000, 245000], [0, 359], [0, MODES.length - 1], [0, 3], [0, 150]]; // the baked terrain and a margin
 
@@ -58,12 +58,12 @@ export function readMessage(text) {
   try { m = JSON.parse(text); } catch { return null; }
   if (!Array.isArray(m)) return null;
   const [kind, ...rest] = m;
-  if (kind === 's') return goodState(rest) ? { kind, state: rest } : null;
+  if (kind === 's') return within(rest[0], [0, 1e12]) && goodState(rest.slice(1)) ? { kind, clock: rest[0], state: rest.slice(1) } : null;
   if (kind === 'i') return rest.length === 2 && typeof rest[0] === 'string' && goodLook(rest[1]) ? { kind, name: rest[0], look: rest[1] } : null;
   if (kind !== 'h') return null;
   const [version, name, look, state] = rest;
   if (version !== VERSION) return { kind, version }; // another version may look different: do not judge the rest
-  return rest.length === 4 && typeof name === 'string' && goodLook(look) && goodState(state) ? { kind, version, name, look, state } : null;
+  return rest.length === 4 && typeof name === 'string' && goodLook(look) && (state === null || goodState(state)) ? { kind, version, name, look, state } : null;
 }
 
 // 2 to 15 characters: letters of any language, digits, space, - _ and . Returns the tidy name, and in plain words what is wrong with it.
