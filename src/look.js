@@ -45,8 +45,8 @@ export const palette = {
   // sky and light (clear San José afternoon daylight)
   skyTop: '#5b9de0', skyMid: '#9dc9f0', horizon: '#d9ebfa', horizonSun: '#f5efe0', sun: '#fff9e6',
   sunElevation: 52, sunAzimuth: 210,      // degrees; azimuth from north, clockwise
-  sunTint: [1.0, 0.98, 0.94],             // lit = albedo * sunTint
-  shadeMul: [0.54, 0.62, 0.76],           // shade = albedo * shadeMul (cool sky fill, keeps surface hue)
+  sunTint: [1.17, 1.12, 1.03],            // lit = albedo * sunTint, above 1 for the shoulder of film()
+  shadeMul: [0.545, 0.60, 0.69],           // shade = albedo * shadeMul (cool sky fill, keeps surface hue)
   bounce: [0.09, 0.07, 0.04],             // warm ground bounce onto walls
   fog: [0.00020, 0.00007, 1 / 35, 0.88],  // distance density, height density, height falloff (1/m), max fog
   fogDesat: 0.16,
@@ -77,21 +77,21 @@ function lighting(p, night = 0) {
 const keys = [
   lighting({
     skyTop: '#78afe1', skyMid: '#b6d7ec', horizon: '#e8eff2', horizonSun: '#ffe5c5', sun: '#ffe1af',
-    sunElevation: 22, sunAzimuth: 102, sunTint: [1.01, 0.90, 0.78],
-    shadeMul: [0.46, 0.58, 0.8], bounce: [0.07, 0.06, 0.055],
+    sunElevation: 22, sunAzimuth: 102, sunTint: [1.24, 0.99, 0.83],
+    shadeMul: [0.50, 0.565, 0.69], bounce: [0.07, 0.06, 0.055],
     fog: [0.00034, 0.00011, 1 / 38, 0.91], fogDesat: 0.21,
   }),
   lighting(palette),
   lighting({
     skyTop: '#5e85c4', skyMid: '#efae93', horizon: '#ffd3af', horizonSun: '#ffae62', sun: '#ffbf6a',
-    sunElevation: 12, sunAzimuth: 262, sunTint: [1.19, 0.66, 0.31],
-    shadeMul: [0.55, 0.45, 0.58], bounce: [0.14, 0.058, 0.03],
+    sunElevation: 12, sunAzimuth: 262, sunTint: [1.5, 0.73, 0.35],
+    shadeMul: [0.55, 0.45, 0.47], bounce: [0.14, 0.058, 0.03],
     fog: [0.00031, 0.00009, 1 / 36, 0.91], fogDesat: 0.1,
   }),
   lighting({
     skyTop: '#102044', skyMid: '#203b71', horizon: '#465e89', horizonSun: '#52658b', sun: '#101a2d',
-    sunElevation: 43, sunAzimuth: 300, sunTint: [0.105, 0.165, 0.34],
-    shadeMul: [0.06, 0.105, 0.24], bounce: [0.014, 0.024, 0.062],
+    sunElevation: 43, sunAzimuth: 300, sunTint: [0.15, 0.225, 0.42],
+    shadeMul: [0.075, 0.125, 0.265], bounce: [0.014, 0.024, 0.062],
     fog: [0.00054, 0.00016, 1 / 42, 0.95], fogDesat: 0.1,
   }, 1),
 ];
@@ -164,13 +164,20 @@ vec3 twoTone(vec3 albedo, vec3 n, float shadow) {
 
 // Fog to the horizon colour: exponential distance fog plus analytic height fog, capped so far silhouettes survive.
 // The fog colour is the sky's horizon colour in the view direction, so terrain melts into the sky dome (sky.js).
+// First the light goes through film(): straight in the middle, so that wall colours stay the ones from the photos, with a soft
+// toe for the darks and a soft shoulder, so that white walls and low sun keep their detail (plain ACES would bleach the brick).
 export const FOG = /* glsl */`
+vec3 film(vec3 x) {
+  vec3 toe = 0.2 * pow(max(x, 0.0) / 0.2, vec3(1.22)), top = 1.0 - 0.45 * exp((0.55 - x) / 0.45);
+  return mix(mix(toe, x, smoothstep(0.0, 0.2, x)), top, step(0.55, x));
+}
 uniform vec3 uHorizon, uHorizonSun; uniform vec4 uFog; uniform float uFogDesat;
 vec3 horizonColor(vec3 dir) {
   vec2 d = normalize(dir.xz + 1e-5), s = normalize(uSunDir.xz + 1e-5);
   return mix(uHorizon, uHorizonSun, pow(max(dot(d, s), 0.0), 4.0));
 }
 vec3 fog(vec3 col, vec3 wp) {
+  col = film(col);
   vec3 v = wp - cameraPosition; float d = length(v), k = uFog.z;
   float fd = 1.0 - exp(-uFog.x * d);
   float hi = abs(v.y) > 0.01 ? (exp(-k * cameraPosition.y) - exp(-k * wp.y)) / (k * v.y) * d : exp(-k * cameraPosition.y) * d;
@@ -220,7 +227,7 @@ export function solidMaterial(emissive = false) {
       void main() {
         vec3 n = normalize(vN), col = twoTone(vCol, n, sunShadow(vWorld, n));
         #ifdef NIGHT_LIGHTS
-        col += uNight * vGlow * vec3(1.0, 0.55, 0.19);
+        col += uNight * vGlow * vec3(1.35, 0.72, 0.24);
         #endif
         gl_FragColor = vec4(fog(col, vWorld), 1.0);
         #include <colorspace_fragment>
