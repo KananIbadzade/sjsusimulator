@@ -10,11 +10,13 @@
 // the top; floor is the drawn ground under the feet; yaw is the way out (0 looks north, like the player); width is the room
 // along the bench. A seat without a backrest can be used from both sides: back is the way to the hips of the other side.
 import { Grid } from './geom.js';
+import { PLACE_SEATS } from './places.js';
 
 const SPACE = 0.7;    // room for one person along a bench
 const BENCH = { hips: 0.15, top: 0.49, width: 1.5 }; // the bench of street_props.js, between its armrests
 
 export const SEATS = {
+  ...PLACE_SEATS,
   'Duncan Hall courtyard': [
     [-114.38, 303.35, 2.227, 1.743, -2.601, 1.55, 0.41, 1.732], [-102.36, 296.18, 2.227, 1.762, -2.601, 1.55, 0.41, 1.755],
     [-106.81, 316.04, 2.227, 1.866, 0.541, 1.55], [-94.79, 308.87, 2.227, 1.827, 0.541, 1.55],

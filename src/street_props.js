@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { inside } from './geom.js';
+import { keptClear as inPlace } from './places.js';
 import { paint, paintLit, palette, solidMaterial, U, LIGHT, FOG } from './look.js';
 
 // Surveyed against the SJSU bake. Local +Z faces out from the bench or banner.
@@ -140,7 +141,7 @@ function haloMaterial() {
 export function buildStreetProps(heightAt, ground, buildings) {
   const group = new THREE.Group(), material = solidMaterial(), matrix = new THREE.Matrix4();
   const inBldg = (x, z) => buildings.grid.at(x, z).some(r => inside(r.rings, x, z));
-  const keptClear = (x, z) => (x + 103.8) ** 2 + (z - 255.8) ** 2 > 625; // keep Duncan Hall / ISB removal
+  const keptClear = (x, z) => (x + 103.8) ** 2 + (z - 255.8) ** 2 > 625 && !inPlace(x, z); // keep Duncan Hall / ISB removal
   // Check the footprint, not just the anchor, if the map is rebaked.
   function clear([x, z]) {
     if (!keptClear(x, z)) return false;

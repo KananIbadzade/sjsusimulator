@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { palette, solidMaterial } from './look.js';
 import { toPts, inside, rng } from './geom.js';
+import { keptClear, PLANTED } from './places.js';
 
 const CELL = 250;
 
@@ -235,15 +236,17 @@ export function buildTrees(data, heightAt, buildings, ground, streets = null) {
         if (t.why || !clear) { const why = t.why || 'kept clear for a landmark'; street.out[why] = (street.out[why] || 0) + 1; if (old) street.removed++; }
         else { if (!old) street.back++; if (t.move > 0.01) street.shifted++; }
       }
+      const cut = keptClear(x, z); // it still draws its random numbers below, so all other trees stay the same
       if (!old) {
-        if (t && !t.why && clear) back.push([t.x, t.z, h >= 13 && h / Math.max(rad, 1.5) > 4.2 ? 1 : 0, h, rad, { back: true, x: t.x, z: t.z }]);
+        if (t && !t.why && clear) back.push([t.x, t.z, h >= 13 && h / Math.max(rad, 1.5) > 4.2 ? 1 : 0, h, rad, { back: true, gone: cut, x: t.x, z: t.z }]);
         continue;
       }
       const conifer = h >= 13 && h / Math.max(rad, 1.5) > 4.2 ? 1 : (r() < 0.08 ? 1 : 0);
-      pts.push([t?.x ?? x, t?.z ?? z, conifer, h, rad, t ? { x, z, gone: !!t.why } : undefined]);
+      pts.push([t?.x ?? x, t?.z ?? z, conifer, h, rad, t || cut ? { x, z, gone: cut || !!t?.why } : undefined]);
     }
     for (const p of palms) pts.push(p);
     pts.push(...back);
+    for (const [x, z, kind, h, rad, color] of PLANTED) pts.push([x, z, kind, h, rad, { x, z, planted: true, color }]);
   } else {
     // the landmark clear zones apply here too, so a campus without LiDAR canopy data keeps the same plazas and steps open
     for (let i = 0; i < data.trees.length; i += 2) if (!inBuilding(data.trees[i], data.trees[i + 1]) && clearZone(data.trees[i], data.trees[i + 1])) pts.push([data.trees[i], data.trees[i + 1], r() < 0.15 ? 1 : 0, 0, 0]);
@@ -276,7 +279,7 @@ export function buildTrees(data, heightAt, buildings, ground, streets = null) {
   const group = new THREE.Group(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), col = new THREE.Color(), up = new THREE.Vector3(0, 1, 0);
   const crowns = palette.crowns.map(c => new THREE.Color(c)), conifer = new THREE.Color(palette.conifer);
   const fanGreen = new THREE.Color('#5a8642'), dateGreen = new THREE.Color('#477836');
-  const entries = [], r1 = r, r2 = rng(4);
+  const entries = [], r1 = r, r2 = rng(4), r3 = rng(9);
   let triangles = 0;
   for (const lists of cells.values()) lists.forEach((list, kind) => {
     if (!list.length) return;
@@ -284,7 +287,7 @@ export function buildTrees(data, heightAt, buildings, ground, streets = null) {
     let i = 0;
     // Returned street trees draw from their own random stream, and a removed one still draws, so all others stay the same.
     list.forEach(([x, z, , h, rad, note]) => {
-      const r = note?.back ? r2 : r1;
+      const r = note?.planted ? r3 : note?.back ? r2 : r1;
       let sx, sy;
       if (kind === 2) {
         sy = (h ? h / 11.4 : 1) * (0.94 + r() * 0.14);
@@ -298,7 +301,7 @@ export function buildTrees(data, heightAt, buildings, ground, streets = null) {
       }
       q.setFromAxisAngle(up, r() * Math.PI * 2);
       m4.compose(new THREE.Vector3(x, heightAt(x, z) - 0.15, z), q, new THREE.Vector3(sx, sy, sx));
-      const base = kind === 2 ? fanGreen : kind === 3 ? dateGreen : kind ? conifer : crowns[Math.floor(r() * crowns.length)];
+      const base = note?.color ? new THREE.Color(note.color) : kind === 2 ? fanGreen : kind === 3 ? dateGreen : kind ? conifer : crowns[Math.floor(r() * crowns.length)];
       col.copy(base).offsetHSL((r() - 0.5) * 0.04, (r() - 0.5) * 0.08, (r() - 0.5) * 0.06);
       if (note?.gone) return;
       nearMesh.setMatrixAt(i, m4);
