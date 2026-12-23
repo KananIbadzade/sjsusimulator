@@ -84,8 +84,8 @@ const keys = [
   lighting(palette),
   lighting({
     skyTop: '#5e85c4', skyMid: '#efae93', horizon: '#ffd3af', horizonSun: '#ffae62', sun: '#ffbf6a',
-    sunElevation: 12, sunAzimuth: 262, sunTint: [1.35, 0.78, 0.38],
-    shadeMul: [0.55, 0.45, 0.47], bounce: [0.14, 0.058, 0.03],
+    sunElevation: 12, sunAzimuth: 262, sunTint: [1.42, 0.755, 0.36],
+    shadeMul: [0.64, 0.475, 0.41], bounce: [0.14, 0.058, 0.03],
     fog: [0.00031, 0.00009, 1 / 36, 0.91], fogDesat: 0.1,
   }),
   lighting({
