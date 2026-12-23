@@ -115,6 +115,7 @@ NO_MAP.compareFunction = THREE.LessEqualCompare;
 NO_MAP.needsUpdate = true;
 Object.assign(U, { uAbove: { value: null }, uAboveBox: { value: new THREE.Vector4() }, uAboveTop: { value: NO_MAP }, uAboveY: { value: new THREE.Vector2() }, uLamps: { value: null } }); // above.js; a box of 0 = none
 U.uGrain = { value: grain() };
+U.uDetail = { value: 1 }; // 0 on Low and on phones: no fine surfaces, no reflections in glass
 U.uShadow = { value: 0 }; // 0 = no shadow maps; shadows.js fills the rest
 for (const k of ['Near', 'Far', 'Move']) Object.assign(U, { [`uShadow${k}`]: { value: NO_MAP }, [`uShadow${k}M`]: { value: new THREE.Matrix4() }, [`uShadow${k}T`]: { value: 0 } });
 export function setHour(hour) {
@@ -250,9 +251,10 @@ vec3 fog(vec3 col, vec3 wp) {
 // What a surface is made of, near the camera only: grain and small bumps for concrete, plaster, asphalt and lawn, courses on
 // brick, rows on tiled roofs. A vertex only knows its colour, so the colour tells brick from plaster. Nothing here is a picture.
 export const SURFACE = /* glsl */`
-uniform sampler2D uGrain;
+uniform sampler2D uGrain; uniform float uDetail;
 vec3 reflection(vec3 col, vec3 n, vec3 wp, float glass) { // the sky and the dim houses across the street, more at a flat angle
   vec3 view = normalize(wp - cameraPosition), r = reflect(view, n);
+  if (uDetail == 0.0) return col;
   float k = glass * (0.10 + 0.80 * pow(1.0 - abs(dot(n, view)), 3.0));
   vec3 seen = mix(uHorizon * vec3(0.30, 0.33, 0.34), skyColor(r), smoothstep(0.0, 0.22, r.y)) + uSunTint * 1.5 * pow(max(dot(r, uSunDir), 0.0), 120.0);
   return mix(col, seen, k);
@@ -269,10 +271,11 @@ vec3 surface(vec3 c, vec3 n, vec3 wp) {
   vec2 dx = dFdx(p), dy = dFdy(p);
   if (far > 70.0) return c;
   float near = 1.0 - smoothstep(25.0, 70.0, far), px = max(length(dx), length(dy)) + 1e-5; // px: metres in one pixel
+  float big = textureGrad(uGrain, p * 0.028, dx * 0.028, dy * 0.028).r + textureGrad(uGrain, p.yx * 0.11, dx.yx * 0.11, dy.yx * 0.11).r - 1.0;
+  if (uDetail == 0.0) return c * (1.0 + 0.07 * near * big);
   float light = luma(c), red = c.r / max(c.g, 1e-3), lawn = smoothstep(1.25, 1.7, c.g / max(c.r, c.b));
   // two sizes of grain; the small one is read twice, a little towards the sun, which gives bumps with a lit and a dark side
   vec2 sun = level ? vec2(dot(uSunDir.xz, ALONG), dot(uSunDir.xz, ACROSS)) : vec2(dot(uSunDir.xz, side), uSunDir.y);
-  float big = textureGrad(uGrain, p * 0.028, dx * 0.028, dy * 0.028).r + textureGrad(uGrain, p.yx * 0.11, dx.yx * 0.11, dy.yx * 0.11).r - 1.0;
   float a = textureGrad(uGrain, p * 0.7, dx * 0.7, dy * 0.7).r, b = textureGrad(uGrain, p * 0.7 + sun * 0.009, dx * 0.7, dy * 0.7).r;
   float fine = a - 0.5, bump = a - b;
   float rough = mix(mix(0.07, 0.24, smoothstep(0.22, 0.08, light)), 0.34, lawn); // plaster and concrete, asphalt, lawn
@@ -296,10 +299,10 @@ vec3 surface(vec3 c, vec3 n, vec3 wp) {
 // Trees: clumps of leaves on the crown, rings or furrows on the trunk, and light that comes through the leaves when you look
 // toward the sun. A crown is a smooth ball, so its own shadow is read a step closer to the sun, or its facets would show.
 const LEAVES = /* glsl */`
-uniform sampler2D uGrain;
+uniform sampler2D uGrain; uniform float uDetail;
 vec3 leaves(vec3 c, vec3 wp) {
   float far = distance(cameraPosition, wp);
-  if (far > 160.0) return c;
+  if (uDetail == 0.0 || far > 160.0) return c;
   vec3 p = wp * 0.045, q = wp * 0.24, s = uSunDir * 0.012; // clumps of about 35 cm and leaves of about 7 cm
   float l = log2(far * 0.0008 * 64.0) , a = max(0.0, l + log2(0.045) + 0.5), b = max(0.0, l + log2(0.24) + 0.5);
   float big = textureLod(uGrain, p.xy, a).r + textureLod(uGrain, p.zy + 0.37, a).r + textureLod(uGrain, p.xz + 0.71, a).r - 1.5;
@@ -309,7 +312,7 @@ vec3 leaves(vec3 c, vec3 wp) {
 }
 vec3 bark(vec3 c, vec3 at, vec3 wp) { // at: the place on the prototype; rings on a palm (tall, no branches), furrows on other trunks
   float far = distance(cameraPosition, wp), near = 1.0 - smoothstep(18.0, 45.0, far);
-  if (near <= 0.0) return c;
+  if (uDetail == 0.0 || near <= 0.0) return c;
   float l = max(0.0, log2(far * 0.0008 * 64.0) + 0.5);
   float ring = textureLod(uGrain, vec2(at.y * 0.19, (at.x + at.z) * 0.02), max(0.0, l - 2.4)).r, furrow = textureLod(uGrain, at.xz * 0.62 + at.y * 0.012, l).r;
   return c * (1.0 + near * (0.34 * (ring - 0.5) + 0.40 * (furrow - 0.5)));
