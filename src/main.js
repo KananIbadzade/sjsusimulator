@@ -110,7 +110,7 @@ export async function main() {
   const [tagged, marks] = name === 'sjsu' ? await Promise.all([load('streets'), load('street_marks')]) : [];
   const streets = tagged ? planStreetEdges({ data, streets: tagged }) : null, markings = streets && planMarkings(streets, marks, tagged);
   const credits = data.credits || [];
-  $('credit').textContent = [...(credits.some(c => c.includes('OpenStreetMap')) ? [] : ['© OpenStreetMap contributors']), ...credits].join(' · ');
+  $('credits').textContent = [...(credits.some(c => c.includes('OpenStreetMap')) ? [] : ['© OpenStreetMap contributors']), ...credits].join(' · ');
 
   if (lost) return;
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });

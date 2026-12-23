@@ -5,8 +5,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; }
     linear-gradient(transparent 72%, #061d35b8);
 }
 body:not([data-screen="title"]) #title, body:not([data-screen="play"]) #game { display: none; }
-#title h1 { font: 900 clamp(64px, 10vw, 160px)/.88 'Avenir Next', system-ui, sans-serif; letter-spacing: -.065em; margin: 0 0 22px; }
-#title h1 span { display: block; font-size: .52em; letter-spacing: -.045em; margin-top: .16em; }
+#title h1 { font: 900 clamp(48px, 9vw, 140px)/1 'Avenir Next', system-ui, sans-serif; letter-spacing: -.065em; margin: 0 0 22px; }
 #title p { font-size: clamp(14px, 1.24vw, 19px); margin: 0 0 36px; max-width: 27ch; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .action {
@@ -19,7 +18,7 @@ body:not([data-screen="title"]) #title, body:not([data-screen="play"]) #game { d
 #curtain { position: fixed; inset: 0; pointer-events: none; background: var(--ink); opacity: 0; z-index: 25; }
 @media (orientation: portrait), (max-width: 680px) {
   #title { align-content: end; padding: 6vw 6vw max(12vh, 76px); background: linear-gradient(transparent 24%, #05284fbf 59%, #05284f); }
-  #title h1 { font-size: clamp(54px, 19vw, 102px); margin-bottom: 14px; }
+  #title h1 { font-size: clamp(38px, 12.4vw, 88px); margin-bottom: 14px; }
   #title p { margin-bottom: 20px; }
   #sight { top: 6vh; bottom: auto; font-size: 14px; }
   .action { padding: 0 14px; font-size: 15px; min-width: 0; }
@@ -61,7 +60,15 @@ body:not([data-screen="edit"]) #editor { display: none; }
   top: 14px; right: 14px; border: 0; font: 650 14px system-ui; color: var(--ink);
   padding: 10px 16px; pointer-events: auto; cursor: pointer;
 }
-#online { top: 14px; right: 112px; padding: 10px 12px; font: 650 14px system-ui; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#online {
+  position: fixed; top: 25px; right: 116px; display: flex; align-items: center; gap: 8px; pointer-events: none; font: 700 15px/1 system-ui; color: white;
+  font-variant-numeric: tabular-nums; white-space: nowrap; text-shadow: 0 0 4px #082542, 0 0 4px #082542, 0 1px 3px #082542;
+}
+#online::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: #c4ccd4; box-shadow: 0 0 0 1.5px #082542aa; }
+#online.on::before { background: #35d06a; animation: online 2.4s ease-out infinite; }
+@keyframes online { from { box-shadow: 0 0 0 1.5px #082542aa, 0 0 0 1.5px #35d06ab0; } 70%, to { box-shadow: 0 0 0 1.5px #082542aa, 0 0 0 10px #35d06a00; } }
+@media (prefers-reduced-motion: reduce) { #online.on::before { animation: none; } }
+#credits { margin: 0; font-size: 12px; line-height: 1.5; color: #435c73; }
 .name-tag {
   position: fixed; top: 0; left: 0; pointer-events: none; box-sizing: border-box; max-width: 190px; padding: 2px 8px; border-radius: 6px;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 650 13px/1.35 system-ui, sans-serif; color: white; background: #082542b8;
