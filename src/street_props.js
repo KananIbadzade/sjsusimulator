@@ -176,5 +176,5 @@ export function buildStreetProps(heightAt, ground, buildings) {
   add('banners', banner(), poles);
   const halos = add('lamp-halos', new THREE.PlaneGeometry(2.6, 2.6), poles, haloMaterial());
   if (halos) halos.frustumCulled = false;
-  return { group, benches: seats, update() { if (halos) halos.visible = U.uNight.value > 0; } };
+  return { group, benches: seats, lamps: poles.map(([x, z]) => [x, heightAt(x, z), z]), update() { if (halos) halos.visible = U.uNight.value > 0; } };
 }

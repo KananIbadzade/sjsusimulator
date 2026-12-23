@@ -9,10 +9,9 @@
 // cells each. It holds the height change against the lattice surface in centimetres, so where it is 0 the ground is
 // exactly the old one; a lattice cell with no change is drawn as a plain cell.
 //
-// Close to the camera the ground gets a faint grain from a small value-noise texture (two octaves, read with
-// texelFetch and blended by hand, no sin() hash), so lawn and paving are not flat colour up close. It fades out by 70 m.
+// Close to the camera lawn, soil and paving get a grain (surface() in look.js), so they are not flat colour up close.
 import * as THREE from 'three';
-import { U, LIGHT, FOG, palette } from './look.js';
+import { U, LIGHT, FOG, SURFACE, palette } from './look.js';
 import { inside } from './geom.js';
 import { PITS } from './places.js';
 
@@ -55,19 +54,6 @@ export function makeHeightField(t, pits = t.core ? PITS : []) { // pits: places.
   const low = pits.map(({ ring, y }) => ({ ring, y, x: Math.min(...ring.map(p => p[0])), X: Math.max(...ring.map(p => p[0])), z: Math.min(...ring.map(p => p[1])), Z: Math.max(...ring.map(p => p[1])) }));
   const withPits = (x, z) => low.find(p => x > p.x && x < p.X && z > p.z && z < p.Z && inside([p.ring], x, z))?.y ?? heightAt(x, z);
   return { heightAt: low.length ? withPits : heightAt, grid, x0, z0, W, D, sx, sz, cx, cz, core, pits };
-}
-
-// 64 x 64 random bytes, read with texelFetch and interpolated in the shader (value noise). Made once and shared by every
-// terrain built in this page.
-let grain = null;
-function grainTexture() {
-  if (grain) return grain;
-  const n = 64, a = new Uint8Array(n * n);
-  let s = 0x9e3779b9;
-  for (let i = 0; i < a.length; i++) { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; a[i] = (s >>> 0) & 255; }
-  const t = new THREE.DataTexture(a, n, n, THREE.RedFormat, THREE.UnsignedByteType);
-  t.needsUpdate = true;
-  return (grain = t);
 }
 
 // The terrain mesh, textured with the painted ground canvas (ground.js) in world space, plus an apron out to the
@@ -157,28 +143,19 @@ export function buildTerrain(field, groundTex, pools = []) {
   geo.setIndex(idx);
   geo.computeVertexNormals();
   const mat = new THREE.ShaderMaterial({
-    uniforms: { ...U, uMap: { value: groundTex }, uGrain: { value: grainTexture() }, uRect: { value: new THREE.Vector4(x0, z0, W, D) }, uEdge: { value: new THREE.Color(palette.ground) } },
+    uniforms: { ...U, uMap: { value: groundTex }, uRect: { value: new THREE.Vector4(x0, z0, W, D) }, uEdge: { value: new THREE.Color(palette.ground) } },
     vertexShader: /* glsl */`
       varying vec3 vWorld, vN;
       void main() { vWorld = position; vN = normal; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: /* glsl */`${LIGHT}${FOG}
-      uniform sampler2D uMap, uGrain; uniform vec4 uRect; uniform vec3 uEdge;
+    fragmentShader: /* glsl */`${LIGHT}${FOG}${SURFACE}
+      uniform sampler2D uMap; uniform vec4 uRect; uniform vec3 uEdge;
       varying vec3 vWorld, vN;
-      float grain(vec2 p) { // value noise: bilinear blend of four texelFetch lattice values, wrapped at 64
-        vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f);
-        ivec2 c = ivec2(i) & 63, d = (c + 1) & 63;
-        float a = texelFetch(uGrain, c, 0).r, b = texelFetch(uGrain, ivec2(d.x, c.y), 0).r;
-        float e = texelFetch(uGrain, ivec2(c.x, d.y), 0).r, g = texelFetch(uGrain, d, 0).r;
-        return mix(mix(a, b, f.x), mix(e, g, f.x), f.y);
-      }
       void main() {
         vec2 uv = (vWorld.xz - uRect.xy) / uRect.zw;
         bool off = any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)));
         vec3 albedo = off ? uEdge : texture2D(uMap, vec2(uv.x, 1.0 - uv.y)).rgb;
-        float near = 1.0 - smoothstep(25.0, 70.0, distance(cameraPosition, vWorld));
-        if (near > 0.0) albedo *= 1.0 + near * 0.08 * (grain(vWorld.xz * 0.4) * 0.6 + grain(vWorld.xz * 1.7) * 0.4 - 0.5);
         vec3 n = normalize(vN);
-        gl_FragColor = vec4(fog(twoTone(albedo, n, sunShadow(vWorld, n)), vWorld), 1.0);
+        gl_FragColor = vec4(fog(lightOn(surface(albedo, n, vWorld), n, vWorld), vWorld), 1.0);
         #include <colorspace_fragment>
       }`,
   });
