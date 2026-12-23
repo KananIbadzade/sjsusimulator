@@ -151,7 +151,7 @@ const WALLS = [
   ['Arch plaza, fountain', 'chavez-plaza', [-4, -0.2], [3, -0.2], 0],
   ['Arch plaza, pier of the arch', 'chavez-plaza', [5, 2.5], [14, 2.5], 0],
   ['Art Building courtyard, table', 'art-courtyard', [33, -51.6], [36, -51.6], -0.2],
-  ['Art Building courtyard, boulder', 'art-courtyard', [36, -49], [36, -44], -0.2],
+  ['Art Building courtyard, middle of the boulder', 'art-courtyard', [36, -49], [36, -46.2], -0.2],
   ['Corporation Yard, landing rail', 'w25790942', [250.5, -191], [250.5, -187], 3.2],
   ['Hugh Gillis Hall, door', 'w25774784', [-202.77, -257.4], [-202.77, -252], 0],
   ['King Library, lobby glass', KING, portal(10, 3), portal(10, 9), 1.1],
