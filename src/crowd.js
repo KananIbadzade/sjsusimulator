@@ -1,8 +1,8 @@
 // crowd.js: draws many people with few draw calls. It knows nothing about who they are: students.js uses it.
 //
 // One hidden avatar (avatar.js) is the model. For each person it takes the pose that the player would have, and every body
-// part goes into one InstancedMesh for that part, so 60 people cost the same 15 draw calls as one, and all poses match the
-// player's by construction. The six outfit colors travel packed, two vec3 per instance; a vertex knows which one it wears.
+// part goes into one InstancedMesh for that part, so 60 people cost at most 22 draw calls, and all poses match the player's
+// by construction. The 13 tones of an outfit travel packed, five vec3 per instance; a vertex knows which one it wears.
 //
 //   const crowd = createCrowd({ max: 60 });  scene.add(crowd.group);
 //   crowd.set(i, person);                    // whenever something about person i changes; the values are copied
@@ -20,26 +20,29 @@
 //   talk    0 to 1, gestures while standing
 import * as THREE from 'three';
 import { solidMaterial } from './look.js';
-import { createAvatar, AVATAR_PRESETS, SHOULDER, trimOf } from './avatar.js';
+import { createAvatar, AVATAR_PRESETS, TONES, tonesOf } from './avatar.js';
 import { createBicycleRig, createScooterRig } from './vehicles.js';
 import { MODES, STRIDE } from './player.js';
 
 const FAR = 200;          // nobody is drawn further away (m)
 const PEDAL = 4.2;        // metres per turn of the pedals
-const WEARS = ['skin', 'hair', 'top', 'pants', 'backpack', 'trim']; // slots 1 to 6; 0 keeps the painted color
-const SLOT = Object.fromEntries([...WEARS.map((k, i) => [k, i + 1]), ['shoe', 3]]);
+const SLOT = Object.fromEntries(TONES.map((k, i) => [k, i + 1])); // 0 keeps the painted color
+const WEAR = ['aWearA', 'aWearB', 'aWearC', 'aWearD', 'aWearE'];
 
 // The shared two-tone material, with the outfit colors of the instance in place of the painted ones.
 function outfitMaterial() {
   const m = solidMaterial();
-  m.vertexShader = `attribute float aSlot; attribute vec3 aWearA, aWearB;
+  m.vertexShader = `attribute float aSlot; attribute vec3 ${WEAR.join(', ')};
     vec3 wear(float hex) {
       vec3 c = vec3(floor(hex / 65536.0), floor(mod(hex, 65536.0) / 256.0), mod(hex, 256.0)) / 255.0;
       return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
     }
     ` + m.vertexShader.replace('vCol = color;', `vCol = color;
-        if (aSlot > 3.5) vCol = wear(aSlot < 4.5 ? aWearB.x : aSlot < 5.5 ? aWearB.y : aWearB.z);
-        else if (aSlot > 0.5) vCol = wear(aSlot < 1.5 ? aWearA.x : aSlot < 2.5 ? aWearA.y : aWearA.z);`);
+        if (aSlot > 0.5) {
+          vec3 w = aSlot < 3.5 ? aWearA : aSlot < 6.5 ? aWearB : aSlot < 9.5 ? aWearC : aSlot < 12.5 ? aWearD : aWearE;
+          float k = mod(aSlot - 1.0, 3.0);
+          vCol = wear(k < 0.5 ? w.x : k < 1.5 ? w.y : w.z);
+        }`);
   return m;
 }
 
@@ -49,22 +52,23 @@ export function createCrowd({ max = 60 } = {}) {
 
   // The model: the same groups as the player's rig.
   const avatar = createAvatar(material), bike = createBicycleRig(material), scooter = createScooterRig(material);
-  const { body, headPivot, torsos, head, hairMeshes, arms, legs } = avatar.parts;
+  const { body, headPivot, hairMeshes, arms, legs, meshes } = avatar.parts;
   const tilt = new THREE.Group(), rig = new THREE.Group();
   tilt.add(avatar.root);
   rig.add(tilt);
 
   const all = [];
-  function part(source, each = 1) {
+  function part(name, source, each = 1) {
     const geometry = source.geometry.clone(), n = geometry.attributes.position.count, slots = new Float32Array(n);
     for (const [name, ranges] of Object.entries(source.userData.ranges || {})) for (const [a, b] of ranges) slots.fill(SLOT[name] || 0, a, b);
     geometry.setAttribute('aSlot', new THREE.BufferAttribute(slots, 1));
-    const wear = ['aWearA', 'aWearB'].map(name => {
+    const wear = WEAR.map(k => {
       const a = new THREE.InstancedBufferAttribute(new Float32Array(max * each * 3), 3).setUsage(THREE.DynamicDrawUsage);
-      geometry.setAttribute(name, a);
+      geometry.setAttribute(k, a);
       return a;
     });
     const mesh = new THREE.InstancedMesh(geometry, material, max * each);
+    mesh.name = name;
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.frustumCulled = false; // the people are spread over the campus
     mesh.count = 0;
@@ -73,34 +77,38 @@ export function createCrowd({ max = 60 } = {}) {
     return all.at(-1);
   }
   const draw = {
-    torsos: { male: part(torsos.male), female: part(torsos.female) }, head: part(head),
-    hair: Object.fromEntries(Object.entries(hairMeshes).map(([k, m]) => [k, part(m)])),
-    upper: part(arms[0].upper, 2), lower: part(arms[0].lower, 2), thigh: part(legs[0].thigh, 2), shin: part(legs[0].shin, 2),
-    bike: part(bike.group.children[0]), bikeWheel: part(bike.wheels[0], 2),
-    scooter: part(scooter.group.children[0]), scooterWheel: part(scooter.wheels[0], 2),
+    hair: Object.fromEntries(Object.entries(hairMeshes).map(([k, m]) => [k, part(`hair ${k}`, m)])),
+    bike: part('bike', bike.group.children[0]), bikeWheel: part('bike wheel', bike.wheels[0], 2),
+    scooter: part('scooter', scooter.group.children[0]), scooterWheel: part('scooter wheel', scooter.wheels[0], 2),
   };
-  // Only the joints stay in the model: a body part lies at its joint, so its own mesh would double the matrix work.
+  for (const build of Object.keys(meshes)) draw[build] = Object.fromEntries(Object.entries(meshes[build]).map(([k, m]) => [k, Array.isArray(m) ? part(`${build} ${k}`, m[0], 2) : part(`${build} ${k}`, m)]));
+  // Only the joints stay in the model: a body part lies at its joint, so its own mesh would double the matrix work. The torso
+  // breathes and the eyes blink: these two have a place of their own at the joint.
   const joints = [body, headPivot, ...arms.flatMap(a => [a.shoulder, a.elbow]), ...legs.flatMap(l => [l.hip, l.knee])];
   for (const o of [avatar.root, ...joints]) for (const c of [...o.children]) if (!joints.includes(c)) o.remove(c);
-  const put = ({ mesh, wear }, source, colors) => {
+  const at = (mesh, joint) => { mesh.updateMatrix(); mesh.matrixWorld.multiplyMatrices(joint.matrixWorld, mesh.matrix); return mesh; };
+  const put = (part, source, colors) => {
+    const { mesh, wear } = part;
     const i = mesh.count++;
     source.matrixWorld.toArray(mesh.instanceMatrix.array, i * 16);
-    for (let k = 0; k < 6; k++) wear[k < 3 ? 0 : 1].array[i * 3 + k % 3] = colors[k];
+    for (let k = 0; k < 13; k++) {
+      const a = wear[k / 3 | 0].array, j = i * 3 + k % 3;
+      if (a[j] !== colors[k]) { a[j] = colors[k]; part.repaint = true; } // colors rarely change: no upload in most frames
+    }
   };
 
   const people = Array.from({ length: max }, (_, i) => ({
-    shown: false, fresh: true, outfit: null, colors: new Float32Array(6), build: 'male', hair: 'short',
+    shown: false, fresh: true, outfit: null, colors: new Float32Array(13), build: 'male', hair: 'short',
     blend: { flyFwd: 0, flyRight: 0, run: 0, swim: 0 }, phase: 0, roll: 0, lean: 0, time: i * 7.3,
     x: 0, y: 0, z: 0, yaw: 0, px: 0, pz: 0, pyaw: 0, mode: 'foot', speed: 0, boost: false, ground: true, vFwd: 0, vRight: 0, seat: 0.46, talk: 0,
   }));
 
   function dress(p, outfit) {
-    const o = { ...AVATAR_PRESETS[outfit.body === 'female' ? 'female' : 'male'], ...outfit };
+    const tones = tonesOf(outfit);
     p.outfit = outfit;
-    p.build = o.body === 'female' ? 'female' : 'male';
-    p.hair = draw.hair[o.hairStyle] ? o.hairStyle : 'short';
-    o.trim = trimOf(o.top);
-    WEARS.forEach((k, i) => { p.colors[i] = parseInt(o[k].slice(1), 16); });
+    p.build = outfit.body === 'female' ? 'female' : 'male';
+    p.hair = draw.hair[outfit.hairStyle] ? outfit.hairStyle : 'short';
+    TONES.forEach((k, i) => { p.colors[i] = parseInt(tones[k].slice(1), 16); });
   }
   function set(i, person) {
     const p = people[i];
@@ -134,7 +142,7 @@ export function createCrowd({ max = 60 } = {}) {
       if (!p.shown) continue;
       advance(p, dt);
       if ((p.x - cameraPosition.x) ** 2 + (p.z - cameraPosition.z) ** 2 > FAR * FAR) continue;
-      for (const a of arms) a.shoulder.position.x = a.side * SHOULDER[p.build];
+      avatar.setBuild(p.build);
       avatar.animate({
         mode: p.mode, speed: p.speed, boost: p.boost, ground: p.ground, phase: p.phase, dt, time: p.time, vFwd: p.vFwd, vRight: p.vRight,
         walkSpeed: p.mode === 'foot' && !p.boost ? THREE.MathUtils.clamp(p.speed, 2, 4.6) : MODES[p.mode].walk, seat: p.seat, talk: p.talk,
@@ -147,21 +155,24 @@ export function createCrowd({ max = 60 } = {}) {
       rig.updateMatrixWorld(true);
       if (ride) for (const o of ride.group.children) { o.updateMatrix(); o.matrixWorld.multiplyMatrices(tilt.matrixWorld, o.matrix); }
 
-      const c = p.colors;
-      put(draw.torsos[p.build], body, c);
-      put(draw.head, headPivot, c);
+      const c = p.colors, wears = draw[p.build], own = meshes[p.build];
+      put(wears.torso, at(own.torso, body), c);
+      put(wears.head, headPivot, c);
+      put(wears.eyes, at(own.eyes, headPivot), c);
       put(draw.hair[p.hair], headPivot, c);
-      for (const a of arms) { put(draw.upper, a.shoulder, c); put(draw.lower, a.elbow, c); }
-      for (const l of legs) { put(draw.thigh, l.hip, c); put(draw.shin, l.knee, c); }
+      for (const a of arms) { put(wears.upper, a.shoulder, c); put(wears.lower, a.elbow, c); }
+      for (const l of legs) { put(wears.thigh, l.hip, c); put(wears.shin, l.knee, c); }
       if (ride) {
         put(ride === bike ? draw.bike : draw.scooter, ride.group.children[0], c);
         for (const w of ride.wheels) put(ride === bike ? draw.bikeWheel : draw.scooterWheel, w, c);
       }
     }
-    for (const { mesh, wear } of all) {
+    for (const part of all) {
+      const { mesh, wear } = part, a = mesh.instanceMatrix;
       mesh.visible = mesh.count > 0;
       if (!mesh.visible) continue;
-      for (const a of [mesh.instanceMatrix, ...wear]) { a.clearUpdateRanges(); a.addUpdateRange(0, mesh.count * a.itemSize); a.needsUpdate = true; }
+      a.clearUpdateRanges(); a.addUpdateRange(0, mesh.count * 16); a.needsUpdate = true;
+      if (part.repaint) { for (const w of wear) w.needsUpdate = true; part.repaint = false; }
     }
   }
 
