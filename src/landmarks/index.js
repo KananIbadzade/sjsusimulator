@@ -68,6 +68,7 @@ import alquistBuilding from './alquist_building.js';
 import campusVillagePlaza from './dorm_plaza.js';
 import { towerLawnFountain, uchidaBikeCage, towerAxisPlaza } from './tower_lawn_details.js';
 import westGarage from './west_garage.js';
+import southCampusGarage from './south_campus_garage.js';
 
 export const LANDMARKS = {
   s4: exampleTower,          // "Tower" in data/sample.json
@@ -129,6 +130,7 @@ export const LANDMARKS = {
   w1020998411: joeWestSkybridge, // Joe West <-> Dining Commons Blue Skybridge
   r5333616: alquistBuilding, // Alfred E. Alquist Building (ALQ)
   w25774765: westGarage,       // SJSU West Garage (4th St & San Salvador)
+  w956530357: southCampusGarage, // South Campus Parking Garage (SCG, S 10th St & E Alma Ave)
 };
 
 export function buildLandmarks(records, heightAt, grid) {
