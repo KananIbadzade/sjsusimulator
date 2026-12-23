@@ -14,8 +14,9 @@
 // - 2020 USGS LiDAR heights relative to building.base (+0.23 m): West Paseo grade -0.78 m, West Wing lower canopy +3.3 m,
 //   curved south roof +9.5 m, NW sloped solar roof +13.2..+16.5 m, South Atrium +9.55 m, Beacon Tower cap +19.45 m,
 //   1969 Kump Hall perimeter beams +13.55 m / inner roof +9.5 m / skylights +15.6 m, East Wing +10.25 m,
-//   sunken lower east court near (118, -185) at -3.95 m (left unnamed; no photo names the lower entrance itself).
+//   floor of the theater courtyard near (118, -185) at world height -3.7 m (theater_courtyard.js).
 import { addBlockText } from './garage_kit.js';
+import { walkKit } from './walk_kit.js';
 
 export default function studentUnion({ THREE, building, palette, paint, mergeGeometries, material }) {
   const [x0, z0, x1, z1] = building.box;
@@ -66,7 +67,17 @@ export default function studentUnion({ THREE, building, palette, paint, mergeGeo
     signCharcoal: '#2e353b',// "STUDENT UNION" dark lettering on west canopy (ground-paseo.jpg)
     signMuted: '#636e77',   // "WEST" slightly lighter lettering on west canopy (ground-paseo.jpg)
     spartanBlue: '#0055a2', // East Plaza retaining wall blue accent band (pw_06.jpg)
-    signText: '#f2f5f8',    // crisp light accent bar
+    signText: '#f2f5f8',    // light letters on blue signs
+    entry: '#c9c4b9',       // concrete of the entrance terraces, their steps and low walls
+    entryWall: '#b3b0a8',   // low concrete walls beside them
+    entryNose: '#5b5a58',   // dark strip on the front edge of each step of the main entrance
+    entryPanel: '#9493a3',  // purple-grey metal panels of the hall's ground floor
+    entryLine: '#77768a',   // joints between them
+    steel: '#aeb3b5',       // stainless handrails
+    white: '#e9ebec',       // white metal panels of the east wing
+    whiteLine: '#b9bfc3',   // joints between them
+    plaster: '#d8d0c1',     // light plaster of the east wing's ENE wall
+    lampGlass: '#fff2ca',   // round wall lights
   };
 
   const parts = [];
@@ -219,7 +230,10 @@ export default function studentUnion({ THREE, building, palette, paint, mergeGeo
 
   // Enclosed interior building mass (recessed ~3.2 m inside cantilevered concrete overhang)
   const inU0 = 3.8, inU1 = 64.2, inV0 = -30.2, inV1 = 30.3;
-  box(inU0 + 0.4, inU1 - 0.4, 0.15, 4.35, inV0 + 0.4, inV1 - 0.4, C.glassDark);
+  const door = { u0: 34.85, u1: 42.95, v: 21.6 }; // recess of the main entrance (section 1b): its side walls and its back wall
+  box(inU0 + 0.4, door.u0 - 0.02, 0.15, 4.35, inV0 + 0.4, inV1 - 0.4, C.glassDark);
+  box(door.u1 + 0.02, inU1 - 0.4, 0.15, 4.35, inV0 + 0.4, inV1 - 0.4, C.glassDark);
+  box(door.u0, door.u1, 0.15, 4.35, inV0 + 0.4, door.v, C.glassDark);
   box(inU0 - 0.35, inU1 + 0.35, 4.25, 4.75, inV0 - 0.35, inV1 + 0.35, C.kump);
   box(inU0 + 0.3, inU1 - 0.3, 4.75, 9.25, inV0 + 0.3, inV1 - 0.3, C.glassDark);
   box(inU0 - 0.35, inU1 + 0.35, 9.20, 9.75, inV0 - 0.35, inV1 + 0.35, C.kump);
@@ -242,8 +256,8 @@ export default function studentUnion({ THREE, building, palette, paint, mergeGeo
       addCurtainWall(bu1, inV0, bu0, inV0, 4.75, 9.20, 0.18, 2.6, 1, C.glass);
     }
 
-    // SSE facade (v = inV1)
-    addCurtainWall(bu0, inV1, bu1, inV1, 0.15, 4.25, 0.15, 2.8, 1, C.glassDark);
+    // SSE facade (v = inV1); the ground floor of bays 3 to 5 is in section 1b
+    if (i < 3) addCurtainWall(bu0, inV1, bu1, inV1, 0.15, 4.25, 0.15, 2.8, 1, C.glassDark);
     if (i === 0 || i === 5) {
       const mid = (bu0 + bu1) / 2;
       box(mid, bu1, 4.75, 9.20, inV1 - 0.15, inV1 + 0.25, C.kumpPanel);
@@ -264,8 +278,10 @@ export default function studentUnion({ THREE, building, palette, paint, mergeGeo
       } else if (i === 1) {
         box(inU1 - 0.15, inU1 + 0.28, 4.75, 9.20, bv0 + 0.2, bv1 - 1.9, C.kumpPanel);
         addCurtainWall(inU1, bv1, inU1, bv1 - 1.9, 4.75, 9.20, 0.22, 1.8, 1, C.glass);
-      } else {
-        addCurtainWall(inU1, bv1, inU1, bv0, 4.75, 9.20, 0.18, 2.6, 1, C.glass);
+      } else { // over the courtyard: windows at the height of the bridge, white panels above them (photo of August 2024)
+        addCurtainWall(inU1, bv1, inU1, bv0, 4.75, 6.35, 0.18, 2.6, 0, C.glass);
+        box(inU1 - 0.15, inU1 + 0.28, 6.35, 9.20, bv0, bv1, C.kumpPanel);
+        box(inU1 + 0.28, inU1 + 0.3, 8.1, 8.16, bv0, bv1, C.scrimLight);
       }
     }
 
@@ -291,9 +307,15 @@ export default function studentUnion({ THREE, building, palette, paint, mergeGeo
       const pvOuter = sgn < 0 ? kV0 + 1.1 : kV1 - 1.1;
       const pvInner = sgn < 0 ? inV0 - 0.1 : inV1 + 0.1;
       const vMin = Math.min(pvOuter, pvInner), vMax = Math.max(pvOuter, pvInner);
-      box(u - 0.85, u - 0.18, -0.8, beamTop + 0.12, vMin, vMax, C.kump);
-      box(u + 0.18, u + 0.85, -0.8, beamTop + 0.12, vMin, vMax, C.kump);
-      box(u - 0.18, u + 0.18, -0.8, beamTop - 0.25, vMin + 0.32, vMax - 0.32, C.kumpDark);
+      const setBack = sgn > 0 && i > 1, foot = setBack ? 4.95 : -0.8; // east of the terrace they stand further back at the ground
+      box(u - 0.85, u - 0.18, foot, beamTop + 0.12, vMin, vMax, C.kump);
+      box(u + 0.18, u + 0.85, foot, beamTop + 0.12, vMin, vMax, C.kump);
+      box(u - 0.18, u + 0.18, foot, beamTop - 0.25, vMin + 0.32, vMax - 0.32, C.kumpDark);
+      if (setBack) {
+        box(u - 0.85, u - 0.18, -0.8, foot, vMin, vMin + 0.9, C.kump);
+        box(u + 0.18, u + 0.85, -0.8, foot, vMin, vMin + 0.9, C.kump);
+        box(u - 0.18, u + 0.18, -0.8, foot, vMin, vMin + 0.6, C.kumpDark);
+      }
       const tipV0 = sgn < 0 ? kV0 - 0.45 : inV1 - 1.2;
       const tipV1 = sgn < 0 ? inV0 + 1.2 : kV1 + 0.45;
       box(u - 0.95, u + 0.95, beamBot, beamTop + 0.15, tipV0, tipV1, C.kump);
@@ -364,6 +386,71 @@ export default function studentUnion({ THREE, building, palette, paint, mergeGeo
     box(su0 + 1.6, su1 - 1.6, 10.4, 13.8, sv0 + 2.0, sv1 - 2.0, C.skyGlass);
     box(su0 + 4.3, su0 + 4.9, 13.8, 15.6, sv0 + 1.6, sv1 - 1.6, C.skyFrame);
   }
+
+  // =========================================================================
+  // 1b. MAIN ENTRANCE in the SSE face, from the photo of August 2024 and the LiDAR: the terrace lies at world height
+  //     0.78 m, the walk in front at 0.32 m, the foot of the five steps 4.3 m in front of the wall of the hall. The depth of
+  //     the recess and the widths of the doors are read from the photo.
+  // =========================================================================
+  const walks = walkKit(), W = y => y - y0; // W: from world height to the model's own
+  const rect = (u0, u1, yb, yt, v, col) => pushQuad(u0, yb, v, u1, yb, v, u1, yt, v, u0, yt, v, col);               // faces SSE
+  const rectV = (v0, v1, yb, yt, u, col, out) => (out > 0 ? pushQuad(u, yb, v1, u, yb, v0, u, yt, v0, u, yt, v1, col) : pushQuad(u, yb, v0, u, yb, v1, u, yt, v1, u, yt, v0, col)); // faces ENE or WSW
+  const flat = (u0, u1, v0, v1, y, col) => pushQuad(u0, y, v1, u1, y, v1, u1, y, v0, u0, y, v0, col);                   // faces up
+  const bar = (a, b, t, col) => { // square steel bar between two points [u, y, v]
+    const A = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(A), L = d.length();
+    const g = new THREE.BoxGeometry(t, L, t).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.divideScalar(L)));
+    push(g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), col);
+  };
+  const lampOn = (u, y, v, out) => parts.push(paint(new THREE.CylinderGeometry(0.13, 0.15, 0.07, 10).rotateZ(-out * Math.PI / 2).translate(u + out * 0.03, y, v), C.lampGlass, 1));
+  const mainY = W(0.78), stepV = 33.1;
+  box(26.2, 43.9, -0.8, mainY, 30.4, stepV, C.entry);
+  box(door.u0, door.u1, 0.1, mainY, door.v, 30.4, C.entry);
+  walks.box(26.2, 44.0, 30.4, stepV, -1, mainY);
+  walks.box(door.u0, door.u1, door.v, 30.4, -1, mainY);
+  for (let k = 0; k < 5; k++) { // the top edge belongs to the terrace, then four treads
+    const y = mainY - k * 0.093, v = stepV + k * 0.38;
+    if (k) { box(34.4, 43.6, -0.6, y, v - 0.38, v, C.entry); walks.box(34.4, 43.6, v - 0.38, v, -1, y); }
+    flat(34.4, 43.6, v - 0.06, v - 0.005, y + 0.006, C.entryNose);
+  }
+  for (const [u0, u1, out, from] of [[34.0, 34.4, 1, 33.1], [43.6, 44.0, -1, 31.4]]) { // low walls beside the steps, with handrail and a round light
+    const face = out > 0 ? u1 : u0, um = (u0 + u1) / 2, r = Math.min(from + 0.3, 33.1);
+    box(u0, u1, -0.6, W(1.2), from, 34.95, C.entryWall);
+    walks.wall(u0, u1, from, 34.95, -1, W(1.75));
+    bar([um, W(1.2), r + 0.03], [um, W(1.62), r + 0.03], 0.05, C.steel); if (r < 33) bar([um, W(1.62), r], [um, W(1.62), 33.1], 0.05, C.steel);
+    bar([um, W(1.62), 33.1], [um, W(1.34), 34.8], 0.05, C.steel); bar([um, W(1.34), 34.8], [um, W(1.2), 34.8], 0.05, C.steel);
+    lampOn(face, W(0.72), 34.4, out);
+  }
+  box(26.2, 34.0, -0.6, W(1.12), stepV, 33.45, C.entryWall); walks.wall(26.2, 34.0, stepV, 33.45, -1, W(1.75)); // front and end of the terrace west of the steps
+  box(25.9, 26.2, -0.6, W(1.12), 30.4, 33.45, C.entryWall); walks.wall(25.9, 26.2, 30.4, 33.45, -1, W(1.75));
+  box(44.9, 62.5, -0.6, W(1.12), 33.4, 33.72, C.entryWall); // low wall on the other side
+  // The concrete beam over the recess, with the name
+  box(door.u0, door.u1, W(3.15), 4.25, 30.4, 31.12, C.kump);
+  box(door.u0, door.u1, 4.25, 4.95, 30.4, 31.2, C.kump);
+  box(door.u0, door.u1, 4.2, 4.27, 30.6, 31.22, C.kumpDark);
+  addBlockText('STUDENT UNION MAIN', { sCenter: 38.9, yCenter: W(3.75), letterH: 0.34, maxW: 4.6, emitRect: (s0, s1, yb, yt) => rect(s0, s1, yb, yt, 31.14, C.signCharcoal) });
+  // Ceiling, side walls and back wall of the recess: plain double doors at the left, then glass doors
+  box(door.u0, door.u1, W(3.65), 4.35, door.v, 30.4, C.kumpSoffit);
+  for (const [u, out] of [[door.u0, 1], [door.u1, -1]]) {
+    rectV(door.v, 30.4, mainY, W(3.65), u, C.entryPanel, out);
+    for (const y of [1.5, 2.2, 2.9]) rectV(door.v, 30.4, W(y), W(y + 0.03), u + out * 0.01, C.entryLine, out);
+  }
+  rect(door.u0, door.u1, mainY, W(3.65), door.v + 0.02, C.entryPanel);
+  rect(35.2, 36.9, mainY, W(3.0), door.v + 0.04, '#b9b8b6'); rect(36.04, 36.06, mainY, W(3.0), door.v + 0.05, C.kumpDark);
+  rect(37.1, 42.6, mainY, W(3.65), door.v + 0.04, C.doorFrame);
+  for (const [u0, u1] of [[37.15, 37.7], [42.0, 42.55]]) rect(u0, u1, mainY + 0.1, W(2.95), door.v + 0.05, C.glassDark);
+  for (let k = 0; k < 5; k++) { const u = 37.78 + k * 0.83; rect(u + 0.09, u + 0.74, mainY + 0.22, W(1.75), door.v + 0.05, C.glassDark); rect(u + 0.09, u + 0.74, W(1.85), W(2.9), door.v + 0.05, C.glassDark); }
+  for (let k = 0; k < 3; k++) rect(37.15 + k * 1.82, 38.9 + k * 1.82, W(3.05), W(3.6), door.v + 0.05, C.glassDark);
+  // Ground floor of the bays to the right: metal panels under a strip of windows
+  for (const i of [4, 5]) {
+    const u0 = kPiersU[i] + 0.85, u1 = kPiersU[i + 1] - 0.85;
+    box(u0, u1, 0.15, W(2.7), 29.8, 30.35, C.entryPanel);
+    for (const y of [1.2, 1.95]) rect(u0, u1, W(y), W(y + 0.03), 30.36, C.entryLine);
+    box(u0, u1, W(3.35), 4.95, 30.2, 31.1, C.kump);
+  }
+  // Blue sign panel beside the steps: two faces, a light band above
+  box(44.86, 45.0, W(0.4), W(2.25), 32.0, 33.3, C.spartanBlue);
+  box(44.85, 45.01, W(2.25), W(2.6), 32.0, 33.3, C.signText);
+  addBlockText('STUDENT UNION', { sCenter: 32.65, yCenter: W(2.42), letterH: 0.13, maxW: 1.15, emitRect: (s0, s1, yb, yt) => rectV(s0, s1, yb, yt, 44.84, C.spartanBlue, -1) });
 
   // =========================================================================
   // 2. SWEEPING CURVED WEST EXPANSION WING (7th St Paseo & South Terrace)
@@ -784,101 +871,108 @@ export default function studentUnion({ THREE, building, palette, paint, mergeGeo
   box(-19.5, -19.0, -1.0, upperY + 0.38, 31.4, 34.25, C.plinth);
 
   // =========================================================================
-  // 6. EAST EXPANSION WING & SUNKEN LOWER ENTRANCE COURT NEAR (118, -185)
-  //    LiDAR: East Wing roof = 10.25 m (no tall penthouse!), sunken court at
-  //    u = 68..91, v = -10..+6.5 sits at y = -3.95 m (~3.7 m below East Plaza).
-  //    Lower entrance is left UNNAMED (no photo names the lower entrance itself).
+  // 6. EAST EXPANSION WING with the entrance STUDENT UNION EAST and the glass wall of the theater below
+  //    LiDAR in world heights: roof 10.45 m, canopy 4.5 m, terrace 0.75 m, floor in front of the theater -3.7 m, plaza 0.1 m.
+  //    Photos of August 2024 give the frame of white panels with its open end, the glass corner, the screen and the steps.
+  //    The courtyard itself, its bridge and its stairs are in theater_courtyard.js.
   // =========================================================================
   const eastFootprint = [
     [66.4, 6.5], [70.6, 6.0], [85.2, 10.3], [100.1, 13.7],
     [100.0, 19.3], [96.2, 20.9], [96.2, 28.4], [97.9, 28.3],
     [97.9, 33.1], [66.4, 33.1],
   ];
-  // Sink East Wing plinth down to -4.35 m so it seats solidly into the -3.95 m sunken court!
+  // The plinth goes down to the floor of the courtyard
   prism(eastFootprint, -4.35, 0.15, C.plinth);
+  prism([[67.2, 8.2], [70.8, 7.8], [85.0, 12.0], [98.5, 15.1], [98.5, 18.8], [95.2, 20.4], [95.2, 28.8], [96.8, 28.8], [96.8, 31.8], [67.2, 31.8]], 0.15, 9.55, C.scrimBack);
 
-  const eastBody = [
-    [67.2, 8.2], [70.8, 7.8], [85.0, 12.0], [98.5, 15.1],
-    [98.5, 18.8], [95.2, 20.4], [95.2, 28.8], [96.8, 28.8],
-    [96.8, 31.8], [67.2, 31.8],
-  ];
-  prism(eastBody, 0.15, 9.55, C.scrimBack);
+  // Roof: a white visor that reaches past the walls at the east end
+  const visor = [[66.4, 6.5], [70.6, 6.0], [85.2, 10.3], [101.6, 14.04], [101.6, 20.0], [96.45, 20.0], [96.45, 28.2], [98.7, 28.2], [98.7, 33.7], [66.4, 33.7]];
+  prism(visor, 9.42, 9.58, C.alumSoffit);
+  prism(visor, 9.58, 10.26, C.white);
+  const joint = (a, b, n, yb, yt, off) => { // upright joints on a face seen from outside: a at the left end
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]), du = (b[0] - a[0]) / L, dv = (b[1] - a[1]) / L;
+    for (let k = 1; k < n; k++) { const s = L * k / n, u = a[0] + du * s - dv * off, v = a[1] + dv * s + du * off; pushQuad(u - du * 0.015, yb, v - dv * 0.015, u + du * 0.015, yb, v + dv * 0.015, u + du * 0.015, yt, v + dv * 0.015, u - du * 0.015, yt, v - dv * 0.015, C.whiteLine); }
+  };
+  joint([101.6, 14.04], [85.2, 10.3], 8, 9.58, 10.26, 0.01); joint([85.2, 10.3], [70.6, 6.0], 7, 9.58, 10.26, 0.01);
 
-  // East Wing overhanging silver-white aluminum parapet fascia (LiDAR max = 10.25 m, matching pw_06.jpg!)
-  prism(eastFootprint, 9.10, 9.65, C.alumSoffit);
-  prism(eastFootprint, 9.65, 10.25, C.alum);
-
-  // NNW East Plaza Facade (2 angled segments v38->v37->v36 facing NNW — pw_06.jpg left!)
-  const eastNorthSegs = [[100.1, 13.7, 85.2, 10.3], [85.2, 10.3, 70.6, 6.0]];
-  eastNorthSegs.forEach(([u0, v0, u1, v1], idx) => {
-    addCurtainWall(u0, v0, u1, v1, 0.15, 4.10, -1.05, 2.5, 1, C.glass);
-    segBox(u0, v0, u1, v1, 4.05, 4.60, 1.35, -0.4, C.alum, 0.14);
-    addScrimSeg(u0, v0, u1, v1, 4.60, 9.10, -0.35, 91 + idx * 11, 5, 0.92);
-  });
-  // Brushed aluminum upper lobby doors on East Wing ground floor
-  segBox(93.5, 12.2, 89.2, 11.2, 0.15, 2.85, 0.18, -0.92, C.doorFrame, 0.0);
-  segBox(93.2, 12.13, 89.5, 11.27, 0.25, 2.72, 0.22, -0.90, C.glassDark, 0.0);
-
-  // Crisp vertical silver-white aluminum C-frame end piers flanking East Wing NNW facade (pw_06.jpg!)
-  box(98.4, 100.3, -0.8, 10.25, 13.4, 19.5, C.alum);
-  box(67.2, 70.8, -4.35, 10.25, 5.9, 8.2, C.alum);
-
-  // ENE & SSE facades of the East Wing
-  addCurtainWall(96.2, 28.4, 96.2, 20.8, 0.15, 4.10, 0.0, 2.5, 1, C.glassDark);
-  addScrimSeg(96.2, 28.4, 96.2, 20.8, 4.60, 9.10, 0.25, 113, 5, 0.92);
-  box(95.4, 98.1, -0.8, 10.25, 28.2, 33.2, C.alum);
-  addCurtainWall(67.4, 32.0, 96.8, 32.0, 0.15, 4.10, 0.0, 3.0, 1, C.glass);
-  segBox(66.6, 33.1, 97.8, 33.1, 4.05, 4.60, 1.15, -0.5, C.alum, 0.1);
-  addScrimSeg(67.4, 32.8, 96.8, 32.8, 4.60, 9.10, 0.2, 121, 5, 0.95);
-
-  // --- Sunken Lower Entrance Court near (118, -185) -> uv = (83.6, 0.65), floor at y = -3.95 m ---
-  // Extend Kump Hall's ENE lower wall & East Wing's NNW lower wall cleanly to y = -4.35 m, with an UNNAMED
-  // recessed lower entrance vestibule where OSM path[5461] & path[5922] arrive at (70.1, 3.0) .. (89.7, 2.5).
-  box(64.0, 67.55, -4.35, 0.18, -11.5, 7.0, C.kump);
-  // Recessed unnamed lower entrance along Kump ENE face (u = 67.55, v = -2.2..+5.0, y = -3.95..-0.45 m)
-  addCurtainWall(67.62, 5.0, 67.62, -2.2, -3.95, -0.55, 0.0, 1.8, 1, C.glassDark, C.doorFrame);
-  box(67.55, 67.85, -3.95, -1.25, 0.2, 3.8, C.doorFrame);
-  box(67.72, 67.88, -3.88, -1.35, 0.42, 3.58, C.glassDark);
-  box(67.78, 67.92, -3.88, -1.35, 1.94, 2.06, C.doorFrame);
-  box(67.50, 68.75, -0.60, -0.22, -2.5, 5.4, C.kump); // cantilevered concrete lintel over unnamed lower doors
-
-  // Architectural lower-level dark glass & concrete wall under East Wing facing the sunken court (v = 6.0..10.3)
-  // Segment (85.0, 10.2) -> (71.2, 6.2) has outward normal n = (+0.28, -0.96) toward NNW sunken court!
-  addCurtainWall(85.0, 10.2, 71.2, 6.2, -3.95, -0.45, 0.14, 2.4, 1, C.glassDark);
-  segBox(85.2, 10.3, 70.6, 6.0, -0.50, 0.18, 0.55, 0.12, C.plinth, 0.05);
-
-  // Grounded East Plaza concrete retaining walls framing the EAST & NORTH-EAST rim of the sunken court
-  // (replaces the floating wall that previously hovered across the sunken path! Extends all the way to y = -4.35 m
-  // and leaves the stair channel u = 74.5..81.5, v = -19..-10 completely open for the descending path!)
-  segBox(92.2, 11.4, 92.2, -10.8, -4.35, 0.85, 0.90, 0.0, C.plinth, 0.05);  // East rim retaining wall
-  segBox(92.4, -10.8, 81.8, -10.8, -4.35, 0.85, 0.85, 0.0, C.plinth, 0.05); // North-east rim retaining wall
-  // Spartan Blue accent band on the plaza-facing north retaining wall (pw_06.jpg foreground; no invented lower-entry name)
-  segBox(90.8, -10.8, 83.2, -10.8, 0.10, 0.78, 0.10, 0.46, C.spartanBlue, 0.0);
-  segBox(90.1, -10.8, 83.9, -10.8, 0.37, 0.51, 0.05, 0.52, C.signText, 0.0);
-
-  // Exterior diagonal terrace staircase rising along Kump's ENE face (pw_06.jpg!), grounded on slender concrete piers!
-  for (let st = 0; st < 9; st++) {
-    const sy = 0.25 + st * 0.46;
-    const sv = -1.5 - st * 1.15;
-    box(68.0, 71.2, sy - 0.42, sy, sv - 1.18, sv, C.steps);
-    if (st % 2 === 0) {
-      box(71.05, 71.18, sy, sy + 1.05, sv - 0.65, sv - 0.52, C.alumTrim);
-    }
+  // Ground floor: glass wall behind the terrace, with two pairs of white doors; thin canopy over it
+  addCurtainWall(98.75, 13.4, 85.2, 10.3, 0.15, 4.10, -1.05, 1.95, 1, C.glass);
+  addCurtainWall(85.2, 10.3, 70.6, 6.0, 0.15, 4.10, -1.05, 1.95, 1, C.glass);
+  const terY = W(0.75), wing = (u, off) => [u, 10.3 + (u - 85.2) * 0.2287 + off]; // the NNW face of the wing east of u 85.2, `off` behind it
+  for (const [u0, u1] of [[92.0, 93.75], [89.2, 90.95]]) {
+    const face = (a, b, yb, yt, off, col) => { const p = wing(a, off), q = wing(b, off); pushQuad(q[0], yb, q[1], p[0], yb, p[1], p[0], yt, p[1], q[0], yt, q[1], col); };
+    face(u0, u1, terY, W(3.05), 0.87, C.doorFrame);
+    for (const k of [0, 1]) face(u0 + 0.12 + k * 0.85, u0 + 0.78 + k * 0.85, terY + 0.15, W(2.9), 0.85, C.glassDark);
   }
-  // Slender concrete support columns grounding the exterior staircase down into the sunken court (-4.35 m -> no floating!)
-  box(68.4, 68.9, -4.35, 0.25, -2.4, -1.9, C.kumpDark);
-  box(70.4, 70.9, -4.35, 0.25, -2.4, -1.9, C.kumpDark);
-  box(68.4, 68.9, -4.35, 2.25, -7.0, -6.5, C.kumpDark);
-  box(70.4, 70.9, -4.35, 2.25, -7.0, -6.5, C.kumpDark);
-  box(68.4, 68.9, -4.35, 4.15, -13.0, -12.5, C.kumpDark);
-  box(70.4, 70.9, -4.35, 4.15, -13.0, -12.5, C.kumpDark);
-  // Upper stair landing platform + slender diagonal handrail & top landing guard rail
-  box(67.6, 71.3, 4.00, 4.42, -13.5, -11.8, C.steps);
-  const railGeo = new THREE.BoxGeometry(0.10, 0.12, 10.6);
-  railGeo.rotateX(Math.atan2(4.0, 10.2));
-  railGeo.translate(71.12, 3.35, -6.7);
-  push(railGeo, C.alum);
-  box(71.05, 71.18, 5.32, 5.44, -13.5, -11.8, C.alum);
+  prism([[70.95, 4.88], [85.5, 9.17], [101.9, 12.92], [101.9, 20.0], [95.2, 20.0], [85, 12], [70.8, 8]], 4.03, 4.32, C.alum);
+
+  // Perforated screen: plain sheets; theater_courtyard.js draws the holes
+  const [scrB, scrT] = [4.42, 8.6];
+  segBox(99.75, 13.97, 85.12, 10.63, scrB, scrT, 0.08, 0, C.scrimBase); segBox(85.12, 10.63, 71.3, 6.56, scrB, scrT, 0.08, 0, C.scrimBase);
+  segBox(99.78, 18.6, 99.78, 14.0, scrB, scrT, 0.08, 0, C.scrimBase);
+  for (const u of [99.3, 95.4, 91.1, 86.8]) box(u - 0.09, u + 0.09, scrT - 0.1, 9.44, wing(u, 0.42)[1], wing(u, 0.6)[1], C.alumTrim); // posts in the open strip above it
+  for (const u of [82.4, 78, 73.6]) { const v = 10.63 + (u - 85.12) * 0.2945; box(u - 0.09, u + 0.09, scrT - 0.1, 9.44, v + 0.1, v + 0.28, C.alumTrim); }
+
+  // White panel volume over the entrance: closed towards the SSE, open towards the walk behind a narrow strip
+  box(94.0, 101.63, 4.0, 9.42, 19.72, 20.03, C.white); box(101.32, 101.63, 4.32, 9.42, 18.3, 19.72, C.white);
+  box(99.86, 101.32, 4.32, 9.42, 18.6, 18.75, C.white);
+  for (let k = 1; k < 6; k++) { const y = 4.03 + k * 1.04; rect(94.0, 101.6, y - 0.012, y + 0.012, 20.04, C.whiteLine); rectV(18.3, 20.0, y - 0.012, y + 0.012, 101.64, C.whiteLine, 1); }
+  rect(97.79, 97.81, 4.03, 9.42, 20.042, C.whiteLine);
+  box(70.7, 71.25, 4.03, 9.5, 5.95, 8.0, C.white); // the other end of the frame
+  // Glass corner below: doors towards the walk
+  addCurtainWall(98.62, 18.95, 98.62, 14.4, 0.15, 4.03, 0.0, 1.5, 1, C.glassDark, C.mullion);
+  addCurtainWall(95.4, 18.95, 98.62, 18.95, 0.15, 4.03, 0.0, 1.07, 1, C.glassDark, C.mullion);
+  rectV(15.2, 17.6, terY, W(3.1), 98.84, C.doorFrame, 1);
+  for (let k = 0; k < 4; k++) for (const [yb, yt] of [[0.95, 1.7], [1.8, 2.95]]) rectV(15.27 + k * 0.585, 15.77 + k * 0.585, W(yb), W(yt), 98.85, C.glassDark, 1);
+  addBlockText('STUDENT UNION EAST', { sCenter: -15.4, yCenter: 4.175, letterH: 0.24, maxW: 4.4, emitRect: (s0, s1, yb, yt) => rectV(-s1, -s0, yb, yt, 101.92, C.signCharcoal, 1) });
+
+  // Light plaster wall beside it, a plaque, a concrete base with a wooden bench on it, and the south corner
+  box(95.0, 96.4, -0.8, 9.5, 20.0, 28.2, C.plaster); box(95.9, 96.4, 9.5, 10.2, 20.0, 28.2, C.plaster);
+  box(94.0, 96.4, -0.8, 4.03, 19.1, 20.0, C.plaster);
+  for (const y of [3.4, 6.8]) rectV(20.0, 28.2, y, y + 0.03, 96.41, C.whiteLine, 1);
+  for (const v of [22.7, 25.5]) rectV(v, v + 0.03, -0.6, 10.26, 96.412, C.whiteLine, 1);
+  rectV(20.6, 21.2, W(1.9), W(2.6), 96.43, C.mullion, 1);
+  box(96.4, 97.15, -0.6, W(0.45), 24.4, 28.2, C.entry); box(96.42, 97.2, W(0.45), W(0.53), 24.5, 28.1, '#a5774f');
+  walks.box(96.4, 97.2, 24.4, 28.2, -1, W(0.53));
+  box(95.5, 97.94, -0.8, 4.1, 28.2, 33.14, C.plaster);
+  box(95.5, 98.7, 4.32, 9.42, 28.2, 33.7, C.white); box(95.5, 99.3, 4.08, 4.32, 28.0, 34.2, C.alum);
+  for (let k = 1; k < 6; k++) { const y = 4.32 + k * 0.95; rectV(28.2, 33.7, y - 0.012, y + 0.012, 98.71, C.whiteLine, 1); }
+  // SSE face
+  addCurtainWall(67.4, 32.0, 95.6, 32.0, 0.15, 4.10, 0.0, 3.0, 1, C.glass);
+  segBox(66.6, 33.1, 95.6, 33.1, 4.05, 4.60, 1.15, -0.5, C.alum, 0.1);
+  addScrimSeg(67.4, 32.8, 95.5, 32.8, 4.60, 9.10, 0.2, 121, 5, 0.95);
+
+  // The terrace of the entrance and its six long steps, which turn around both corners
+  const foot = [[[98.9, 7.0], [103.25, 7.95]], [[103.25, 7.95], [100.05, 24.0]], [[100.05, 24.0], [96.3, 23.15]]]; // lower edges
+  const inset = d => foot.map(([a, b]) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), nu = -(b[1] - a[1]) / L, nv = (b[0] - a[0]) / L; return [[a[0] + nu * d, a[1] + nv * d], [b[0] + nu * d, b[1] + nv * d]]; });
+  const cross = ([a, b], [c, d]) => { const r = [b[0] - a[0], b[1] - a[1]], q = [d[0] - c[0], d[1] - c[1]], t = ((c[0] - a[0]) * q[1] - (c[1] - a[1]) * q[0]) / (r[0] * q[1] - r[1] * q[0]); return [a[0] + r[0] * t, a[1] + r[1] * t]; };
+  for (let k = 0; k < 6; k++) {
+    const [n, e, q] = inset(k * 0.34), y = W(0.1 + (k + 1) * 0.65 / 6);
+    const ring = [cross(n, [[98.9, 0], [98.9, 1]]), cross(n, e), cross(e, q), cross(q, [[96.3, 0], [96.3, 1]])];
+    ring.push(...(k < 5 ? [[96.3, 12], [98.9, 12]] : [[96.3, 16], [92.6, 14], [92.6, 6.2], [96.5, 7.4], [98.9, 7.4]])); // the last one is the terrace
+    prism(ring, -0.7, y, C.entry); walks.prism(ring, -1, y);
+  }
+  // Low wall between the steps and the way up from the plaza
+  const low = [[98.93, 8.74], [98.5, 8.74], [97.75, 0.25], [98.15, 0.2], [98.93, 7.0]];
+  prism(low, -0.7, W(1.02), C.entryWall); walks.prism(low, -1, W(1.02));
+  // Handrails: two on the way down to the SSE, one towards the walk
+  for (const [a, b] of [[[97.3, 21.4], [97.3, 23.9]], [[99.0, 21.6], [99.0, 24.4]], [[100.35, 14.1], [102.45, 14.5]], [[101.3, 9.6], [103.1, 10.0]]]) {
+    const yT = W(1.65), yB = W(1.0);
+    bar([a[0], terY - 0.1, a[1]], [a[0], yT, a[1]], 0.045, C.steel); bar([b[0], -0.2, b[1]], [b[0], yB, b[1]], 0.045, C.steel); bar([a[0], yT, a[1]], [b[0], yB, b[1]], 0.045, C.steel);
+    for (let t = 0; t < 1; t += 0.25) { const p = (q, k) => q[k] + (b[k] - a[k]) * 0.25; const u = a[0] + (b[0] - a[0]) * t, v = a[1] + (b[1] - a[1]) * t, u1 = p([u, v], 0), v1 = p([u, v], 1); walks.wall(Math.min(u, u1) - 0.03, Math.max(u, u1) + 0.03, Math.min(v, v1) - 0.03, Math.max(v, v1) + 0.03, -0.6, W(1.6)); }
+  }
+
+  // Lower floor: the glass wall of the theater under the terrace, and the wall of the old hall beside it
+  const lowF = W(-3.7), lowT = W(-0.02);
+  addCurtainWall(92.6, 11.99, 85.2, 10.3, lowF, lowT, 0.14, 1.85, 0, C.glass, C.mullion);
+  addCurtainWall(85.2, 10.3, 70.6, 6.0, lowF, lowT, 0.14, 1.9, 0, C.glass, C.mullion);
+  segBox(92.6, 11.99, 85.2, 10.3, lowT - 1.05, lowT - 0.97, 0.09, 0.26, C.mullion); segBox(85.2, 10.3, 70.6, 6.0, lowT - 1.05, lowT - 0.97, 0.09, 0.26, C.mullion);
+  const glass = (s0, s1, yb, yt, off, col) => { const p = (s, o) => [70.6 + 0.9593 * s + 0.2825 * o, 6.0 + 0.2825 * s - 0.9593 * o], a = p(s1, off), b = p(s0, off); pushQuad(a[0], yb, a[1], b[0], yb, b[1], b[0], yt, b[1], a[0], yt, a[1], col); }; // s along the glass from u 70.6
+  glass(14.9 - 9.2, 14.9 - 5.0, lowF, lowT - 1.0, 0.33, C.doorFrame);
+  for (let k = 0; k < 4; k++) glass(5.8 + k * 1.03, 6.7 + k * 1.03, lowF + 0.12, lowT - 1.12, 0.345, k % 2 ? C.glassDark : C.glass);
+  box(64.0, 67.72, -4.35, 0.18, -11.5, 7.0, C.kump);
+  addCurtainWall(67.76, 5.4, 67.76, -8.2, lowF, W(-1.25), 0.0, 2.3, 0, C.glassDark, C.mullion);
+  rectV(-2.6, 1.6, lowF + 0.1, W(-1.3), 67.93, C.spartanBlue, 1);
 
   // =========================================================================
   // MERGE ALL PARTS INTO ONE SINGLE MESH (1 draw call, flat-shaded vertex colors)
@@ -917,6 +1011,25 @@ export default function studentUnion({ THREE, building, palette, paint, mergeGeo
     if (u >= -85.0 && u <= -27.5 && v >= 14.5 && v <= 31.8) return y0 + cafeY;
     return -Infinity;
   };
+
+  // The entrances: steps, terraces, low walls and railings, and an outline that leaves the recess, the ground under the
+  // overhang and the terrace up to the glass of the east wing open.
+  walks.install(mesh);
+  const uvOf = ([x, z]) => [(x - cx) * cosR - (z - cz) * sinR, (x - cx) * sinR + (z - cz) * cosR], xzOf = ([u, v]) => [cx + u * cosR + v * sinR, cz - u * sinR + v * cosR];
+  const outline = [];
+  for (const p of building.rings[0]) {
+    const [u, v] = uvOf(p), near = (a, b) => Math.hypot(u - a, v - b) < 0.35;
+    if (v > 33 && u > 26.2 && u < 44) { // from u 44 to 26.2: around the terrace of the main entrance, once
+      if (!outline.open) outline.push(...[[44, 33.75], [44, 31.3], [42.95, 31.3], [42.95, 21.7], [34.85, 21.7], [34.85, 31.3], [33.15, 31.3], [33.15, 30.45], [26.2, 30.45], [26.2, 33.75]].map(xzOf));
+      outline.open = true;
+    } else if (near(70.6, 6)) outline.push(xzOf([70.3, 7]));
+    else if (near(85.3, 10.4)) outline.push(xzOf([85, 11.3]));
+    else if (near(100.1, 13.7)) outline.push(xzOf([98.8, 14.45]));
+    else if (near(100, 19.4)) outline.push(xzOf([98.8, 19.2]), xzOf([96.4, 19.2]));
+    else if (near(67.7, -0.5)) outline.push(...[[67.7, -8.05], [64.95, -8.05], [64.95, -1.85], [67.7, -1.85]].map(xzOf), p); // the bridge to the upper doors
+    else if (!near(93.9, 19.5) && !near(93.9, 20.9)) outline.push(p);
+  }
+  mesh.userData.collide = [outline];
 
   return mesh;
 }
