@@ -18,7 +18,7 @@ import { inside, closest } from './geom.js';
 
 const AIM_NEAR = 10, AIM_FAR = 20;
 
-export function installDebug({ renderer, scene, buildings, frame, player, heightAt, info, minimap, play, quality }) {
+export function installDebug({ renderer, scene, buildings, frame, player, heightAt, info, minimap, play, quality, students }) {
   const step = (n = 1) => { for (let i = 0; i < n; i++) frame(1 / 30); };
   let toast = null, toastTimer = 0;
   function showToast(text) {
@@ -136,7 +136,7 @@ export function installDebug({ renderer, scene, buildings, frame, player, height
     if ((e.code === 'KeyQ' || e.code === 'KeyF') && !e.shiftKey) flag();
   });
   window.toolkit = {
-    info, renderer, player, heightAt, step, flag, freeCam: null,
+    info, renderer, player, students, heightAt, step, flag, freeCam: null,
     play: () => { play(); step(2); }, // skip the flyover and transition for deterministic gameplay captures
     time: hour => { setHour(hour); step(); },
     quality: mode => { if (mode) quality?.setMode(mode); step(2); return quality?.state(); },

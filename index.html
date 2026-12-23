@@ -45,19 +45,37 @@
   #place .title { font-weight: 700; font-size: 14px; color: #142233; line-height: 1.25; }
   #place .note { font-size: 12px; color: #3a4a5c; line-height: 1.3; margin-top: 2px; }
   #hint { left: 12px; bottom: 12px; opacity: .88; }
+  #seat-hint { left: 50%; bottom: 76px; transform: translateX(-50%); padding: 8px 14px; border-left: 4px solid #e5a823; color: #142233; font-weight: 600; white-space: pre; }
   #dodges { left: 12px; bottom: 90px; border-left: 4px solid #e5a823; color: #142233; font-weight: 600; }
   #mode-bar { left: 12px; bottom: 48px; display: flex; gap: 6px; padding: 5px; pointer-events: auto; }
   #mode-bar button { border: 0; border-radius: 5px; padding: 5px 10px; font: 600 12px/1 system-ui, sans-serif; background: rgb(20 34 51 / .08); color: #142233; cursor: pointer; }
   #mode-bar button.active { background: #0055a2; color: #fff; box-shadow: inset 0 -2px 0 #e5a823; }
   #minimap-wrap { position: fixed; right: 12px; bottom: 32px; padding: 4px; border-radius: 10px; background: rgb(255 255 255 / .88); box-shadow: 0 3px 14px rgb(0 0 0 / .16); border: 2px solid #0055a2; cursor: pointer; }
   #minimap { display: block; width: 156px; height: 156px; border-radius: 6px; }
-  #map-modal { position: fixed; inset: 0; display: none; place-items: center; background: rgb(15 26 40 / .55); backdrop-filter: blur(4px); z-index: 20; }
-  #map-modal.open { display: grid; }
-  .map-card { display: flex; gap: 16px; background: #fff; padding: 16px; border-radius: 12px; box-shadow: 0 12px 40px rgb(0 0 0 / .3); max-width: calc(100vw - 32px); max-height: calc(100vh - 32px); }
-  #fullmap { width: min(500px, 55vw); height: min(500px, 55vw); border-radius: 8px; border: 1px solid #d5dde5; }
-  .map-side { width: 250px; display: flex; flex-direction: column; gap: 8px; }
-  .map-head { display: flex; justify-content: space-between; align-items: center; font-weight: 700; color: #0055a2; font-size: 15px; }
+  #map-modal { width: 100%; height: 100%; max-width: none; max-height: none; box-sizing: border-box; border: 0; margin: 0; padding: 16px; place-items: center; background: rgb(15 26 40 / .55); backdrop-filter: blur(4px); outline: none; color: var(--ink); }
+  #map-modal[open] { display: grid; }
+  .map-card { display: grid; grid-template: 'map head' auto 'map search' auto 'map side' 1fr / auto 270px; gap: 10px 16px; background: #fff; padding: 16px; border-radius: 12px; box-shadow: 0 12px 40px rgb(0 0 0 / .3); }
+  .map-view { grid-area: map; position: relative; width: min(680px, 100vw - 350px, 100vh - 64px); aspect-ratio: 1; }
+  #fullmap { box-sizing: border-box; border-radius: 8px; border: 1px solid #d5dde5; cursor: pointer; touch-action: none; }
+  #map-tip { position: absolute; transform: translateX(-50%); pointer-events: none; white-space: nowrap; background: var(--ink); color: var(--paper); font-weight: 600; padding: 4px 9px; border-radius: 6px; border-bottom: 2px solid var(--gold); }
+  .map-zoom { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 6px; }
+  .map-zoom button { min-width: 44px; height: 44px; padding: 0 12px; border: 1px solid #c3ced9; border-radius: 8px; background: var(--paper); color: var(--ink); font: 650 14px system-ui, sans-serif; cursor: pointer; box-shadow: 0 2px 6px rgb(0 0 0 / .15); }
+  #map-in, #map-out { font-size: 22px; line-height: 1; }
+  .map-head { grid-area: head; display: flex; justify-content: space-between; align-items: center; font-weight: 700; color: #0055a2; font-size: 15px; }
   .close-map { border: 0; background: #eef2f6; border-radius: 6px; padding: 4px 9px; cursor: pointer; font-weight: 700; }
+  .map-search { grid-area: search; position: relative; }
+  #place-search { box-sizing: border-box; width: 100%; height: 44px; padding: 0 12px; border: 2px solid var(--blue); border-radius: 8px; background: var(--paper); color: var(--ink); font: 500 16px system-ui, sans-serif; }
+  #place-search:focus { outline: 3px solid var(--gold); outline-offset: 1px; }
+  #place-status { margin: 0; }
+  #place-status:not(:empty) { margin-top: 8px; }
+  #place-results { position: absolute; z-index: 1; top: 48px; left: 0; right: 0; margin: 0; padding: 4px; max-height: calc(100dvh - 140px); box-sizing: border-box; overflow-y: auto; list-style: none; background: #fff; border: 1px solid #c3ced9; border-radius: 8px; box-shadow: 0 8px 24px rgb(0 0 0 / .22); }
+  #place-results li { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 1px 8px; min-height: 44px; box-sizing: border-box; padding: 5px 8px; border-radius: 6px; cursor: pointer; line-height: 1.25; }
+  #place-results li[aria-selected=true] { background: #dbe9f7; box-shadow: inset 3px 0 var(--blue); }
+  #place-results .name { font-weight: 600; grid-column: 2; }
+  #place-results .name:first-child { grid-column: 1 / -1; }
+  #place-results .where { grid-column: 1 / -1; font-size: 12px; color: #4b5c6e; }
+  .map-side { grid-area: side; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+  .map-side p { margin: 0; font-size: 12px; color: #4b5c6e; }
   #shuttle-stops { display: flex; flex-direction: column; gap: 6px; overflow: auto; }
   .stop-btn { display: flex; align-items: center; gap: 8px; border: 1px solid #dce3ea; background: #f8fafc; border-radius: 6px; padding: 7px 9px; text-align: left; cursor: pointer; font: 500 12px/1.25 system-ui, sans-serif; color: #142233; }
   .stop-btn:hover { border-color: #0055a2; background: #edf4fb; }
@@ -105,6 +123,7 @@
     <dt>Jump</dt><dd>Space</dd>
     <dt>Walk / bike / scooter / fly</dt><dd>1 / 2 / 3 / 4</dd>
     <dt>Ride / dismount</dt><dd>E</dd>
+    <dt>Sit / stand, near a bench</dt><dd>C</dd>
     <dt>Map</dt><dd>M</dd>
   </dl>
   <dl id="gestures">
@@ -112,6 +131,7 @@
     <dt>Run / boost</dt><dd>Drag past the ring</dd>
     <dt>Look</dt><dd>Drag on the right</dd>
     <dt>Ride</dt><dd>Tap Ride, then choose a vehicle</dd>
+    <dt>Sit</dt><dd>Tap Sit near a bench</dd>
     <dt>Shuttle</dt><dd>Open Map and tap a stop</dd>
   </dl>
   <div class="actions"><button class="action primary" id="close-settings">Done</button></div>
@@ -120,6 +140,7 @@
 <div id="stick" hidden aria-hidden="true"><span></span></div>
 <div id="touch-actions">
   <button id="switch-ride" hidden>Bike</button>
+  <button id="sit" hidden>Sit</button>
   <button id="touch-map">Map</button>
   <button id="ride">Ride</button>
   <button id="jump">Jump</button>
@@ -134,18 +155,28 @@
   <button data-mode="fly">4 Fly</button>
   <button id="map-btn">M Map</button>
 </div>
+<div id="seat-hint" class="hud" hidden></div>
 <div id="hint" class="hud">Click to look · WASD move · Shift fast · 4 fly · Q or F copies 10 m · Z then Q/F copies 20 m</div>
 <div id="minimap-wrap" title="Click or press M for Full Campus Map"><canvas id="minimap" width="156" height="156"></canvas></div>
-<div id="map-modal">
+<dialog id="map-modal" aria-labelledby="map-heading" tabindex="-1">
   <div class="map-card">
-    <canvas id="fullmap" width="512" height="512"></canvas>
+    <div class="map-head"><span id="map-heading">SJSU Campus Map &amp; Shuttle</span><button class="close-map" aria-label="Close map">✕</button></div>
+    <div class="map-search">
+      <input id="place-search" type="text" role="combobox" aria-label="Find a place" aria-autocomplete="list" aria-controls="place-results" aria-expanded="false" placeholder="Try library, gym or ENG" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+      <ul id="place-results" role="listbox" aria-label="Places" hidden></ul>
+      <p id="place-status" role="status"></p>
+    </div>
+    <div class="map-view">
+      <canvas id="fullmap" role="img" aria-label="Map of the campus and downtown. With a keyboard, use the search field or the list of popular places."></canvas>
+      <div id="map-tip" hidden></div>
+      <div class="map-zoom"><button id="map-all">Whole area</button><button id="map-out" aria-label="Zoom out">−</button><button id="map-in" aria-label="Zoom in">+</button></div>
+    </div>
     <div class="map-side">
-      <div class="map-head"><span>SJSU Campus Map &amp; Shuttle</span><button class="close-map">✕</button></div>
-      <div style="font-size:12px;color:#4b5c6e">Click any campus landmark or South Campus Shuttle stop to travel there:</div>
+      <p>Pick a building, a blue dot or open ground on the map to go there. Popular places:</p>
       <div id="shuttle-stops"></div>
     </div>
   </div>
-</div>
+</dialog>
 </div>
 <div id="curtain"></div>
 <div id="credit" class="hud">© OpenStreetMap contributors</div>

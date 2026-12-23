@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "sjsu-live",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  // No address of its own: visitors come in through the site (functions/live.js in the main folder).
+  "workers_dev": false,
+  "preview_urls": false,
+  "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }] },
+  "exports": { "Room": { "type": "durable-object", "storage": "sqlite" } },
+  // No logs: they would hold visitors' addresses.
+  "observability": { "enabled": false },
+  "send_metrics": false,
+  "dev": { "port": 8787 }
+}

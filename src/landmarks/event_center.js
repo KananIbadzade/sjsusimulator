@@ -1,29 +1,40 @@
 // landmarks/event_center.js: Provident Credit Union Event Center (PCUEC) — OSM w25774723.
-// Built from real ground-level & aerial photos (Wikimedia Commons SJSU_Event_Center.jpg,
-// Event_Center_(San_José_State_University)_-_DSC03932.JPG, Las_esculturas_logo_de_SJSU_-_panoramio.jpg,
-// SJSU Student Union homepageEC.png, and USGS NAIP aerial reference):
-// - Iconic 45°-chamfered trapezoidal upper arena drum with wide 8-bay exposed precast concrete X-truss
-//   (warm shaded concrete recess by day, subtly backlit clerestory at night)
-// - Four corner rooftop concrete mechanical/stair penthouse towers + 2×5 rooftop vent curbs
-// - Long sweeping sloped terracotta-tile South (Paseo de San Carlos) & weathered-terracotta North wings
-// - Twin monumental terracotta-red grand entrance staircases on 7th Street Plaza with sunlit lower flights
-//   passing under beige "ARENA ENTRANCE" portal bridge beams and flanked by sleek tall square beacon pylons
-//   topped with open steel pyramid lanterns
-// - Quarter-circle curved terracotta/beige rotunda terrace wall on the NW forecourt
-// - Protruding central concrete mechanical tower with the signature circular geometric tile medallion
-//   (thin terracotta frame, beige spandrels, circular terracotta ring, cream & teal-green diamonds) + louvers
-// - Recessed 1-story "SPORT CLUB" pavilion with white-mullioned storefront glazing & terracotta tile shed roof
-// - SW Box Office pavilion with recessed ticket windows, sloped striped awning, digital marquee, and
-//   elevated south concourse promenade with pierced concrete parapet openings.
-import { walkKit } from './walk_kit.js';
+// Seen:
+// - Local references: event-center-plaza.jpg, event-center-roof.jpg, ground-arena-entrance.jpg
+//   (Wikimedia Commons: Event_Center_(San_José_State_University)_-_DSC03932.JPG, Daderot, CC0, 2012-02-02).
+// - Public Wikimedia Commons photos inspected:
+//   * File:SJSU_Event_Center.jpg (fountain plaza looking ENE at NW rotunda, medallion tower, Sport Club,
+//     south ARENA ENTRANCE grand stair, beacon pylon, pierced cheek frame, X-truss, and roof towers)
+//   * File:Las_esculturas_logo_de_SJSU_-_panoramio.jpg (right edge shows NW rotunda & diagonal north stair rail)
+// Measured:
+// - Footprint from OSM w25774723 (27-vertex outer ring) and inner arena outline w973338163.
+// - Elevations from cached April 2020 USGS 3DEP LiDAR (CA_SantaClaraCounty_2020, relative to west plaza ground):
+//   * NW terrace & curved rotunda deck: 4.54 m (parapet ~5.7 m); North stair in OSM notch u=-73..-62.5, v=-16.6..-8.0
+//   * Upper North stair: u=-39.5..-33.8, v=-29.2..-17.4 climbing 4.54 m -> 6.66 m
+//   * South grand stair in OSM notch u=-73..-59.5, v=+16.8..+25.6 climbing 0 -> 6.66 m in one continuous flight
+//   * Upper concourse, wide South terrace & SW Box Office roof deck: 6.66 m (parapets ~7.8 m)
+//   * North & South ARENA ENTRANCE portal bridge beams: u=-73.3..-71.5, top ~4.68 m; beacon pylons ~8.5 m + lantern
+//   * Central raised spine: u=-41.4..-34.2, v=-16.8..+16.3, roof 9.05 m (parapet 9.40 m)
+//   * Medallion tower: u=-48.0..-41.4, v=-4.2..+2.4, top 10.1 m (coping 10.35 m)
+//   * Sport Club shed roof: u=-48.0..-41.4, v=+2.4..+16.3, sloping 5.0 m -> 7.85 m
+//   * West trapezoidal concourse canopy roof: u=-28.3..-15.0, flat roof 11.65 m
+//   * Main arena flat roof: 18.95 m; bright terracotta South wing & dark terracotta North wing sloping 18.85 m -> 9.45 m
+//   * Four corner rooftop mechanical towers: NW/SW u=-7.0..-0.6, NE/SE u=57.5..63.9, v=-23.9..-16.8 & +15.0..+22.4, top 24.0 m
+//   * East backstage annex: stepped 12.5 m / 9.3 m / 6.6 m with NE & SE curved service drums
+// Inferred:
+// - East X-truss mirrors the verified West X-truss; east loading doors & north lower service wall simplified.
+// Walkability:
+// - Both plaza stairs (North stair -> NW terrace/rotunda -> Upper North stair, and South grand stair) and the full
+//   connected upper concourse landing + South terrace + SW Box Office deck are walkable with guardrails and solid drum walls.
+import { addBlockText, pushOutAABB } from './garage_kit.js';
 
-export default function buildEventCenter({ THREE, building, paint, mergeGeometries, material }) {
+export default function buildEventCenter({ THREE, building, heightAt, paint, mergeGeometries, material }) {
   const outer = building.rings[0];
   const [x0, z0, x1, z1] = building.box;
   const ox = (x0 + x1) / 2, oz = (z0 + z1) / 2, y0 = building.base;
 
   // Derive local campus-grid frame directly from the footprint's longest edge (south Paseo edge, ~140.3 m).
-  // Orient +U toward ENE (along arena long axis) and +V toward SSE (toward Paseo de San Carlos / SRAC).
+  // Orient +U toward ENE (arena long axis) and +V toward SSE (toward Paseo de San Carlos / SRAC).
   let bestLen = 0, udx = 1, udz = 0;
   for (let i = 0; i < outer.length; i++) {
     const a = outer[i], b = outer[(i + 1) % outer.length];
@@ -37,47 +48,64 @@ export default function buildEventCenter({ THREE, building, paint, mergeGeometri
     const rx = wx - ox, rz = wz - oz;
     return [rx * cosR - rz * sinR, rx * sinR + rz * cosR];
   };
+  const toWorld = (u, v) => [ox + u * cosR + v * sinR, oz - u * sinR + v * cosR];
   const fpUV = outer.map(toUV);
 
-  // Palette sampled from real daylight SJSU Event Center photos.
+  // Seat both plaza stairs accurately on the actual terrain grade (relative to building.base y0).
+  const sampleRel = (u, v) => {
+    if (!heightAt) return 0;
+    const [wx, wz] = toWorld(u, v);
+    const h = heightAt(wx, wz);
+    return Number.isFinite(h) ? h - y0 : 0;
+  };
+  const yBaseN = sampleRel(-73.6, -12.2);
+  const yBaseS = sampleRel(-73.6, 21.2);
+  const yPlazaRef = (yBaseN + yBaseS) * 0.5;
+  const yL = h => yPlazaRef + h; // LiDAR height above west plaza reference
+
+  const yNDeck = yL(4.54); // NW terrace & curved rotunda deck
+  const yUDeck = yL(6.66); // Main upper concourse, South terrace & Box Office roof deck
+  const yFloorSink = Math.min(-0.8, yPlazaRef - 0.8);
+
+  // Palette matched to real daylight photos (ground-arena-entrance.jpg, SJSU_Event_Center.jpg, event-center-roof.jpg)
   const C = {
-    concrete: '#d8cab0',       // signature warm sandy-beige precast concrete
-    concreteLight: '#e6dbc5',  // sun-catching parapet copings, bevels, truss highlights
-    concreteDark: '#aba08b',   // recessed shaded travertine concrete behind X-truss & soffits
-    trussBack: '#978d7b',      // deep shaded concrete recess behind giant X-truss (matches daytime photos)
-    terracotta: '#a85b42',     // rich terracotta lower walls, curved base & grand stairs
-    terracottaDark: '#8c4732', // darker stair risers, plinths & recessed aprons
-    tileRoof: '#b96039',       // bright Spanish clay barrel-tile roofs (Sport Club & South wing)
-    tileRidge: '#a34f2c',      // terracotta tile rib accents
-    tileNorth: '#7e5544',      // weathered darker terracotta-brown north wing roof
-    paving: '#b9745c',         // rose-terracotta elevated concourse plaza paving
-    signBlue: '#3b95d9',       // signature sky-blue ARENA ENTRANCE / SPORT CLUB signage accent
-    spartanBlue: '#0055a2',    // SJSU Spartan Blue marquee & accent panels
-    spartanGold: '#e5a823',    // subtle Spartan Gold marquee accent
-    medRed: '#9d4a35',         // geometric medallion terracotta ring & outer diamond
+    concrete: '#dcd0b8',       // warm sandy-beige precast concrete walls, pylons, beams & truss
+    concreteLight: '#e9dfc9',  // sun-catching parapet copings, bevels & mullion frames
+    concreteDark: '#b2a690',   // recessed soffits, reveals & shaded concrete trims
+    trussBack: '#6c665c',      // deep shaded travertine concrete core behind giant X-truss (pops in daylight)
+    terracotta: '#aa5d44',     // terracotta lower walls, curved rotunda drum & grand stairs
+    terracottaDark: '#8c4833', // darker stair risers, plinths & shadowed brickwork
+    stairTread: '#bc6d54',     // sunlit warm rose-terracotta grand stair treads
+    tileRoof: '#d0764a',       // bright Spanish terracotta barrel-tile South wing & Sport Club roof
+    tileRidge: '#b55e36',      // subtle terracotta tile rib seams
+    tileNorth: '#764d3e',      // weathered dark terracotta-brown North wing roof
+    deckPale: '#dbd8d0',       // light grey-cream concrete upper concourse & terrace paving
+    deckDark: '#9e9c95',       // cool medium-grey flat roof membranes & central spine deck
+    capDark: '#474a4d',        // dark metal parapet coping & roof vent caps
+    signBlue: '#3b95d9',       // signature sky-blue ARENA ENTRANCE / SPORT CLUB signage lettering
+    spartanBlue: '#0055a2',    // SJSU Spartan Blue marquee accent
+    spartanGold: '#e5a823',    // Spartan Gold marquee accent
+    medRed: '#9d4a35',         // geometric medallion terracotta border, ring & outer diamond
     medCream: '#ece4d4',       // geometric medallion cream disk & inner diamond
     medGreen: '#315444',       // geometric medallion deep teal-green center diamond
-    glass: '#344c5d',          // deep tinted arena concourse, Sport Club & box-office glass
-    glassClerestory: '#2d3f4d',// recessed upper arena clerestory glass
-    mullion: '#ebe6db',        // crisp white-cream Sport Club storefront mullions
-    metalDark: '#3b4249',      // charcoal louvers, marquee frame, handrails & doors
-    metalLight: '#9fa6ad',     // brushed-steel stair handrails & lantern pyramid struts
-    awning: '#d6cbb8',         // sloped cream-tan box-office canopy awning
-    awningStripe: '#b6a892',   // subtle ribbed awning shadow stripes
-    roofMembrane: '#c4c2bc',   // light cool-grey flat arena roof membrane
+    glass: '#344c5d',          // tinted arena concourse, Sport Club & box-office glazing
+    glassBlue: '#4b657a',      // recessed blue-grey upper arena concourse entry panels
+    mullion: '#ebe6db',        // crisp white-cream Sport Club storefront mullions & tower frames
+    metalDark: '#3b4249',      // charcoal louvers, marquee frame, doors & rail posts
+    metalLight: '#a6adb4',     // brushed-steel stair handrails & lantern pyramid struts
+    awning: '#ded7c9',         // sloped cream-white box-office canopy awning
+    awningStripe: '#beb4a2',   // subtle ribbed awning stripes
+    roofMembrane: '#b2b0a9',   // flat cool-grey arena & canopy roof membrane
     beacon: '#fff2cc',         // warm beacon lantern globe atop entrance pylons
   };
 
   const parts = [];
   const push = (g, col, glow = 0) => parts.push(paint(g, col, glow));
-  const walk = walkKit(); // every block below the roofs that a player can touch or stand on
 
   // Axis-aligned box in local (u, v, y) using exact min/max bounds.
-  let stepping = false; // true while a flight is drawn: it is one slope for the player, not many blocks
   const span = (u0, u1, v0, v1, yb, yt, col, glow = 0) => {
     const du = u1 - u0, dv = v1 - v0, dy = yt - yb;
     if (du <= 0.001 || dv <= 0.001 || dy <= 0.001) return;
-    if (!stepping && Math.min(du, dv) > 0.3 && yb < 11) walk.box(u0, u1, v0, v1, yb, yt);
     push(new THREE.BoxGeometry(du, dy, dv).translate((u0 + u1) / 2, (yb + yt) / 2, (v0 + v1) / 2), col, glow);
   };
 
@@ -92,7 +120,6 @@ export default function buildEventCenter({ THREE, building, paint, mergeGeometri
     g.rotateX(-Math.PI / 2);
     g.translate(0, yb, 0);
     push(g, col, glow);
-    walk.prism(pts, yb, yt);
   }
 
   // Extrude a 2D profile in (v, y) along u from u0 to u1.
@@ -140,59 +167,63 @@ export default function buildEventCenter({ THREE, building, paint, mergeGeometri
     push(g, col, glow);
   }
 
-  // Monumental terracotta grand staircase climbing in +U from (uStart, yStart) to (uEnd, yEnd).
-  function grandStairs(uStart, uEnd, v0, v1, yStart, yEnd, steps, railCount = 3) {
+  // Raised 3D block text on a West-facing (-U) vertical wall at u = uFace.
+  // Looking toward +U, left-to-right runs in +V (from smaller v to larger v).
+  function westText(text, uFace, vCenter, yCenter, letterH, maxW, col) {
+    addBlockText(text, {
+      sCenter: vCenter,
+      yCenter,
+      letterH,
+      maxW,
+      emitRect(s0, s1, yb, yt) {
+        span(uFace - 0.06, uFace + 0.01, s0, s1, yb, yt, col);
+      },
+    });
+  }
+
+  // Monumental staircase climbing in +U from (uStart, yStart) to (uEnd, yEnd).
+  function grandStairs(uStart, uEnd, v0, v1, yStart, yEnd, steps, railCount = 3, treadA = C.terracotta, treadB = C.stairTread) {
     const du = (uEnd - uStart) / steps;
     const dy = (yEnd - yStart) / steps;
-    walk.ramp(uStart, uEnd, v0, v1, yStart, yEnd, 'u', { rise: dy });
-    stepping = true;
     profileV([
-      [uStart, Math.min(-0.6, yStart - 0.6)],
-      [uEnd, Math.min(-0.6, yStart - 0.6)],
-      [uEnd, yEnd - 0.12],
+      [uStart, yFloorSink],
+      [uEnd, yFloorSink],
+      [uEnd, yEnd - 0.08],
       [uStart, yStart],
     ], v0, v1, C.terracottaDark);
     for (let i = 0; i < steps; i++) {
       const su0 = uStart + i * du;
-      const su1 = su0 + du + 0.04;
+      const su1 = Math.min(su0 + du + 0.03, uEnd + 0.03);
       const sy1 = yStart + (i + 1) * dy;
-      const sy0 = Math.max(yStart - 0.1, sy1 - dy - 0.25);
-      span(su0, Math.min(su1, uEnd + 0.04), v0, v1, sy0, sy1, i % 2 === 0 ? C.terracotta : C.paving);
+      const sy0 = Math.max(yStart - 0.12, sy1 - dy - 0.22);
+      span(su0, su1, v0, v1, sy0, sy1, i % 2 === 0 ? treadA : treadB);
     }
     for (let r = 0; r < railCount; r++) {
       const rv = v0 + ((r + 1) / (railCount + 1)) * (v1 - v0);
-      walk.wall(uStart + 0.2, uEnd - 0.2, rv - 0.04, rv + 0.04, yStart, yEnd + 1.05);
-      barUY(rv, 0.08, uStart + 0.2, yStart + 1.05, uEnd - 0.2, yEnd + 1.05, 0.08, C.metalLight);
-      for (const frac of [0.05, 0.35, 0.65, 0.95]) {
+      barUY(rv, 0.06, uStart + 0.18, yStart + 0.98, uEnd - 0.18, yEnd + 0.98, 0.06, C.metalLight);
+      for (const frac of [0.04, 0.35, 0.67, 0.96]) {
         const pu = uStart + frac * (uEnd - uStart);
         const py = yStart + frac * (yEnd - yStart);
-        span(pu - 0.04, pu + 0.04, rv - 0.04, rv + 0.04, py - 0.05, py + 1.05, C.metalDark);
+        span(pu - 0.03, pu + 0.03, rv - 0.03, rv + 0.03, py - 0.05, py + 0.98, C.metalDark);
       }
     }
-    stepping = false;
   }
 
-  // Straight railing along v on the open edge of the upper deck (y = 7.64), like the ones on the stairs.
-  function deckRail(u, v0, v1) {
-    for (const y of [8.16, 8.66]) span(u - 0.04, u + 0.04, v0, v1, y, y + 0.08, C.metalLight);
-    const n = Math.ceil((v1 - v0) / 3);
-    for (let k = 0; k <= n; k++) { const v = v0 + 0.04 + (v1 - v0 - 0.08) * k / n; span(u - 0.04, u + 0.04, v - 0.04, v + 0.04, 7.6, 8.7, C.metalDark); }
-    walk.wall(u - 0.04, u + 0.04, v0, v1, 7.6, 8.74);
-  }
-
-  // Sleek tall square concrete beacon pylon tower with horizontal reveals & open steel pyramid lantern cap.
+  // Tall square concrete beacon pylon tower with horizontal reveal & open steel pyramid lantern cap
+  // (matches ground-arena-entrance.jpg & SJSU_Event_Center.jpg).
   function beaconPylon(cu, cv, width, topY) {
     const hw = width / 2;
     const u0 = cu - hw, u1 = cu + hw, v0 = cv - hw, v1 = cv + hw;
-    span(u0, u1, v0, v1, -0.8, 0.5, C.terracottaDark);
-    span(u0, u1, v0, v1, 0.5, topY, C.concrete);
-    for (const ry of [3.4, 6.6, topY - 0.35]) {
-      span(u0 - 0.03, u1 + 0.03, v0 - 0.03, v1 + 0.03, ry - 0.07, ry + 0.07, C.concreteDark);
+    span(u0, u1, v0, v1, yFloorSink, yL(0.45), C.terracottaDark);
+    span(u0, u1, v0, v1, yL(0.45), topY, C.concrete);
+    // Crisp horizontal reveal lines matching photos
+    for (const ry of [yL(4.65), yL(7.20)]) {
+      span(u0 - 0.03, u1 + 0.03, v0 - 0.03, v1 + 0.03, ry - 0.05, ry + 0.05, C.concreteDark);
     }
-    span(u0 - 0.13, u1 + 0.13, v0 - 0.13, v1 + 0.13, topY, topY + 0.26, C.concreteLight);
-    span(u0 + 0.14, u1 - 0.14, v0 + 0.14, v1 - 0.14, topY + 0.26, topY + 0.38, C.concreteDark);
-    const apexY = topY + 1.42;
-    const baseY = topY + 0.35;
+    span(u0 - 0.10, u1 + 0.10, v0 - 0.10, v1 + 0.10, topY, topY + 0.20, C.concreteLight);
+    span(u0 + 0.10, u1 - 0.10, v0 + 0.10, v1 - 0.10, topY + 0.20, topY + 0.32, C.concreteDark);
+    const apexY = topY + 1.15;
+    const baseY = topY + 0.28;
     const corners = [
       [cu - hw * 0.78, cv - hw * 0.78],
       [cu + hw * 0.78, cv - hw * 0.78],
@@ -201,7 +232,7 @@ export default function buildEventCenter({ THREE, building, paint, mergeGeometri
     ];
     for (const [cx, cz] of corners) {
       const dx = cu - cx, dy = apexY - baseY, dz = cv - cz, L = Math.hypot(dx, dy, dz);
-      const strut = new THREE.BoxGeometry(0.10, L, 0.10);
+      const strut = new THREE.BoxGeometry(0.08, L, 0.08);
       const q = new THREE.Quaternion().setFromUnitVectors(
         new THREE.Vector3(0, 1, 0),
         new THREE.Vector3(dx / L, dy / L, dz / L),
@@ -210,553 +241,905 @@ export default function buildEventCenter({ THREE, building, paint, mergeGeometri
       strut.translate((cx + cu) / 2, (baseY + apexY) / 2, (cz + cv) / 2);
       push(strut, C.metalLight);
     }
-    span(cu - 0.30, cu + 0.30, cv - 0.30, cv + 0.30, apexY - 0.10, apexY + 0.04, C.metalDark);
-    const orb = new THREE.OctahedronGeometry(0.26, 1);
-    orb.translate(cu, apexY + 0.22, cv);
+    span(cu - 0.24, cu + 0.24, cv - 0.24, cv + 0.24, apexY - 0.08, apexY + 0.04, C.metalDark);
+    const orb = new THREE.OctahedronGeometry(0.20, 1);
+    orb.translate(cu, apexY + 0.18, cv);
     push(orb, C.beacon, 1.0);
   }
 
   // =========================================================================
-  // 0. SUBMERGED FOUNDATION PLINTH (exact w25774723 footprint, -0.8 m to 0.05 m)
+  // 0. SUBMERGED FOUNDATION PLINTH (exact OSM w25774723 footprint)
   // =========================================================================
-  prismUV(fpUV, -0.8, 0.05, C.terracottaDark);
+  prismUV(fpUV, yFloorSink, yPlazaRef + 0.04, C.terracottaDark);
 
   // =========================================================================
-  // 1. NORTHWEST GRAND STAIRCASE, CURVED ROTUNDA & UPPER CONCOURSE DECK
-  //    (u in [-73.3, -24.0], v in [-30.2, -16.8], plus rotunda v20..v25)
+  // 1. NORTHWEST FLAT TERRACE, CURVED ROTUNDA, NORTH STAIR & UPPER NORTH STAIR
+  //    (NW deck at y = 4.54 m; North stair in OSM notch u=-73..-62.5, v=-16.6..-8.0;
+  //     Upper North stair at u=-39.5..-33.8, v=-29.2..-17.4 climbing 4.54 m -> 6.66 m)
   // =========================================================================
-  // Lower North grand staircase facing 7th St Plaza: sunlit steps start forward of the portal bridge
-  grandStairs(-73.1, -56.5, -29.1, -17.9, 0.05, 5.2, 16, 3);
+  // NW flat elevated terrace (u in [-73.3, -39.5], v in [-30.2, -16.8], top at yNDeck = 4.54 m)
+  span(-73.3, -39.5, -30.2, -16.8, yFloorSink, yL(2.65), C.terracotta);
+  span(-73.3, -39.5, -30.2, -16.8, yL(2.65), yNDeck - 0.04, C.concrete);
+  span(-73.0, -39.5, -29.6, -16.8, yNDeck - 0.04, yNDeck, C.deckPale);
 
-  span(-74.1, -73.1, -29.1, -17.9, -0.8, -0.2, C.paving); // lowest step: the plaza lies half a metre below the plinth here
+  // NW Terrace perimeter parapets (to y = 5.68 m, matching LiDAR ~5.7 m & event-center-plaza.jpg)
+  // West edge parapet (u = -73.3..-72.7, v = -30.2..-16.8)
+  span(-73.3, -72.7, -30.2, -16.8, yNDeck, yL(5.62), C.concrete);
+  span(-73.36, -72.64, -30.26, -16.74, yL(5.62), yL(5.78), C.concreteLight);
+  // North edge parapet (v = -30.2..-29.5, u = -73.3..-39.5) with 3 small dark planter/vent boxes
+  span(-73.3, -39.5, -30.2, -29.5, yNDeck, yL(5.55), C.concrete);
+  span(-73.36, -39.5, -30.26, -29.44, yL(5.55), yL(5.72), C.capDark);
+  for (const bu of [-64.5, -56.5, -48.5]) {
+    span(bu - 0.85, bu + 0.85, -29.5, -28.3, yNDeck, yL(5.40), C.concrete);
+    span(bu - 0.72, bu + 0.72, -29.38, -28.42, yL(5.38), yL(5.52), C.capDark);
+  }
+  // South parapet of NW terrace between North stair & West wall of NW terrace (v = -17.3..-16.7, u = -72.7..-63.2)
+  span(-72.7, -63.2, -17.3, -16.7, yNDeck, yL(5.62), C.concrete);
+  span(-72.75, -63.15, -17.36, -16.64, yL(5.62), yL(5.78), C.capDark);
+  // South parapet between curved rotunda & central spine (v = -17.3..-16.7, u = -53.4..-41.4)
+  span(-53.4, -41.4, -17.3, -16.7, yNDeck, yL(5.62), C.concrete);
+  span(-53.45, -41.35, -17.36, -16.64, yL(5.62), yL(5.78), C.capDark);
 
-  // North outer cheek & stepped retaining wall (v in [-30.2, -29.1])
-  span(-73.3, -56.5, -30.2, -29.1, -0.8, 3.6, C.terracotta);
-  span(-73.3, -56.5, -30.2, -29.1, 3.6, 6.1, C.concrete);
-  span(-73.35, -56.45, -30.26, -29.04, 6.1, 6.32, C.concreteLight);
-
-  // South cheek wall of North stair (v in [-17.9, -16.8])
-  // It runs on along the rotunda up to the terrace, so that no slot stays open beside the steps.
-  span(-73.3, -56.5, -17.9, -16.8, -0.8, 3.5, C.terracotta);
-  span(-73.3, -56.5, -17.9, -16.8, 3.5, 5.9, C.concrete);
-  span(-73.35, -56.45, -17.96, -16.74, 5.9, 6.1, C.concreteLight);
-
-  // Iconic North "ARENA ENTRANCE" portal bridge beam set slightly back so 6 sunlit steps show below
-  // and upper steps climb clearly behind/above it (matches wiki_dsc03932.jpg)
-  // Its underside leaves 1.9 m over the highest step below it.
-  span(-69.2, -66.8, -30.3, -16.7, 4.30, 6.05, C.concrete);
-  span(-69.28, -66.72, -30.36, -16.64, 6.05, 6.24, C.concreteLight);
-  span(-69.15, -66.85, -29.1, -17.9, 4.20, 4.31, C.concreteDark);
-  span(-69.26, -69.20, -28.0, -19.2, 4.55, 5.15, C.signBlue);
-  span(-69.25, -69.20, -28.2, -19.0, 4.42, 4.50, C.concreteDark);
-
-  // Sleek tall North Beacon Pylon Tower on the south side of the North staircase
-  beaconPylon(-68.0, -16.9, 2.35, 10.1);
-
-  // Quarter-circle curved rotunda terrace wall (exact OSM arc v20..v25)
+  // Curved quarter-circle NW rotunda terrace (exact OSM arc fpUV[20..25], top at yNDeck = 4.54 m)
   const rotundaPts = [fpUV[25], fpUV[24], fpUV[23], fpUV[22], fpUV[21], fpUV[20]];
-  prismUV(rotundaPts, -0.8, 3.1, C.terracotta);
-  prismUV(rotundaPts, 3.1, 4.95, C.concrete);
-  for (let i = 0; i < rotundaPts.length - 1; i++) {
+  prismUV(rotundaPts, yFloorSink, yL(2.65), C.terracotta);
+  prismUV(rotundaPts, yL(2.65), yNDeck - 0.04, C.concrete);
+  prismUV(rotundaPts, yNDeck - 0.04, yNDeck, C.deckPale);
+  // Curved concrete parapet wall along the outer arc v20..v24 (leaving v25->v24 open to the North stair landing!)
+  for (let i = 1; i < rotundaPts.length - 1; i++) {
     const a = rotundaPts[i], b = rotundaPts[i + 1];
     const du = b[0] - a[0], dv = b[1] - a[1], L = Math.hypot(du, dv);
     if (L < 0.2) continue;
     const ang = -Math.atan2(dv, du);
-    const wall = new THREE.BoxGeometry(L + 0.16, 1.05, 0.72);
+    const wall = new THREE.BoxGeometry(L + 0.14, 1.08, 0.65);
     wall.rotateY(ang);
-    wall.translate((a[0] + b[0]) / 2, 5.45, (a[1] + b[1]) / 2);
+    wall.translate((a[0] + b[0]) / 2, yNDeck + 0.54, (a[1] + b[1]) / 2);
     push(wall, C.concrete);
-    const cap = new THREE.BoxGeometry(L + 0.22, 0.16, 0.84);
+    const cap = new THREE.BoxGeometry(L + 0.20, 0.16, 0.76);
     cap.rotateY(ang);
-    cap.translate((a[0] + b[0]) / 2, 6.02, (a[1] + b[1]) / 2);
+    cap.translate((a[0] + b[0]) / 2, yNDeck + 1.14, (a[1] + b[1]) / 2);
     push(cap, C.concreteLight);
   }
-  prismUV(rotundaPts, 4.92, 5.04, C.paving);
 
-  // Mid-level North elevated terrace & second stair flight up to main concourse (y = 5.0 -> 7.6)
-  span(-56.6, -42.5, -30.2, -16.8, -0.8, 3.2, C.terracotta);
-  span(-56.6, -42.5, -30.2, -16.8, 3.2, 5.0, C.concrete);
-  span(-56.5, -42.5, -29.2, -17.0, 4.98, 5.12, C.paving);
-  span(-56.6, -42.5, -30.2, -29.2, 5.0, 6.3, C.concrete);
-  span(-56.65, -42.45, -30.26, -29.14, 6.3, 6.5, C.concreteLight);
-  grandStairs(-42.5, -32.0, -29.1, -17.5, 5.0, 7.6, 9, 3);
-  span(-42.5, -24.5, -30.2, -29.1, -0.8, 3.2, C.terracotta);
-  span(-42.5, -24.5, -30.2, -29.1, 3.2, 8.7, C.concrete);
-  span(-42.55, -24.5, -30.26, -29.04, 8.7, 8.92, C.concreteLight);
-  span(-32.0, -23.8, -29.2, -16.8, -0.8, 7.5, C.concrete);
-  span(-32.0, -24.0, -29.1, -16.8, 7.5, 7.64, C.paving);
-  span(-42.5, -32.0, -17.5, -16.8, -0.8, 8.7, C.concrete); // south side wall, like the north one: no open slot beside the steps
-  span(-42.55, -32.0, -17.54, -16.76, 8.7, 8.92, C.concreteLight);
+  // NORTH GRAND STAIRCASE (exact OSM notch: u in [-73.0, -62.5], v in [-16.6, -8.0], yBaseN -> yNDeck)
+  grandStairs(-73.0, -62.5, -16.6, -8.0, yBaseN, yNDeck, 18, 3);
+  // North stair south cheek wall with diagonal ramp cutout (seen in event-center-plaza.jpg & Las_esculturas.jpg)
+  profileV([
+    [-72.4, yFloorSink],
+    [-62.5, yFloorSink],
+    [-62.5, yNDeck + 1.08],
+    [-72.4, yL(1.15)],
+  ], -8.0, -7.35, C.concrete);
+  barUY(-7.68, 0.74, -72.4, yL(1.18), -62.5, yNDeck + 1.12, 0.16, C.concreteLight);
+  // Subtle diagonal dark handrail visible inside south cheek cutout (Las_esculturas.jpg)
+  barUY(-7.68, 0.08, -71.2, yL(1.95), -63.0, yNDeck + 0.75, 0.08, C.terracotta);
+
+  // North "ARENA ENTRANCE" Portal Bridge Beam (u in [-73.3, -71.5], v in [-17.0, -7.2], y = 3.30..4.66 m)
+  span(-73.3, -71.5, -17.0, -7.2, yL(3.30), yL(4.60), C.concrete);
+  span(-73.36, -71.44, -17.06, -7.14, yL(4.60), yL(4.74), C.concreteLight);
+  span(-73.26, -71.54, -16.6, -8.0, yL(3.22), yL(3.31), C.concreteDark);
+  // Crisp sky-blue 3D "ARENA ENTRANCE" lettering on west face (matches ground-arena-entrance.jpg!)
+  westText('ARENA ENTRANCE', -73.31, -12.3, yL(3.96), 0.70, 8.2, C.signBlue);
+
+  // Tall North Beacon Pylon on south side of North staircase (matches ground-arena-entrance.jpg & LiDAR 8.5 m)
+  beaconPylon(-72.4, -7.3, 2.05, yL(8.50));
+
+  // UPPER NORTH STAIRCASE (u in [-39.5, -33.8], v in [-29.2, -17.4], climbing yNDeck 4.54 m -> yUDeck 6.66 m)
+  grandStairs(-39.5, -33.8, -29.2, -17.4, yNDeck, yUDeck, 10, 3, C.deckPale, '#cecbc3');
+  // Stepped north cheek & parapet along Upper North Stair (LiDAR ~7.7-7.8 m at v=-30, u=-40..-33)
+  span(-40.2, -33.2, -30.2, -29.2, yFloorSink, yL(2.65), C.terracotta);
+  span(-40.2, -33.2, -30.2, -29.2, yL(2.65), yL(7.72), C.concrete);
+  span(-40.26, -33.14, -30.26, -29.14, yL(7.72), yL(7.88), C.capDark);
 
   // =========================================================================
-  // 2. CENTRAL "SPORT CLUB" PAVILION & ICONIC GEOMETRIC TILE MEDALLION TOWER
-  //    (u in [-48.0, -24.0], v in [-16.8, +16.3])
+  // 2. CENTRAL RAISED SPINE, MEDALLION TOWER & SPORT CLUB PAVILION
+  //    (Spine: u=-41.4..-34.2, v=-16.8..+16.3, roof 9.05 m;
+  //     Medallion Tower: u=-48.0..-41.4, v=-4.2..+2.4, top 10.1 m;
+  //     Sport Club: u=-48.0..-41.4, v=+2.4..+16.3, tile roof 5.0 -> 7.85 m)
   // =========================================================================
-  // Connecting lower concrete wing & entry canopy behind rotunda (u in [-53.3, -41.3], v in [-16.8, -10.5])
-  span(-53.3, -41.3, -16.8, -10.5, -0.8, 3.2, C.terracotta);
-  span(-53.3, -41.3, -16.8, -10.5, 3.2, 6.0, C.concrete);
-  span(-53.35, -41.25, -16.85, -10.45, 6.0, 6.22, C.concreteLight);
-  // Wide cantilevered concrete entry canopy fascia linking rotunda to medallion tower (seen in wiki_sjsu_ec.jpg)
-  span(-48.8, -41.2, -15.2, -10.8, 3.3, 5.8, C.concrete);
-  span(-48.85, -41.2, -15.25, -10.8, 5.8, 6.02, C.concreteLight);
-
-  // Protruding Square Medallion Mechanical / Entry Tower (u in [-48.0, -40.2], v in [-11.4, -2.4])
-  span(-48.0, -40.2, -11.4, -2.4, -0.8, 1.2, C.terracottaDark);
-  span(-48.0, -40.2, -11.4, -2.4, 1.2, 10.6, C.concrete);
-  span(-48.12, -40.08, -11.52, -2.28, 10.6, 10.88, C.concreteLight);
-  for (const ry of [3.8, 7.2]) {
-    span(-48.04, -40.16, -11.44, -2.36, ry - 0.08, ry + 0.08, C.concreteDark);
-  }
-  // Recessed dark horizontal louver bank on South (+V) side of medallion tower
-  span(-46.8, -41.6, -2.42, -2.30, 4.6, 8.8, C.metalDark);
-  for (let ly = 4.9; ly <= 8.5; ly += 0.45) {
-    span(-46.85, -41.55, -2.36, -2.24, ly - 0.06, ly + 0.06, C.concreteLight);
-  }
-  // Ground-level recessed Sport Club glass entry doors beside medallion tower
-  span(-48.06, -47.92, -10.4, -4.0, 0.1, 3.1, C.glass, 1.0);
-  span(-48.10, -47.94, -10.5, -3.9, 3.1, 3.35, C.mullion);
-  for (const mv of [-8.8, -7.2, -5.6]) {
-    span(-48.10, -47.94, mv - 0.08, mv + 0.08, 0.1, 3.1, C.mullion);
-  }
-
-  // ICONIC CIRCULAR GEOMETRIC TILE MEDALLION (refined to match wiki_sjsu_ec.jpg:
-  // thin terracotta outer border + beige concrete spandrel corners + circular terracotta ring + cream & green diamonds)
+  // Central Raised Spine (runs parallel to arena front; separates west plaza from upper concourse)
+  span(-41.4, -34.2, -16.8, 16.3, yFloorSink, yL(2.65), C.terracotta);
+  span(-41.4, -34.2, -16.8, 16.3, yL(2.65), yL(9.05), C.concrete);
+  span(-41.4, -34.2, -16.8, 16.3, yL(9.05), yL(9.12), C.deckDark);
+  // Crisp perimeter parapet around spine flat roof (matches event-center-plaza.jpg)
+  span(-41.48, -34.12, -16.88, -16.35, yL(9.05), yL(9.42), C.concreteLight);
+  span(-41.48, -34.12, 15.85, 16.38, yL(9.05), yL(9.42), C.concreteLight);
+  span(-41.48, -40.95, -16.88, 16.38, yL(9.05), yL(9.42), C.concreteLight);
+  span(-34.65, -34.12, -16.88, 16.38, yL(9.05), yL(9.42), C.concreteLight);
+  // Dark circular porthole vent on south end wall of central spine (seen in event-center-plaza.jpg)
   {
-    const mu = -48.02, mv = -6.9, my = 7.3;
-    const hs = 2.52;
-    // Thin square terracotta border frame (4 perimeter strips enclosing beige spandrels)
-    span(mu - 0.07, mu + 0.02, mv - hs, mv + hs, my + hs - 0.24, my + hs, C.medRed);
-    span(mu - 0.07, mu + 0.02, mv - hs, mv + hs, my - hs, my - hs + 0.24, C.medRed);
-    span(mu - 0.07, mu + 0.02, mv - hs, mv - hs + 0.24, my - hs, my + hs, C.medRed);
-    span(mu - 0.07, mu + 0.02, mv + hs - 0.24, mv + hs, my - hs, my + hs, C.medRed);
-    // Warm cream-beige inner backing square
-    span(mu - 0.04, mu + 0.02, mv - hs + 0.22, mv + hs - 0.22, my - hs + 0.22, my + hs - 0.22, C.concreteLight);
-    // Circular terracotta outer ring (16-sided disc facing -U)
-    const ring = new THREE.CylinderGeometry(2.26, 2.26, 0.08, 16);
+    const vent = new THREE.CylinderGeometry(0.65, 0.65, 0.14, 12);
+    vent.rotateX(Math.PI / 2);
+    vent.translate(-37.8, yL(7.85), 16.34);
+    push(vent, C.metalDark);
+  }
+
+  // Diagonal recessed ground-level entry wing between NW rotunda & Medallion Tower (OSM v17->v18->v19)
+  const entryWingUV = [
+    [-41.38, -16.83],
+    [-41.39, -10.55],
+    [-47.98, -4.00],
+    [-41.38, -4.00],
+  ];
+  prismUV(entryWingUV, yFloorSink, yL(3.30), C.terracotta);
+  prismUV(entryWingUV, yL(3.30), yL(5.20), C.concrete);
+  prismUV(entryWingUV, yL(5.20), yL(5.38), C.concreteLight);
+  // Horizontal concrete fascia reveal & ground-level entry doors along the recessed north-center forecourt
+  span(-41.48, -41.34, -16.4, -10.8, yL(0.10), yL(2.85), C.glass, 0.9);
+  for (const mv of [-15.2, -13.6, -12.0]) {
+    span(-41.52, -41.38, mv - 0.06, mv + 0.06, yL(0.10), yL(2.85), C.mullion);
+  }
+  span(-41.54, -41.36, -16.6, -10.6, yL(2.85), yL(3.15), C.mullion);
+  // Recessed glass doors along diagonal v18 -> v17 entry bay (seen behind skateboarder in SJSU_Event_Center.jpg)
+  {
+    const du = -47.98 - (-41.39), dv = -4.00 - (-10.55), L = Math.hypot(du, dv);
+    const ang = -Math.atan2(dv, du);
+    const door = new THREE.BoxGeometry(L * 0.72, 2.75, 0.14);
+    door.rotateY(ang);
+    door.translate((-41.39 - 47.98) / 2, yL(1.50), (-10.55 - 4.00) / 2);
+    push(door, C.glass, 0.9);
+  }
+  // Horizontal concrete banding across central spine west face (visible in SJSU_Event_Center.jpg)
+  for (const ry of [yL(5.25), yL(7.35)]) {
+    span(-41.46, -41.36, -16.8, -4.0, ry - 0.06, ry + 0.06, C.concreteDark);
+  }
+
+  // Protruding Square Medallion Mechanical / Entry Tower (u in [-48.0, -41.4], v in [-4.2, +2.4], top 10.1 m)
+  span(-48.0, -41.4, -4.2, 2.4, yFloorSink, yL(1.10), C.terracottaDark);
+  span(-48.0, -41.4, -4.2, 2.4, yL(1.10), yL(10.05), C.concrete);
+  span(-48.10, -41.32, -4.30, 2.50, yL(10.05), yL(10.32), C.concreteLight);
+  span(-47.8, -41.6, -4.0, 2.2, yL(10.06), yL(10.16), C.deckDark);
+  for (const ry of [yL(3.85), yL(6.95)]) {
+    span(-48.04, -41.36, -4.24, 2.44, ry - 0.06, ry + 0.06, C.concreteDark);
+  }
+  // Recessed dark horizontal louver bank on South (+V) face of Medallion Tower (matches SJSU_Event_Center.jpg)
+  span(-47.2, -42.2, 2.34, 2.45, yL(5.6), yL(9.3), C.metalDark);
+  for (let ly = yL(5.95); ly <= yL(9.05); ly += 0.42) {
+    span(-47.24, -42.16, 2.40, 2.50, ly - 0.05, ly + 0.05, C.concreteLight);
+  }
+  // Ground-level recessed glass entry doors below medallion tower
+  span(-48.06, -47.92, -3.4, 1.6, yL(0.10), yL(2.95), C.glass, 0.9);
+  span(-48.10, -47.94, -3.5, 1.7, yL(2.95), yL(3.16), C.mullion);
+  for (const mv of [-1.75, -0.10]) {
+    span(-48.10, -47.94, mv - 0.06, mv + 0.06, yL(0.10), yL(2.95), C.mullion);
+  }
+
+  // ICONIC CIRCULAR GEOMETRIC TILE MEDALLION on West face of Medallion Tower (u = -48.02, v = -0.9, y = 7.4 m)
+  {
+    const mu = -48.02, mv = -0.9, my = yL(7.40);
+    const hs = 2.38;
+    // Thin square terracotta outer border frame enclosing beige spandrel corners
+    span(mu - 0.07, mu + 0.02, mv - hs, mv + hs, my + hs - 0.22, my + hs, C.medRed);
+    span(mu - 0.07, mu + 0.02, mv - hs, mv + hs, my - hs, my - hs + 0.22, C.medRed);
+    span(mu - 0.07, mu + 0.02, mv - hs, mv - hs + 0.22, my - hs, my + hs, C.medRed);
+    span(mu - 0.07, mu + 0.02, mv + hs - 0.22, mv + hs, my - hs, my + hs, C.medRed);
+    span(mu - 0.04, mu + 0.02, mv - hs + 0.20, mv + hs - 0.20, my - hs + 0.20, my + hs - 0.20, C.concreteLight);
+    // Circular terracotta outer ring
+    const ring = new THREE.CylinderGeometry(2.12, 2.12, 0.08, 16);
     ring.rotateZ(Math.PI / 2);
     ring.translate(mu - 0.09, my, mv);
     push(ring, C.medRed);
     // Circular cream inner disk
-    const disk = new THREE.CylinderGeometry(1.78, 1.78, 0.08, 16);
+    const disk = new THREE.CylinderGeometry(1.66, 1.66, 0.08, 16);
     disk.rotateZ(Math.PI / 2);
     disk.translate(mu - 0.13, my, mv);
     push(disk, C.medCream);
     // Rotated 45° terracotta outer diamond
-    const d1 = new THREE.BoxGeometry(0.08, 2.34, 2.34);
+    const d1 = new THREE.BoxGeometry(0.08, 2.18, 2.18);
     d1.rotateX(Math.PI / 4);
     d1.translate(mu - 0.17, my, mv);
     push(d1, C.medRed);
     // Rotated 45° cream middle diamond
-    const d2 = new THREE.BoxGeometry(0.08, 1.64, 1.64);
+    const d2 = new THREE.BoxGeometry(0.08, 1.52, 1.52);
     d2.rotateX(Math.PI / 4);
     d2.translate(mu - 0.21, my, mv);
     push(d2, C.medCream);
     // Rotated 45° deep teal-green center diamond
-    const d3 = new THREE.BoxGeometry(0.08, 0.90, 0.90);
+    const d3 = new THREE.BoxGeometry(0.08, 0.84, 0.84);
     d3.rotateX(Math.PI / 4);
     d3.translate(mu - 0.25, my, mv);
     push(d3, C.medGreen);
   }
 
-  // Lower 1-story "SPORT CLUB" Pavilion (u in [-48.0, -35.5], v in [-2.4, +16.3])
-  span(-48.0, -35.5, -2.4, 16.3, -0.8, 4.05, C.terracotta);
-  span(-48.12, -35.5, -2.45, 16.35, 4.05, 5.25, C.concrete);
-  span(-48.18, -48.12, 1.0, 12.2, 4.35, 4.92, C.signBlue);
-  for (let i = 0; i < 5; i++) {
-    const bv0 = -1.2 + i * 3.35, bv1 = bv0 + 2.75;
-    span(-48.06, -47.92, bv0, bv1, 0.65, 3.65, C.glass, 1.0);
-    span(-48.10, -47.96, bv0 - 0.07, bv1 + 0.07, 3.55, 3.70, C.mullion);
-    span(-48.10, -47.96, bv0 - 0.07, bv1 + 0.07, 0.55, 0.70, C.mullion);
-    span(-48.10, -47.96, bv0, bv1, 2.35, 2.46, C.mullion);
+  // Lower 1-story "SPORT CLUB" Pavilion (u in [-48.0, -41.4], v in [+2.4, +16.3])
+  span(-48.0, -41.4, 2.4, 16.3, yFloorSink, yL(3.95), C.terracotta);
+  span(-48.10, -41.4, 2.38, 16.35, yL(3.95), yL(5.05), C.concrete);
+  // Crisp sky-blue 3D "SPORT CLUB" lettering on fascia (matches ground-arena-entrance.jpg & SJSU_Event_Center.jpg!)
+  westText('SPORT CLUB', -48.11, 8.6, yL(4.52), 0.56, 8.0, C.signBlue);
+  // White-mullioned storefront glazing bays along Sport Club west facade
+  for (let i = 0; i < 4; i++) {
+    const bv0 = 3.1 + i * 3.18, bv1 = bv0 + 2.60;
+    span(-48.06, -47.92, bv0, bv1, yL(0.65), yL(3.55), C.glass, 0.9);
+    span(-48.10, -47.96, bv0 - 0.06, bv1 + 0.06, yL(3.46), yL(3.60), C.mullion);
+    span(-48.10, -47.96, bv0 - 0.06, bv1 + 0.06, yL(0.56), yL(0.70), C.mullion);
+    span(-48.10, -47.96, bv0, bv1, yL(2.28), yL(2.38), C.mullion);
     for (let k = 0; k <= 3; k++) {
       const mv = bv0 + (k / 3) * (bv1 - bv0);
-      span(-48.10, -47.96, mv - 0.05, mv + 0.05, 0.65, 3.65, C.mullion);
+      span(-48.10, -47.96, mv - 0.045, mv + 0.045, yL(0.65), yL(3.55), C.mullion);
     }
   }
-  // Sloped Spanish terracotta clay-tile shed roof over Sport Club wing
+  // Sloped Spanish terracotta clay-tile shed roof over Sport Club wing (rising cleanly into Central Spine)
   profileV([
-    [-48.4, 5.15],
-    [-35.5, 5.15],
-    [-35.5, 7.65],
-    [-48.4, 5.38],
-  ], -2.5, 16.4, C.tileRoof);
-  walk.ramp(-48.4, -35.5, -2.5, 16.4, 5.38, 7.65);
-  for (let rv = -1.6; rv <= 15.6; rv += 1.9) {
-    barUY(rv, 0.22, -48.35, 5.42, -35.55, 7.68, 0.14, C.tileRidge);
+    [-48.35, yL(4.98)],
+    [-41.35, yL(4.98)],
+    [-41.35, yL(7.85)],
+    [-48.35, yL(5.20)],
+  ], 2.38, 16.38, C.tileRoof);
+  for (let rv = 3.1; rv <= 15.8; rv += 1.65) {
+    barUY(rv, 0.18, -48.32, yL(5.24), -41.40, yL(7.88), 0.12, C.tileRidge);
   }
 
-  // Elevated West Concourse Terrace behind Sport Club (u in [-36.0, -24.0])
-  span(-36.0, -24.0, -16.8, 16.3, -0.8, 7.5, C.concrete);
-  span(-36.0, -24.0, -16.8, 16.3, 7.5, 7.64, C.paving);
-  // Railings where the upper deck ends in the air: over the Sport Club roof and beside the chamfered arena corners.
-  deckRail(-35.9, -16.76, 16.2);
-  deckRail(-24.1, -29.0, -21.4);
-  deckRail(-24.1, 18.1, 25.8);
-  walk.wall(-41.3, -36.0, -16.8, -2.4, -0.8, 8.7);                                     // closed shaft behind the medallion tower
-  walk.prism([[-24, 18.2], [-15.7, 26], [-24, 26]], -0.8, 7.5);                         // closed shaft behind the box-office stairs
-
-  // Cylindrical concrete bollard planters along the forecourt edge
-  for (const [bu, bv] of [[-52.0, -11.5], [-49.5, -5.5], [-49.2, 2.5], [-49.2, 10.5]]) {
-    const bol = new THREE.CylinderGeometry(0.74, 0.77, 1.05, 10);
-    bol.translate(bu, 0.45, bv);
+  // Cylindrical concrete bollard planters in front of the curved rotunda & north-center forecourt
+  // (matches SJSU_Event_Center.jpg & ground-arena-entrance.jpg)
+  for (const [bu, bv] of [[-54.5, -6.2], [-51.0, -3.5], [-49.8, 3.8], [-49.8, 8.4]]) {
+    const by = sampleRel(bu, bv);
+    const bol = new THREE.CylinderGeometry(0.76, 0.78, 1.05, 10);
+    bol.translate(bu, by + 0.48, bv);
     push(bol, C.concrete);
-    const rim = new THREE.CylinderGeometry(0.78, 0.78, 0.12, 10);
-    rim.translate(bu, 1.02, bv);
+    const rim = new THREE.CylinderGeometry(0.80, 0.80, 0.10, 10);
+    rim.translate(bu, by + 1.02, bv);
     push(rim, C.concreteLight);
   }
 
   // =========================================================================
-  // 3. SOUTH GRAND STAIRCASE, BEACON PYLON, BOX OFFICE & SOUTH PROMENADE
-  //    (u in [-73.3, -24.0], v in [+16.3, +33.3])
+  // 3. SOUTH GRAND STAIRCASE, BEACON PYLON, SW BOX OFFICE & WIDE SOUTH TERRACE
+  //    (South stair in OSM notch u=-73.0..-59.5, v=+16.8..+25.6, yBaseS -> yUDeck 6.66 m;
+  //     Wide South Terrace & Box Office roof deck at yUDeck 6.66 m)
   // =========================================================================
-  // Lower South grand terracotta staircase: sunlit lower steps pass beneath portal bridge beam
-  grandStairs(-60.1, -45.0, 16.7, 25.4, 0.05, 5.0, 15, 3);
-  span(-45.0, -41.5, 16.4, 25.8, -0.8, 5.0, C.concrete);
-  span(-45.0, -41.5, 16.7, 25.4, 4.98, 5.12, C.paving);
-  grandStairs(-41.5, -31.5, 16.7, 25.4, 5.0, 7.6, 9, 3);
-  span(-31.5, -23.8, 16.3, 26.0, -0.8, 7.5, C.concrete);
-  span(-31.5, -24.0, 16.3, 25.8, 7.5, 7.64, C.paving);
+  // Monumental single-flight South grand staircase (matches SJSU_Event_Center.jpg & LiDAR u=-73..-59.5)
+  grandStairs(-73.0, -59.5, 16.8, 25.6, yBaseS, yUDeck, 24, 3);
 
-  // Cheek walls flanking the South grand staircase
-  span(-60.2, -31.5, 16.2, 16.8, -0.8, 3.5, C.terracotta);
-  span(-60.2, -31.5, 16.2, 16.8, 3.5, 5.9, C.concrete);
-  span(-60.2, -31.5, 25.3, 26.0, -0.8, 3.5, C.terracotta);
-  span(-60.2, -31.5, 25.3, 26.0, 3.5, 6.3, C.concrete);
+  // South "ARENA ENTRANCE" Portal Bridge Beam (u in [-73.3, -71.5], v in [+16.2, +26.1], y = 3.30..4.68 m)
+  span(-73.3, -71.5, 16.2, 26.1, yL(3.30), yL(4.62), C.concrete);
+  span(-73.36, -71.44, 16.14, 26.16, yL(4.62), yL(4.76), C.concreteLight);
+  span(-73.26, -71.54, 16.8, 25.6, yL(3.22), yL(3.31), C.concreteDark);
+  // Crisp sky-blue 3D "ARENA ENTRANCE" lettering on west face (matches SJSU_Event_Center.jpg!)
+  westText('ARENA ENTRANCE', -73.31, 21.2, yL(3.97), 0.70, 8.2, C.signBlue);
 
-  // Iconic South "ARENA ENTRANCE" portal bridge beam (set back 2.2 m from bottom step so sunlit treads show below)
-  span(-58.2, -55.8, 16.1, 26.2, 3.70, 6.05, C.concrete);
-  span(-58.28, -55.72, 16.04, 26.26, 6.05, 6.24, C.concreteLight);
-  span(-58.15, -55.85, 16.8, 25.4, 3.60, 3.71, C.concreteDark);
-  span(-58.26, -58.20, 17.5, 24.8, 4.55, 5.15, C.signBlue);
-  span(-58.25, -58.20, 17.3, 25.0, 4.42, 4.50, C.concreteDark);
+  // Tall South Beacon Pylon on north side of South staircase (matches SJSU_Event_Center.jpg)
+  beaconPylon(-72.4, 16.4, 2.05, yL(8.50));
 
-  // Sleek tall South Beacon Pylon Tower on the north cheek of the South staircase
-  beaconPylon(-57.0, 16.5, 2.35, 10.2);
-
-  // SW Box Office / Ticket Booth Pavilion (u in [-73.3, -60.2], v in [+25.9, +33.3])
-  span(-73.3, -60.2, 25.9, 33.3, -0.8, 1.2, C.terracotta);
-  span(-73.3, -60.2, 25.9, 33.3, 1.2, 5.8, C.concrete);
-  span(-73.38, -60.12, 25.82, 33.38, 5.8, 6.06, C.concreteLight);
-  span(-73.2, -60.3, 26.0, 33.2, 5.75, 5.88, C.roofMembrane);
-  // Recessed glowing box-office ticket windows on West (-U) face + counter sill
-  span(-73.36, -73.22, 27.0, 32.2, 1.25, 3.35, C.glass, 1.0);
-  span(-73.55, -73.26, 26.9, 32.3, 1.08, 1.26, C.metalDark);
-  for (let tv = 27.0; tv <= 32.21; tv += 1.3) {
-    span(-73.38, -73.24, tv - 0.06, tv + 0.06, 1.25, 3.35, C.metalDark);
-  }
-  // Sloped cream-tan corrugated canopy awning projecting west over ticket windows
+  // Pierced open concrete frame beam running from South Beacon Pylon to South Terrace along v = +16.2..+16.8
+  // (clearly visible in SJSU_Event_Center.jpg & event-center-plaza.jpg!)
   profileV([
-    [-75.1, 3.45],
-    [-73.28, 3.45],
-    [-73.28, 4.35],
-    [-75.1, 3.65],
-  ], 26.5, 32.7, C.awning);
-  for (let av = 27.0; av <= 32.2; av += 0.85) {
-    barUY(av, 0.14, -75.05, 3.68, -73.30, 4.36, 0.07, C.awningStripe);
+    [-71.5, yFloorSink],
+    [-59.5, yFloorSink],
+    [-59.5, yUDeck + 0.15],
+    [-71.5, yL(1.20)],
+  ], 16.2, 16.8, C.concrete);
+  // Top horizontal frame lintel at yL(7.80) + 3 vertical piers framing 2 open rectangular portals
+  span(-71.5, -59.5, 16.16, 16.84, yL(7.25), yL(7.82), C.concrete);
+  span(-71.55, -59.45, 16.12, 16.88, yL(7.82), yL(7.96), C.concreteLight);
+  for (const pu of [-68.0, -64.0, -60.2]) {
+    span(pu - 0.45, pu + 0.45, 16.2, 16.8, yL(2.8), yL(7.25), C.concrete);
   }
-  // Digital Marquee Sign Board on NW upper corner of Box Office facing 7th St Plaza
-  span(-73.44, -73.24, 26.1, 29.8, 4.55, 5.65, C.metalDark);
-  span(-73.48, -73.42, 26.25, 29.65, 4.70, 5.50, C.spartanBlue, 0.8);
-  span(-73.50, -73.47, 26.4, 29.5, 5.28, 5.42, C.spartanGold, 0.8);
 
-  // South Elevated Concourse Promenade along Paseo de San Carlos (u in [-60.2, -10.5], v in [+25.9, +33.3])
-  span(-60.2, -10.5, 25.9, 33.3, -0.8, 3.2, C.terracotta);
-  span(-60.2, -10.5, 25.9, 33.3, 3.2, 5.8, C.concrete);
-  span(-60.1, -10.6, 26.1, 32.5, 5.75, 5.90, C.paving);
-  // Pierced upper concrete parapet along South promenade edge (v = 32.5..33.3, y = 5.8..8.0)
-  span(-60.2, -10.5, 32.5, 33.3, 5.8, 6.35, C.concrete);
-  span(-60.2, -10.5, 32.5, 33.3, 7.55, 8.05, C.concrete);
-  span(-60.26, -10.44, 32.44, 33.36, 8.05, 8.26, C.concreteLight);
-  for (let pu = -60.2; pu <= -10.5; pu += 5.5) {
-    span(pu, Math.min(pu + 1.35, -10.5), 32.5, 33.3, 6.35, 7.55, C.concrete);
+  // SW Box Office Pavilion (u in [-73.3, -59.5], v in [+25.6, +33.3]) with walkable upper deck roof at yUDeck!
+  span(-73.3, -59.5, 25.6, 33.3, yFloorSink, yL(1.35), C.terracotta);
+  span(-73.3, -59.5, 25.6, 33.3, yL(1.35), yUDeck - 0.04, C.concrete);
+  span(-72.8, -59.5, 26.1, 32.6, yUDeck - 0.04, yUDeck, C.deckPale);
+  // Parapet along west & north (stair) edges of Box Office upper deck (pierced openings on stair side per SJSU_Event_Center.jpg)
+  span(-73.3, -72.7, 25.6, 33.3, yUDeck, yL(7.78), C.concrete);
+  span(-73.36, -72.64, 25.54, 33.36, yL(7.78), yL(7.94), C.capDark);
+  span(-72.8, -59.5, 25.6, 26.2, yUDeck, yL(7.05), C.concrete);
+  span(-72.8, -59.5, 25.6, 26.2, yL(7.55), yL(7.82), C.concrete);
+  span(-72.8, -59.5, 25.56, 26.24, yL(7.82), yL(7.94), C.concreteLight);
+  for (const pu of [-70.0, -66.0, -62.0]) {
+    span(pu - 0.50, pu + 0.50, 25.6, 26.2, yL(7.05), yL(7.55), C.concrete);
   }
-  // Inner parapet along the South staircase side (v = 25.9..26.5) with matching piers
-  span(-60.2, -26.0, 25.9, 26.5, 5.8, 6.55, C.concrete);
-  span(-60.2, -26.0, 25.9, 26.5, 7.55, 7.95, C.concrete);
-  for (let pu = -60.2; pu <= -26.0; pu += 5.5) {
-    span(pu, Math.min(pu + 1.2, -26.0), 25.9, 26.5, 6.55, 7.55, C.concrete);
+  // Recessed glowing box-office ticket windows on West (-U) face + counter sill + white-striped canopy awning
+  span(-73.36, -73.22, 26.9, 32.1, yL(1.35), yL(3.35), C.glass, 0.95);
+  span(-73.54, -73.26, 26.8, 32.2, yL(1.18), yL(1.36), C.metalDark);
+  for (let tv = 26.9; tv <= 32.11; tv += 1.3) {
+    span(-73.38, -73.24, tv - 0.06, tv + 0.06, yL(1.35), yL(3.35), C.metalDark);
   }
-  // Ground-level Paseo facade pilasters & recessed exit bays along SW promenade (v = +33.3)
-  for (let su = -56.0; su <= -16.0; su += 8.0) {
-    span(su - 0.45, su + 0.45, 33.24, 33.44, -0.8, 8.05, C.concreteLight);
-    span(su + 1.4, su + 6.4, 33.22, 33.36, 0.2, 3.0, C.glass, 0.65);
-    span(su + 1.3, su + 6.5, 33.24, 33.40, 3.0, 3.22, C.concreteDark);
+  profileV([
+    [-75.1, yL(3.45)],
+    [-73.28, yL(3.45)],
+    [-73.28, yL(4.30)],
+    [-75.1, yL(3.65)],
+  ], 26.4, 32.6, C.awning);
+  for (let av = 26.9; av <= 32.1; av += 0.85) {
+    barUY(av, 0.12, -75.05, yL(3.68), -73.30, yL(4.31), 0.06, C.awningStripe);
+  }
+  // Digital Marquee Sign Board on SW Box Office corner (seen in event-center-plaza.jpg)
+  span(-73.42, -73.24, 29.0, 32.9, yL(4.65), yL(5.75), C.metalDark);
+  span(-73.46, -73.40, 29.15, 32.75, yL(4.80), yL(5.60), C.spartanBlue, 0.7);
+  span(-73.48, -73.45, 29.30, 32.60, yL(5.38), yL(5.52), C.spartanGold, 0.7);
+  // Matching digital sign band on South face of Box Office corner (visible in event-center-plaza.jpg)
+  span(-72.8, -68.2, 33.24, 33.42, yL(4.65), yL(5.75), C.metalDark);
+  span(-72.65, -68.35, 33.40, 33.46, yL(4.80), yL(5.60), C.tileRoof, 0.45);
+
+  // WIDE SOUTH TERRACE + MAIN UPPER CONCOURSE PROMENADE (all at yUDeck = 6.66 m!)
+  // Wide South Terrace solid base (u in [-59.5, -15.0], v in [+16.2, +33.3])
+  span(-59.5, -15.0, 16.2, 33.3, yFloorSink, yL(2.65), C.terracotta);
+  span(-59.5, -15.0, 16.2, 33.3, yL(2.65), yUDeck - 0.04, C.concrete);
+  span(-59.5, -15.2, 16.3, 32.6, yUDeck - 0.04, yUDeck, C.deckPale);
+
+  // Continuous Upper Concourse Corridor behind Central Spine & in front of Arena (u in [-34.2, -27.5], v in [-30.2, +16.4])
+  span(-34.2, -27.5, -30.2, 16.4, yFloorSink, yL(2.65), C.terracotta);
+  span(-34.2, -27.5, -30.2, 16.4, yL(2.65), yUDeck - 0.04, C.concrete);
+  span(-34.2, -27.8, -29.5, 16.4, yUDeck - 0.04, yUDeck, C.deckPale);
+  // North concourse outer parapet along v = -30.2..-29.5 (u = -33.2..-15.0)
+  span(-33.2, -15.0, -30.2, -29.5, yUDeck, yL(7.72), C.concrete);
+  span(-33.2, -15.0, -30.26, -29.44, yL(7.72), yL(7.88), C.concreteLight);
+  // Triangular North concourse apron outside NW chamfer (u=-28.3..-15.1, v=-30.2..-17.2)
+  const northApronUV = [[-28.3, -30.2], [-15.1, -30.2], [-28.3, -17.2]];
+  prismUV(northApronUV, yFloorSink, yL(2.65), C.terracotta);
+  prismUV(northApronUV, yL(2.65), yUDeck - 0.04, C.concrete);
+  prismUV(northApronUV, yUDeck - 0.04, yUDeck, C.deckPale);
+
+  // Pierced South Paseo Parapet (u in [-73.3, -15.0], v in [+32.5, +33.3], y = yUDeck..7.82 m)
+  // with square dark-capped piers spaced every ~6.5 m (matches event-center-plaza.jpg!)
+  span(-73.3, -15.0, 32.55, 33.3, yUDeck, yL(7.65), C.concrete);
+  span(-73.36, -15.0, 32.50, 33.36, yL(7.65), yL(7.80), C.concreteLight);
+  for (let pu = -66.5; pu <= -18.0; pu += 6.8) {
+    span(pu - 0.65, pu + 0.65, 32.25, 33.32, yUDeck, yL(7.92), C.concrete);
+    span(pu - 0.56, pu + 0.56, 32.32, 33.24, yL(7.92), yL(8.04), C.capDark);
+  }
+  // North edge parapet of South Terrace facing Sport Club (u in [-59.5, -41.4], v in [+16.2, +16.8])
+  span(-59.5, -41.4, 16.2, 16.8, yUDeck, yL(7.68), C.concrete);
+  span(-59.5, -41.4, 16.16, 16.84, yL(7.68), yL(7.82), C.concreteLight);
+  for (const pu of [-53.0, -47.0]) {
+    span(pu - 0.55, pu + 0.55, 16.12, 16.86, yUDeck, yL(7.90), C.concrete);
+    span(pu - 0.46, pu + 0.46, 16.18, 16.80, yL(7.90), yL(8.02), C.capDark);
+  }
+
+  // Row of 6 concrete seating cubes down the middle of the wide South Terrace (seen in event-center-plaza.jpg!)
+  const southCubesU = [-52.0, -45.0, -38.0, -31.0, -24.0, -17.5];
+  for (const cu of southCubesU) {
+    span(cu - 0.72, cu + 0.72, 25.4, 26.85, yUDeck, yUDeck + 0.58, C.concreteDark);
+    span(cu - 0.76, cu + 0.76, 25.36, 26.89, yUDeck + 0.58, yUDeck + 0.68, C.concreteLight);
+  }
+
+  // SE dark concrete stair/utility notch where South Terrace meets South Terracotta Wing (event-center-plaza.jpg)
+  span(-15.8, -11.5, 28.0, 32.6, yUDeck - 0.02, yUDeck + 0.16, C.capDark);
+  span(-15.5, -10.5, 32.5, 33.3, yFloorSink, yL(2.65), C.terracotta);
+  span(-15.5, -10.5, 32.5, 33.3, yL(2.65), yL(7.80), C.concrete);
+
+  // Ground-level Paseo de San Carlos facade rhythm along South Terrace wall (v = +33.3, u = -59..-15)
+  for (let su = -56.0; su <= -18.0; su += 9.5) {
+    span(su - 0.42, su + 0.42, 33.24, 33.42, yFloorSink, yL(7.65), C.concreteLight);
   }
 
   // =========================================================================
-  // 4. MAIN SUNKEN-BOWL ARENA PODIUM, CHAMFERED CONCOURSE & SIDE WINGS
-  //    (u in [-28.3, +77.9], v in [-37.0, +33.3], y in [-0.8, 11.4])
+  // 4. WEST TRAPEZOIDAL CONCOURSE CANOPY ROOF & ARENA ENTRY BAYS (u = -28.3..-15.0)
+  //    (Clean cool-grey flat roof at y = 11.65 m; recessed blue-grey arena entry portals
+  //     framed by angled concrete buttress piers — matches event-center-plaza.jpg & event-center-roof.jpg!)
   // =========================================================================
-  // Chamfered main arena lower concourse drum (matches w973338163 chamfered corners cleanly)
-  const arenaPodiumUV = [
-    [-28.3, -17.2],
-    [-15.1, -30.2],
-    [67.1, -30.2],
-    [67.1, 26.0],
-    [-15.7, 26.0],
-    [-28.3, 14.2],
+  // Chamfered lower arena podium core tucked slightly inside canopy overhang (u = -26.8..-15.0)
+  const arenaCoreWestUV = [
+    [-26.8, -16.8],
+    [-15.1, -28.5],
+    [-15.0, 24.4],
+    [-26.8, 13.8],
   ];
-  prismUV(arenaPodiumUV, -0.8, 2.6, C.terracotta);
-  prismUV(arenaPodiumUV, 2.6, 11.1, C.concrete);
+  prismUV(arenaCoreWestUV, yFloorSink, yL(2.65), C.terracotta);
+  prismUV(arenaCoreWestUV, yL(2.65), yL(11.35), C.concrete);
 
-  // Chamfered West concourse cornice overhang & parapet following the exact 45° podium geometry!
-  const podiumCorniceUV = [
-    [-28.7, -17.4],
-    [-15.1, -30.6],
-    [-14.5, -30.6],
-    [-14.5, 26.4],
-    [-15.7, 26.4],
-    [-28.7, 14.4],
-  ];
-  prismUV(podiumCorniceUV, 10.65, 11.38, C.concrete);
-  prismUV(podiumCorniceUV, 11.38, 11.62, C.concreteLight);
-  // Recessed light-grey concourse roof deck inside chamfered West apron
-  const westDeckUV = [
-    [-28.0, -16.9],
-    [-15.3, -29.4],
-    [-15.3, 25.2],
-    [-28.0, 13.9],
-  ];
-  prismUV(westDeckUV, 11.20, 11.32, C.roofMembrane);
-  // 5 dark rooftop light/vent curbs on the West concourse apron (seen clearly in naip_aerial.jpg)
-  for (let kv = -14.0; kv <= 14.0; kv += 7.0) {
-    span(-23.2, -21.2, kv - 0.9, kv + 0.9, 11.32, 11.95, C.concreteDark);
-    span(-23.0, -21.4, kv - 0.75, kv + 0.75, 11.95, 12.08, C.metalDark);
+  // Recessed blue-grey glazed arena entry bays on West front (u = -26.8, v = -16.2..+13.4, y = yUDeck..10.95)
+  span(-26.92, -26.76, -16.0, 13.2, yUDeck + 0.05, yL(10.85), C.glassBlue, 0.85);
+  span(-26.98, -26.80, -16.2, 13.4, yL(9.50), yL(9.66), C.concreteDark);
+  span(-26.98, -26.80, -16.2, 13.4, yL(10.82), yL(11.02), C.concreteDark);
+  // Rhythmic angled concrete buttress piers supporting the overhanging trapezoidal canopy edge
+  for (let pv = -16.2; pv <= 13.4; pv += 3.7) {
+    profileV([
+      [-28.25, yL(11.35)],
+      [-26.75, yL(11.35)],
+      [-26.75, yUDeck],
+      [-27.55, yUDeck],
+    ], pv - 0.34, pv + 0.34, C.concreteLight);
   }
-
-  // Glowing Upper West Arena Concourse Glass Lobby Portals (y = 7.6..10.45, v in [-16.0, +13.5])
-  for (let i = 0; i < 6; i++) {
-    const lv0 = -15.5 + i * 4.95, lv1 = lv0 + 3.85;
-    span(-28.42, -28.26, lv0, lv1, 7.65, 10.35, C.glass, 1.0);
-    span(-28.46, -28.30, lv0 - 0.08, lv1 + 0.08, 9.55, 9.68, C.metalDark);
-    span(-28.46, -28.30, lv0 - 0.08, lv1 + 0.08, 10.32, 10.46, C.metalDark);
-    for (const f of [0, 0.5, 1]) {
-      const mv = lv0 + f * (lv1 - lv0);
-      span(-28.46, -28.30, mv - 0.06, mv + 0.06, 7.65, 10.35, C.metalDark);
+  // Angled piers & recessed blue-grey glass along the SW 45° chamfer facing South Terrace (event-center-plaza.jpg!)
+  for (let i = 0; i < 4; i++) {
+    const t = (i + 0.5) / 4;
+    const pu = -28.0 + t * (-15.8 - (-28.0));
+    const pv = 14.0 + t * (25.6 - 14.0);
+    const pier = new THREE.BoxGeometry(0.62, yL(11.35) - yUDeck, 1.35);
+    pier.rotateY(-Math.PI / 4);
+    pier.translate(pu + 0.45, (yUDeck + yL(11.35)) / 2, pv - 0.45);
+    push(pier, C.concreteLight);
+    if (i < 3) {
+      const pu2 = -28.0 + ((i + 1.0) / 4) * (-15.8 - (-28.0));
+      const pv2 = 14.0 + ((i + 1.0) / 4) * (25.6 - 14.0);
+      const gl = new THREE.BoxGeometry(3.2, yL(10.75) - yUDeck, 0.16);
+      gl.rotateY(-Math.PI / 4);
+      gl.translate(pu2 + 0.95, (yUDeck + yL(10.75)) / 2, pv2 - 0.95);
+      push(gl, C.glassBlue, 0.8);
     }
   }
-  // Subtle SJSU / Provident Credit Union Event Center fascia accent band above main concourse portals
-  span(-28.76, -28.68, -12.5, 10.5, 10.90, 11.24, C.spartanBlue);
 
-  // --- South Paseo de San Carlos Wing (u in [-10.5, +67.1], v in [+24.0, +33.3]) ---
-  span(-10.5, 67.1, 24.0, 33.3, -0.8, 2.8, C.terracotta);
-  span(-10.5, 67.1, 24.0, 33.3, 2.8, 7.35, C.concrete);
-  // Crisp concrete gable end-wall closing West end of South terracotta wing cleanly into promenade
+  // Smooth cool-grey trapezoidal West Concourse Canopy Roof (y = 11.35..11.82 m, matching LiDAR 11.65 m)
+  const canopyRoofUV = [
+    [-28.45, -17.35],
+    [-15.05, -30.45],
+    [-14.60, -30.45],
+    [-14.60, 26.25],
+    [-15.65, 26.25],
+    [-28.45, 14.35],
+  ];
+  prismUV(canopyRoofUV, yL(11.20), yL(11.65), C.concrete);
+  prismUV(canopyRoofUV, yL(11.65), yL(11.82), C.concreteLight);
+  const canopyDeckUV = [
+    [-27.85, -17.05],
+    [-15.15, -29.65],
+    [-15.15, 25.45],
+    [-27.85, 14.05],
+  ];
+  prismUV(canopyDeckUV, yL(11.68), yL(11.84), C.roofMembrane);
+
+  // =========================================================================
+  // 5. MAIN ARENA BODY, SLOPED TERRACOTTA SOUTH & NORTH WINGS, AND EAST ANNEX
+  //    (South wing slopes continuously 18.85 m -> 9.45 m; North wing 18.85 m -> 9.50 m,
+  //     matching event-center-roof.jpg & USGS LiDAR to within 0.2 m!)
+  // =========================================================================
+  // Main arena solid rectangular core beneath flat roof (recessed behind West & East X-truss backing)
+  span(-14.75, 63.85, -23.5, 21.8, yFloorSink, yL(18.85), C.concrete);
+
+  // --- Bright Terracotta Sloped SOUTH Wing (Paseo de San Carlos, u in [-10.5, +67.1], v in [+21.8, +33.3]) ---
+  // Lower South facade wall up to eave (y = yFloorSink..9.45 m)
+  span(-10.5, 67.1, 21.8, 33.3, yFloorSink, yL(2.40), C.terracotta);
+  span(-10.5, 67.1, 21.8, 33.3, yL(2.40), yL(9.45), C.concrete);
+  // Solid concrete backing under sloped South terracotta roof (u = -10.5..67.1)
   profileU([
-    [24.0, 7.25],
-    [33.4, 7.25],
-    [33.4, 8.05],
-    [24.0, 11.55],
-  ], -10.85, -10.35, C.concrete);
-  for (let su = -8.0; su <= 64.0; su += 8.0) {
-    span(su - 0.55, su + 0.55, 33.22, 33.52, -0.8, 7.45, C.concreteLight);
-    if (su < 60.0) {
-      span(su + 0.9, su + 7.1, 33.24, 33.38, 3.6, 6.25, C.glass, 0.85);
-      span(su + 0.8, su + 7.2, 33.24, 33.48, 6.25, 6.50, C.concreteLight);
-      span(su + 0.8, su + 7.2, 33.24, 33.44, 3.45, 3.62, C.concreteDark);
-      span(su + 3.94, su + 4.06, 33.26, 33.40, 3.6, 6.25, C.metalDark);
-      if (Math.round((su + 8) / 8) % 2 === 0) {
-        span(su + 2.2, su + 5.8, 33.24, 33.38, 0.05, 2.55, C.glass, 0.75);
-        span(su + 2.1, su + 5.9, 33.24, 33.42, 2.55, 2.75, C.metalDark);
-      }
-    }
-  }
-  // Long sweeping bright-terracotta clay-tile sloped roof along South Paseo flank
+    [21.8, yL(9.40)],
+    [33.3, yL(9.40)],
+    [21.8, yL(18.80)],
+  ], -10.5, 67.1, C.concrete);
+  // Bright Spanish terracotta sloped roof plane sweeping ALL THE WAY from arena roof (18.85 m) to eave (9.45 m)!
   profileU([
-    [23.8, 7.25],
-    [33.55, 7.25],
-    [33.55, 7.52],
-    [23.8, 11.55],
+    [21.65, yL(18.88)],
+    [33.55, yL(9.48)],
+    [33.55, yL(9.18)],
+    [21.65, yL(18.58)],
   ], -10.5, 67.2, C.tileRoof);
-  for (let ru = -8.0; ru <= 64.0; ru += 8.0) {
-    barVY(ru, 0.24, 23.9, 11.58, 33.45, 7.56, 0.16, C.tileRidge);
-  }
-  span(-10.65, 67.25, 33.35, 33.62, 7.05, 7.52, C.concreteLight);
-
-  // --- North Service-Side Wing (u in [-10.8, +67.1], v in [-37.0, -27.5]) ---
-  span(-10.8, 67.1, -37.0, -27.5, -0.8, 2.8, C.terracottaDark);
-  span(-10.8, 67.1, -37.0, -27.5, 2.8, 7.35, C.concrete);
+  // Angled SW sloped roof transition connecting west X-truss (u = -15.0, v = 21.8..28.0) cleanly to South wing (-10.5, 33.3)
   profileU([
-    [-37.1, 7.25],
-    [-27.4, 7.25],
-    [-27.4, 11.55],
-    [-37.1, 7.52],
-  ], -11.0, -10.5, C.concrete);
-  for (let nu = -8.0; nu <= 64.0; nu += 8.0) {
-    span(nu - 0.55, nu + 0.55, -37.22, -36.92, -0.8, 7.45, C.concreteLight);
-    if (nu < 60.0) {
-      span(nu + 1.0, nu + 7.0, -37.08, -36.94, 4.1, 6.1, C.glassClerestory, 0.45);
-      span(nu + 0.9, nu + 7.1, -37.16, -36.94, 6.1, 6.36, C.concreteDark);
-    }
-  }
+    [21.65, yL(18.88)],
+    [28.25, yL(13.65)],
+    [28.25, yL(13.35)],
+    [21.65, yL(18.58)],
+  ], -15.0, -10.5, C.tileRoof);
   profileU([
-    [-37.2, 7.25],
-    [-27.4, 7.25],
-    [-27.4, 11.55],
-    [-37.2, 7.52],
-  ], -10.8, 67.2, C.tileNorth);
+    [21.8, yL(11.55)],
+    [28.2, yL(11.55)],
+    [28.2, yL(13.55)],
+    [21.8, yL(18.80)],
+  ], -15.05, -10.45, C.concrete);
+  // Subtle terracotta standing seam ribs every 8 m along South roof
   for (let ru = -8.0; ru <= 64.0; ru += 8.0) {
-    barVY(ru, 0.24, -37.1, 7.56, -27.5, 11.58, 0.16, C.terracottaDark);
+    barVY(ru, 0.22, 21.8, yL(18.82), 33.45, yL(9.50), 0.14, C.tileRidge);
   }
-  span(-10.85, 67.25, -37.28, -37.0, 7.05, 7.52, C.concreteLight);
+  // Crisp beige concrete eave fascia along South Paseo wall
+  span(-10.65, 67.25, 33.28, 33.62, yL(8.95), yL(9.50), C.concreteLight);
+  // South Paseo ground-level white/glass vestibule projection (seen mid-way along south wall in event-center-roof.jpg!)
+  span(16.0, 39.0, 33.2, 35.2, yFloorSink, yL(3.60), C.concreteLight);
+  span(16.4, 38.6, 35.12, 35.28, yL(0.25), yL(3.15), C.glass, 0.7);
+  for (let mv = 19.0; mv <= 36.0; mv += 3.4) {
+    span(mv - 0.10, mv + 0.10, 35.16, 35.32, yL(0.20), yL(3.30), C.concreteLight);
+  }
+  // Subtle South wall vertical reveal bays above ground level
+  for (let su = -6.0; su <= 62.0; su += 8.5) {
+    span(su - 0.35, su + 0.35, 33.24, 33.42, yL(2.4), yL(9.0), C.concreteLight);
+  }
 
-  // --- East Backstage & Loading Service Annex (exact OSM vertices v03..v11, u in [+67.1, +77.9]) ---
+  // --- Dark Weathered-Terracotta Sloped NORTH Wing (u in [-11.0, +67.1], v in [-36.6, -23.5]) ---
+  span(-11.0, 67.1, -36.6, -23.5, yFloorSink, yL(2.40), C.terracottaDark);
+  span(-11.0, 67.1, -36.6, -23.5, yL(2.40), yL(9.50), C.concrete);
+  profileU([
+    [-36.6, yL(9.45)],
+    [-23.5, yL(9.45)],
+    [-23.5, yL(18.80)],
+  ], -11.0, 67.1, C.concrete);
+  // Dark weathered terracotta sloped North roof sweeping from arena roof (18.85 m) down to eave (9.50 m)!
+  profileU([
+    [-36.85, yL(9.52)],
+    [-23.35, yL(18.88)],
+    [-23.35, yL(18.58)],
+    [-36.85, yL(9.22)],
+  ], -11.0, 67.2, C.tileNorth);
+  for (let ru = -8.0; ru <= 64.0; ru += 8.0) {
+    barVY(ru, 0.22, -36.75, yL(9.54), -23.5, yL(18.82), 0.14, C.terracottaDark);
+  }
+  span(-11.05, 67.25, -36.92, -36.58, yL(9.00), yL(9.52), C.concreteLight);
+  // North sloped roof bevel cap connecting to west X-truss chamfer (u = -15.0..-11.0)
+  profileU([
+    [-29.6, yL(11.65)],
+    [-23.35, yL(18.88)],
+    [-23.35, yL(18.58)],
+    [-29.6, yL(11.35)],
+  ], -15.0, -11.0, C.tileNorth);
+
+  // --- East Backstage Annex & Twin Semi-Circular Stair/Service Drums (matches event-center-roof.jpg & LiDAR!) ---
   const eastAnnexUV = [
     fpUV[3], fpUV[4], fpUV[5], fpUV[6], fpUV[7], fpUV[8], fpUV[9], fpUV[10], fpUV[11],
-    [66.8, 33.3], [66.8, -37.0],
+    [64.5, 33.3], [64.5, -36.6],
   ];
-  prismUV(eastAnnexUV, -0.8, 2.4, C.terracottaDark);
-  prismUV(eastAnnexUV, 2.4, 10.6, C.concrete);
-  prismUV(eastAnnexUV, 10.6, 10.85, C.roofMembrane);
-  span(77.4, 78.0, -7.8, 22.6, 10.6, 11.3, C.concreteLight);
-  span(77.78, 77.98, -4.0, 14.0, 0.1, 4.4, C.metalDark);
+  prismUV(eastAnnexUV, yFloorSink, yL(2.40), C.terracottaDark);
+  // Mid-height east backstage deck (u = 64.5..71.2, v = -23.5..+22.0, LiDAR = 12.5 m)
+  span(64.5, 71.2, -23.5, 22.0, yFloorSink, yL(12.50), C.concrete);
+  span(64.7, 71.0, -23.2, 21.7, yL(12.50), yL(12.64), C.roofMembrane);
+  span(70.7, 71.3, -23.5, 22.0, yL(12.50), yL(12.95), C.concreteLight);
+  // Lower outer east service bay (u = 71.0..77.9, v = -7.8..+22.5, LiDAR = 6.6 - 9.3 m)
+  span(71.0, 74.2, -7.8, 22.5, yFloorSink, yL(9.30), C.concrete);
+  span(71.2, 74.0, -7.5, 22.2, yL(9.30), yL(9.44), C.roofMembrane);
+  span(74.0, 77.9, -7.8, 22.5, yFloorSink, yL(6.65), C.concrete);
+  span(74.2, 77.7, -7.5, 22.2, yL(6.65), yL(6.78), C.roofMembrane);
+  // East loading dock bay doors
+  span(77.78, 77.98, -4.0, 14.0, yL(0.10), yL(4.40), C.metalDark);
   for (let lv = -3.0; lv <= 13.0; lv += 4.0) {
-    span(77.82, 78.02, lv - 0.12, lv + 0.12, 0.1, 4.4, C.concreteDark);
+    span(77.82, 78.02, lv - 0.12, lv + 0.12, yL(0.10), yL(4.40), C.concreteDark);
   }
-  span(77.80, 77.98, -2.0, 16.0, 6.2, 9.2, C.metalDark);
-  for (let ly = 6.5; ly <= 8.9; ly += 0.55) {
-    span(77.84, 78.04, -2.1, 16.1, ly - 0.06, ly + 0.06, C.concreteLight);
+  // Twin curved semi-circular stair/service drums at NE & SE corners (clearly visible in event-center-roof.jpg!)
+  for (const [du, dv, dh] of [[70.8, -24.0, yL(9.2)], [71.8, 23.2, yL(7.2)]]) {
+    const drum = new THREE.CylinderGeometry(4.4, 4.4, dh - yFloorSink, 14);
+    drum.translate(du, (yFloorSink + dh) / 2, dv);
+    push(drum, C.concrete);
+    const rim = new THREE.CylinderGeometry(4.52, 4.52, 0.24, 14);
+    rim.translate(du, dh + 0.10, dv);
+    push(rim, C.concreteLight);
+    const cap = new THREE.CylinderGeometry(4.15, 4.15, 0.10, 14);
+    cap.translate(du, dh + 0.04, dv);
+    push(cap, C.roofMembrane);
   }
 
   // =========================================================================
-  // 5. UPPER CHAMFERED ARENA DRUM & ICONIC EXPOSED PRECAST CONCRETE X-TRUSS
-  //    Widened to match sjsu_homepageEC.png breadth (v in [-27.8, +24.2], 8 bold ~4.6 m X-bays)
+  // 6. ICONIC EXPOSED PRECAST CONCRETE X-TRUSS (West & East faces, y = 11.55..19.05 m)
+  //    Aligned flush with the sloped North & South terracotta roof shoulders!
   // =========================================================================
-  const uTrussW = -15.6;
-  const uTrussE = 63.8;
-  const vN = -27.8, vNT = -20.2; // North base & top chamfer edge (wider, matches photo silhouette)
-  const vS = 24.2, vST = 16.6;   // South base & top chamfer edge
-  const yBot = 11.3, yTop = 18.8;
+  const uTrussW = -15.35;
+  const uTrussE = 64.45;
+  const vN = -29.6, vNT = -22.2; // North base & top chamfer aligned with North roof slope
+  const vS = 28.0, vST = 20.6;   // South base & top chamfer aligned with South roof slope
+  const yBot = yL(11.55), yTop = yL(19.00);
 
-  // Recessed shadowed travertine concrete core sitting behind the 3D concrete X-trusses
-  // Warm shaded concrete color matches daytime photos (wiki_sjsu_ec.jpg / homepageEC.png)
-  profileU([
-    [vN + 0.45, yBot],
-    [vS - 0.45, yBot],
-    [vST + 0.1, yTop],
-    [vNT - 0.1, yTop],
-  ], uTrussW + 0.58, uTrussE - 0.58, C.trussBack);
-
-  // Subtle recessed clerestory glow strip along lower half behind BOTH X-trusses (reads as shadow by day,
-  // warmly backlights the dramatic concrete X-truss at Night)
-  for (const [uFace, dir] of [[uTrussW + 0.52, -1], [uTrussE - 0.52, 1]]) {
+  // Recessed shadowed concrete core sitting cleanly behind BOTH X-trusses (in front of arena concrete core)
+  for (const [uFace, dir] of [[uTrussW + 0.44, -1], [uTrussE - 0.44, 1]]) {
     profileU([
-      [vN + 2.2, yBot + 1.0],
-      [vS - 2.2, yBot + 1.0],
-      [vST - 0.8, yBot + 4.3],
-      [vNT + 0.8, yBot + 4.3],
-    ], uFace - (dir < 0 ? 0.06 : 0), uFace + (dir > 0 ? 0.06 : 0), C.trussBack, 0.55);
+      [vN + 0.5, yBot],
+      [vS - 0.5, yBot],
+      [vST, yTop],
+      [vNT, yTop],
+    ], uFace - (dir < 0 ? 0.22 : 0), uFace + (dir > 0 ? 0.22 : 0), C.trussBack);
+    // Subtle recessed clerestory glow strip behind X-truss (warmly backlights truss at Night)
+    profileU([
+      [vN + 2.6, yBot + 1.1],
+      [vS - 2.6, yBot + 1.1],
+      [vST - 0.8, yBot + 4.2],
+      [vNT + 0.8, yBot + 4.2],
+    ], uFace - (dir < 0 ? 0.26 : -0.02), uFace + (dir > 0 ? 0.26 : -0.02), C.trussBack, 0.45);
   }
 
-  // Build the iconic 3D exposed precast concrete X-truss on BOTH West (7th St Plaza) & East faces!
   function buildConcreteXTruss(uMid) {
-    const du = 1.02; // bold 1.0 m deep precast concrete truss casting crisp two-tone relief
-    // Thick bottom horizontal concrete chord
-    span(uMid - du / 2, uMid + du / 2, vN, vS, yBot, yBot + 1.05, C.concrete);
-    span(uMid - du / 2 - 0.04, uMid + du / 2 + 0.04, vN - 0.05, vS + 0.05, yBot + 0.98, yBot + 1.15, C.concreteLight);
-    // Thick top horizontal concrete chord
-    span(uMid - du / 2, uMid + du / 2, vNT - 0.25, vST + 0.25, yTop - 0.98, yTop + 0.15, C.concrete);
-    span(uMid - du / 2 - 0.04, uMid + du / 2 + 0.04, vNT - 0.30, vST + 0.30, yTop + 0.10, yTop + 0.30, C.concreteLight);
-
-    // 45° chamfered end chords (North and South shoulders)
-    barVY(uMid, du + 0.08, vN + 0.2, yBot + 0.3, vNT, yTop - 0.15, 1.12, C.concrete);
-    barVY(uMid, du + 0.08, vS - 0.2, yBot + 0.3, vST, yTop - 0.15, 1.12, C.concrete);
-
+    const du = 0.96;
+    // Bottom & top horizontal concrete chords
+    span(uMid - du / 2, uMid + du / 2, vN, vS, yBot, yBot + 0.95, C.concrete);
+    span(uMid - du / 2 - 0.04, uMid + du / 2 + 0.04, vN - 0.05, vS + 0.05, yBot + 0.90, yBot + 1.06, C.concreteLight);
+    span(uMid - du / 2, uMid + du / 2, vNT - 0.25, vST + 0.25, yTop - 0.95, yTop + 0.14, C.concrete);
+    span(uMid - du / 2 - 0.04, uMid + du / 2 + 0.04, vNT - 0.30, vST + 0.30, yTop + 0.10, yTop + 0.28, C.concreteLight);
+    // 45° chamfered end chords matching North & South terracotta roof pitch
+    barVY(uMid, du + 0.06, vN + 0.2, yBot + 0.3, vNT, yTop - 0.12, 1.05, C.concrete);
+    barVY(uMid, du + 0.06, vS - 0.2, yBot + 0.3, vST, yTop - 0.12, 1.05, C.concrete);
     // End-triangle internal vertical & diagonal bracing struts
-    const vMidN = (vN + vNT) / 2;
-    const yMidN = (yBot + yTop) / 2;
-    span(uMid - du * 0.44, uMid + du * 0.44, vMidN - 0.28, vMidN + 0.28, yBot + 0.9, yMidN + 0.25, C.concrete);
-    barVY(uMid, du * 0.86, vMidN, yBot + 1.0, vNT, yTop - 0.8, 0.56, C.concrete);
-
+    const vMidN = (vN + vNT) / 2, yMid = (yBot + yTop) / 2;
+    span(uMid - du * 0.44, uMid + du * 0.44, vMidN - 0.26, vMidN + 0.26, yBot + 0.85, yMid + 0.2, C.concrete);
+    barVY(uMid, du * 0.84, vMidN, yBot + 0.9, vNT, yTop - 0.8, 0.52, C.concrete);
     const vMidS = (vS + vST) / 2;
-    const yMidS = (yBot + yTop) / 2;
-    span(uMid - du * 0.44, uMid + du * 0.44, vMidS - 0.28, vMidS + 0.28, yBot + 0.9, yMidS + 0.25, C.concrete);
-    barVY(uMid, du * 0.86, vMidS, yBot + 1.0, vST, yTop - 0.8, 0.56, C.concrete);
-
-    // 8 bold square-proportioned X-truss bays across vNT..vST (v in [-20.2, +16.6], 4.60 m wide × 5.7 m tall)
+    span(uMid - du * 0.44, uMid + du * 0.44, vMidS - 0.26, vMidS + 0.26, yBot + 0.85, yMid + 0.2, C.concrete);
+    barVY(uMid, du * 0.84, vMidS, yBot + 0.9, vST, yTop - 0.8, 0.52, C.concrete);
+    // 8 bold X-truss bays across the flat top span (matches SJSU_Event_Center.jpg & ground-arena-entrance.jpg!)
     const bays = 8;
     const bayW = (vST - vNT) / bays;
     for (let i = 0; i <= bays; i++) {
       const bv = vNT + i * bayW;
-      span(uMid - du * 0.44, uMid + du * 0.44, bv - 0.28, bv + 0.28, yBot + 0.95, yTop - 0.88, C.concrete);
+      span(uMid - du * 0.44, uMid + du * 0.44, bv - 0.26, bv + 0.26, yBot + 0.88, yTop - 0.85, C.concrete);
       if (i < bays) {
         const bvNext = bv + bayW;
-        barVY(uMid, du * 0.84, bv + 0.16, yBot + 0.95, bvNext - 0.16, yTop - 0.88, 0.58, C.concrete);
-        barVY(uMid, du * 0.84, bv + 0.16, yTop - 0.88, bvNext - 0.16, yBot + 0.95, 0.58, C.concrete);
+        barVY(uMid, du * 0.84, bv + 0.16, yBot + 0.88, bvNext - 0.16, yTop - 0.85, 0.54, C.concrete);
+        barVY(uMid, du * 0.84, bv + 0.16, yTop - 0.85, bvNext - 0.16, yBot + 0.88, 0.54, C.concrete);
       }
     }
   }
   buildConcreteXTruss(uTrussW);
   buildConcreteXTruss(uTrussE);
 
-  // North & South 45°-chamfered upper concrete roof cheeks + rhythmic structural bents/ribs
-  profileU([
-    [vN, yBot],
-    [vN + 0.58, yBot],
-    [vNT + 0.58, yTop],
-    [vNT, yTop],
-  ], uTrussW + 0.4, uTrussE - 0.4, C.concrete);
-  profileU([
-    [vS - 0.58, yBot],
-    [vS, yBot],
-    [vST, yTop],
-    [vST - 0.58, yTop],
-  ], uTrussW + 0.4, uTrussE - 0.4, C.concrete);
-
-  for (let ru = -8.0; ru <= 56.0; ru += 8.0) {
-    barVY(ru, 0.72, vN - 0.05, yBot + 0.1, vNT - 0.05, yTop + 0.1, 0.55, C.concreteLight);
-    barVY(ru, 0.72, vS + 0.05, yBot + 0.1, vST + 0.05, yTop + 0.1, 0.55, C.concreteLight);
-    span(ru - 0.25, ru + 0.25, vNT + 0.2, vST - 0.2, yTop + 0.02, yTop + 0.16, C.concrete);
-  }
-  // Recessed continuous upper arena clerestory vent strips along both sloped eaves
-  span(uTrussW + 1.2, uTrussE - 1.2, vN - 0.04, vN + 0.20, yBot + 0.35, yBot + 1.05, C.glassClerestory, 0.4);
-  span(uTrussW + 1.2, uTrussE - 1.2, vS - 0.20, vS + 0.04, yBot + 0.35, yBot + 1.05, C.glassClerestory, 0.4);
-
   // =========================================================================
-  // 6. FLAT ARENA ROOF MEMBRANE, 4 CORNER PENTHOUSE TOWERS & VENT CURBS
+  // 7. CLEAN FLAT ARENA ROOF MEMBRANE & 4 EXACT-LIDAR CORNER ROOFTOP TOWERS
+  //    (Matches event-center-roof.jpg: clean grey membrane, crisp perimeter parapets,
+  //     and 4 corner towers at H=24.0 m with 2x2 white-mullioned louver grids!)
   // =========================================================================
-  span(uTrussW + 0.45, uTrussE - 0.45, vNT, vST, yTop - 0.12, yTop + 0.04, C.roofMembrane);
-  span(uTrussW - 0.3, uTrussE + 0.3, vNT - 0.25, vNT + 0.45, yTop, yTop + 0.55, C.concrete);
-  span(uTrussW - 0.3, uTrussE + 0.3, vST - 0.45, vST + 0.25, yTop, yTop + 0.55, C.concrete);
+  span(uTrussW + 0.45, uTrussE - 0.45, -23.5, 21.8, yL(18.85), yL(18.98), C.roofMembrane);
+  // Crisp pale-beige perimeter roof parapet ridges along north, south & east edges
+  span(uTrussW - 0.2, uTrussE + 0.2, -23.6, -22.8, yL(18.88), yL(19.35), C.concreteLight);
+  span(uTrussW - 0.2, uTrussE + 0.2, 21.1, 21.9, yL(18.88), yL(19.35), C.concreteLight);
+  span(uTrussE - 0.5, uTrussE + 0.3, -23.5, 21.8, yL(18.88), yL(19.35), C.concreteLight);
 
-  // Four corner rooftop concrete mechanical / stair penthouse towers
+  // Four corner rooftop mechanical/stair penthouse towers (exact USGS LiDAR bounds & height 24.0 m!)
   const penthouses = [
-    [-13.8, -7.0, -19.2, -13.4], // NW tower (left roof tower in sjsu_homepageEC.png)
-    [-13.8, -7.0, 9.8, 15.6],    // SW tower (right roof tower in sjsu_homepageEC.png)
-    [55.0, 61.8, -19.2, -13.4],  // NE tower
-    [55.0, 61.8, 9.8, 15.6],     // SE tower
+    [-7.0, -0.6, -23.9, -16.8, -1], // NW tower (faces North/West)
+    [-7.2, -0.6, 15.0, 22.3, 1],    // SW tower (faces South/West)
+    [57.5, 63.9, -24.4, -16.8, -1], // NE tower (faces North/East)
+    [57.5, 63.1, 15.1, 22.4, 1],    // SE tower (faces South/East)
   ];
-  for (const [pu0, pu1, pv0, pv1] of penthouses) {
-    const pTop = yTop + 3.6;
-    span(pu0, pu1, pv0, pv1, yTop - 0.1, pTop, C.concrete);
-    span(pu0 - 0.12, pu1 + 0.12, pv0 - 0.12, pv1 + 0.12, pTop, pTop + 0.24, C.concreteLight);
-    span(pu0 + 0.3, pu1 - 0.3, pv0 + 0.3, pv1 - 0.3, pTop + 0.08, pTop + 0.28, C.roofMembrane);
-    const uLouv = pu0 < 0 ? pu0 - 0.05 : pu1 - 0.04;
-    span(uLouv, uLouv + 0.09, pv0 + 1.1, pv1 - 1.1, yTop + 1.0, pTop - 0.5, C.metalDark);
-    for (let lv = pv0 + 1.7; lv < pv1 - 1.2; lv += 0.9) {
-      span(uLouv - 0.02, uLouv + 0.11, lv - 0.08, lv + 0.08, yTop + 1.0, pTop - 0.5, C.concreteLight);
+  for (const [pu0, pu1, pv0, pv1, vSide] of penthouses) {
+    const pBot = yL(18.80), pTop = yL(23.98);
+    span(pu0, pu1, pv0, pv1, pBot, pTop, C.concrete);
+    span(pu0 - 0.10, pu1 + 0.10, pv0 - 0.10, pv1 + 0.10, pTop, pTop + 0.22, C.concreteLight);
+    span(pu0 + 0.28, pu1 - 0.28, pv0 + 0.28, pv1 - 0.28, pTop + 0.06, pTop + 0.25, C.deckDark);
+    // Crisp 2×2 white-framed dark louver window grid on South (+V) face (matches event-center-roof.jpg!)
+    const sFace = pv1;
+    const uMid = (pu0 + pu1) / 2, yMid = (pBot + 1.0 + pTop - 0.55) / 2;
+    span(pu0 + 0.85, pu1 - 0.85, sFace - 0.02, sFace + 0.06, pBot + 0.95, pTop - 0.55, C.metalDark);
+    span(uMid - 0.16, uMid + 0.16, sFace, sFace + 0.09, pBot + 0.90, pTop - 0.50, C.mullion);
+    span(pu0 + 0.80, pu1 - 0.80, sFace, sFace + 0.09, yMid - 0.14, yMid + 0.14, C.mullion);
+    span(pu0 + 0.78, pu1 - 0.78, sFace, sFace + 0.09, pTop - 0.62, pTop - 0.48, C.mullion);
+    span(pu0 + 0.78, pu1 - 0.78, sFace, sFace + 0.09, pBot + 0.88, pBot + 1.02, C.mullion);
+    span(pu0 + 0.78, pu0 + 0.92, sFace, sFace + 0.09, pBot + 0.88, pTop - 0.48, C.mullion);
+    span(pu1 - 0.92, pu1 - 0.78, sFace, sFace + 0.09, pBot + 0.88, pTop - 0.48, C.mullion);
+    // Subtle vertical recessed concrete vent ribs on West/East outer face (matches ground-arena-entrance.jpg & SJSU_Event_Center.jpg)
+    const uFace = pu0 < 10 ? pu0 - 0.04 : pu1 - 0.02;
+    for (let lv = pv0 + 1.9; lv <= pv1 - 1.9; lv += 1.6) {
+      span(uFace, uFace + 0.06, lv - 0.22, lv + 0.22, pBot + 1.8, pTop - 0.85, C.concreteDark);
+    }
+    // Mirror 2×2 louver grid on North (-V) face for north-side towers
+    if (vSide < 0) {
+      const nFace = pv0;
+      span(pu0 + 0.85, pu1 - 0.85, nFace - 0.06, nFace + 0.02, pBot + 0.95, pTop - 0.55, C.metalDark);
+      span(uMid - 0.16, uMid + 0.16, nFace - 0.09, nFace, pBot + 0.90, pTop - 0.50, C.mullion);
+      span(pu0 + 0.80, pu1 - 0.80, nFace - 0.09, nFace, yMid - 0.14, yMid + 0.14, C.mullion);
     }
   }
-
-  // 2×5 grid of 10 rooftop exhaust/skylight curbs across center membrane (matching naip_aerial.jpg)
-  for (let row = 0; row < 2; row++) {
-    const cv = row === 0 ? -7.2 : 4.2;
-    for (let col = 0; col < 5; col++) {
-      const cu = -2.0 + col * 13.0;
-      span(cu - 1.1, cu + 1.1, cv - 1.0, cv + 1.0, yTop + 0.02, yTop + 0.85, C.concreteDark);
-      span(cu - 1.2, cu + 1.2, cv - 1.1, cv + 1.1, yTop + 0.85, yTop + 1.02, C.concreteLight);
-    }
-  }
-
-  walk.box(uTrussW, uTrussE, vN, vS, yBot, yTop); // the arena drum
 
   // Merge all geometry parts into a single non-indexed BufferGeometry (1 draw call)
-  const geo = mergeGeometries(parts.map(g => (g.index ? g.toNonIndexed() : g).deleteAttribute('uv')));
+  const geo = mergeGeometries(parts.map(g => {
+    const nonIdx = g.index ? g.toNonIndexed() : g;
+    if (nonIdx.attributes.uv) nonIdx.deleteAttribute('uv');
+    if (nonIdx.attributes.normal) nonIdx.deleteAttribute('normal');
+    return nonIdx;
+  }));
   geo.computeVertexNormals();
   const mesh = new THREE.Mesh(geo, material);
   mesh.position.set(ox, y0, oz);
   mesh.rotation.y = rotY;
-  walk.install(mesh);
-  mesh.userData.collide = []; // the blocks above stop the player, not the outline on the map
+
+  // =========================================================================
+  // 8. SELF-CONTAINED WALKABLE PHYSICS: BOTH PLAZA STAIRS, NW TERRACE/ROTUNDA,
+  //    UPPER NORTH STAIR, MAIN UPPER CONCOURSE & WIDE SOUTH TERRACE
+  // =========================================================================
+  const inWorldBounds = (x, z) => x >= x0 - 10 && x <= x1 + 10 && z >= z0 - 10 && z <= z1 + 10;
+  const rotCu = -63.4, rotCv = -16.8, rotR = 9.75;
+  const inRotunda = (u, v) => u >= rotCu - 0.15 && v >= rotCv - 0.15 && Math.hypot(u - rotCu, v - rotCv) <= rotR;
+
+  const floorAt = (x, z, curY) => {
+    if (!inWorldBounds(x, z)) return -Infinity;
+    const [u, v] = toUV([x, z]);
+    if (u < -74.5 || u > -13.0 || v < -31.0 || v > 34.0) return -Infinity;
+    const maxRel = curY === undefined ? yUDeck + 1.0 : (curY - y0) + 0.90;
+    let best = -Infinity;
+
+    // 1. North Grand Stair (u: -73.0 -> -62.5, v: -16.6..-8.0, yBaseN -> yNDeck)
+    if (u >= -73.4 && u <= -62.2 && v >= -16.7 && v <= -7.9) {
+      const t = Math.max(0, Math.min(1, (u - (-73.0)) / (-62.5 - (-73.0))));
+      const yS = yBaseN + t * (yNDeck - yBaseN);
+      if (yS <= maxRel) best = Math.max(best, yS);
+    }
+
+    // 2. NW Flat Terrace & Curved Rotunda Deck (yNDeck = 4.54 m)
+    if (yNDeck <= maxRel) {
+      if ((u >= -73.2 && u <= -39.3 && v >= -30.1 && v <= -16.6) || (inRotunda(u, v) && (u > -62.5 || v < -16.6))) { // the stair reaches the deck at u = -62.5
+        best = Math.max(best, yNDeck);
+      }
+    }
+
+    // 3. Upper North Stair (u: -39.5 -> -33.8, v: -29.3..-17.0, yNDeck -> yUDeck)
+    if (u >= -39.7 && u <= -33.6 && v >= -29.4 && v <= -16.9) {
+      const t = Math.max(0, Math.min(1, (u - (-39.5)) / (-33.8 - (-39.5))));
+      const yS = yNDeck + t * (yUDeck - yNDeck);
+      if (yS <= maxRel) best = Math.max(best, yS);
+    }
+
+    // 4. South Grand Stair (u: -73.0 -> -59.5, v: +16.7..+25.7, yBaseS -> yUDeck)
+    if (u >= -73.4 && u <= -59.2 && v >= 16.6 && v <= 25.8) {
+      const t = Math.max(0, Math.min(1, (u - (-73.0)) / (-59.5 - (-73.0))));
+      const yS = yBaseS + t * (yUDeck - yBaseS);
+      if (yS <= maxRel) best = Math.max(best, yS);
+    }
+
+    // 5. Main Upper Concourse, Wide South Terrace, SW Box Office Roof & North Chamfer Apron (yUDeck = 6.66 m)
+    if (yUDeck <= maxRel) {
+      const onBoxRoof = u >= -73.2 && u <= -59.3 && v >= 25.7 && v <= 33.0;
+      const onSouthTerrace = u >= -59.6 && u <= -15.0 && v >= 16.2 && v <= 33.0;
+      const onConcourse = u >= -34.3 && u <= -27.2 && v >= -30.0 && v <= 16.6;
+      const onNorthApron = u >= -28.4 && u <= -15.0 && v >= -30.0 && v <= -16.8 && (u + v) <= -44.6;
+      if (onBoxRoof || onSouthTerrace || onConcourse || onNorthApron) {
+        best = Math.max(best, yUDeck);
+      }
+    }
+
+    return best === -Infinity ? -Infinity : y0 + best;
+  };
+
+  const ceilAt = (x, z, curY) => {
+    if (!inWorldBounds(x, z)) return Infinity;
+    const [u, v] = toUV([x, z]);
+    const yRel = (curY ?? y0) - y0;
+    // Under North & South ARENA ENTRANCE portal bridge beams (soffit at yL(3.30), ~2.5-3.3 m headroom)
+    if (u >= -73.35 && u <= -71.45 && yRel < yL(3.30)) {
+      if ((v >= -17.0 && v <= -7.2) || (v >= 16.2 && v <= 26.1)) return y0 + yL(3.30);
+    }
+    // Under West trapezoidal canopy overhang along arena doors (soffit at yL(11.15))
+    if (u >= -28.4 && u <= -26.5 && v >= -17.2 && v <= 14.2 && yRel < yL(11.15)) {
+      return y0 + yL(11.15);
+    }
+    return Infinity;
+  };
+
+  const roofed = (x, y, z) => {
+    if (!inWorldBounds(x, z)) return false;
+    const [u, v] = toUV([x, z]);
+    const yRel = y - y0;
+    // Portal bridge beams (keep camera clear of beams)
+    if (u >= -73.4 && u <= -71.4 && yRel >= yL(3.05) && yRel <= yL(4.85)) {
+      if ((v >= -17.0 && v <= -7.2) || (v >= 16.2 && v <= 26.2)) return true;
+    }
+    // Main arena mass, central spine, medallion tower, Sport Club & SW Box Office body
+    if (u >= -27.0 && u <= 78.0 && v >= -37.0 && v <= 33.5 && yRel >= yFloorSink && yRel <= yL(24.2)) return true;
+    if (u >= -41.5 && u <= -34.1 && v >= -16.9 && v <= 16.4 && yRel >= yFloorSink && yRel <= yL(9.5)) return true;
+    if (u >= -48.1 && u <= -41.3 && v >= -4.3 && v <= 16.4 && yRel >= yFloorSink && yRel <= yL(10.4)) return true;
+    if (u >= -73.4 && u <= -15.0 && v >= 16.2 && v <= 33.4 && yRel >= yFloorSink && yRel < yUDeck - 0.1) return true;
+    if (u >= -73.4 && u <= -39.4 && v >= -30.3 && v <= -16.7 && yRel >= yFloorSink && yRel < yNDeck - 0.1) return true;
+    return false;
+  };
+
+  // Solid full-height architectural AABBs
+  const solidAlways = [
+    [-27.0, 67.2, -16.8, 13.8],   // Main arena drum west-to-east core
+    [-15.2, 67.2, -36.8, 33.5],   // Main arena full N-S span (wings + drum)
+    [64.5, 78.0, -24.5, 24.5],    // East backstage annex
+    [16.0, 39.0, 33.2, 35.3],     // South Paseo glass vestibule
+    [-41.4, -34.2, -16.8, 16.3],  // Central raised spine
+    [-48.0, -41.4, -4.2, 2.4],    // Medallion tower
+    [-48.0, -41.4, 2.4, 16.3],    // Sport Club pavilion
+    [-73.5, -71.3, -8.35, -6.25], // North beacon pylon
+    [-73.5, -71.3, 15.35, 17.45], // South beacon pylon
+  ];
+
+  // Ground-level solid bodies (open to walk on top once player climbs above deck)
+  const solidBelowNDeck = [
+    [-73.3, -39.5, -30.2, -16.65], // NW flat terrace under-body
+    [-39.5, -27.0, -30.2, -16.8],  // Upper north stair & north concourse under-body
+  ];
+  const solidBelowUDeck = [
+    [-73.3, -59.5, 25.65, 33.3],   // SW Box Office ground body
+    [-59.5, -15.0, 16.25, 33.3],   // Wide South terrace ground body
+    [-34.2, -27.0, -16.8, 16.3],   // Upper concourse corridor under-body
+    [-15.5, -10.5, 28.0, 33.3],    // SE corner notch under-body
+  ];
+
+  // Stair cheek walls (keep player cleanly inside both stair flights)
+  const northStairCheeks = [
+    [-73.3, -62.5, -17.3, -16.65],
+    [-73.3, -62.5, -8.0, -7.3],
+  ];
+  const southStairCheeks = [
+    [-73.3, -59.5, 16.15, 16.8],
+    [-73.3, -59.5, 25.6, 26.25],
+  ];
+
+  // Upper deck parapet guardrails (prevent falling off 4.5 m / 6.7 m ledges)
+  const nwDeckRails = [
+    [-73.4, -72.7, -30.2, -16.65], // West parapet
+    [-73.4, -39.5, -30.2, -29.45], // North parapet
+    [-53.4, -41.4, -17.35, -16.65],// South parapet (rotunda to spine)
+  ];
+  const upperDeckRails = [
+    [-73.4, -14.8, 32.5, 33.4],    // South Paseo parapet
+    [-73.4, -72.65, 25.6, 33.4],   // West Box Office parapet
+    [-59.5, -41.4, 16.15, 16.8],   // North parapet facing Sport Club
+    [-40.2, -15.0, -30.2, -29.45], // North concourse parapet
+    [-15.6, -11.5, 28.0, 32.6],    // SE corner recess
+  ];
+
+  const resolveCollision = (pos, r) => {
+    if (!inWorldBounds(pos.x, pos.z)) return;
+    const yRel = pos.y - y0;
+    if (yRel < -2.0 || yRel > yL(24.5)) return;
+    const [u0, v0] = toUV([pos.x, pos.z]);
+    const pt = { u: u0, v: v0 };
+
+    // 1. Always-solid architectural volumes
+    for (const [a, b, c, d] of solidAlways) pushOutAABB(pt, r, a, b, c, d);
+
+    // 2. Arena NW & SW 45° chamfer walls (solid drum faces behind concourse)
+    // NW chamfer: from (-26.8, -16.8) to (-15.1, -28.5): inside satisfies u + v > -43.6
+    if (pt.u >= -27.2 - r && pt.u <= -14.8 + r && pt.v >= -28.8 - r && pt.v <= -16.6 + r) {
+      const s = (pt.u + pt.v - (-43.6)) * Math.SQRT1_2;
+      if (s > -r) {
+        const pushD = s + r;
+        pt.u -= pushD * Math.SQRT1_2;
+        pt.v -= pushD * Math.SQRT1_2;
+      }
+    }
+    // SW chamfer: from (-26.8, +13.8) to (-15.0, +25.0): inside satisfies (u - v) > -40.3
+    if (pt.u >= -27.2 - r && pt.u <= -14.8 + r && pt.v >= 13.6 - r && pt.v <= 25.4 + r) {
+      const s = (pt.u - pt.v - (-40.3)) * Math.SQRT1_2;
+      if (s > -r) {
+        const pushD = s + r;
+        pt.u -= pushD * Math.SQRT1_2;
+        pt.v += pushD * Math.SQRT1_2;
+      }
+    }
+
+    // 3. Recessed diagonal entry wing between NW rotunda & Medallion Tower (ground level)
+    if (yRel < yL(5.4) && pt.u >= -48.2 - r && pt.u <= -41.2 + r && pt.v >= -10.8 - r && pt.v <= -3.8 + r) {
+      // Diagonal line v18(-41.39,-10.55) -> v17(-47.98,-4.00): building side has u + v > -51.94
+      const s = (pt.u + pt.v - (-51.94)) * Math.SQRT1_2;
+      if (s > -r) {
+        const pushD = s + r;
+        pt.u -= pushD * Math.SQRT1_2;
+        pt.v -= pushD * Math.SQRT1_2;
+      }
+    }
+
+    // 4. Ground-level solid bodies below elevated decks (keep stair top transitions completely clear!)
+    const onNorthStairTop = pt.u >= -73.5 && pt.u <= -61.8 && pt.v >= -16.7 && pt.v <= -7.9;
+    const onSouthStairTop = pt.u >= -73.5 && pt.u <= -58.8 && pt.v >= 16.6 && pt.v <= 25.8;
+    if (yRel < yNDeck - 1.15) {
+      for (const [a, b, c, d] of solidBelowNDeck) pushOutAABB(pt, r, a, b, c, d);
+      // Curved NW rotunda solid ground drum (never fires while climbing the North stair)
+      if (!onNorthStairTop && pt.u >= rotCu - r && pt.v >= rotCv - r) {
+        const du = pt.u - rotCu, dv = pt.v - rotCv, dist = Math.hypot(du, dv);
+        if (dist < rotR + r && dist > 0.01) {
+          pt.u = rotCu + (du / dist) * (rotR + r);
+          pt.v = rotCv + (dv / dist) * (rotR + r);
+        }
+      }
+    }
+    if (yRel < yUDeck - 1.15) {
+      for (const [a, b, c, d] of solidBelowUDeck) {
+        if (onSouthStairTop && a === -59.5 && c === 16.25) continue;
+        pushOutAABB(pt, r, a, b, c, d);
+      }
+    }
+
+    // 5. Stair cheek walls
+    if (yRel < yNDeck + 1.4) {
+      for (const [a, b, c, d] of northStairCheeks) pushOutAABB(pt, r, a, b, c, d);
+    }
+    if (yRel < yUDeck + 1.4) {
+      for (const [a, b, c, d] of southStairCheeks) pushOutAABB(pt, r, a, b, c, d);
+    }
+
+    // 6. Upper terrace & rotunda parapet guardrails
+    if (yRel >= yNDeck - 0.65 && yRel < yNDeck + 1.6) {
+      for (const [a, b, c, d] of nwDeckRails) pushOutAABB(pt, r, a, b, c, d);
+      // Keep player inside the curved NW rotunda parapet wall
+      if (pt.u > rotCu && pt.v > rotCv) {
+        const du = pt.u - rotCu, dv = pt.v - rotCv, dist = Math.hypot(du, dv);
+        const maxR = rotR - 0.70 - r;
+        if (dist > maxR && dist < rotR + 1.2) {
+          pt.u = rotCu + (du / dist) * maxR;
+          pt.v = rotCv + (dv / dist) * maxR;
+        }
+      }
+    }
+    if (yRel >= yUDeck - 0.65 && yRel < yUDeck + 1.6) {
+      for (const [a, b, c, d] of upperDeckRails) pushOutAABB(pt, r, a, b, c, d);
+      // South terrace seating cubes
+      for (const cu of southCubesU) pushOutAABB(pt, r, cu - 0.72, cu + 0.72, 25.4, 26.85);
+    }
+
+    if (pt.u !== u0 || pt.v !== v0) {
+      const [wx, wz] = toWorld(pt.u, pt.v);
+      pos.x = wx;
+      pos.z = wz;
+    }
+  };
+
+  mesh.userData.collide = [];
+  mesh.userData.floorAt = floorAt;
+  mesh.userData.ceilAt = ceilAt;
+  mesh.userData.roofed = roofed;
+  mesh.userData.resolveCollision = resolveCollision;
   return mesh;
 }

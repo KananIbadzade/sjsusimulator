@@ -28,7 +28,7 @@ const ENTRIES = [
   ['spartan memorial', 'SPM', 'Spartan Memorial Chapel', 'Quiet mid-century campus chapel honoring SJSU alumni who served in the armed forces.'],
   ['student wellness', 'SWC', 'Student Wellness Center', 'Medical clinic, counseling, and student health services right off 7th Street Paseo.'],
   ['student health', 'HB', 'Health Building', 'College of Health and Human Sciences offices and classrooms.'],
-  ['administration', 'ADM', 'Administration Building', 'Campus administrative offices near San Fernando and 7th Street.'],
+  ['administration building', 'ADM', 'Administration Building', 'Campus administrative offices near San Fernando and 7th Street.'],
   ['industrial studies', 'IS', 'Industrial Studies', 'Engineering technology, aviation, and industrial design labs.'],
   ['campus village 2', 'CV2', 'Campus Village 2', 'Modern ten-story freshman residence hall on the southeast side of Main Campus.'],
   ['campus village a', 'CVA', 'Campus Village A', 'Upper-division student apartments in the Campus Village housing complex.'],
@@ -61,13 +61,56 @@ const ENTRIES = [
   ['rose garden', 'GARDEN', 'Spartan Rose Garden', 'Quiet pocket garden tucked in the northwest quad near Clark Hall and Administration.'],
   ['engineering courtyard', 'ENG', 'Engineering Courtyard', 'Central outdoor hangout for SJSU engineering and CS students between classes.'],
   ['community garden', 'CG', 'AS Community Garden', 'Student-run organic garden operated by Associated Students on the south edge of campus.'],
+  ['spartan village', 'SVP', 'Spartan Village on the Paseo', 'Curved residence tower on Paseo de San Antonio, west of Main Campus.'],
+  ['international house', 'IH', 'International House', 'Residence with a columned brick-step portico.'],
+  ['university technology services', 'IT', 'Information Technology (University Technology Services)', 'Campus computer center, with a blue entrance awning facing Clark Hall.'],
+  ['san jose cogeneration', 'CP', 'Central Plant', 'Brick plant with an equipment yard behind its east walls.'],
+  ['corporation yard a', 'CYA', 'Corporation Yard Offices', 'Small office block of the campus corporation yard.'],
+  ['corporation yard b', 'CYB', 'Corporation Yard Trades Building', 'Long trades wing of the campus corporation yard.'],
+  ['associated students house', 'ASH', 'Associated Students House', 'Two-storey wood house, the old Scheller House.'],
+  ['child development center', 'CDC', 'AS Child Development Center', 'Associated Students child care center on S 8th Street.'],
+  ['police department', 'UPD', 'University Police Department', 'Next to the South Parking Garage on 7th Street.'],
 ];
+
+// Campus buildings that carry no name in the map data, by id.
+const UNNAMED = {
+  w363686847: 'Child Development Center', w359599136: 'University Police Department', w503822366: 'CEFCU Stadium', w25790802: 'Music Building',
+  w1078136776: 'Spartan Recreation and Aquatic Center', w1078136777: 'Spartan Recreation and Aquatic Center',
+};
+export const buildingName = b => b.name || UNNAMED[b.id];
+
+// A point in front of the main entrance (x, z), for buildings whose nearest walk is at a side wall.
+export const DOORS = {
+  w25774628: [-185, 22], w25774831: [49, -105], r22601: [-58, -127], w1078071070: [-105, 250], // the shuttle stops at Tower Hall, SU, ENG and ISB
+  w25774723: [19, 16.1],     // Event Center, foot of the north stairs on 7th Street
+  w25774763: [-62.5, 335.5], // Duncan Hall, south entrance
+  w25774754: [212.6, 139.8],   // Dining Commons, foot of the stairs
+  w25774678: [-71.4, 196.4], // MacQuarrie Hall, canopy on the lawn side
+};
+
+// What people may type for a place, by code: other names, abbreviations and what it is for. Only what the notes above,
+// the map data and docs/building-waves.md say.
+export const WORDS = {
+  TH: 'tower, morris dailey auditorium, mda', WSQ: 'social sciences', KING: 'library, mlk, mlk library, king library, books', ENG: 'engr, engineering building',
+  SU: 'union, welcome center, wc, student union theater, sut, ballroom, lunch', ISB: 'science, chemistry, biology, labs, new science building',
+  SRAC: 'gym, fitness, workout, rec center, pool, swimming, climbing wall, sports', PCUEC: 'event center, arena, basketball, concert',
+  CL: 'advising, liberal arts', DH: 'science, bus', MH: 'computer science, cs, math, maths, statistics', SH: 'education, teaching',
+  SCI: 'science', HGH: 'htt, hal todd theatre, university theatre, theater, drama', DMH: 'irc, instructional resource center, social sciences',
+  DBH: 'journalism, mass communications, media', BT: 'business', BBC: 'business, business classes, business school', ART: 'gallery, art history', MUS: 'mt, concert hall, dance',
+  YUH: 'judo, martial arts, kinesiology', SPX: 'spxc, spxe, kinesiology', SPM: 'chapel, naissc, native american indigenous student success center',
+  SWC: 'health center, doctor, clinic, counseling, medical', HB: 'health, health and human sciences', ADM: 'admin, crc, career center', IS: 'aviation, industrial design',
+  CV2: 'dorms, housing', CVA: 'dorms, housing, apartments', CVB: 'dorms, housing, apartments', CVC: 'dorms, housing', JWH: 'dorms, housing, west hall', WSH: 'dorms, housing',
+  DC: 'food, eat, dining hall, cafeteria', NPG: 'parking, garage, north garage, tenth street garage, ssc, student services center',
+  SPG: 'parking, garage, south garage, seventh street garage', WPG: 'parking, garage, fourth street garage', SCG: 'parking, garage, park and ride',
+  HT: 'theatre, theater', CEFCU: 'football, stadium', BASEBALL: 'san jose giants', SVP: 'dorms, housing', IH: 'dorms, housing', IT: 'uts, computer center, cc',
+  UPD: 'police, campus police', CDC: 'day care, childcare', '7TH ST': 'spawn, start', CP: 'power plant',
+};
 
 export function lookupPlace(rawName) {
   if (!rawName) return null;
   const low = rawName.toLowerCase();
-  for (const [needle, code, title, note] of ENTRIES) {
-    if (low.includes(needle)) return { code, title, note, priority: 2 };
+  for (const [rank, [needle, code, title, note]] of ENTRIES.entries()) {
+    if (low.includes(needle)) return { code, title, note, priority: 2, rank };
   }
   return { code: 'SJ', title: rawName, note: 'Downtown San José · SJSU campus neighborhood', priority: 1 };
 }

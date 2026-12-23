@@ -255,6 +255,93 @@ export function waterMaterial() {
   });
 }
 
+// Swimming pool water: see-through, so the floor and the people in it show. `surface` lists the corners of flat triangles
+// and the depth under each. A light pattern lies on the floor, ripples run over the surface, and the drops of one splash
+// ride in the same mesh, so all of it is one draw call. ripple() and splash() take world metres and a strength near 1.
+const RIPPLES = 8, DROPS = 36;
+export function poolWater({ position, aDepth }, [cx, cy, cz]) {
+  const drop = new Float32Array((aDepth.length + DROPS * 3) * 3);
+  position = [...position]; aDepth = [...aDepth];
+  for (let i = 0; i < DROPS; i++) for (let k = 0; k < 3; k++) { // depth -1 marks a drop: its angle, speed outwards and speed up
+    drop.set([i * 2.4, 0.5 + (i * 7 % 11) / 7, 1.6 + (i * 5 % 9) / 4], aDepth.length * 3);
+    position.push(cx, cy, cz); aDepth.push(-1);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+  geometry.setAttribute('aDepth', new THREE.Float32BufferAttribute(aDepth, 1));
+  geometry.setAttribute('aDrop', new THREE.BufferAttribute(drop, 3));
+  const ripples = Array.from({ length: RIPPLES }, () => new THREE.Vector4()), shot = new THREE.Vector4();
+  const material = new THREE.ShaderMaterial({
+    uniforms: { ...U, uRipple: { value: ripples }, uSplash: { value: shot }, uShallow: { value: lin('#45c6e2') }, uDeep: { value: lin('#1583c2') } },
+    transparent: true, depthWrite: false,
+    vertexShader: /* glsl */`
+      uniform float uTime; uniform vec4 uSplash; // x, z, start, strength
+      attribute float aDepth; attribute vec3 aDrop;
+      varying vec3 vWorld; varying float vDepth;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vDepth = aDepth;
+        float age = uTime - uSplash.z;
+        if (aDepth < 0.0) {
+          float up = aDrop.z * (0.5 + 0.5 * uSplash.w), k = float(gl_VertexID % 3) * 2.094 + aDrop.x * 3.0 + age * 4.0;
+          wp.xz = uSplash.xy + vec2(cos(aDrop.x), sin(aDrop.x)) * (0.25 + aDrop.y * age);
+          wp.y += up * age - 4.9 * age * age;
+          vec4 eye = viewMatrix * wp;
+          eye.xy += vec2(cos(k), sin(k)) * (0.025 + 0.02 * aDrop.y);
+          vWorld = wp.xyz;
+          gl_Position = uSplash.w > 0.0 && age * 4.9 < up ? projectionMatrix * eye : vec4(2.0, 2.0, 2.0, 1.0);
+          return;
+        }
+        vWorld = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }`,
+    fragmentShader: /* glsl */`${LIGHT}${FOG}
+      uniform float uTime; uniform vec3 uSkyMid, uShallow, uDeep; uniform vec4 uRipple[${RIPPLES}];
+      varying vec3 vWorld; varying float vDepth;
+      float web(vec2 p) { // bright threads where two bent waves cancel out
+        float a = sin(p.x * 2.5 + 1.3 * sin(p.y * 2.1 + uTime * 0.8)), b = sin(p.y * 2.8 + 1.3 * sin(p.x * 2.2 - uTime * 0.7));
+        float t = 1.0 - min(1.0, abs(a + b) * 0.9);
+        return t * t * t;
+      }
+      void main() {
+        if (vDepth < 0.0) {
+          gl_FragColor = vec4(fog(twoTone(vec3(0.86, 0.95, 1.0), vec3(0.0, 1.0, 0.0), 1.0), vWorld), 0.9);
+        } else {
+          vec2 p = vWorld.xz, g = vec2(0.0);
+          float far = distance(cameraPosition, vWorld), near = 1.0 - smoothstep(30.0, 90.0, far), crest = 0.0;
+          if (near > 0.0) {
+            g = near * 0.035 * vec2(cos(p.x * 2.3 + p.y * 1.1 + uTime * 1.5) + cos(p.x * 4.1 - p.y * 2.7 - uTime * 2.1), cos(p.y * 2.6 - p.x * 1.4 + uTime * 1.3) + cos(p.y * 4.7 + p.x * 2.2 + uTime * 1.9));
+            for (int i = 0; i < ${RIPPLES}; i++) {
+              vec4 r = uRipple[i];
+              float age = uTime - r.z;
+              if (r.w <= 0.0 || age > 3.0) continue;
+              vec2 d = p - r.xy;
+              float l = length(d), w = l - 0.15 - 1.1 * age, h = r.w * exp(-1.4 * age) * exp(-14.0 * w * w);
+              g += d / max(l, 0.01) * h * w * 3.0;
+              crest += h;
+            }
+          }
+          vec3 n = normalize(vec3(g.x, 1.0, g.y)), view = normalize(cameraPosition - vWorld), under = refract(-view, n, 0.75);
+          float way = vDepth / max(-under.y, 0.3), deep = 1.0 - exp(-0.42 * way), up = max(dot(view, n), 0.0), fresnel = pow(1.0 - up, 4.0);
+          vec3 col = twoTone(mix(uShallow, uDeep, deep), vec3(0.0, 1.0, 0.0), 1.0);
+          float light = near * web(p + under.xz * way) * (1.0 - 0.55 * deep);
+          col += light * 0.34 * uSunTint + uNight * vec3(0.015, 0.16, 0.21) * (0.6 + light);
+          float alpha = mix(0.24, 0.84, deep) + light * 0.12;
+          col = mix(col, uSkyMid, 0.6 * fresnel);
+          alpha = mix(alpha, 0.92, 0.7 * fresnel);
+          float glint = near * smoothstep(0.985, 0.999, dot(reflect(-view, n), uSunDir)) * (1.0 - uNight), foam = min(0.75, crest);
+          col = mix(col, uSunTint, max(0.7 * glint, foam * 0.6));
+          gl_FragColor = vec4(fog(col, vWorld), max(alpha, max(glint * 0.8, foam)));
+        }
+        #include <colorspace_fragment>
+      }`,
+  });
+  let next = 0;
+  const ripple = (x, z, strength = 1) => { ripples[next++ % RIPPLES].set(x, z, U.uTime.value, strength); };
+  const splash = (x, z, strength = 1) => { shot.set(x, z, U.uTime.value, strength); ripple(x, z, strength); };
+  return { mesh: new THREE.Mesh(geometry, material), ripple, splash };
+}
+
 // Mark only intentional light sources before merging the parts.
 export function paintLit(geo, hex, glow = 0) {
   const values = new Float32Array(geo.attributes.position.count).fill(glow);

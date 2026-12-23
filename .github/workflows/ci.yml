@@ -28,5 +28,8 @@ jobs:
       - name: Run tests
         run: npm test
 
+      - name: Run live server tests
+        run: npm ci --prefix server --omit=dev && npm test --prefix server
+
       - name: Run production build
         run: npm run build
