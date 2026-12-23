@@ -7,6 +7,7 @@
 .touch #title { padding-left: max(6vw, var(--left)); padding-right: max(6vw, var(--right)); }
 .touch #sight { right: var(--right); }
 .touch #game-settings { top: var(--top); right: var(--right); height: 44px; padding: 0 12px; }
+.touch #online { top: calc(var(--top) + 140px); right: var(--right); padding: 5px 8px; font-size: 12px; }
 .touch #place {
   box-sizing: border-box; top: var(--top); left: var(--left); right: calc(var(--right) + 90px);
   transform: translateY(-12px); width: auto; padding: 8px; gap: 7px;
@@ -66,6 +67,7 @@ body:not(.touch) #settings #gestures, body:not(.touch) #touch-actions { display:
 }
 @media (orientation: landscape) {
   .touch #place { max-width: min(460px, 65vw); }
+  .touch #online { top: var(--top); right: calc(var(--right) + 94px); height: 44px; box-sizing: border-box; padding: 13px 10px; }
   .touch #editor { left: var(--left); }
   .touch #sight { bottom: calc(var(--bottom) + 32px); }
   .touch #title { padding-block: var(--top) calc(var(--bottom) + 20px); }
