@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createStudents, planTracks, locate, groupPlaces, GROUPS, PERIOD } from '../src/students.js';
+import { createStudents, CROWD, planTracks, locate, groupPlaces, GROUPS, PERIOD } from '../src/students.js';
 import { WALKS, RIDES } from '../src/student_routes.js';
 import { createSeats } from '../src/seats.js';
 import { STATIONS } from '../src/campus_life.js';
@@ -16,14 +16,14 @@ const away = { x: 5000, y: 0, z: 5000 };
 const open = (T, porch = 1.7) => T.pts.filter((p, i) => T.mode === 'bike' || Math.min(...[0, T.join, T.join + 1, T.pts.length - 1].map(k => Math.hypot(p.x - T.pts[k].x, p.z - T.pts[k].z))) > porch);
 const name = (T, p) => `${T.mode} ${tracks.indexOf(T)} at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`;
 
-test('24 people, 10 on phones, the same for the same time', () => {
+test('48 people, 20 on phones, the same for the same time', () => {
   const a = crowd(), b = crowd(), one = createStudents({ crowd: a, seats, floor }), t = 1766440000;
   one.update(1 / 60, t, away, false);
-  assert.equal(one.people.length, 24);
-  assert.ok(one.people.filter(p => p.seat).length === 3 && a.drawn.size > 16);
+  assert.equal(one.people.length, CROWD);
+  assert.ok(one.people.filter(p => p.seat).length === 4 && a.drawn.size > 34);
   one.update(1 / 60, t, away, true);
-  assert.equal(one.people.filter(p => p.few).length, 10);
-  assert.ok(a.drawn.size <= 10 && one.people.filter(p => p.seat && p.seat.spot.by).length === 2, 'the third seat is free again');
+  assert.equal(one.people.filter(p => p.few).length, 20);
+  assert.ok(a.drawn.size <= 20 && one.people.filter(p => p.seat && p.seat.spot.by).length === 3, 'the fourth seat is free again');
   one.people.forEach(p => { if (p.seat) p.seat.spot.by = null; });
   const two = createStudents({ crowd: b, seats, floor });
   for (let k = 200; k >= 0; k--) two.update(1 / 30, t - k / 30, away, false); // somebody who came earlier
@@ -103,7 +103,7 @@ test('a student does not walk into a player, passes when there is room, and gets
     for (let k = 0; k < 30 * 40; k++) { s.update(1 / 30, t += 1 / 30, player, false); if (me.shown) near = Math.min(near, Math.hypot(me.x - player.x, me.z - player.z)); }
     assert.ok(near > 0.55 && near < 3.5, `${T.mode} ${i} came as near as ${near.toFixed(2)} m`);
     const lag = me.lag;
-    for (let k = 0; k < 30 * 150; k++) s.update(1 / 30, t += 1 / 30, { x: mid.x + 30, y: 0, z: mid.z + 30 }, false);
+    for (let k = 0; k < 30 * 200; k++) s.update(1 / 30, t += 1 / 30, { x: mid.x + 30, y: 0, z: mid.z + 30 }, false);
     assert.ok(me.lag === 0, `${T.mode} ${i}: ${lag.toFixed(1)} s late, still ${me.lag.toFixed(1)} s`);
   }
 });

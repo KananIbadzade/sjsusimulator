@@ -21,13 +21,17 @@ const DOORS = {
   'Faculty Offices': [-115.3, 66, 0, 1], 'Washington Square Hall': [-238.9, 85.7, 0, -1], 'King Library': [-300.7, -1.35, 1, 0],
   'Uchida Hall': [-253.8, 132.8, 0, -1], 'Spartan Complex': [-141.5, 158.3, 0, 1], 'Administration': [-164.6, -135.6, -1, 0], 'SRAC': [71.9, 78, -1, 0],
 };
-const WALKS = [ // the first four are the ones on phones
+const WALKS = [ // the first nine are the ones on phones
   ['Student Union west', 'Wellness Center west'], ['SRAC', 'Student Union west'], ['King Library', 'Dwight Bentel Hall'], ['Washington Square Hall', 'Faculty Offices'],
   ['Spartan Complex', 'Wellness Center east'], ['Student Union south', 'Engineering'], ['Uchida Hall', 'King Library'],
   ['Industrial Studies', 'Student Services Center'], ['Administration', 'Spartan Memorial'], ['Engineering', 'Wellness Center west'],
+  ['SRAC', 'King Library'], ['Uchida Hall', 'Student Union west'], ['Spartan Complex', 'SRAC'], ['Industrial Studies', 'Student Union south'], ['Administration', 'Dwight Bentel Hall'],
+  ['Washington Square Hall', 'Wellness Center west'], ['Faculty Offices', 'Administration'], ['Spartan Memorial', 'SRAC'], ['Administration', 'Student Union west'], ['Uchida Hall', 'Spartan Complex'],
 ];
 // Cyclists ride up and down a line, on the right, and turn at its ends.
-const RIDES = [[[30, 62], [-52, -84]], [[-200, 215], [-20, 120]], [[52, 66], [196, -20]]];
+const RIDES = [[[30, 62], [-52, -84]], [[-200, 215], [-20, 120]], [[52, 66], [196, -20]], [[138, 134], [198, 98]], [[196, 0], [290, -60]], [[-110, -100], [60, -180]]];
+// Strollers do the same on foot, in places without a door in the list above.
+const STROLLS = [[[200, -20], [300, 20]], [[290, -66], [150, 10]], [[-30, 215], [60, 150]], [[-120, 180], [-40, 205]], [[-220, 20], [-130, 60]], [[100, -60], [190, -90]], [[30, 120], [90, 220]], [[-60, -130], [40, -30]]];
 
 const U = [0.8585, -0.5128], V = [0.5128, 0.8585], RES = 0.4, X0 = -350, Z0 = -450, W = 1850, H = 1950, N = W * H;
 const world = buildWorld(), { data, ground, streets, buildings, floor } = world;
@@ -131,7 +135,7 @@ function straighten(way, need) {
 const spare = (a, b) => { let r = 4; const n = Math.ceil(Math.hypot(a[0] - b[0], a[1] - b[1]) / 0.3) || 1; for (let i = 0; i <= n; i++) r = Math.min(r, room[cell(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n)]); return r; };
 const row = pts => pts.map((p, i) => [+p[0].toFixed(1), +p[1].toFixed(1), +Math.max(0, i + 1 < pts.length ? spare(p, pts[i + 1]) : 0).toFixed(1)]);
 
-const walks = [], rides = [];
+const walks = [], rides = [], strolls = [];
 for (const names of WALKS) try {
   const ends = names.map(name => { // step out of the door until there is room to stand
     const [x, z, u, v] = DOORS[name], n = [U[0] * u + V[0] * v, U[1] * u + V[1] * v];
@@ -146,17 +150,18 @@ for (const names of WALKS) try {
   const all = way.map(c => [cost[c], sunk[c]]);
   console.log(names.join(' - '), `${(way.length * RES * 1.1).toFixed(0)} m, ${pts.length} points, on grass ${(100 * all.filter(q => q[0] > 1).length / all.length).toFixed(0)}%, sunk ${all.filter(q => q[1]).length}`);
 } catch (e) { console.log(e.message); }
-for (const stops of RIDES) {
-  const need = () => 1.7, cells = stops.map(p => cell(...p)), way = cells.slice(1).flatMap((c, i) => search(cells[i], c, need) || (console.log('NO RIDE', stops, cells.map(q => room[q])), []));
-  if (way.length) { const pts = straighten(way, need).map(c => [xOf(c), zOf(c)]); rides.push({ pts: row(pts) }); console.log('ride', `${(way.length * RES * 1.1).toFixed(0)} m, ${pts.length} points`); }
+for (const [stops, list, width] of [...RIDES.map(s => [s, rides, 1.7]), ...STROLLS.map(s => [s, strolls, 1.1])]) {
+  const need = () => width, snap = ([x, z]) => { for (let r = 0; r < 25; r += 0.4) for (let q = 0; q < 24; q++) { const c = cell(x + Math.cos(q / 12 * Math.PI) * r, z + Math.sin(q / 12 * Math.PI) * r); if (room[c] >= width + 0.3 && cost[c] === 1) return c; } return cell(x, z); }; // the nearest open walk
+  const cells = stops.map(snap), way = cells.slice(1).flatMap((c, i) => search(cells[i], c, need) || (console.log('NO RIDE', stops, cells.map(q => room[q])), []));
+  if (way.length) { const pts = straighten(way, need).map(c => [xOf(c), zOf(c)]); list.push({ pts: row(pts) }); console.log(list === rides ? 'ride' : 'stroll', `${(way.length * RES * 1.1).toFixed(0)} m, ${pts.length} points`); }
 }
 
 // ---- when each one starts: nobody may meet anybody else in the whole period
-const tracks = planTracks(walks.map(w => ({ points: w.pts })), rides.map(r => ({ points: r.pts }))), placed = [], STEPS = PERIOD * 2;
-[...walks, ...rides].forEach((w, i) => {
+const tracks = planTracks(walks.map(w => ({ points: w.pts })), rides.map(r => ({ points: r.pts })), strolls.map(r => ({ points: r.pts }))), placed = [], STEPS = PERIOD * 2;
+[...walks, ...rides, ...strolls].forEach((w, i) => {
   const T = tracks[i], path = Array.from({ length: STEPS }, (_, k) => { const p = locate(T, k / 2); return p.inside ? [1e6 + i * 1e4, 0] : [p.x, p.z]; });
   let best = null;
-  for (let start = i * 37 % PERIOD, n = 0; n < PERIOD / 3.5 && !(best?.gap > 1.6); n++, start = (start + 3.5) % PERIOD) {
+  for (let start = i * 37 % PERIOD, n = 0; n < PERIOD / 1.5 && !(best?.gap > 1.4); n++, start = (start + 1.5) % PERIOD) {
     let gap = 9;
     for (const other of placed) for (let k = 0; k < STEPS && gap > (best?.gap ?? 0); k++) { const p = path[(k + start * 2) % STEPS], q = other[k]; gap = Math.min(gap, Math.hypot(p[0] - q[0], p[1] - q[1])); }
     if (!best || gap > best.gap) best = { start, gap };
@@ -175,6 +180,9 @@ ${walks.map(w => `  { from: '${w.names[0]}', to: '${w.names[1]}', start: ${w.sta
 ];
 export const RIDES = [
 ${rides.map(r => `  { start: ${r.start}, points: [${text(r.pts)}] },`).join('\n')}
+];
+export const STROLLS = [
+${strolls.map(r => `  { start: ${r.start}, points: [${text(r.pts)}] },`).join('\n')}
 ];
 `);
 if (process.argv[2]) { // a picture for a check by eye: node tools/plan_student_routes.mjs map.ppm
