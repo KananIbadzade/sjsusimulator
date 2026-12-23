@@ -2,6 +2,23 @@
 // and historic Spartan Complex East (SPXE, 1930s Spanish Colonial Revival), including the walkable ground-level
 // SPXC pedestrian breezeway tunnel along Paseo de San Carlos (OSM path[4037]).
 //
+// Wave 10 SPXE verification sources:
+// - Local overhead references: data-images/main-campus/SPXE/spartan-complex-east.jpg and
+//   data-images/main-campus/SPXC/spartan-complex-center.jpg (two parallel N-S terracotta gabled halls separated
+//   by a wide flat grey central roof: tall hip-north/gable-south West Gym with south oculus & 5 attic windows +
+//   1-storey flat south apron & projecting concrete entrance steps, small SW terracotta vestibule beside SPXC
+//   East Gym, long N-S East Wing facing SWC with west clerestory row & south gable oculus, NW projecting gable
+//   wing with west windows, open NE courtyard framed by low north/west/east terracotta cloisters and a white-
+//   parapet flat grey south deck).
+// - Ground references: data-images/main-campus/SPXC/ground-entry.jpg (Wikimedia Commons CC0, Daderot, 2012) and
+//   SJSU Events Calendar SPXE card photo (north wing eave sitting cleanly below the twin-arch portico gable).
+// - Public exterior reference: Saiful Bouquet project photo (SPXC SE entrance with SPXE south gable to east).
+// - Measured heights: USGS 3DEP 2020 LiDAR (CA_SantaClaraCounty_2020) over SPXE: West Gym 6.9 m eave / 10.9 m
+//   ridge (hipped north at v=-13.6..-10.4, gabled south at v=+18.3), West Gym south apron 4.9 m, SW link 4.2 m
+//   with SW terracotta bump 5.3-5.4 m, NW wing 4.9 m eave / 8.1-8.2 m ridge, middle flat roofs 5.2 m (west/north)
+//   and 4.0-4.2 m (center/south), courtyard-south flat deck 5.3 m, East Wing 5.2 m eave / 8.6-8.8 m ridge, north
+//   and courtyard cloister wings 3.6-4.0 m eave / 5.2-5.5 m ridge.
+//
 // Wave 9 SPXC verification sources:
 // - Local overhead references: data-images/main-campus/SPXC/spartan-complex-center.jpg and
 //   data-images/main-campus/SPXE/spartan-complex-east.jpg (solar arrays across all SPXC roof tiers, raised west
@@ -245,6 +262,87 @@ export default function spartanComplex({ THREE, building, heightAt, palette, pai
     }
   };
 
+  // Pitched roof along V with a true hipped north end (v0..vHip) and gabled south end (v1).
+  const hipNorthGableSouthAlongV = (u0, u1, v0, v1, vHip, yEave, yRidge, colWall, colRoof, overhang = 0.42, ribStep = 2.8) => {
+    const um = (u0 + u1) / 2, hw = (u1 - u0) / 2;
+    // South gable wall triangle at v = v1 (extruded 0.25 m inward so it seals cleanly against the hall walls)
+    const wallShape = new THREE.Shape();
+    wallShape.moveTo(u0, yEave);
+    wallShape.lineTo(u1, yEave);
+    wallShape.lineTo(um, yRidge);
+    wallShape.closePath();
+    const wg = new THREE.ExtrudeGeometry(wallShape, { depth: 0.30, bevelEnabled: false });
+    wg.translate(0, 0, v1 - 0.30);
+    push(wg, colWall);
+
+    // Outer eave footprint with overhang; eave drops along roof pitch
+    const dy = yRidge - yEave;
+    const eaveDrop = (dy / hw) * overhang;
+    const ye = yEave - eaveDrop;
+    const ru0 = u0 - overhang, ru1 = u1 + overhang;
+    const rv0 = v0 - overhang, rv1 = v1 + overhang;
+    const yTop = yRidge + 0.14;
+    const yeTop = ye + 0.14;
+    // Build solid sloped roof shell (west slope quad, east slope quad, north hip triangle, south rake soffit)
+    const tris = [];
+    const tri = (a, b, c) => tris.push(...a, ...b, ...c);
+    const quad = (a, b, c, d) => { tri(a, b, c); tri(a, c, d); };
+    const pNW = [ru0, yeTop, rv0], pNE = [ru1, yeTop, rv0];
+    const pSW = [ru0, yeTop, rv1], pSE = [ru1, yeTop, rv1];
+    const pRN = [um, yTop, vHip], pRS = [um, yTop, rv1];
+    // Top roof surfaces (outward normals)
+    quad(pNW, pSW, pRS, pRN); // west slope
+    quad(pRN, pRS, pSE, pNE); // east slope
+    tri(pNW, pRN, pNE);       // north hip slope
+    // Underside soffit thickness (0.24 m below top surface)
+    const d = 0.24;
+    const bNW = [ru0, yeTop - d, rv0], bNE = [ru1, yeTop - d, rv0];
+    const bSW = [ru0, yeTop - d, rv1], bSE = [ru1, yeTop - d, rv1];
+    const bRN = [um, yTop - d, vHip], bRS = [um, yTop - d, rv1];
+    quad(bSW, bNW, bRN, bRS);
+    quad(bRS, bRN, bNE, bSE);
+    tri(bNE, bRN, bNW);
+    // Fascia edges (west, east, north, south rakes)
+    quad(bNW, bSW, pSW, pNW);
+    quad(bSE, bNE, pNE, pSE);
+    quad(bNE, bNW, pNW, pNE);
+    quad(bSW, bRS, pRS, pSW);
+    quad(bRS, bSE, pSE, pRS);
+    const rg = new THREE.BufferGeometry();
+    rg.setAttribute('position', new THREE.Float32BufferAttribute(tris, 3));
+    rg.computeVertexNormals();
+    push(rg, colRoof);
+
+    // Ridge cap along vHip..rv1 + hip ridges down to NW and NE eaves
+    box(um - 0.20, um + 0.20, yTop - 0.04, yTop + 0.18, vHip - 0.08, rv1 + 0.04, C.tileRib);
+    for (const [eu, ev] of [[ru0, rv0], [ru1, rv0]]) {
+      const dx = eu - um, dyH = yeTop - yTop, dz = ev - vHip;
+      const len = Math.hypot(dx, dyH, dz);
+      const hg = new THREE.BoxGeometry(0.22, 0.16, len);
+      const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(dx, dyH, dz).normalize());
+      hg.applyQuaternion(q).translate((um + eu) / 2, (yTop + yeTop) / 2 + 0.06, (vHip + ev) / 2);
+      push(hg, C.tileRib);
+    }
+    // Barrel-tile texture ribs along the straight west & east slopes (vHip..rv1)
+    if (ribStep > 0) {
+      const slopeLen = Math.hypot(hw + overhang, dy * (1 + overhang / hw));
+      const slopeAng = Math.atan2(dy, hw);
+      const spanV = rv1 - vHip;
+      const nRibs = Math.max(2, Math.floor(spanV / ribStep));
+      for (let i = 0; i <= nRibs; i++) {
+        const rv = vHip + 0.20 + (i / nRibs) * (spanV - 0.36);
+        for (const side of [-1, 1]) {
+          const g = new THREE.BoxGeometry(slopeLen - 0.10, 0.08, 0.11);
+          g.rotateZ(-side * slopeAng);
+          const uc = um + side * (hw + overhang) / 2;
+          const yc = (yTop + yeTop) / 2 + 0.05;
+          g.translate(uc, yc, rv);
+          push(g, C.tileRib);
+        }
+      }
+    }
+  };
+
   function flipWinding(g) {
     const pos = g.attributes.position;
     for (let i = 0; i < pos.count; i += 3) {
@@ -363,10 +461,10 @@ export default function spartanComplex({ THREE, building, heightAt, palette, pai
   const EAST_GYM_N_H = 10.70; // SPXC east gym north L-wing (LiDAR 10.5 m)
   const EAST_GYM_S_H = 12.55; // SPXC east gym south raised hall behind entrance pavilion (LiDAR 12.3 m)
   const UTIL_H = 4.25;        // backside low utility connector & NE utility block (LiDAR 4.0..4.2 m)
-  const LINK_H = 4.35;        // low SPXC-to-SPXE transition bay (LiDAR 4.3 m)
-  const SPXE_EAVE = 4.45;     // SPXE historic low Spanish Colonial perimeter wings
-  const SPXE_GYM_EAVE = 8.40; // SPXE tall central gymnasium hall eave
-  const SPXE_GYM_RIDGE = 12.50;
+  const LINK_H = 4.35;        // low SPXC-to-SPXE transition bay (LiDAR 4.2-4.3 m)
+  const SPXE_EAVE = 3.95;     // SPXE historic 1-storey north & courtyard cloister perimeter (LiDAR 3.6-4.0 m)
+  const SPXE_GYM_EAVE = 6.85; // SPXE tall west gymnasium hall eave (LiDAR 6.8-7.0 m)
+  const SPXE_GYM_RIDGE = 10.95; // SPXE tall west gymnasium hall N-S ridge (LiDAR 10.8-11.0 m)
 
   // SPXC walkable tunnel opening aligned directly on path[4037] (u = -79.52, v from -6.54 to +23.02):
   const TUN_U0 = -85.2;       // west tunnel wall (leaves solid west pier u in [-90.5, -85.2])
@@ -644,9 +742,17 @@ export default function spartanComplex({ THREE, building, heightAt, palette, pai
       Math.sin(su * 2.9) > 0.25 ? C.russet : C.hedge);
   }
 
-  // Smooth cream low transition bay connecting SPXC East Gym to SPXE West end (u = +22.35 .. +29.40, LiDAR 4.3 m)
-  box(22.30, 29.45, Y_SINK, LINK_H, -16.55, 20.66, C.stucco);
-  box(22.80, 28.95, LINK_H - 0.02, LINK_H + 0.04, -16.0, 20.1, C.roofFlat);
+  // Smooth cream low transition bay connecting SPXC East Gym to SPXE West Gym (u = +22.35 .. +29.40, LiDAR 4.2-4.3 m)
+  box(22.30, 29.45, Y_SINK, LINK_H - 0.12, -16.55, 20.66, C.stucco);
+  box(22.75, 29.05, LINK_H - 0.14, LINK_H - 0.06, -16.10, 14.90, C.roofFlat);
+  // Crisp perimeter parapet rim on flat link bay
+  box(22.30, 29.45, LINK_H - 0.14, LINK_H + 0.08, -16.58, -16.12, C.stucco);
+  box(22.30, 29.45, LINK_H - 0.14, LINK_H + 0.08, 20.22, 20.68, C.stucco);
+  // Small SW terracotta-roofed stair/vestibule bump tucked cleanly against SPXC East Gym (LiDAR 5.3-5.4 m, spartan-complex-east.jpg)
+  gableAlongV(22.40, 29.42, 14.80, 20.66, LINK_H - 0.12, 5.48, C.stucco, C.tile, 0.22, 2.4);
+  box(22.40, 29.42, Y_SINK, 3.85, 20.52, 20.72, C.stucco);
+  box(24.80, 27.40, 1.45, 3.15, 20.58, 20.78, C.brownTrim);
+  box(24.95, 27.25, 1.55, 3.05, 20.64, 20.82, C.glassLight, 0.35);
 
   // =================================================================================================================
   // 3. SPXC LONG 2-STOREY MODERN PASEO WING (u in [-63.78, -14.89], v in [+11.0, +21.40]) — Photos #2, #4, #5
@@ -912,41 +1018,86 @@ export default function spartanComplex({ THREE, building, heightAt, palette, pai
   }
 
   // =================================================================================================================
-  // 6. SPXE HISTORIC 1930s SPANISH COLONIAL REVIVAL WING (u in [+29.2, +81.0], open hole I) — Photos #6, #7, #8, #9, #10
+  // 6. SPXE HISTORIC 1930s SPANISH COLONIAL REVIVAL WING (u in [+29.2, +81.0], open hole I) — spartan-complex-east.jpg & LiDAR
   // =================================================================================================================
   // A. 1-Storey Cream-Stucco Base Perimeter covering exact SPXE footprint with OPEN inner courtyard hole I[0..3]!
   const spxeBaseOuter = [
     O[15], O[16], O[17], O[18], O[19], O[20], O[21], O[22], O[23],
   ];
   prism(spxeBaseOuter, Y_SINK, SPXE_EAVE, C.stucco, I);
-  // Open courtyard paved floor inside I[0..3] (u in [59.2, 77.8], v in [-18.77, -11.03])
+  // Open courtyard interior inside I[0..3] (u in [59.2, 77.8], v in [-18.77, -11.03]) — spartan-complex-east.jpg
   if (I && I.length === 4) {
     flat(I, 0.02, C.concrete);
-    // Low courtyard garden strip inside the open light-well
-    box(63.0, 74.0, 0.02, 0.25, -16.8, -13.0, C.hedge);
+    // Green lawn bed & two courtyard trees/planters visible inside the open light-well
+    box(61.0, 76.0, 0.02, 0.08, -17.0, -12.8, C.shrub);
+    for (const [tu, tv, r] of [[65.2, -14.8, 1.35], [73.4, -15.2, 1.65]]) {
+      cyl(tu, 0.06, 2.35, tv, 0.18, C.woodDoor, 6);
+      push(new THREE.IcosahedronGeometry(r, 0).scale(1.15, 0.92, 1.05).translate(tu, 3.05, tv), C.hedge);
+    }
+    // Cloister openings facing into the courtyard along the north (v=-18.77) and south (v=-11.05) inner walls
+    for (let wu = 61.5; wu <= 75.5; wu += 3.4) {
+      box(wu - 0.85, wu + 0.85, 0.25, 2.85, -18.84, -18.68, C.brownTrim);
+      box(wu - 0.72, wu + 0.72, 0.35, 2.75, -18.80, -18.64, C.glassDark, 0.25);
+      box(wu - 0.85, wu + 0.85, 1.25, 2.95, -11.12, -10.96, C.brownTrim);
+      box(wu - 0.72, wu + 0.72, 1.35, 2.85, -11.16, -11.00, C.glassLight, 0.30);
+    }
   }
 
-  // B. Pitched Spanish Terracotta Barrel-Tile Roofs on SPXE Perimeter Wings:
-  // 1) North 1-Storey Entrance Wing Roof (u = 43.0 .. 81.0, v = -26.9 .. -18.6, Photo #8 & #9)
-  gableAlongU(43.0, 81.0, -26.85, -18.55, SPXE_EAVE - 0.10, 6.85, C.stucco, C.tile, 0.48, 2.2);
-  // 1b) West-of-courtyard low connector roof (u = 43.0 .. 59.3, v = -18.8 .. -10.9, leaving courtyard hole I 100% open!)
-  gableAlongU(43.0, 59.3, -18.8, -10.9, SPXE_EAVE - 0.10, 6.75, C.stucco, C.tile, 0.40, 2.5);
-  // 2) East narrow corridor wing roof framing the open courtyard (u = 77.7 .. 81.0, v = -18.8 .. -8.1)
-  gableAlongV(77.7, 81.0, -18.8, -8.1, SPXE_EAVE - 0.10, 5.85, C.stucco, C.tile, 0.38, 2.5);
-  // 3) NW Projecting Gable Wing (O[16..17], u = 29.16 .. 43.15, v = -30.17 .. -11.0, Photos #9 & #10!)
-  box(29.16, 43.15, SPXE_EAVE - 0.05, 4.78, -30.15, -11.0, C.stucco);
-  gableAlongV(29.16, 43.15, -30.15, -11.0, 4.75, 7.85, C.stucco, C.tile, 0.42, 2.4);
-  // 4) Tall Central SPXE Main Gymnasium Gable Hall (u = 32.0 .. 75.8, v = -11.0 .. +13.0, Photo #8 background!)
-  box(32.0, 75.8, SPXE_EAVE - 0.1, SPXE_GYM_EAVE, -11.0, 13.0, C.stucco);
-  gableAlongU(32.0, 75.8, -11.0, 13.0, SPXE_GYM_EAVE - 0.10, SPXE_GYM_RIDGE, C.stucco, C.tile, 0.52, 2.8);
-  // Iconic North Cross-Gable Pediment with Circular Oculus Medallion rising behind the north wing (Photo #8!)
-  gableAlongV(50.5, 65.5, -11.05, 1.5, SPXE_GYM_EAVE - 0.10, SPXE_GYM_RIDGE - 0.05, C.stucco, C.tile, 0.42, 2.6);
-  oculusOnV(58.0, 10.35, -11.06, 1.05, -1);
-  // 5) SE Projecting Gable Bay facing Paseo next to Student Wellness Center (u = 63.2 .. 78.48, v = +12.5 .. +21.93, Photo #6!)
-  box(63.2, 78.48, SPXE_EAVE - 0.05, 5.15, 12.5, 21.93, C.stucco);
-  gableAlongV(63.2, 78.48, 12.5, 21.93, 5.12, 8.25, C.stucco, C.tile, 0.42, 2.3);
-  // 6) South Low SPXE Paseo Wing Roof (u = 29.4 .. 63.4, v = +12.5 .. +21.93, Photo #7!)
-  gableAlongU(29.4, 63.4, 12.6, 21.93, SPXE_EAVE - 0.10, 6.75, C.stucco, C.tile, 0.45, 2.4);
+  // B. SPXE Authentic Roof Massing (verified against spartan-complex-east.jpg & USGS 2020 LiDAR):
+  // 1) North 1-Storey Entrance Wing Roof (u = 43.1 .. 81.0, v = -26.85 .. -18.65, LiDAR 3.6-5.3 m)
+  //    Sits cleanly below the Wave 9 twin-arch portico gable (eave 4.45 m, ridge 6.95 m) as in ground-entry.jpg!
+  gableAlongU(43.1, 81.0, -26.85, -18.65, SPXE_EAVE - 0.08, 5.48, C.stucco, C.tile, 0.42, 2.8);
+  // 1b) West & East Courtyard Terracotta Cloister Wings framing open courtyard I (tucked to north wing ridge at v=-22.5 for crisp L/T corners)
+  gableAlongV(55.6, 59.3, -22.50, -10.95, SPXE_EAVE - 0.08, 5.35, C.stucco, C.tile, 0.30, 2.8);
+  gableAlongV(77.7, 81.0, -22.50, -8.10, SPXE_EAVE - 0.08, 5.45, C.stucco, C.tile, 0.30, 2.8);
+  // 2) NW Projecting Gable Wing (O[16..17], u = 29.16 .. 43.15, v = -30.15 .. -12.4, LiDAR 4.9 m eave / 8.15 m ridge)
+  box(29.16, 43.15, SPXE_EAVE - 0.05, 4.88, -30.15, -12.4, C.stucco);
+  gableAlongV(29.16, 43.15, -30.15, -12.4, 4.82, 8.15, C.stucco, C.tile, 0.36, 2.8);
+  // 3) TALL WEST GYMNASIUM HALL — N-S Pitched Terracotta Roof (u = 29.4 .. 49.0, v = -13.6 .. +18.3)
+  //    Hipped north (v=-13.6..-10.4) meeting NW wing, gabled south (v=+18.3) facing Paseo (LiDAR 6.9 m eave / 10.95 m ridge!)
+  box(29.4, 49.0, SPXE_EAVE - 0.08, SPXE_GYM_EAVE, -13.6, 18.3, C.stucco);
+  hipNorthGableSouthAlongV(29.4, 49.0, -13.6, 18.3, -10.4, SPXE_GYM_EAVE - 0.05, SPXE_GYM_RIDGE, C.stucco, C.tile, 0.45, 3.0);
+  // South gable pediment details on West Gym (v = +18.3, spartan-complex-east.jpg): oculus + 5 upper attic windows
+  box(29.35, 49.05, SPXE_GYM_EAVE - 0.16, SPXE_GYM_EAVE + 0.04, 18.22, 18.42, C.stucco);
+  oculusOnV(39.2, 9.35, 18.30, 0.72, 1);
+  for (const wu of [33.6, 36.4, 39.2, 42.0, 44.8]) {
+    box(wu - 0.62, wu + 0.62, 7.22, 8.20, 18.24, 18.38, C.brownTrim);
+    box(wu - 0.50, wu + 0.50, 7.32, 8.10, 18.28, 18.42, C.glassLight, 0.35);
+  }
+  // 1-Storey Flat-Roofed South Apron in front of West Gym south gable (u = 29.4 .. 49.1, v = +18.2 .. +21.93, LiDAR 4.9 m)
+  box(29.4, 49.1, SPXE_EAVE - 0.05, 4.92, 18.2, 21.93, C.stucco);
+  box(29.85, 48.70, 4.90, 4.98, 18.55, 21.48, C.roofFlat);
+  box(29.38, 49.12, 4.90, 5.18, 21.48, 21.95, C.stucco); // south parapet
+  box(29.38, 29.86, 4.90, 5.18, 18.20, 21.95, C.stucco); // west parapet
+  box(48.68, 49.12, 4.90, 5.18, 18.20, 21.95, C.stucco); // east parapet
+  // 4) WIDE MIDDLE FLAT GREY ROOF & COURTYARD-SOUTH DECK (u = 43.1 .. 78.4, spartan-complex-east.jpg & LiDAR!)
+  //    a) NW-to-courtyard flat grey roof (u = 43.1 .. 55.7, v = -18.75 .. -10.95, LiDAR 4.8-5.0 m)
+  box(43.1, 55.7, SPXE_EAVE - 0.05, 4.86, -18.75, -10.95, C.stucco);
+  box(43.4, 55.4, 4.84, 4.92, -18.40, -11.20, C.roofFlat);
+  //    b) Center-west flat grey roof (u = 49.0 .. 56.8, v = -11.0 .. +14.5, LiDAR 5.2-5.4 m)
+  box(49.0, 56.8, SPXE_EAVE - 0.05, 5.18, -11.0, 14.5, C.stucco);
+  box(49.3, 56.4, 5.16, 5.24, -10.7, 14.2, C.roofFlat);
+  //    c) Center-east & south flat grey roof (u = 56.8 .. 63.7, v = -11.0 .. +21.93 & u = 49.0 .. 56.8, v = +14.5 .. +21.93, LiDAR 4.0-4.2 m)
+  box(49.0, 63.7, SPXE_EAVE - 0.05, 4.08, 14.5, 21.93, C.stucco);
+  box(56.8, 63.7, SPXE_EAVE - 0.05, 4.08, -11.0, 14.5, C.stucco);
+  box(49.4, 63.3, 4.06, 4.14, 14.8, 21.48, C.roofFlat);
+  box(57.1, 63.3, 4.06, 4.14, -10.7, 14.8, C.roofFlat);
+  box(49.0, 63.7, 4.06, 4.44, 21.48, 21.95, C.stucco); // crisp cream south Paseo parapet
+  //    d) Courtyard-south white-parapet flat grey deck (u = 59.2 .. 78.4, v = -11.05 .. -4.2, LiDAR 5.2-5.5 m)
+  box(59.2, 78.4, SPXE_EAVE - 0.05, 5.18, -11.05, -4.2, C.stucco);
+  box(59.65, 77.90, 5.16, 5.24, -10.60, -4.55, C.roofFlat);
+  box(59.20, 78.42, 5.16, 5.46, -11.08, -10.62, C.stucco); // north parapet facing open courtyard
+  box(77.92, 78.42, 5.16, 5.46, -11.08, -4.20, C.stucco);  // east parapet facing SWC walkway
+  // 5) LONG EAST PITCHED TERRACOTTA WING facing SWC (u = 63.6 .. 78.48, v = -4.2 .. +21.93, LiDAR 5.2 m eave / 8.7 m ridge!)
+  box(63.6, 78.48, SPXE_EAVE - 0.05, 5.22, -4.2, 21.93, C.stucco);
+  gableAlongV(63.6, 78.48, -4.2, 21.93, 5.18, 8.70, C.stucco, C.tile, 0.42, 3.0);
+  // Small circular medallion/vent high in East Wing south gable (spartan-complex-east.jpg)
+  oculusOnV(71.05, 6.95, 21.94, 0.50, 1);
+  // Clerestory window row along West eave wall of East Wing overlooking the flat grey middle roof (spartan-complex-east.jpg)
+  for (let wv = -2.0; wv <= 18.0; wv += 3.3) {
+    box(63.50, 63.68, 4.18, 4.96, wv - 0.85, wv + 0.85, C.oliveFrame);
+    box(63.46, 63.62, 4.26, 4.88, wv - 0.75, wv + 0.75, C.glassLight, 0.35);
+  }
 
   // C. ICONIC NORTH TWIN-ARCH MISSION ENTRANCE PORTICO (u = 63.4 .. 70.6, center u = 67.0, verified vs SPXC/ground-entry.jpg)
   {
@@ -1115,13 +1266,19 @@ export default function spartanComplex({ THREE, building, heightAt, palette, pai
       box(wm - 0.045, wm + 0.045, 1.65, 4.25, vW - 0.23, vW - 0.12, C.mullion);
       box(wu0, wu1, 3.35, 3.45, vW - 0.23, vW - 0.12, C.mullion);
     }
+    // West facade of NW wing facing SPXC service alley (u = 29.16, v = -28.0 .. -17.5, spartan-complex-center.jpg)
+    for (const wv of [-26.8, -23.4, -20.0]) {
+      box(29.06, 29.22, 1.55, 3.65, wv - 0.85, wv + 0.85, C.brownTrim);
+      box(29.02, 29.14, 1.65, 3.55, wv - 0.74, wv + 0.74, C.glassLight, 0.35);
+      box(29.00, 29.10, 1.65, 3.55, wv - 0.04, wv + 0.04, C.mullion);
+    }
     // Lush dark foundation shrubs along base (Photo #10)
     for (let su = 30.2; su <= 42.2; su += 2.0) {
       push(new THREE.IcosahedronGeometry(0.62, 0).scale(1.25, 0.72, 1.0).translate(su, 0.55, vW - 0.85), C.hedge);
     }
   }
 
-  // F. SE Projecting Gable Bay facing Paseo (next to Student Wellness Center, u = 63.2 .. 78.48, v = +21.93, Photo #6!)
+  // F. SE Projecting Gable Bay facing Paseo (next to Student Wellness Center, u = 63.6 .. 78.48, v = +21.93, Photo #6!)
   {
     const vS = 21.94;
     // Bold dark-brown 4-window surround, cornice & sill (Photo #6 center!)
@@ -1145,19 +1302,33 @@ export default function spartanComplex({ THREE, building, heightAt, palette, pai
     }
   }
 
-  // G. South Low SPXE Paseo Wing (u = +29.4 .. +63.2, v = +21.93, Photo #7!)
+  // G. South SPXE Paseo Wall under West Gym Apron & Middle Flat Roof (u = +29.4 .. +63.6, v = +21.93, spartan-complex-east.jpg)
   {
     const vS = 21.94;
-    // Dark-brown continuous eave fascia trim (Photo #7)
-    box(29.3, 63.3, SPXE_EAVE - 0.28, SPXE_EAVE + 0.04, vS - 0.06, vS + 0.24, C.brownTrim);
-    // Rhythmic dark-brown-trimmed horizontal casement windows (Photo #7!)
-    for (let wu = 32.0; wu <= 61.0; wu += 4.6) {
+    // Crisp stepped cream parapet coping bands (5.18 m under West Gym apron, 4.44 m across flat middle roof)
+    box(29.35, 49.15, 5.02, 5.22, vS - 0.04, vS + 0.18, C.taupe);
+    box(49.05, 63.65, 4.28, 4.48, vS - 0.04, vS + 0.18, C.taupe);
+    // Exterior white concrete entrance stair & recessed double doors under SW corner of West Gym (spartan-complex-east.jpg!)
+    box(31.2, 33.9, 0.72, 3.25, vS - 0.06, vS + 0.12, C.brownTrim);
+    box(31.35, 33.75, 0.72, 3.10, vS + 0.04, vS + 0.16, C.woodDoor);
+    box(31.35, 33.75, 2.48, 3.04, vS + 0.08, vS + 0.19, C.glassDark, 0.30); // door transom
+    box(32.51, 32.59, 0.72, 3.10, vS + 0.08, vS + 0.20, C.brownTrim);        // center meeting stile
+    box(31.35, 33.75, 2.42, 2.50, vS + 0.08, vS + 0.20, C.brownTrim);        // transom bar
+    box(30.9, 34.2, Y_SINK, 0.72, vS + 0.02, vS + 1.15, C.concrete); // landing
+    for (let s = 0; s < 4; s++) {
+      box(31.1, 34.0, Y_SINK, 0.56 - s * 0.15, vS + 1.15 + s * 0.34, vS + 1.50 + s * 0.34, C.concrete);
+    }
+    for (const cu of [30.92, 34.18]) {
+      box(cu - 0.14, cu + 0.14, Y_SINK, 1.28, vS + 0.04, vS + 2.48, C.stucco); // white cheek walls
+    }
+    // Rhythmic dark-brown-trimmed horizontal casement windows along south wall
+    for (let wu = 37.0; wu <= 61.2; wu += 4.6) {
       box(wu - 1.25, wu + 1.25, 2.05, 3.30, vS - 0.04, vS + 0.10, C.brownTrim);
       box(wu - 1.14, wu + 1.14, 2.15, 3.20, vS + 0.02, vS + 0.14, C.glass, 0.35);
       box(wu - 0.04, wu + 0.04, 2.15, 3.20, vS + 0.08, vS + 0.16, C.mullion);
     }
-    // Lush continuous mixed green & reddish-bronze Paseo shrub bed (Photo #7 foreground!)
-    for (let su = 30.2; su <= 62.6; su += 2.3) {
+    // Lush continuous mixed green & reddish-bronze Paseo shrub bed (gap kept clear for SW entrance stair!)
+    for (let su = 35.4; su <= 62.6; su += 2.3) {
       const colS = Math.sin(su * 1.4) > 0.22 ? C.russet : (Math.cos(su * 2.1) > 0 ? C.shrub : C.hedge);
       push(new THREE.IcosahedronGeometry(0.68, 0).scale(1.35, 0.70, 1.15).translate(su, 0.55, vS + 1.25), colS);
     }
@@ -1165,20 +1336,18 @@ export default function spartanComplex({ THREE, building, heightAt, palette, pai
 
   // H. East SPXE Facade facing Student Wellness Center (u = 78.48 / 81.0, v = -26.8 .. +21.9)
   {
-    // Windows on low north-east bay (u = 81.0, v = -25.0 .. -9.5)
+    // Windows on low north-east courtyard wing (u = 81.0, v = -25.0 .. -9.5)
+    box(80.92, 81.14, SPXE_EAVE - 0.24, SPXE_EAVE + 0.02, -26.85, -8.10, C.brownTrim);
     for (let wv = -24.0; wv <= -11.0; wv += 4.2) {
-      box(80.92, 81.10, 1.45, 3.15, wv - 0.72, wv + 0.72, C.brownTrim);
-      box(80.98, 81.14, 1.55, 3.05, wv - 0.62, wv + 0.62, C.glassLight, 0.35);
+      box(80.92, 81.10, 1.35, 3.05, wv - 0.72, wv + 0.72, C.brownTrim);
+      box(80.98, 81.14, 1.45, 2.95, wv - 0.62, wv + 0.62, C.glassLight, 0.35);
     }
-    // Windows on east gym wing facing SWC walkway (u = 78.48, v = -5.5 .. +19.5)
-    for (let wv = -4.0; wv <= 18.0; wv += 5.2) {
-      box(78.40, 78.58, 1.55, 3.35, wv - 0.85, wv + 0.85, C.brownTrim);
-      box(78.46, 78.62, 1.65, 3.25, wv - 0.75, wv + 0.75, C.glassLight, 0.35);
-    }
-    // High clerestory windows on east gable of tall SPXE gym (u = 75.8, y = 5.6 .. 7.4)
-    for (let wv = -7.0; wv <= 9.0; wv += 4.0) {
-      box(75.72, 75.90, 5.65, 7.35, wv - 0.95, wv + 0.95, C.brownTrim);
-      box(75.78, 75.94, 5.75, 7.25, wv - 0.85, wv + 0.85, C.glassLight, 0.40);
+    // Continuous dark-brown eave fascia & rhythmic windows along full length of East Wing facing SWC (u = 78.48, v = -4.2 .. +21.9)
+    box(78.40, 78.64, 5.02, 5.24, -4.25, 21.95, C.brownTrim);
+    for (let wv = -2.2; wv <= 18.8; wv += 4.2) {
+      box(78.40, 78.58, 1.55, 3.45, wv - 0.85, wv + 0.85, C.brownTrim);
+      box(78.46, 78.62, 1.65, 3.35, wv - 0.75, wv + 0.75, C.glassLight, 0.35);
+      box(78.50, 78.64, 1.65, 3.35, wv - 0.04, wv + 0.04, C.mullion);
     }
   }
 
