@@ -33,7 +33,7 @@ import { createMinimap } from './minimap.js';
 import { createLanding } from './landing.js';
 import { installDebug } from './debug.js';
 import { LANDMARKS, buildLandmarks } from './landmarks/index.js';
-import { U, solidMaterial } from './look.js';
+import { U, solidMaterial, roughen } from './look.js';
 import { inside } from './geom.js';
 import { createPlaceBanner } from './place_banner.js';
 import { createAmbience } from './ambience.js';
@@ -255,6 +255,7 @@ export async function main() {
   };
   for (const still of [buildings.group, landmarks.group, trees.group, docks.mesh, props?.group, signs?.group]) shadows.add(still);
   for (const moving of [player.rig, crowd?.group, others.group, squirrels?.mesh, petitioners?.group]) shadows.add(moving, true);
+  for (const still of [landmarks.group, paths?.group, props?.group]) roughen(still);
   const info = { name, buildings: buildings.stats, landmarks: landmarks.stats, trees: trees.stats, paths: paths?.stats, grass: grass?.stats };
   for (const g of [buildings.group, landmarks.group, paths?.group]) if (g) lean(g);
   if (!recovering) lookFromAbove({ renderer, scene, objects: [terrain, buildings.group, landmarks.group, trees.group], lamps: props?.lamps, size: touch ? 1024 : 2048 });

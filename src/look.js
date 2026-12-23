@@ -84,7 +84,7 @@ const keys = [
   lighting(palette),
   lighting({
     skyTop: '#5e85c4', skyMid: '#efae93', horizon: '#ffd3af', horizonSun: '#ffae62', sun: '#ffbf6a',
-    sunElevation: 12, sunAzimuth: 262, sunTint: [1.5, 0.73, 0.35],
+    sunElevation: 12, sunAzimuth: 262, sunTint: [1.38, 0.75, 0.37],
     shadeMul: [0.55, 0.45, 0.47], bounce: [0.14, 0.058, 0.03],
     fog: [0.00031, 0.00009, 1 / 36, 0.91], fogDesat: 0.1,
   }),
@@ -96,6 +96,16 @@ const keys = [
   }, 1),
 ];
 
+// 64 x 64 random bytes. Read softly it is value noise; its smaller levels fade to the mean, so a grain cannot shimmer far away.
+function grain() {
+  const n = 64, a = new Uint8Array(n * n);
+  let s = 0x9e3779b9;
+  for (let i = 0; i < a.length; i++) { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; a[i] = (s >>> 0) & 255; }
+  const t = new THREE.DataTexture(a, n, n, THREE.RedFormat, THREE.UnsignedByteType, undefined, THREE.RepeatWrapping, THREE.RepeatWrapping, THREE.LinearFilter, THREE.LinearMipmapLinearFilter);
+  t.generateMipmaps = t.needsUpdate = true;
+  return t;
+}
+
 // Keep the same uniform objects across every shader. Only update on a time change.
 export const U = Object.fromEntries(Object.entries(lighting(palette)).map(([key, value]) => [key, { value }]));
 U.uTime = { value: 0 };
@@ -104,6 +114,7 @@ export const NO_MAP = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType);
 NO_MAP.compareFunction = THREE.LessEqualCompare;
 NO_MAP.needsUpdate = true;
 Object.assign(U, { uAbove: { value: null }, uAboveBox: { value: new THREE.Vector4() }, uLamps: { value: null } }); // above.js; a box of 0 = none
+U.uGrain = { value: grain() };
 U.uShadow = { value: 0 }; // 0 = no shadow maps; shadows.js fills the rest
 for (const k of ['Near', 'Far', 'Move']) Object.assign(U, { [`uShadow${k}`]: { value: NO_MAP }, [`uShadow${k}M`]: { value: new THREE.Matrix4() }, [`uShadow${k}T`]: { value: 0 } });
 export function setHour(hour) {
@@ -219,6 +230,48 @@ vec3 fog(vec3 col, vec3 wp) {
   return mix(col, horizonColor(v / max(d, 1e-3)), f);
 }`;
 
+// What a surface is made of, near the camera only: grain and small bumps for concrete, plaster, asphalt and lawn, courses on
+// brick, rows on tiled roofs. A vertex only knows its colour, so the colour tells brick from plaster. Nothing here is a picture.
+export const SURFACE = /* glsl */`
+uniform sampler2D uGrain;
+const vec2 ALONG = vec2(0.8585, -0.5128), ACROSS = vec2(0.5128, 0.8585); // the two directions of the campus grid
+vec3 surface(vec3 c, vec3 n, vec3 wp) {
+  float far = distance(cameraPosition, wp);
+  bool level = abs(n.y) > 0.6;
+  vec2 side = abs(dot(n.xz, ALONG)) > abs(dot(n.xz, ACROSS)) ? ACROSS : ALONG;
+  vec2 p = level ? vec2(dot(wp.xz, ALONG), dot(wp.xz, ACROSS)) : vec2(dot(wp.xz, side), wp.y);
+  vec2 dx = dFdx(p), dy = dFdy(p);
+  if (far > 70.0) return c;
+  float near = 1.0 - smoothstep(25.0, 70.0, far), px = max(length(dx), length(dy)) + 1e-5; // px: metres in one pixel
+  float light = luma(c), red = c.r / max(c.g, 1e-3), lawn = smoothstep(1.25, 1.7, c.g / max(c.r, c.b));
+  // two sizes of grain; the small one is read twice, a little towards the sun, which gives bumps with a lit and a dark side
+  vec2 sun = level ? vec2(dot(uSunDir.xz, ALONG), dot(uSunDir.xz, ACROSS)) : vec2(dot(uSunDir.xz, side), uSunDir.y);
+  float big = textureGrad(uGrain, p * 0.028, dx * 0.028, dy * 0.028).r + textureGrad(uGrain, p.yx * 0.11, dx.yx * 0.11, dy.yx * 0.11).r - 1.0;
+  float a = textureGrad(uGrain, p * 0.7, dx * 0.7, dy * 0.7).r, b = textureGrad(uGrain, p * 0.7 + sun * 0.009, dx * 0.7, dy * 0.7).r;
+  float fine = a - 0.5, bump = a - b;
+  float rough = mix(mix(0.07, 0.24, smoothstep(0.22, 0.08, light)), 0.34, lawn); // plaster and concrete, asphalt, lawn
+  float k = 1.0 + near * (big * mix(0.06, 0.13, lawn) + fine * rough + bump * mix(0.10, 0.28, lawn));
+  float clay = smoothstep(2.1, 2.5, red) * (1.0 - smoothstep(6.0, 7.0, red)) * step(c.g, 2.7 * c.b) * step(0.05, c.r);
+  if (clay > 0.0 && !level) { // brick: courses of 7.5 cm, each second one shifted by half a brick, and no two bricks alike
+    float show = clay * (1.0 - smoothstep(0.012, 0.04, px));
+    vec2 q = vec2(p.x / 0.23, p.y / 0.075);
+    q.x += 0.5 * mod(floor(q.y), 2.0);
+    vec2 e = abs(fract(q) - 0.5) * vec2(0.23, 0.075), w = vec2(0.115, 0.0375) - e; // distance to the joint in metres
+    float joint = 1.0 - smoothstep(0.004 - px * 0.3, 0.007 + px, min(w.x, w.y));
+    float tone = texelFetch(uGrain, ivec2(floor(q)) & 63, 0).r - 0.5;
+    c = mix(c, mix(c * (1.0 + 0.34 * tone), c * 0.72 + 0.10, joint * 0.75), show);
+  }
+  if (clay > 0.0 && n.y > 0.6 && n.y < 0.97) { // clay tiles: rows that follow the slope
+    float row = fract(wp.y / 0.17), show = clay * (1.0 - smoothstep(0.03, 0.12, px));
+    k *= 1.0 + show * (0.16 * row - 0.10 - 0.16 * (1.0 - smoothstep(0.0, 0.2, row)));
+  }
+  return c * k;
+}`;
+// Give the still things in a group these surfaces. Not for people and rides: the grain hangs in the world, not on the body.
+export function roughen(group) {
+  group?.traverse(o => { if (o.material?.isShaderMaterial) o.material.defines.SURFACE = 1; });
+}
+
 // One shared material for anything coloured per vertex (trees, the player, hand-built landmarks). Instanced meshes
 // with instance colours multiply them in where the vertex attribute aTint says so. Share it: a new ShaderMaterial
 // per object costs a program switch.
@@ -253,12 +306,19 @@ export function solidMaterial(emissive = false) {
         gl_Position = projectionMatrix * viewMatrix * wp;
       }`,
     fragmentShader: /* glsl */`${LIGHT}${FOG}
+      #ifdef SURFACE
+      ${SURFACE}
+      #endif
       varying vec3 vCol, vN, vWorld;
       #ifdef NIGHT_LIGHTS
       varying float vGlow;
       #endif
       void main() {
-        vec3 n = normalize(vN), col = lightOn(vCol, n, vWorld);
+        vec3 n = normalize(vN), col = vCol;
+        #ifdef SURFACE
+        col = surface(col, n, vWorld);
+        #endif
+        col = lightOn(col, n, vWorld);
         #ifdef NIGHT_LIGHTS
         col += uNight * vGlow * vec3(1.35, 0.72, 0.24);
         #endif

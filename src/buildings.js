@@ -9,7 +9,7 @@
 //   (no textures, no extra geometry), and fades the detail out with distance before it can shimmer.
 // - Landmark ids (src/landmarks/) are skipped here; they still collide via their footprint.
 import * as THREE from 'three';
-import { U, LIGHT, FOG, palette } from './look.js';
+import { U, LIGHT, FOG, SURFACE, palette } from './look.js';
 import { toPts, hash, area, Grid } from './geom.js';
 import { CAMPUS_GARAGE, garageHeight } from './campus_garages.js';
 import { outsideZone } from './ground.js';
@@ -249,11 +249,11 @@ function buildingMaterial() {
         vWorld = position; vN = normal; vCol = color; vFac = aFac; vStyle = aStyle;
         gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
       }`,
-    fragmentShader: /* glsl */`${LIGHT}${FOG}
+    fragmentShader: /* glsl */`${LIGHT}${FOG}${SURFACE}
       uniform vec3 uTrim, uBase, uGlass, uSkyMid;
       varying vec3 vWorld, vN, vCol; varying vec4 vFac, vStyle;
       void main() {
-        vec3 n = normalize(vN), col = vCol;
+        vec3 n = normalize(vN), col = surface(vCol, n, vWorld);
         float u = vFac.x, v = vFac.y, top = vFac.z, kind = vFac.w, light = 0.0;
         if (kind > 0.5) {
           float fw = max(fwidth(u), fwidth(v)) + 1e-4;
