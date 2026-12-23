@@ -49,6 +49,9 @@ export const AVATAR_PRESETS = {
   female: { body: 'female', hairStyle: 'ponytail', skin: '#f6d5c2', hair: '#5d3924', top: '#e5a823', pants: '#28384c', backpack: '#0055a2' },
 };
 
+export const SHOULDER = { male: 0.255, female: 0.225 };                       // half the shoulder width of each build
+export const trimOf = top => (top === '#e5a823' ? '#0055a2' : '#e5a823');    // the second color of an outfit
+
 export function createAvatar(mat) {
   const root = new THREE.Group();
   const body = new THREE.Group(); // hip pivot at y = 0.80
@@ -125,7 +128,7 @@ export function createAvatar(mat) {
   // Articulated arms: shoulder pivot -> upper sleeve + elbow pivot -> forearm + hand
   const arms = [-1, 1].map(side => {
     const shoulder = new THREE.Group();
-    shoulder.position.set(side * 0.255, 0.44, 0);
+    shoulder.position.set(side * SHOULDER.male, 0.44, 0);
     body.add(shoulder);
     const upper = buildPainted([
       ['top', sph(0.068, 0.068, 0.068, 0, 0, 0), '#0055a2'],
@@ -179,15 +182,15 @@ export function createAvatar(mat) {
   streaks.visible = false;
   root.add(streaks);
 
-  let flyFwd = 0, flyRight = 0, runBlend = 0;
+  const own = { flyFwd: 0, flyRight: 0, run: 0 }; // what a pose keeps from frame to frame; crowd.js brings one for each person
 
   function setOutfit({ body: build = 'male', hairStyle = 'short', skin, hair, top, pants = '#2d3748', backpack }) {
     const isFemale = build === 'female';
     torsos.male.visible = !isFemale;
     torsos.female.visible = isFemale;
-    for (const a of arms) a.shoulder.position.x = a.side * (isFemale ? 0.225 : 0.255);
+    for (const a of arms) a.shoulder.position.x = a.side * SHOULDER[isFemale ? 'female' : 'male'];
     for (const [k, m] of Object.entries(hairMeshes)) m.visible = k === (hairMeshes[hairStyle] ? hairStyle : 'short');
-    const trim = top === '#e5a823' ? '#0055a2' : '#e5a823';
+    const trim = trimOf(top);
     for (const t of Object.values(torsos)) recolor(t, { top, pants, skin, backpack, trim });
     recolor(head, { skin });
     for (const m of Object.values(hairMeshes)) recolor(m, { hair, trim });
@@ -195,13 +198,13 @@ export function createAvatar(mat) {
     for (const l of legs) { recolor(l.thigh, { pants }); recolor(l.shin, { pants, shoe: top }); }
   }
 
-  function animate({ mode, speed, boost, ground, phase, dt, time, walkSpeed, yawDelta, vFwd = 0, vRight = 0, seat = 0.46 }) {
+  function animate({ mode, speed, boost, ground, phase, dt, time, walkSpeed, yawDelta, vFwd = 0, vRight = 0, seat = 0.46, talk = 0 }, blend = own) {
     const lerp = (a, b, k) => a + (b - a) * Math.min(1, dt * k);
     const moving = speed > 0.35;
     const targetRun = mode === 'foot' && ground && boost && speed > walkSpeed * 1.15 ? 1 : 0;
-    flyFwd = lerp(flyFwd, mode === 'fly' ? THREE.MathUtils.clamp(vFwd / 12, -1, 1) : 0, 8);
-    flyRight = lerp(flyRight, mode === 'fly' ? THREE.MathUtils.clamp(vRight / 12, -1, 1) : 0, 8);
-    runBlend = lerp(runBlend, targetRun, 10);
+    const flyFwd = blend.flyFwd = lerp(blend.flyFwd, mode === 'fly' ? THREE.MathUtils.clamp(vFwd / 12, -1, 1) : 0, 8);
+    const flyRight = blend.flyRight = lerp(blend.flyRight, mode === 'fly' ? THREE.MathUtils.clamp(vRight / 12, -1, 1) : 0, 8);
+    const runBlend = blend.run = lerp(blend.run, targetRun, 10);
 
     // Reset base transforms
     root.position.set(0, 0, 0);
@@ -236,6 +239,14 @@ export function createAvatar(mat) {
           arms[i].shoulder.rotation.set(-s * (amp * 0.95), 0, arms[i].side * (0.06 + runBlend * 0.08));
           arms[i].elbow.rotation.x = 0.22 + Math.max(0, -s) * 0.45 + runBlend * 0.85;
         }
+      }
+      if (talk) { // standing in a conversation: talk is how lively, 0 to 1
+        const one = Math.max(0, Math.sin(time * 1.3)) * talk, two = Math.max(0, Math.sin(time * 0.9 + 2)) * talk;
+        arms[1].shoulder.rotation.x += one * (0.55 + Math.sin(time * 5) * 0.12);
+        arms[1].elbow.rotation.x += one * 1.15;
+        arms[0].shoulder.rotation.x += two * 0.40;
+        arms[0].elbow.rotation.x += two * 0.95;
+        headPivot.rotation.set(Math.sin(time * 2.1) * 0.06, Math.sin(time * 0.7) * 0.22, 0);
       }
     } else if (mode === 'fly') {
       // Directional flying: W = Superman forward, S = backward lean, A/D = symmetric left/right bank
@@ -316,5 +327,5 @@ export function createAvatar(mat) {
     }
   }
 
-  return { root, setOutfit, animate };
+  return { root, setOutfit, animate, parts: { body, headPivot, torsos, head, hairMeshes, arms, legs } };
 }
