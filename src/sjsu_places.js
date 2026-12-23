@@ -79,6 +79,15 @@ const UNNAMED = {
 };
 export const buildingName = b => b.name || UNNAMED[b.id];
 
+// A point in front of the main entrance (x, z), for buildings whose nearest walk is at a side wall.
+export const DOORS = {
+  w25774628: [-185, 22], w25774831: [49, -105], r22601: [-58, -127], w1078071070: [-105, 250], // the shuttle stops at Tower Hall, SU, ENG and ISB
+  w25774723: [19, 16.1],     // Event Center, foot of the north stairs on 7th Street
+  w25774763: [-62.5, 335.5], // Duncan Hall, south entrance
+  w25774754: [212.6, 139.8],   // Dining Commons, foot of the stairs
+  w25774678: [-71.4, 196.4], // MacQuarrie Hall, canopy on the lawn side
+};
+
 // What people may type for a place, by code: other names, abbreviations and what it is for. Only what the notes above,
 // the map data and docs/building-waves.md say.
 export const WORDS = {
