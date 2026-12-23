@@ -10,13 +10,13 @@ const used = crowd => crowd.group.children.filter(o => o.visible && o.count);
 const mesh = (crowd, name) => crowd.group.getObjectByName(name);
 const base = { x: 3, y: 1, z: -2, yaw: 0, outfit: AVATAR_PRESETS.male };
 
-test('60 people in every pose, build and hairstyle take at most 22 draw calls', () => {
-  const crowd = createCrowd({ max: 60 }), modes = ['foot', 'bike', 'scooter', 'fly', 'sit', 'swim'], hair = ['short', 'fade', 'ponytail', 'long'];
-  for (let i = 0; i < 60; i++) crowd.set(i, { x: i, y: 0, z: 0, yaw: i, mode: modes[i % 6], speed: 3, outfit: { ...AVATAR_PRESETS[i % 2 ? 'male' : 'female'], hairStyle: hair[i % 4] } });
+test('96 people in every pose, build and hairstyle take at most 22 draw calls', () => {
+  const crowd = createCrowd({ max: 96 }), modes = ['foot', 'bike', 'scooter', 'fly', 'sit', 'swim'], hair = ['short', 'fade', 'ponytail', 'long'];
+  for (let i = 0; i < 96; i++) crowd.set(i, { x: i, y: 0, z: 0, yaw: i, mode: modes[i % 6], speed: 3, outfit: { ...AVATAR_PRESETS[i % 2 ? 'male' : 'female'], hairStyle: hair[i % 4] } });
   crowd.update(1 / 60, eye);
   assert.ok(used(crowd).length <= 22, `${used(crowd).length} draw calls`);
-  assert.equal(mesh(crowd, 'male head').count + mesh(crowd, 'female head').count, 60, 'one head each');
-  for (let i = 0; i < 59; i++) crowd.hide(i);
+  assert.equal(mesh(crowd, 'male head').count + mesh(crowd, 'female head').count, 96, 'one head each');
+  for (let i = 0; i < 95; i++) crowd.hide(i);
   crowd.update(1 / 60, eye);
   assert.equal(mesh(crowd, 'male head').count + mesh(crowd, 'female head').count, 1);
   crowd.update(1 / 60, new THREE.Vector3(5000, 0, 0));
