@@ -26,7 +26,7 @@ import { createOthers } from './others.js';
 import { createSeats } from './seats.js';
 import { createCrowd } from './crowd.js';
 import { AVATAR_PRESETS } from './avatar.js';
-import { createStudents } from './students.js';
+import { createStudents, CROWD } from './students.js';
 import { createMinimap } from './minimap.js';
 import { createLanding } from './landing.js';
 import { installDebug } from './debug.js';
@@ -165,7 +165,7 @@ export async function main() {
   };
   const floorAt = streets ? (x, z, y) => Math.max(landmarks.floorAt(x, z, y), heightAt(x, z) + streets.lift(x, z)) : landmarks.floorAt;
   const resolveCollision = (pos, r) => { landmarks.resolveCollision?.(pos, r); signs?.resolveCollision(pos, r); };
-  const crowd = seats ? createCrowd({ max: 24 }) : null;
+  const crowd = seats ? createCrowd({ max: CROWD }) : null;
   const students = crowd ? createStudents({ crowd, seats, floor: (x, z) => Math.max(standing(x, z), heightAt(x, z) + streets.lift(x, z)) }) : null;
   if (crowd) scene.add(crowd.group);
   const showSeat = near => { // near: 'near' a free place, 'sit' while sitting, null otherwise
