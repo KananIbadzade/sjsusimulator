@@ -67,6 +67,16 @@ body:not([data-screen="edit"]) #editor { display: none; }
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 650 13px/1.35 system-ui, sans-serif; color: white; background: #082542b8;
 }
 .name-tag[hidden] { display: none; }
+#bubble {
+  position: fixed; top: 0; left: 0; pointer-events: none; box-sizing: border-box; width: max-content; max-width: min(270px, 80vw); margin-top: -10px; padding: 9px 13px;
+  border: 2px solid var(--blue); border-radius: 12px; background: var(--paper); color: var(--ink); box-shadow: 0 4px 18px #06244738;
+  font: 600 14px/1.35 system-ui, sans-serif; text-align: center; text-wrap: balance;
+}
+#bubble[hidden] { display: none; }
+#bubble::after {
+  content: ''; position: absolute; left: calc(50% + var(--tip, 0px)); bottom: -8px; width: 12px; height: 12px; margin-left: -6px;
+  border: solid var(--gold); border-width: 0 3px 3px 0; background: var(--paper); transform: rotate(45deg);
+}
 #editor label { font-weight: 650; }
 .name-row { display: flex; gap: 6px; margin-top: 4px; }
 #name { flex: 1; min-width: 0; box-sizing: border-box; height: 44px; padding: 0 12px; border: 2px solid var(--blue); border-radius: 8px; background: white; color: var(--ink); font: 500 16px system-ui, sans-serif; }

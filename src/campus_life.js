@@ -152,11 +152,12 @@ export function createPetitioners(heightAt, counter) {
   const encounters = STATIONS.map(() => ({ reach: 0, entry: 0, resolved: false, yaw: 0 }));
   let time = 0, score = 0, lastX = 0, lastZ = 0;
 
+  // Returns the greeter who reaches out to the visitor, as { station, x, y, z }, or null.
   function update(dt, { x, z }) {
     time += dt;
     const jumped = Math.hypot(x - lastX, z - lastZ) > 2;
     lastX = x; lastZ = z;
-    let count = 0, nearby = false;
+    let count = 0, nearby = false, closest = 7, greeter = null;
     for (let i = 0; i < STATIONS.length; i++) {
       const [hx, hz, ux, uz] = STATIONS[i], a = encounters[i];
       const dx = x - hx, dz = z - hz, distance = Math.hypot(dx, dz);
@@ -183,6 +184,7 @@ export function createPetitioners(heightAt, counter) {
 
       pose.position.set(px, heightAt(px, pz) + 0.08 * Math.sin(a.reach * Math.PI), pz);
       pose.rotation.y = a.yaw;
+      if (distance < closest) { closest = distance; greeter = { station: i, x: px, y: pose.position.y, z: pz }; }
       pose.updateMatrix();
       bodies.setMatrixAt(count, pose.matrix);
       wave.rotation.z = -2.55 + a.reach * (1.97 + 0.4 * Math.sin(time * 7 + i));
@@ -196,6 +198,7 @@ export function createPetitioners(heightAt, counter) {
       mesh.instanceMatrix.needsUpdate = true;
       mesh.computeBoundingSphere();
     }
+    return greeter;
   }
   return { group, update };
 }

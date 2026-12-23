@@ -18,6 +18,7 @@ import { buildSky } from './sky.js';
 import { createPlayer } from './player.js';
 import { buildCampusDocks } from './vehicles.js';
 import { createPetitioners, createSquirrels } from './campus_life.js';
+import { createGreeterTalk } from './greeter_talk.js';
 import { buildStreetProps } from './street_props.js';
 import { createLive, liveAddress } from './live.js';
 import { createOthers } from './others.js';
@@ -149,6 +150,7 @@ export async function main() {
   if (signs) scene.add(signs.group);
   const squirrels = name === 'sjsu' ? createSquirrels(heightAt) : null;
   const petitioners = name === 'sjsu' ? createPetitioners(heightAt, $('dodges')) : null;
+  const talk = petitioners ? createGreeterTalk({ el: $('bubble'), camera }) : null;
   if (squirrels) scene.add(squirrels.mesh, petitioners.group);
 
   const modeBtns = [...document.querySelectorAll('#mode-bar button[data-mode]')];
@@ -221,14 +223,16 @@ export async function main() {
     U.uTime.value += dt;
     ui.update(dt);
     if (petitioners) petitioners.group.visible = playing();
+    let greeter = null;
     if (playing()) {
       if (!minimap.isOpen()) player.update(dt);
       squirrels?.update(dt, player);
-      petitioners?.update(dt, player.pos);
+      greeter = petitioners?.update(dt, player.pos);
       banner.update(player.pos, performance.now());
       ambience.update(player, squirrels, isGreenZone(player.pos.x, player.pos.z));
       minimap.update(player.pos, player.state.camYaw, others.places);
     }
+    talk?.update(dt, minimap.isOpen() ? null : greeter);
     props?.update();
     students?.update(dt, students.clock(), player.pos, touch || quality.state().tier === 'low');
     const fc = getFreeCam();
