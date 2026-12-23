@@ -11,7 +11,7 @@ const COS = 0.8621, SIN = 0.5067, at = (u, v) => [100.1 + u * COS + v * SIN, -60
 const HILL = [[45.9, -54.6], [41.1, -54.4], [37.6, -50], [37.2, -43.6], [38.8, -41.9], [43.7, -39], [47.4, -37.6], [49.9, -39.8], [50.2, -43.7], [49.7, -47.2], [49.1, -51.8], [48, -53.8]];
 const RING = { u: 46.7, v: -46.9, r: 4.9, from: 0.75, to: 4.95 };     // the curved wall; open towards the east
 const LAWN = [[23.8, -35.4], [30.4, -38.2], [34.4, -35.5], [35.7, -34.4], [40.3, -30.2], [44, -22.5], [44, -16.3], [21.5, -16.3], [22, -29]];
-const WEST = [[18.4, -53.3], [22.6, -54.4], [22.6, -30], [18.4, -24]], EAST = [[55.4, -57], [60.1, -57], [60.1, -40.4], [55.4, -40.4]], SOUTH = [[53.6, -30], [60.1, -30], [60.1, -16.3], [50, -16.3]];
+const WEST = [[18.4, -57], [20.2, -56], [22.6, -54.7], [22.6, -30], [18.4, -24]], EAST = [[55.4, -57], [60.1, -57], [60.1, -40.4], [55.4, -40.4]], SOUTH = [[53.6, -30], [60.1, -30], [60.1, -16.3], [50, -16.3]];
 const WELLS = [[25.6, -59.2, 9.2, 3.5], [35.2, -59.2, 8.8, 3.8], [44.4, -59.2, 9.2, 3.9], [53.6, -59.2, 8.6, 3.5]]; // jacarandas: u, v, height, crown
 // Seat walls and benches, by their front edge: whoever sits there looks to the left of the way from a to b.
 const SEAT_WALLS = [[[37.4, -50.2], [40.9, -54.6]], [[43.6, -38.8], [38.7, -41.7]], [[49.4, -51.8], [50, -47.2]], [[30.6, -38.4], [34.6, -35.7]], [[35.9, -34.6], [40.5, -30.4]]];
@@ -133,7 +133,7 @@ export default function artCourtyard(ctx) {
   };
   const shrub = (u, v, k) => { const r = 0.5 + rnd() * 0.45; solid(new THREE.SphereGeometry(r, 7, 4).scale(1.2, 1 + rnd() * 0.4, 1.2).translate(u, ground(u, v) + r * 0.7, v), C.shrub[k % 3]); };
   const tuft = lift => (u, v, k) => { const h = 0.22 + rnd() * 0.16; solid(new THREE.ConeGeometry(0.3 + rnd() * 0.2, h, 5, 1, true).rotateZ((rnd() - 0.5) * 0.7).translate(u, ground(u, v) + lift(u, v) + h * 0.35, v), C.blades[k % 3]); };
-  scatter(WEST, 24, agave, 0.8, 1.1); scatter(EAST, 18, agave, 0.8, 1.1); scatter(WEST, 9, shrub, 2.2, 1.2); scatter(EAST, 6, shrub, 2.2, 1.2); scatter(SOUTH, 14, shrub, 1.6); scatter(SOUTH, 5, agave, 2);
+  scatter(WEST.slice(0, 3).concat([[22.6, -50], [18.4, -50]]), 11, agave, 0.7, 1); scatter(WEST, 22, agave, 0.8, 1.1); scatter(EAST, 18, agave, 0.8, 1.1); scatter(WEST, 9, shrub, 2.2, 1.2); scatter(EAST, 6, shrub, 2.2, 1.2); scatter(SOUTH, 14, shrub, 1.6); scatter(SOUTH, 5, agave, 2);
   const onGrass = (u, v) => Math.hypot(u - RING.u, v - RING.v) > RING.r + 0.35 && !SEAT_WALLS.some(([a, b]) => edge([a, b], u, v) < 0.7);
   scatter(HILL, 260, (u, v, k) => onGrass(u, v) && tuft(hillAt)(u, v, k), 0.45);
   scatter(LAWN, 14, shrub, 2.4);
@@ -170,7 +170,7 @@ export default function artCourtyard(ctx) {
   const rock = new THREE.IcosahedronGeometry(0.95, 1).scale(1.05, 0.78, 0.9).rotateY(0.6), [ru, rv] = [36, -46.2];
   solid(rock.translate(ru, ground(ru, rv) + 0.5, rv), C.rock);
   kit.prism(circle(ru, rv, 0.85, 8), -1, ground(ru, rv) + 1.1);
-  for (const [u, v] of [[42.3, -55.2], [33.4, -38.6], [52.6, -42], [47.6, -56.2]]) {
+  for (const [u, v] of [[42.3, -55.2], [33.4, -38.6], [52.6, -42]]) {
     const y = ground(u, v);
     block([[u - 0.34, v - 0.34], [u + 0.34, v - 0.34], [u + 0.34, v + 0.34], [u - 0.34, v + 0.34]], y + 0.95, C.bin);
     for (const s of [-1, 1]) { box(u + s * 0.345, v, 0.02, 0.5, y + 0.15, y + 0.72, C.panel); box(u, v + s * 0.345, 0.5, 0.02, y + 0.15, y + 0.72, C.panel); }
