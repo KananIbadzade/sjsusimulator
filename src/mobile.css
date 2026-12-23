@@ -45,7 +45,7 @@ body:not(.touch) #settings #gestures, body:not(.touch) #touch-actions { display:
 .touch #minimap-wrap { right: var(--right); top: calc(var(--top) + 52px); bottom: auto; padding: 2px; }
 .touch #minimap { width: 76px; height: 76px; }
 .touch #credit {
-  right: var(--right); bottom: 4px; font-size: 10px;
+  right: var(--right); bottom: 4px; max-width: calc(100vw - 20px); font-size: 10px;
 }
 .touch #map-modal { padding: var(--top) var(--right) var(--bottom) var(--left); }
 .touch .map-card {

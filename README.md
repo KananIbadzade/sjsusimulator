@@ -1,4 +1,4 @@
-# sjsusimulator (Unofficial)
+# SJSU Simulator (Unofficial)
 
 An unofficial, 1:1 scale, walkable 3D browser world of **San José State University (SJSU)** built with plain ES modules, Three.js, OpenStreetMap footprints, and public USGS LiDAR data.
 
