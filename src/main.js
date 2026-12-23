@@ -19,6 +19,7 @@ import { createPlayer } from './player.js';
 import { buildCampusDocks } from './vehicles.js';
 import { createPetitioners, createSquirrels } from './campus_life.js';
 import { buildStreetProps } from './street_props.js';
+import { createSeats } from './seats.js';
 import { createMinimap } from './minimap.js';
 import { createLanding } from './landing.js';
 import { installDebug } from './debug.js';
@@ -135,7 +136,9 @@ export async function main() {
 
   const docks = buildCampusDocks({ heightAt, material: solidMaterial() });
   scene.add(docks.mesh);
-  const props = name === 'sjsu' ? buildStreetProps(heightAt, ground, buildings) : null;
+  const standing = (x, z) => Math.max(heightAt(x, z), landmarks.floorAt?.(x, z, heightAt(x, z) + 0.5) ?? -Infinity); // on a terrace, not under it
+  const props = name === 'sjsu' ? buildStreetProps(standing, ground, buildings) : null;
+  const seats = props ? createSeats({ benches: props.benches, heightAt: standing }) : null;
   if (props) scene.add(props.group);
   const signs = streets ? buildStreetSigns({ frames: markings.frames, marks, heightAt, streets }) : null;
   if (signs) scene.add(signs.group);
@@ -146,13 +149,20 @@ export async function main() {
   const modeBtns = [...document.querySelectorAll('#mode-bar button[data-mode]')];
   const syncModeUI = mode => {
     modeBtns.forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
-    $('ride').textContent = mode === 'foot' ? 'Ride' : 'Walk';
-    $('switch-ride').hidden = mode === 'foot';
+    const riding = mode !== 'foot' && mode !== 'sit';
+    $('ride').textContent = riding ? 'Walk' : 'Ride';
+    $('switch-ride').hidden = !riding;
     $('switch-ride').textContent = mode === 'bike' ? 'Scooter' : 'Bike';
   };
   const floorAt = streets ? (x, z, y) => Math.max(landmarks.floorAt(x, z, y), heightAt(x, z) + streets.lift(x, z)) : landmarks.floorAt;
   const resolveCollision = (pos, r) => { landmarks.resolveCollision?.(pos, r); signs?.resolveCollision(pos, r); };
-  const player = createPlayer({ camera, dom: canvas, heightAt, buildings, docks, onMode: syncModeUI, playing,
+  const showSeat = near => { // near: 'near' a free place, 'sit' while sitting, null otherwise
+    const text = near === 'sit' ? 'Stand up' : 'Sit down';
+    $('sit').hidden = $('seat-hint').hidden = !near;
+    $('sit').textContent = text.split(' ')[0];
+    $('seat-hint').textContent = `C  ${text}`;
+  };
+  const player = createPlayer({ camera, dom: canvas, heightAt, buildings, docks, seats, onMode: syncModeUI, onSeat: showSeat, playing,
     floorAt, ceilAt: landmarks.ceilAt, roofed: landmarks.roofed, resolveCollision });
   scene.add(player.rig);
   modeBtns.forEach(b => b.addEventListener('click', () => player.setMode(b.dataset.mode)));

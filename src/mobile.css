@@ -14,7 +14,7 @@
 .touch #place.show { transform: none; }
 .touch #place .title { font-size: 13px; }
 .touch #place .note { font-size: 11px; }
-.touch #hint, .touch #mode-bar, .touch #settings #keys,
+.touch #hint, .touch #seat-hint, .touch #mode-bar, .touch #settings #keys,
 body:not(.touch) #settings #gestures, body:not(.touch) #touch-actions { display: none; }
 .touch #dodges { left: var(--left); bottom: calc(var(--bottom) + 38px); }
 .touch #view, #touch-actions { touch-action: none; user-select: none; -webkit-touch-callout: none; }
@@ -28,6 +28,8 @@ body:not(.touch) #settings #gestures, body:not(.touch) #touch-actions { display:
 }
 #touch-actions button:active { transform: scale(.94); }
 #touch-map { grid-column: 2; }
+#sit { grid-column: 1; grid-row: 1; }
+#switch-ride:not([hidden]) { grid-row: 1; }
 #touch-actions #jump { color: var(--ink); background: var(--gold); }
 #stick {
   position: fixed; pointer-events: none; width: 104px; height: 104px; transform: translate(-50%, -50%);

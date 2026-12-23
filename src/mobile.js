@@ -75,6 +75,7 @@ export function installTouch(canvas, player, map, playing) {
   }
   bind('jump', player.jump);
   bind('ride', player.ride);
+  bind('sit', player.toggleSit);
   bind('switch-ride', () => player.setMode(player.getMode() === 'bike' ? 'scooter' : 'bike'));
   // Open after the tap has finished, or its click can land on a shuttle stop.
   $('touch-map').onclick = () => { if (active()) map.setOpen(true); };
