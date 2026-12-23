@@ -42,3 +42,9 @@ test('the places have what they ask for', () => {
   assert.equal(found.size, new Set(planted).size, 'a planted tree is missing');
   assert.equal(new Set(PLACES.map(p => p.name)).size, PLACES.length);
 });
+
+test('a surveyed palm inside `clear` goes, and the rest of its row stays', () => {
+  const { trees } = buildWorld(), at = (x, z) => trees.group.children.some(m => Array.from({ length: m.count }, (_, i) => m.instanceMatrix.array.subarray(i * 16 + 12, i * 16 + 15)).some(p => Math.hypot(p[0] - x, p[2] - z) < 0.1));
+  assert.ok(!at(-26.77, -60.17), 'the palm in front of the arch');
+  for (const [x, z] of [[-32.09, -69.33], [-21.44, -51]]) assert.ok(at(x, z), `its neighbour at ${x}, ${z}`);
+});
