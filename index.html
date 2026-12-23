@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SJSU Campus 3D (Unofficial)</title>
+<title>sjsusimulator</title>
 <meta name="description" content="Explore an unofficial 1:1 3D San José State University campus in your browser — walk, bike, scooter, or fly across 60+ landmarks.">
 <meta name="theme-color" content="#0055a2">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://sjsu-simulator.pages.dev/">
-<meta property="og:site_name" content="SJSU Campus 3D">
-<meta property="og:title" content="SJSU Campus 3D (Unofficial)">
+<meta property="og:site_name" content="sjsusimulator">
+<meta property="og:title" content="sjsusimulator (unofficial)">
 <meta property="og:description" content="Explore an unofficial 1:1 3D San José State University campus in your browser — walk, bike, scooter, or fly across 60+ landmarks.">
 <meta property="og:image" content="https://sjsu-simulator.pages.dev/og-preview.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="SJSU Campus 3D (Unofficial)">
+<meta name="twitter:title" content="sjsusimulator (unofficial)">
 <meta name="twitter:description" content="Explore an unofficial 1:1 3D San José State University campus in your browser — walk, bike, scooter, or fly across 60+ landmarks.">
 <meta name="twitter:image" content="https://sjsu-simulator.pages.dev/og-preview.jpg">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -80,7 +80,8 @@
   .stop-btn { display: flex; align-items: center; gap: 8px; border: 1px solid #dce3ea; background: #f8fafc; border-radius: 6px; padding: 7px 9px; text-align: left; cursor: pointer; font: 500 12px/1.25 system-ui, sans-serif; color: #142233; }
   .stop-btn:hover { border-color: #0055a2; background: #edf4fb; }
   .stop-code { flex: 0 0 auto; background: #0055a2; color: #fff; font-weight: 700; font-size: 10px; padding: 2px 6px; border-radius: 4px; border-bottom: 2px solid #e5a823; }
-  #credit { right: 0; bottom: 0; border-radius: 6px 0 0 0; font-size: 11px; }
+  #credit { position: fixed; right: 10px; bottom: 4px; font-size: 11px; color: #fff; opacity: .85; text-decoration: none; text-shadow: 0 0 3px #082542, 0 0 3px #082542, 0 1px 2px #082542; }
+  #credit:hover { opacity: 1; text-decoration: underline; }
 </style>
 <link rel="stylesheet" href="src/ui.css">
 <link rel="stylesheet" href="src/mobile.css">
@@ -88,7 +89,7 @@
 <body data-screen="loading">
 <canvas id="view" tabindex="0"></canvas>
 <main id="title">
-  <h1>SJSU <span>Campus 3D</span></h1>
+  <h1>sjsusimulator</h1>
   <p>An unofficial walk through San José State University. Not affiliated with or endorsed by SJSU.</p>
   <div class="actions">
     <button class="action primary" id="play">Play</button>
@@ -142,6 +143,8 @@
     <dt>Sit</dt><dd>Tap Sit near a bench</dd>
     <dt>Shuttle</dt><dd>Open Map and tap a stop</dd>
   </dl>
+  <h3>Credits</h3>
+  <p id="credits"></p>
   <div class="actions"><button class="action primary" id="close-settings">Done</button></div>
 </dialog>
 <div id="game">
@@ -156,7 +159,7 @@
   <button id="jump">Jump</button>
 </div>
 <button id="game-settings" class="hud">Settings</button>
-<div id="online" class="hud" title="People on the campus now, with you">Solo</div>
+<div id="online" title="People on the campus now, with you">Solo</div>
 <div id="dodges" class="hud" aria-live="polite" hidden>Clipboards dodged: 0</div>
 <div id="place" class="hud" aria-live="polite"><span class="code"></span><div class="meta"><div class="title"></div><div class="note"></div></div></div>
 <div id="mode-bar" class="hud">
@@ -190,9 +193,9 @@
 </dialog>
 </div>
 <div id="curtain"></div>
-<div id="credit" class="hud">© OpenStreetMap contributors</div>
+<a id="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
 <div id="loading">
-  <strong>SJSU Campus 3D</strong>
+  <strong>sjsusimulator</strong>
   <div class="track"><div id="bar"></div></div>
   <div id="status" role="status">Loading campus…</div>
   <button class="action primary" id="retry" hidden>Reload</button>

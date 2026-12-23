@@ -83,7 +83,7 @@ export function createUI(camera, player, campus, quality, ambience, live, others
   let elapsed = 0, transition = 0;
   state.screen = campus ? 'title' : 'play';
   setupSettings(player, quality, ambience, others);
-  const showOnline = () => { $('online').textContent = live.state === 'online' ? `${live.online} online` : 'Solo'; };
+  const showOnline = () => { const on = live.state === 'online'; $('online').textContent = on ? `${live.online} online` : 'Solo'; $('online').classList.toggle('on', on); };
   live.listen(showOnline);
   showOnline();
   $('title-settings').onclick = $('game-settings').onclick = () => {
