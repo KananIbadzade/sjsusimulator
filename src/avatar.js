@@ -195,7 +195,7 @@ export function createAvatar(mat) {
     for (const l of legs) { recolor(l.thigh, { pants }); recolor(l.shin, { pants, shoe: top }); }
   }
 
-  function animate({ mode, speed, boost, ground, phase, dt, time, walkSpeed, yawDelta, vFwd = 0, vRight = 0 }) {
+  function animate({ mode, speed, boost, ground, phase, dt, time, walkSpeed, yawDelta, vFwd = 0, vRight = 0, seat = 0.46 }) {
     const lerp = (a, b, k) => a + (b - a) * Math.min(1, dt * k);
     const moving = speed > 0.35;
     const targetRun = mode === 'foot' && ground && boost && speed > walkSpeed * 1.15 ? 1 : 0;
@@ -280,6 +280,17 @@ export function createAvatar(mat) {
         legs[i].knee.rotation.x = -1.10 - Math.cos(a) * 0.30;
         arms[i].shoulder.rotation.set(1.16, 0, arms[i].side * -0.06);
         arms[i].elbow.rotation.x = 0.28;
+      }
+    } else if (mode === 'sit') {
+      // On a seat of the given height: hips on it, thighs down to the knees, shins upright, soles on the ground, hands on the lap.
+      const drop = THREE.MathUtils.clamp(seat + 0.07 - 0.41, -0.10, 0.26), thigh = Math.acos(drop / 0.37);
+      body.position.y = seat + 0.09 + Math.sin(time * 1.7) * 0.004;
+      headPivot.rotation.set(0.04 + Math.sin(time * 0.31) * 0.05, Math.sin(time * 0.23) * 0.35, 0);
+      for (let i = 0; i < 2; i++) {
+        legs[i].hip.rotation.x = thigh;
+        legs[i].knee.rotation.x = -thigh + (i ? 0.10 : -0.06);
+        arms[i].shoulder.rotation.set(0.02, 0, arms[i].side * -0.09);
+        arms[i].elbow.rotation.x = 0.88;
       }
     } else {
       // E-scooter: grounded on deck, staggered stance, gripping upright handlebars

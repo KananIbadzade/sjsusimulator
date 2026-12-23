@@ -45,6 +45,7 @@
   #place .title { font-weight: 700; font-size: 14px; color: #142233; line-height: 1.25; }
   #place .note { font-size: 12px; color: #3a4a5c; line-height: 1.3; margin-top: 2px; }
   #hint { left: 12px; bottom: 12px; opacity: .88; }
+  #seat-hint { left: 50%; bottom: 76px; transform: translateX(-50%); padding: 8px 14px; border-left: 4px solid #e5a823; color: #142233; font-weight: 600; white-space: pre; }
   #dodges { left: 12px; bottom: 90px; border-left: 4px solid #e5a823; color: #142233; font-weight: 600; }
   #mode-bar { left: 12px; bottom: 48px; display: flex; gap: 6px; padding: 5px; pointer-events: auto; }
   #mode-bar button { border: 0; border-radius: 5px; padding: 5px 10px; font: 600 12px/1 system-ui, sans-serif; background: rgb(20 34 51 / .08); color: #142233; cursor: pointer; }
@@ -122,6 +123,7 @@
     <dt>Jump</dt><dd>Space</dd>
     <dt>Walk / bike / scooter / fly</dt><dd>1 / 2 / 3 / 4</dd>
     <dt>Ride / dismount</dt><dd>E</dd>
+    <dt>Sit / stand, near a bench</dt><dd>C</dd>
     <dt>Map</dt><dd>M</dd>
   </dl>
   <dl id="gestures">
@@ -129,6 +131,7 @@
     <dt>Run / boost</dt><dd>Drag past the ring</dd>
     <dt>Look</dt><dd>Drag on the right</dd>
     <dt>Ride</dt><dd>Tap Ride, then choose a vehicle</dd>
+    <dt>Sit</dt><dd>Tap Sit near a bench</dd>
     <dt>Shuttle</dt><dd>Open Map and tap a stop</dd>
   </dl>
   <div class="actions"><button class="action primary" id="close-settings">Done</button></div>
@@ -137,6 +140,7 @@
 <div id="stick" hidden aria-hidden="true"><span></span></div>
 <div id="touch-actions">
   <button id="switch-ride" hidden>Bike</button>
+  <button id="sit" hidden>Sit</button>
   <button id="touch-map">Map</button>
   <button id="ride">Ride</button>
   <button id="jump">Jump</button>
@@ -151,6 +155,7 @@
   <button data-mode="fly">4 Fly</button>
   <button id="map-btn">M Map</button>
 </div>
+<div id="seat-hint" class="hud" hidden></div>
 <div id="hint" class="hud">Click to look · WASD move · Shift fast · 4 fly · Q or F copies 10 m · Z then Q/F copies 20 m</div>
 <div id="minimap-wrap" title="Click or press M for Full Campus Map"><canvas id="minimap" width="156" height="156"></canvas></div>
 <dialog id="map-modal" aria-labelledby="map-heading" tabindex="-1">
