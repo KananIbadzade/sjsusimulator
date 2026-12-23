@@ -207,7 +207,7 @@ vec3 lightOn(vec3 albedo, vec3 n, vec3 wp) {
 }`;
 
 // Fog to the horizon colour: exponential distance fog plus analytic height fog, capped so far silhouettes survive.
-// The fog colour is the sky's horizon colour in the view direction, so terrain melts into the sky dome (sky.js).
+// The fog colour is the sky at the horizon in the view direction, so terrain melts into the sky dome (sky.js).
 // First the light goes through film(): straight in the middle, so that wall colours stay the ones from the photos, with a soft
 // toe for the darks and a soft shoulder, so that white walls and low sun keep their detail (plain ACES would bleach the brick).
 export const FOG = /* glsl */`
@@ -215,25 +215,43 @@ vec3 film(vec3 x) {
   vec3 toe = 0.2 * pow(max(x, 0.0) / 0.2, vec3(1.22)), top = 1.0 - 0.45 * exp((0.55 - x) / 0.45);
   return mix(mix(toe, x, smoothstep(0.0, 0.2, x)), top, step(0.55, x));
 }
-uniform vec3 uHorizon, uHorizonSun; uniform vec4 uFog; uniform float uFogDesat;
+uniform vec3 uHorizon, uHorizonSun, uSkyTop, uSkyMid, uSunColor; uniform vec4 uFog; uniform float uFogDesat;
 vec3 horizonColor(vec3 dir) {
   vec2 d = normalize(dir.xz + 1e-5), s = normalize(uSunDir.xz + 1e-5);
   return mix(uHorizon, uHorizonSun, pow(max(dot(d, s), 0.0), 4.0));
+}
+vec3 halo(vec3 dir) { return uSunColor * 0.25 * pow(max(dot(dir, uSunDir), 0.0), 16.0); } // around the sun, in the sky and in the haze
+vec3 skyColor(vec3 d) { // the painted sky without the sun itself; also what glass and water reflect
+  float h = clamp(d.y, 0.0, 1.0);
+  vec3 sky = h < 0.18 ? mix(horizonColor(d), uSkyMid, smoothstep(0.0, 0.18, h)) : mix(uSkyMid, uSkyTop, smoothstep(0.18, 0.85, h));
+  return sky * mix(0.92, 1.0, 0.5 + 0.5 * dot(normalize(d.xz + 1e-5), normalize(uSunDir.xz + 1e-5))) + halo(d); // deeper away from the sun
 }
 vec3 fog(vec3 col, vec3 wp) {
   col = film(col);
   vec3 v = wp - cameraPosition; float d = length(v), k = uFog.z;
   float fd = 1.0 - exp(-uFog.x * d);
   float hi = abs(v.y) > 0.01 ? (exp(-k * cameraPosition.y) - exp(-k * wp.y)) / (k * v.y) * d : exp(-k * cameraPosition.y) * d;
-  float f = min(1.0 - (1.0 - fd) * exp(-uFog.y * max(hi, 0.0)), uFog.w);
+  vec3 dir = v / max(d, 1e-3);
+  float sun = max(dot(dir, uSunDir), 0.0);
+  float f = min((1.0 - (1.0 - fd) * exp(-uFog.y * max(hi, 0.0))) * (1.0 + 0.5 * sun * sun * sun), uFog.w); // thicker toward the sun
+  f = max(f, smoothstep(2500.0, 6500.0, d)); // the plain beyond the city ends in the sky, without a line
   col = mix(col, vec3(dot(col, vec3(0.299, 0.587, 0.114))), uFogDesat * f);
-  return mix(col, horizonColor(v / max(d, 1e-3)), f);
+  return mix(col, skyColor(vec3(dir.x, min(dir.y, 0.0), dir.z)), f);
 }`;
 
 // What a surface is made of, near the camera only: grain and small bumps for concrete, plaster, asphalt and lawn, courses on
 // brick, rows on tiled roofs. A vertex only knows its colour, so the colour tells brick from plaster. Nothing here is a picture.
 export const SURFACE = /* glsl */`
 uniform sampler2D uGrain;
+vec3 reflection(vec3 col, vec3 n, vec3 wp, float glass) { // the sky and the dim houses across the street, more at a flat angle
+  vec3 view = normalize(wp - cameraPosition), r = reflect(view, n);
+  float k = glass * (0.10 + 0.80 * pow(1.0 - abs(dot(n, view)), 3.0));
+  vec3 seen = mix(uHorizon * vec3(0.30, 0.33, 0.34), skyColor(r), smoothstep(0.0, 0.22, r.y)) + uSunTint * 1.5 * pow(max(dot(r, uSunDir), 0.0), 120.0);
+  return mix(col, seen, k);
+}
+float glassy(vec3 c, vec3 n) { // dark blue-grey is glass
+  return (1.0 - smoothstep(0.3, 0.6, abs(n.y))) * smoothstep(1.5, 2.0, c.b / max(c.r, 1e-3)) * smoothstep(0.4, 0.5, c.g / max(c.b, 1e-3)) * (1.0 - smoothstep(0.16, 0.26, luma(c)));
+}
 const vec2 ALONG = vec2(0.8585, -0.5128), ACROSS = vec2(0.5128, 0.8585); // the two directions of the campus grid
 vec3 surface(vec3 c, vec3 n, vec3 wp) {
   float far = distance(cameraPosition, wp);
@@ -361,6 +379,10 @@ export function solidMaterial(emissive = false, leaves = false) {
         #else
         col = lightOn(col, n, vWorld);
         #endif
+        #ifdef SURFACE
+        float glass = glassy(vCol, n);
+        if (glass > 0.0) col = reflection(col, n, vWorld, glass);
+        #endif
         #ifdef NIGHT_LIGHTS
         col += uNight * vGlow * vec3(1.35, 0.72, 0.24);
         #endif
@@ -401,7 +423,6 @@ export function waterMaterial() {
       }`,
     fragmentShader: /* glsl */`${LIGHT}${FOG}
       uniform float uTime;
-      uniform vec3 uSkyMid;
       varying vec3 vCol, vN, vWorld, vLocal;
       varying float vFoam;
       void main() {
@@ -414,11 +435,11 @@ export function waterMaterial() {
           col = lightOn(spray, n, vWorld) + uNight * vec3(0.14, 0.16, 0.22);
         } else {
           float wave = 0.5 + 0.5 * sin(r * 6.0 - uTime * 3.8);
-          float fres = pow(1.0 - max(dot(normalize(cameraPosition - vWorld), vec3(0.0, 1.0, 0.0)), 0.0), 2.5);
-          vec3 base = mix(vCol, uSkyMid * 0.85, clamp(0.18 + 0.42 * fres + 0.08 * wave, 0.0, 0.72));
-          float ringFoam = smoothstep(0.75, 0.98, wave) * smoothstep(2.2, 0.4, r) * 0.45;
-          base = mix(base, vec3(0.92, 0.96, 1.0), ringFoam);
-          col = twoTone(base, normalize(vec3(sin(r * 6.0 - uTime * 3.8) * 0.12, 1.0, cos(r * 6.0 - uTime * 3.8) * 0.12)), sunShadow(vWorld, vec3(0.0, 1.0, 0.0)), 1.0);
+          float ringFoam = smoothstep(0.75, 0.98, wave) * smoothstep(2.2, 0.4, r) * 0.45, turn = r * 6.0 - uTime * 3.8;
+          vec3 up = normalize(vec3(sin(turn) * 0.07 * vLocal.x / max(r, 0.1), 1.0, sin(turn) * 0.07 * vLocal.z / max(r, 0.1))), view = normalize(vWorld - cameraPosition), back = reflect(view, up);
+          float sun = sunShadow(vWorld, vec3(0.0, 1.0, 0.0)), fresnel = 0.06 + 0.94 * pow(1.0 - max(dot(-view, up), 0.0), 4.0);
+          col = twoTone(mix(vCol, vec3(0.92, 0.96, 1.0), ringFoam), up, sun, 1.0);
+          col = mix(col, skyColor(vec3(back.x, abs(back.y), back.z)), fresnel * (1.0 - ringFoam)) + sun * uSunTint * (1.0 - uNight) * smoothstep(0.99, 0.999, dot(back, uSunDir));
           col += uNight * vec3(0.04, 0.08, 0.12);
         }
         gl_FragColor = vec4(fog(col, vWorld), 1.0);
@@ -468,7 +489,7 @@ export function poolWater({ position, aDepth }, [cx, cy, cz]) {
         gl_Position = projectionMatrix * viewMatrix * wp;
       }`,
     fragmentShader: /* glsl */`${LIGHT}${FOG}
-      uniform float uTime; uniform vec3 uSkyMid, uShallow, uDeep; uniform vec4 uRipple[${RIPPLES}];
+      uniform float uTime; uniform vec3 uShallow, uDeep; uniform vec4 uRipple[${RIPPLES}];
       varying vec3 vWorld; varying float vDepth;
       float web(vec2 p) { // bright threads where two bent waves cancel out
         float a = sin(p.x * 2.5 + 1.3 * sin(p.y * 2.1 + uTime * 0.8)), b = sin(p.y * 2.8 + 1.3 * sin(p.x * 2.2 - uTime * 0.7));
@@ -500,7 +521,7 @@ export function poolWater({ position, aDepth }, [cx, cy, cz]) {
           float light = near * web(p + under.xz * way) * (1.0 - 0.55 * deep) * (0.35 + 0.65 * sun);
           col += light * 0.34 * uSunTint + uNight * vec3(0.015, 0.16, 0.21) * (0.6 + light);
           float alpha = mix(0.24, 0.84, deep) + light * 0.12;
-          col = mix(col, uSkyMid, 0.6 * fresnel);
+          col = mix(col, skyColor(reflect(-view, n)), 0.7 * fresnel);
           alpha = mix(alpha, 0.92, 0.7 * fresnel);
           float glint = near * smoothstep(0.985, 0.999, dot(reflect(-view, n), uSunDir)) * (1.0 - uNight) * sun, foam = min(0.75, crest);
           col = mix(col, uSunTint, max(0.7 * glint, foam * 0.6));

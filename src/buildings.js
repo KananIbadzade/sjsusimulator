@@ -250,11 +250,11 @@ function buildingMaterial() {
         gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
       }`,
     fragmentShader: /* glsl */`${LIGHT}${FOG}${SURFACE}
-      uniform vec3 uTrim, uBase, uGlass, uSkyMid;
+      uniform vec3 uTrim, uBase, uGlass;
       varying vec3 vWorld, vN, vCol; varying vec4 vFac, vStyle;
       void main() {
         vec3 n = normalize(vN), col = surface(vCol, n, vWorld);
-        float u = vFac.x, v = vFac.y, top = vFac.z, kind = vFac.w, light = 0.0;
+        float u = vFac.x, v = vFac.y, top = vFac.z, kind = vFac.w, light = 0.0, pane = 0.0;
         if (kind > 0.5) {
           float fw = max(fwidth(u), fwidth(v)) + 1e-4;
           float detail = 1.0 - smoothstep(0.12, 0.5, fw);                 // fade fine lines out with distance
@@ -274,16 +274,18 @@ function buildingMaterial() {
             vec2 q = abs(vec2(cx, fy - fh * 0.3 - wh * 0.5)) - vec2(ww, wh) * 0.5;
             float d = max(q.x, q.y), on = step(0.0, u) * step(u, span) * step(0.6, v) * step(v, top - 0.9);
             float glass = (1.0 - smoothstep(-fw, fw, d)) * on, frame = (1.0 - smoothstep(-fw, fw, d - 0.1)) * on - glass;
-            vec3 g = mix(uGlass, uSkyMid, 0.3 * pow(1.0 - abs(dot(n, normalize(cameraPosition - vWorld))), 2.0));
-            vec3 near = mix(mix(col, uTrim, frame), g, glass);
+            vec3 near = mix(mix(col, uTrim, frame), uGlass, glass);
             vec3 far = mix(col, uGlass, on * ww * wh / (bay * fh) * 0.8);  // the average a distant facade reads as
             col = mix(far, near, detail);
             // Fixed floor/bay pattern: rooms don't flicker when the camera moves.
             float room = fract(floor(u / bay) * 0.618 + fl * 0.381 + span * 0.17);
+            pane = detail * glass;
             light = uNight * detail * glass * step(0.45, room) * room;
           }
         }
-        vec3 lit = lightOn(col, n, vWorld) + light * vec3(1.15, 0.6, 0.2);
+        vec3 lit = lightOn(col, n, vWorld);
+        if (pane > 0.0) lit = reflection(lit, n, vWorld, pane);
+        lit += light * vec3(1.15, 0.6, 0.2);
         gl_FragColor = vec4(fog(lit, vWorld), 1.0);
         #include <colorspace_fragment>
       }`,
