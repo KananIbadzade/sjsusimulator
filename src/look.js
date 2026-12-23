@@ -267,6 +267,34 @@ vec3 surface(vec3 c, vec3 n, vec3 wp) {
   }
   return c * k;
 }`;
+// Trees: clumps of leaves on the crown, rings or furrows on the trunk, and light that comes through the leaves when you look
+// toward the sun. A crown is a smooth ball, so its own shadow is read a step closer to the sun, or its facets would show.
+const LEAVES = /* glsl */`
+uniform sampler2D uGrain;
+vec3 leaves(vec3 c, vec3 wp) {
+  float far = distance(cameraPosition, wp);
+  if (far > 160.0) return c;
+  vec3 p = wp * 0.045, q = wp * 0.24, s = uSunDir * 0.012; // clumps of about 35 cm and leaves of about 7 cm
+  float l = log2(far * 0.0008 * 64.0) , a = max(0.0, l + log2(0.045) + 0.5), b = max(0.0, l + log2(0.24) + 0.5);
+  float big = textureLod(uGrain, p.xy, a).r + textureLod(uGrain, p.zy + 0.37, a).r + textureLod(uGrain, p.xz + 0.71, a).r - 1.5;
+  float sun = textureLod(uGrain, p.xy + s.xy, a).r + textureLod(uGrain, p.zy + 0.37 + s.zy, a).r + textureLod(uGrain, p.xz + 0.71 + s.xz, a).r - 1.5;
+  float small = textureLod(uGrain, q.xy, b).r + textureLod(uGrain, q.zy + 0.2, b).r - 1.0;
+  return c * (1.0 + (1.0 - smoothstep(80.0, 160.0, far)) * (0.10 * big + 0.22 * (big - sun) + 0.26 * small));
+}
+vec3 bark(vec3 c, vec3 at, vec3 wp) { // at: the place on the prototype; rings on a palm (tall, no branches), furrows on other trunks
+  float far = distance(cameraPosition, wp), near = 1.0 - smoothstep(18.0, 45.0, far);
+  if (near <= 0.0) return c;
+  float l = max(0.0, log2(far * 0.0008 * 64.0) + 0.5);
+  float ring = textureLod(uGrain, vec2(at.y * 0.19, (at.x + at.z) * 0.02), max(0.0, l - 2.4)).r, furrow = textureLod(uGrain, at.xz * 0.62 + at.y * 0.012, l).r;
+  return c * (1.0 + near * (0.34 * (ring - 0.5) + 0.40 * (furrow - 0.5)));
+}
+vec3 leafLight(vec3 c, vec3 n, vec3 wp) {
+  float open = openSky(wp + vec3(0.0, 2.0, 0.0), vec3(0.0, 1.0, 0.0)), shadow = sunShadow(wp + uSunDir * 0.7, n);
+  vec3 col = twoTone(c, n, shadow, mix(0.8, 1.0, open)) + 0.5 * lampLight(c, n, wp), view = normalize(wp - cameraPosition);
+  float edge = 1.0 - abs(dot(n, view)), toward = max(dot(view, uSunDir), 0.0);
+  float through = toward * toward * (0.25 + 0.75 * edge * edge) * (1.0 - uNight);  // thin at the rim, thick in the middle
+  return col + c * uSunTint * (vec3(1.5, 1.35, 0.5) * through + 0.10 * edge * edge * edge);
+}`;
 // Give the still things in a group these surfaces. Not for people and rides: the grain hangs in the world, not on the body.
 export function roughen(group) {
   group?.traverse(o => { if (o.material?.isShaderMaterial) o.material.defines.SURFACE = 1; });
@@ -275,10 +303,10 @@ export function roughen(group) {
 // One shared material for anything coloured per vertex (trees, the player, hand-built landmarks). Instanced meshes
 // with instance colours multiply them in where the vertex attribute aTint says so. Share it: a new ShaderMaterial
 // per object costs a program switch.
-export function solidMaterial(emissive = false) {
+export function solidMaterial(emissive = false, leaves = false) {
   return new THREE.ShaderMaterial({
     uniforms: { ...U },
-    defines: emissive ? { NIGHT_LIGHTS: 1 } : {},
+    defines: { ...(emissive && { NIGHT_LIGHTS: 1 }), ...(leaves && { LEAVES: 1 }) },
     vertexColors: true,
     vertexShader: /* glsl */`
       varying vec3 vCol, vN, vWorld;
@@ -288,6 +316,9 @@ export function solidMaterial(emissive = false) {
       #endif
       #ifdef USE_INSTANCING_COLOR
       attribute float aTint; // how much the per-instance colour applies (trees: crown 1, trunk 0)
+      #endif
+      #ifdef LEAVES
+      varying float vLeaf; varying vec3 vBark;
       #endif
       void main() {
         mat4 m = modelMatrix;
@@ -301,6 +332,9 @@ export function solidMaterial(emissive = false) {
         #ifdef USE_INSTANCING_COLOR
         vCol *= mix(vec3(1.0), instanceColor, aTint);
         #endif
+        #ifdef LEAVES
+        vLeaf = aTint; vBark = position;
+        #endif
         vec4 wp = m * vec4(position, 1.0); vWorld = wp.xyz;
         vN = normalize(mat3(m) * normal);
         gl_Position = projectionMatrix * viewMatrix * wp;
@@ -308,6 +342,10 @@ export function solidMaterial(emissive = false) {
     fragmentShader: /* glsl */`${LIGHT}${FOG}
       #ifdef SURFACE
       ${SURFACE}
+      #endif
+      #ifdef LEAVES
+      ${LEAVES}
+      varying float vLeaf; varying vec3 vBark;
       #endif
       varying vec3 vCol, vN, vWorld;
       #ifdef NIGHT_LIGHTS
@@ -318,7 +356,11 @@ export function solidMaterial(emissive = false) {
         #ifdef SURFACE
         col = surface(col, n, vWorld);
         #endif
+        #ifdef LEAVES
+        col = vLeaf > 0.5 ? leafLight(leaves(col, vWorld), n, vWorld) : lightOn(bark(col, vBark, vWorld), n, vWorld);
+        #else
         col = lightOn(col, n, vWorld);
+        #endif
         #ifdef NIGHT_LIGHTS
         col += uNight * vGlow * vec3(1.35, 0.72, 0.24);
         #endif

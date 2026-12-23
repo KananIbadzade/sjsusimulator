@@ -270,7 +270,7 @@ export function buildTrees(data, heightAt, buildings, ground, streets = null) {
   }
 
   // two LOD tiers per prototype per cell sharing the same instance matrices & colors
-  const protos = prototypes(), material = solidMaterial(), cells = new Map();
+  const protos = prototypes(), material = solidMaterial(false, true), cells = new Map();
   for (const p of pts) {
     const o = p[5] || { x: p[0], z: p[1] }, k = `${Math.floor(o.x / CELL)},${Math.floor(o.z / CELL)}`; // the cell of the unmoved tree
     if (!cells.has(k)) cells.set(k, [[], [], [], []]);
