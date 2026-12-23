@@ -1,0 +1,20 @@
+{
+  "name": "sjsu-live",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test test/*.test.js",
+    "load": "node load_test.mjs",
+    "abuse": "node abuse_test.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "4.172.0"
+  },
+  "dependencies": {
+    "cuss": "2.2.0",
+    "obscenity": "0.4.6"
+  }
+}
