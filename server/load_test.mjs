@@ -24,7 +24,7 @@ async function run(people) {
     }
     send(m) {
       count.in++; count.bytesIn += m.length;
-      if (m.startsWith('["s"')) born.set(JSON.parse(m).slice(1, 4).join(), performance.now());
+      if (m.startsWith('["s"')) born.set(JSON.parse(m).slice(2, 5).join(), performance.now());
       super.send(m);
     }
   }

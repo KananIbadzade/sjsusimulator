@@ -56,14 +56,39 @@ test('people nearby see each other; those far away are only a dot', t => {
   assert.deepEqual(a.last('c')[2].slice(6), [3, 900, 0]);
 
   const heard = s => s.got.filter(m => m.startsWith('["t"')).length, before = heard(c);
-  b.say(['s', ...at(51)]);
-  h.wait(120); b.say(['s', ...at(52)]); h.wait(80);
+  b.say(['s', Date.now() - 1e12, ...at(51)]);
+  h.wait(120); b.say(['s', Date.now() - 1e12, ...at(52)]); h.wait(80);
   assert.deepEqual(a.last('t').slice(2), [[], [[2, 80, ...at(52)]], []]); // one message with the newest place, and how old it is
   assert.equal(heard(c), before);
-  b.say(['s', ...at(700)]);
+  b.say(['s', Date.now() - 1e12, ...at(700)]);
   h.beat();
   assert.deepEqual(a.last('t')[4], [2]);
   assert.deepEqual(c.last('t')[2][0][1], 'Ben');
+});
+
+test('a visitor who only chooses a name is not shown and not counted', t => {
+  const h = makeRoom(t), a = h.hello('Ana'), b = h.connect();
+  b.say(['h', VERSION, 'Ben', look, null]);
+  h.beat(20);
+  assert.deepEqual([b.last('w')[2], b.last('t'), a.last('c')[1], a.last('t')[2]], ['Ben', null, 1, []]);
+  b.say(['s', Date.now() - 1e12, ...at(5)]);
+  h.beat();
+  assert.deepEqual([a.last('t')[2][0][1], b.last('t')[2][0][1], a.last('c')[1]], ['Ben', 'Ana', 2]);
+});
+
+test('places that arrive unevenly keep the time when they were sent', t => {
+  const h = makeRoom(t), a = h.hello('Ana'), b = h.hello('Ben', 5), times = [];
+  h.beat();
+  for (let i = 0; i < 20; i++) { // sent every 200 ms by a clock of its own, on the way for 0 to 150 ms
+    const late = (i * 70) % 160;
+    h.wait(late); b.say(['s', 7000 + i * 200, ...at(5 + i)]); h.wait(200 - late);
+    const m = a.last('t'); if (m[3].length) times.push(m[1] - m[3][0][1]);
+  }
+  const steps = times.slice(1).map((x, i) => x - times[i]).filter(Boolean);
+  assert.ok(steps.length > 10 && steps.slice(3).every(s => Math.abs(s - 200) < 25 || Math.abs(s - 400) < 25), steps.join());
+  b.say(['s', 1e12 - 1, ...at(9)]); // a clock that makes no sense
+  h.beat();
+  assert.ok(a.last('t')[3][0][1] <= SEND_MS);
 });
 
 test('a new name or outfit is told, a bad name is replaced', t => {
@@ -90,7 +115,7 @@ test('the beat stops when nothing changes, and hibernation loses nobody', async 
   h.beat();
   assert.equal(a.last('t')[2][0][1], 'Cem');
   assert.notEqual(c.last('w')[1], a.last('w')[1]);
-  a.say(['s', ...at(3)]);
+  a.say(['s', Date.now() - 1e12, ...at(3)]);
   h.beat();
   assert.deepEqual(c.last('t')[3], [[a.last('w')[1], SEND_MS, ...at(3)]]);
   await h.room.webSocketClose(a, 1000); await h.room.webSocketClose(c, 1000);
@@ -109,16 +134,16 @@ test('at most 40 people around one visitor, the nearest', t => {
 
 test('a flood, broken messages and wrong versions end the connection', t => {
   const h = makeRoom(t), a = h.hello('Ana');
-  for (let i = 0; i < 20; i++) { h.wait(200); a.say(['s', ...at(i)]); }
+  for (let i = 0; i < 20; i++) { h.wait(200); a.say(['s', Date.now() - 1e12, ...at(i)]); }
   assert.ok(a.open);
-  for (let i = 0; i < 100; i++) a.say(['s', ...at(i)]);
+  for (let i = 0; i < 100; i++) a.say(['s', Date.now() - 1e12, ...at(i)]);
   assert.equal(a.code, CLOSE.tooFast);
-  for (const bad of ['{', '["s",NaN,0,0,0,0,0]', 'x'.repeat(5000), ['h', VERSION, 'Twice', look, at(0)]]) {
+  for (const bad of ['{', '["s",1,NaN,0,0,0,0,0]', 'x'.repeat(5000), ['h', VERSION, 'Twice', look, at(0)]]) {
     const s = h.hello('Ben');
     s.say(bad);
     assert.equal(s.code, CLOSE.bad);
   }
-  const early = h.connect(); early.say(['s', ...at(0)]);
+  const early = h.connect(); early.say(['s', Date.now() - 1e12, ...at(0)]);
   assert.equal(early.code, CLOSE.bad);
   const old = h.connect(); old.say(['h', VERSION + 1, { any: 'thing' }]);
   assert.equal(old.code, CLOSE.version);
