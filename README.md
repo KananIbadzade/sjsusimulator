@@ -13,7 +13,7 @@ Play it at [https://sjsu-simulator.pages.dev/](https://sjsu-simulator.pages.dev/
 - **1:1 Campus + Downtown + South Campus:** Covers 3.15 km × 3.19 km from Downtown San José and Main Campus (9,960 buildings, 443 named) south across I-280 to CEFCU Stadium and South Campus Athletics.
 - **Hand-built landmarks:** 53 campus buildings and structures, including Tower Hall and Morris Dailey, Washington Square Hall, MLK Library, Engineering, the Student Union, ISB, SRAC, CEFCU Stadium and the Spartan Athletics Center, the Event Center, Clark Hall, MacQuarrie Hall, Duncan Hall, the Business Tower, the Science Building, Uchida Hall and the Swenson Gate, plus 9 campus monuments, gates, fountains and plazas (62 built landmarks total).
 - **Real ground and streets:** LiDAR ground heights, and campus streets at their measured width with curbs, sidewalks and crosswalks.
-- **Campus Travel & Navigation:** Walk, sprint, jump, ride campus bicycles and e-scooters (six campus share docks), check the rotating minimap, or open the full map (`M`) for Main Campus ↔ South Campus shuttle stops.
+- **Campus Travel & Navigation:** Walk, sprint, jump, ride campus bicycles and e-scooters (six campus share docks), check the rotating minimap, or open the full map (`M`): click a building or any open spot to go there, or search by name, code or nickname.
 - **SJSU Culture & Info Bar:** Sliding top building notification bar with SJSU building codes, history, and campus notes, plus fearless campus squirrels, 7th Street Plaza clipboard petitioners, benches, lamps, and Spartan banners.
 - **Day-to-Night & Mobile Ready:** Morning, Afternoon, Golden Hour, and Night presets, character customizer, Low/Medium/High/Auto quality scaling, and multitouch controls for phones and tablets.
 
@@ -27,8 +27,9 @@ Play it at [https://sjsu-simulator.pages.dev/](https://sjsu-simulator.pages.dev/
 | Look | Click canvas, move mouse (`Esc` to release) | Drag right half |
 | Sprint / Boost | `Shift` | Push left joystick past outer ring |
 | Jump / Hop | `Space` | Tap **Jump** |
+| Sit / Stand, near a bench | `C` | Tap **Sit** |
 | Walk / Bike / Scooter / Fly | `1` / `2` / `3` / `4`, or `E` near docks | Tap **Ride** / vehicle switcher |
-| Full Map & Shuttle | `M` or click minimap | Tap **Map** |
+| Full Map & Search | `M` or click minimap, then click a place or type its name | Tap **Map**, then tap a place |
 
 ---
 

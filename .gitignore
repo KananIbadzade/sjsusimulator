@@ -29,3 +29,6 @@ data/osm.json
 data-images/
 .remember/
 .claude/
+
+# Local state of the live server (wrangler dev)
+.wrangler/

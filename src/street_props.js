@@ -9,7 +9,7 @@ const BENCHES = [
   [-169, 36, 2.11], [-165, 44, 2.11], [-196, 28, -2.6],
   [-219, 37, -2.6], [-179, 72, 0.54],
   // Student Union and East Paseo
-  [25, -95, 0.54], [32, -100, 0.54], [76, 62, -2.6],
+  [24.6, -95.6, 0.54], [32, -100, 0.54], [76, 62, -2.6],
   [119, 36, -2.6],
   // Engineering
   [-61, -127, -1.03],
@@ -175,5 +175,5 @@ export function buildStreetProps(heightAt, ground, buildings) {
   add('banners', banner(), poles);
   const halos = add('lamp-halos', new THREE.PlaneGeometry(2.6, 2.6), poles, haloMaterial());
   if (halos) halos.frustumCulled = false;
-  return { group, update() { if (halos) halos.visible = U.uNight.value > 0; } };
+  return { group, benches: seats, update() { if (halos) halos.visible = U.uNight.value > 0; } };
 }

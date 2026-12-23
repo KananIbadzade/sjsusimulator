@@ -49,6 +49,9 @@ export const AVATAR_PRESETS = {
   female: { body: 'female', hairStyle: 'ponytail', skin: '#f6d5c2', hair: '#5d3924', top: '#e5a823', pants: '#28384c', backpack: '#0055a2' },
 };
 
+export const SHOULDER = { male: 0.255, female: 0.225 };                       // half the shoulder width of each build
+export const trimOf = top => (top === '#e5a823' ? '#0055a2' : '#e5a823');    // the second color of an outfit
+
 export function createAvatar(mat) {
   const root = new THREE.Group();
   const body = new THREE.Group(); // hip pivot at y = 0.80
@@ -125,7 +128,7 @@ export function createAvatar(mat) {
   // Articulated arms: shoulder pivot -> upper sleeve + elbow pivot -> forearm + hand
   const arms = [-1, 1].map(side => {
     const shoulder = new THREE.Group();
-    shoulder.position.set(side * 0.255, 0.44, 0);
+    shoulder.position.set(side * SHOULDER.male, 0.44, 0);
     body.add(shoulder);
     const upper = buildPainted([
       ['top', sph(0.068, 0.068, 0.068, 0, 0, 0), '#0055a2'],
@@ -179,15 +182,15 @@ export function createAvatar(mat) {
   streaks.visible = false;
   root.add(streaks);
 
-  let flyFwd = 0, flyRight = 0, runBlend = 0;
+  const own = { flyFwd: 0, flyRight: 0, run: 0, swim: 0 }; // what a pose keeps from frame to frame; crowd.js brings one for each person
 
   function setOutfit({ body: build = 'male', hairStyle = 'short', skin, hair, top, pants = '#2d3748', backpack }) {
     const isFemale = build === 'female';
     torsos.male.visible = !isFemale;
     torsos.female.visible = isFemale;
-    for (const a of arms) a.shoulder.position.x = a.side * (isFemale ? 0.225 : 0.255);
+    for (const a of arms) a.shoulder.position.x = a.side * SHOULDER[isFemale ? 'female' : 'male'];
     for (const [k, m] of Object.entries(hairMeshes)) m.visible = k === (hairMeshes[hairStyle] ? hairStyle : 'short');
-    const trim = top === '#e5a823' ? '#0055a2' : '#e5a823';
+    const trim = trimOf(top);
     for (const t of Object.values(torsos)) recolor(t, { top, pants, skin, backpack, trim });
     recolor(head, { skin });
     for (const m of Object.values(hairMeshes)) recolor(m, { hair, trim });
@@ -195,13 +198,14 @@ export function createAvatar(mat) {
     for (const l of legs) { recolor(l.thigh, { pants }); recolor(l.shin, { pants, shoe: top }); }
   }
 
-  function animate({ mode, speed, boost, ground, phase, dt, time, walkSpeed, yawDelta, vFwd = 0, vRight = 0 }) {
+  function animate({ mode, speed, boost, ground, phase, dt, time, walkSpeed, yawDelta, vFwd = 0, vRight = 0, seat = 0.46, talk = 0 }, blend = own) {
     const lerp = (a, b, k) => a + (b - a) * Math.min(1, dt * k);
     const moving = speed > 0.35;
     const targetRun = mode === 'foot' && ground && boost && speed > walkSpeed * 1.15 ? 1 : 0;
-    flyFwd = lerp(flyFwd, mode === 'fly' ? THREE.MathUtils.clamp(vFwd / 12, -1, 1) : 0, 8);
-    flyRight = lerp(flyRight, mode === 'fly' ? THREE.MathUtils.clamp(vRight / 12, -1, 1) : 0, 8);
-    runBlend = lerp(runBlend, targetRun, 10);
+    const flyFwd = blend.flyFwd = lerp(blend.flyFwd, mode === 'fly' ? THREE.MathUtils.clamp(vFwd / 12, -1, 1) : 0, 8);
+    const flyRight = blend.flyRight = lerp(blend.flyRight, mode === 'fly' ? THREE.MathUtils.clamp(vRight / 12, -1, 1) : 0, 8);
+    const runBlend = blend.run = lerp(blend.run, targetRun, 10);
+    const stroke = blend.swim = lerp(blend.swim, mode === 'swim' && moving ? 1 : 0, 6);
 
     // Reset base transforms
     root.position.set(0, 0, 0);
@@ -236,6 +240,14 @@ export function createAvatar(mat) {
           arms[i].shoulder.rotation.set(-s * (amp * 0.95), 0, arms[i].side * (0.06 + runBlend * 0.08));
           arms[i].elbow.rotation.x = 0.22 + Math.max(0, -s) * 0.45 + runBlend * 0.85;
         }
+      }
+      if (talk) { // standing in a conversation: talk is how lively, 0 to 1
+        const one = Math.max(0, Math.sin(time * 1.3)) * talk, two = Math.max(0, Math.sin(time * 0.9 + 2)) * talk;
+        arms[1].shoulder.rotation.x += one * (0.55 + Math.sin(time * 5) * 0.12);
+        arms[1].elbow.rotation.x += one * 1.15;
+        arms[0].shoulder.rotation.x += two * 0.40;
+        arms[0].elbow.rotation.x += two * 0.95;
+        headPivot.rotation.set(Math.sin(time * 2.1) * 0.06, Math.sin(time * 0.7) * 0.22, 0);
       }
     } else if (mode === 'fly') {
       // Directional flying: W = Superman forward, S = backward lean, A/D = symmetric left/right bank
@@ -281,6 +293,32 @@ export function createAvatar(mat) {
         arms[i].shoulder.rotation.set(1.16, 0, arms[i].side * -0.06);
         arms[i].elbow.rotation.x = 0.28;
       }
+    } else if (mode === 'sit') {
+      // On a seat of the given height: hips on it, thighs down to the knees, shins upright, soles on the ground, hands on the lap.
+      const drop = THREE.MathUtils.clamp(seat + 0.07 - 0.41, -0.10, 0.26), thigh = Math.acos(drop / 0.37);
+      body.position.y = seat + 0.09 + Math.sin(time * 1.7) * 0.004;
+      headPivot.rotation.set(0.04 + Math.sin(time * 0.31) * 0.05, Math.sin(time * 0.23) * 0.35, 0);
+      for (let i = 0; i < 2; i++) {
+        legs[i].hip.rotation.x = thigh;
+        legs[i].knee.rotation.x = -thigh + (i ? 0.10 : -0.06);
+        arms[i].shoulder.rotation.set(0.02, 0, arms[i].side * -0.09);
+        arms[i].elbow.rotation.x = 0.88;
+      }
+    } else if (mode === 'swim') {
+      // y is the water surface. Moving: front crawl, one stroke of each arm per phase turn, legs flutter. Still: upright, treading water.
+      const mix = (still, swim) => still + (swim - still) * stroke, p = phase * Math.PI * 2, t = time * 2.6;
+      body.position.y = mix(-0.58 + Math.sin(time * 1.9) * 0.03, -0.20);
+      body.rotation.set(mix(-0.12, -1.28), mix(0, Math.sin(p) * 0.28), 0);
+      headPivot.rotation.set(mix(0.06, 1.12), mix(Math.sin(time * 0.5) * 0.2, -Math.sin(p) * 0.2), 0);
+      for (let i = 0; i < 2; i++) {
+        const side = arms[i].side, turn = Math.PI - (phase + i / 2) % 1 * Math.PI * 2; // over the water to the front, then down and back
+        const kick = Math.sin(p * 3 + i * Math.PI), tread = Math.sin(t + i * Math.PI);
+        arms[i].shoulder.rotation.set(mix(0.75 + Math.sin(t) * 0.15, turn), 0, side * mix(0.85 + Math.cos(t) * 0.25, 0.12));
+        arms[i].elbow.rotation.x = mix(0.55, 0.15 + Math.max(0, -Math.sin(turn)) * 0.95);
+        legs[i].hip.rotation.x = mix(0.55 + tread * 0.35, kick * 0.24);
+        legs[i].hip.rotation.z = side * mix(0.18, 0);
+        legs[i].knee.rotation.x = mix(-0.95 + tread * 0.35, -0.14 + kick * 0.12);
+      }
     } else {
       // E-scooter: grounded on deck, staggered stance, gripping upright handlebars
       root.position.set(0, 0.17, 0.03);
@@ -305,5 +343,5 @@ export function createAvatar(mat) {
     }
   }
 
-  return { root, setOutfit, animate };
+  return { root, setOutfit, animate, parts: { body, headPivot, torsos, head, hairMeshes, arms, legs } };
 }

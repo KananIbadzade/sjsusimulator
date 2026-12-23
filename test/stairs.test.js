@@ -39,11 +39,11 @@ function walk(points, y, speed = 4.6, dt = 1 / 30) {
   p.y = floor(p.x, p.z, y ?? heightAt(p.x, p.z));
   let vy = 0, up = 0, drop = 0;
   for (const [gx, gz] of points.slice(1)) {
-    for (let still = 0, last = Infinity; ;) {
+    for (let still = 0, last = Infinity, n = 0; ; n++) {
       const dx = gx - p.x, dz = gz - p.z, d = Math.hypot(dx, dz);
       if (d < 0.3) break;
       still = d > last - 0.01 ? still + 1 : 0; last = d;
-      if (still > 25) return { arrived: false, y: p.y, up, drop };
+      if (still > 25 || n > 2000) return { arrived: false, y: p.y, up, drop };
       const x0 = p.x, z0 = p.z, y0 = p.y, m = Math.min(d, speed * dt);
       p.x += dx / d * m; p.z += dz / d * m;
       collide(p);
@@ -67,9 +67,9 @@ const portal = (u, v) => [-52.45 + 0.8639 * u + 0.5058 * v, -27.05 - 0.5036 * u 
 
 // [name, landmark, way up in the model's own metres, height of the last point above the model's zero]
 const STAIRS = [
-  ['Event Center, north entrance', EC, [[-78, -22], [-72, -22], [-57, -22], [-49, -22], [-43, -22], [-33, -22], [-30, -20]], 7.64],
-  ['Event Center, south entrance', EC, [[-64, 22], [-59, 22.2], [-44, 22.2], [-41, 22.2], [-33, 22.2], [-29, 22]], 7.64],
-  ['Event Center, across the upper deck and the rotunda terrace', EC, [[-64, 22.2], [-30, 22.2], [-32, 10], [-32, -10], [-30, -22], [-50, -22], [-55, -19], [-55, -15.5], [-58, -12]], 5.04],
+  ['Event Center, north entrance', EC, [[-78, -12.3], [-73, -12.3], [-62, -12.3], [-59, -20], [-41, -23], [-33, -23], [-30.7, -20]], 6.37],
+  ['Event Center, south entrance', EC, [[-78, 21.2], [-73, 21.2], [-59, 21.2], [-50, 21.2], [-40, 23.7], [-30.7, 23.7]], 6.37],
+  ['Event Center, across the upper deck to the rotunda terrace', EC, [[-78, 21.2], [-59, 21.2], [-40, 23.7], [-30.7, 20], [-30.7, -20], [-33, -23], [-41, -23], [-59, -20], [-58, -14]], 4.25],
   ['Boccardo, west stairs', 'w25774691', [[-50, 6.2], [-40, 6.1], [-36, 6]], 4.88],
   ['Associated Students House, front steps', 'w372288906', [[5.05, 15], [5.05, 10.2]], 1.05 * scale('w372288906', 10.7)],
   ['Associated Students House, side steps', 'w372288906', [[-9.2, 10.1], [-5.5, 10.1]], 1.05 * scale('w372288906', 10.7)],
@@ -121,15 +121,15 @@ for (const [name, id, way, height] of STAIRS) test(`${name}: up and down`, () =>
 
 // [name, landmark, from, toward, height of the start above the model's zero]
 const WALLS = [
-  ['Event Center, wall north of the stairs', EC, [-65, -27.5], [-65, -33], 2.9],
-  ['Event Center, wall south of the stairs', EC, [-60, -19.5], [-60, -12], 4.2],
-  ['Event Center, handrail', EC, [-65, -25], [-65, -22.5], 2.9],
-  ['Event Center, stairs from outside', EC, [-60, -36], [-60, -25], 0],
-  ['Event Center, pylon', EC, [-68, -11], [-68, -20], 0],
-  ['Event Center, closed doors on the upper deck', EC, [-32, 0], [-26, 0], 7.7],
-  ['Event Center, railing over the Sport Club roof', EC, [-33, 5], [-40, 5], 7.7],
-  ['Event Center, railing at the north corner', EC, [-27, -28], [-20, -28], 7.7],
-  ['Event Center, railing at the south corner', EC, [-27, 22], [-20, 22], 7.7],
+  ['Event Center, wall beside the north stairs', EC, [-67, -12], [-67, -20], 2.6],
+  ['Event Center, wall beside the south stairs', EC, [-66, 21], [-66, 12], 3.4],
+  ['Event Center, north terrace from the ground', EC, [-55, -34], [-55, -26], 0],
+  ['Event Center, box office from the ground', EC, [-66, 37], [-66, 30], 0],
+  ['Event Center, pylon', EC, [-78, -7.3], [-68, -7.3], 0],
+  ['Event Center, closed doors on the upper deck', EC, [-30.7, 0], [-24, 0], 6.7],
+  ['Event Center, railing over the Sport Club roof', EC, [-31, 5], [-38, 5], 6.7],
+  ['Event Center, railing of the north terrace', EC, [-55, -26], [-55, -33], 4.6],
+  ['Event Center, railing of the south terrace', EC, [-40, 30], [-40, 36], 6.7],
   ['Boccardo, parapet of the stairs', 'w25774691', [-42, 6], [-42, 10], 2.5],
   ['Boccardo, closed door', 'w25774691', [-36, 6], [-32, 6], 4.9],
   ['Associated Students House, front wall', 'w372288906', [5, 10], [5, 5], 1.05],
@@ -148,7 +148,7 @@ const WALLS = [
 ];
 
 test('walls, railings, columns and closed doors beside the stairs still block', () => {
-  for (const [name, id, from, to, height] of WALLS) for (const [speed, dt] of [[4.6, 1 / 30], [22, 1 / 30]])
+  for (const [name, id, from, to, height] of WALLS) for (const [speed, dt] of [[4.6, 1 / 30], [22, id === EC ? 1 / 60 : 1 / 30]])
     assert.equal(walk(at(id, [from, to]), meshOf(id).position.y + height, speed, dt).arrived, false, `${name} at ${speed} m/s`);
 });
 

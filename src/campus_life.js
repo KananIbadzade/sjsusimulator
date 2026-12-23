@@ -105,7 +105,7 @@ export function createSquirrels(heightAt) {
 }
 
 // Local walking axes along 7th Street and the perpendicular Paseo de San Carlos.
-const STATIONS = [
+export const STATIONS = [
   [-30, -44, 0.514, 0.857], [-9, -16, 0.514, 0.857], [19, 33, 0.514, 0.857],
   [81, 52, 0.857, -0.514], [124, 26, 0.857, -0.514],
 ];

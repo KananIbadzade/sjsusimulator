@@ -2,31 +2,24 @@
 // and historic Spartan Complex East (SPXE, 1930s Spanish Colonial Revival), including the walkable ground-level
 // SPXC pedestrian breezeway tunnel along Paseo de San Carlos (OSM path[4037]).
 //
-// Built from 13 ground-level reference photos (user-supplied Street View & campus photography):
-// 1. SPXC Walkable Tunnel Bridge (SW wing): wide open ground-level breezeway supported by slim round concrete
-//    columns, paved deck, soffit beams & recessed lights, bridged overhead by a cream 2nd-storey volume with a
-//    5-bay panoramic glass curtain wall facing Paseo de San Carlos and a 4-panel concrete wall + glazed ground
-//    vestibule facing north toward Spartan Memorial.
-// 2. SPXC Long 2-Storey Modern Paseo Wing: continuous tinted ribbon glazing on both floors, signature emerald /
-//    sage-teal fluted metal spandrel band between storeys, deep dark-bronze vertical structural fins on the 2nd
-//    floor, crisp off-white overhanging roof fascia, and stepped concrete planters along Paseo de San Carlos.
-// 3. SPXC Renovated "SPARTAN COMPLEX" Main Entrance Pavilion: sweeping curved cantilevered silver-white canopy
-//    over a slanted 2-storey mullioned glass atrium with a warm golden-ochre interior backing wall, tall cut
-//    terracotta-rose sandstone feature pylon with horizontal stone joints & plain white geometric block letters
-//    ("SPARTAN COMPLEX"), recessed 4-leaf aluminum entry doors, low front terracotta-sandstone seat wall, full-
-//    height 2-storey glass corner stair tower with interior stair & landing, and blue emergency phone pillar.
-// 4. SPXC Tall North Main Gym Hall: 13 m cream architectural concrete volume divided into grand bays by crisp
-//    taupe vertical structural pilasters, low overhanging flat entry canopy with decorative brown mid-century
-//    breeze-block screen walls, high metal intake louver on the west flank, and foundation hedge strip.
-// 5. Backside Utility Connector & White Louvered Mechanical Yard: low cream-stucco utility projection with dark
-//    service doors, recessed metal intake louvers, recessed service alley, and crisp white horizontally louvered
-//    mechanical enclosure fence along the north walkway toward Faculty Offices.
-// 6. SPXE Historic Spanish Colonial Revival Wing (preserving open inner courtyard hole ring[1]): low cream-stucco
-//    perimeter wings topped with pitched Spanish terracotta barrel-tile roofs, tall central pitched terracotta
-//    gym gable hall with circular oculus medallion, iconic north twin-arch gabled entrance portico with oculus,
-//    curved brick-edged concrete steps & ADA ramp with steel pipe handrails, projecting NW gable bay with 3 tall
-//    dark-brown-framed windows, SE Paseo gable bay next to Student Wellness Center with 4 tall dark-brown-framed
-//    windows & side entry door, and low south Paseo wing with dark-trimmed horizontal windows & mixed shrubs.
+// Wave 9 SPXC verification sources:
+// - Local overhead references: data-images/main-campus/SPXC/spartan-complex-center.jpg and
+//   data-images/main-campus/SPXE/spartan-complex-east.jpg (solar arrays across all SPXC roof tiers, raised west
+//   penthouse over tunnel-east, L-shaped East Gym north tier, taller East Gym south box, NE yard chillers,
+//   modernized curved ADA north porch approach).
+// - Local ground reference: data-images/main-campus/SPXC/ground-entry.jpg (Wikimedia Commons CC0, Daderot,
+//   2012-02-02: historic twin-arch north porch with raised SPARTAN COMPLEX lettering, terracotta diagonal-lattice
+//   oculus, slender round central Tuscan column, white architrave moldings & imposts, paired dark-wood double doors
+//   with upper glass panes & arched iron-grille fanlights, black carriage lanterns, SPX-SPARTAN COMPLEX plaque).
+//   Note: ground-entry.jpg (2012) shows 4 straight all-brick steps, cream cheek blocks & a red bench before the
+//   later ADA renovation; the modernized curved steps + west ADA ramp visible in spartan-complex-east.jpg are kept
+//   at the existing uC / pU0..pU1 / vPort / vWall coordinates.
+// - Public architectural photo: Donald Satterlee Photography (SE curved-roof entrance pavilion, slanted glass
+//   atrium with yellow-ochre wall, cut terracotta-rose sandstone pylon aligned with the East Gym south parapet,
+//   recessed 4-leaf aluminum doors, low sandstone seat wall, blue emergency phone pillar).
+// - Measured heights: USGS 3DEP 2020 LiDAR (CA_SantaClaraCounty_2020) over r7974256 (West bump 6.8 m, West bridge
+//   north 8.8 m / south 10.8 m, West penthouse 12.3 m, Main North Gym 9.8 m deck / 10.5 m parapet, South Paseo wing
+//   8.7 m, East Gym north L-wing 10.5 m, East Gym south raised hall 12.3 m, Backside utility 4.1 m, SPXE link 4.3 m).
 //
 // Walkability contract (userData.collide / floorAt / roofed):
 // - Ground-floor collision splits cleanly into strictly disjoint west & east solid polygons leaving the entire
@@ -80,19 +73,28 @@ export default function spartanComplex({ THREE, building, heightAt, palette, pai
     breeze: '#8d745f',         // mid-century decorative brown breeze-block entry screen
     doorDark: '#4a423b',       // utility & service doors
     roofFlat: '#a7a59e',       // flat grey roof membrane
+    solar: '#27354c',          // dark navy-slate rooftop PV solar panel arrays
+    solarFrame: '#6a7482',     // thin aluminum PV array framing / dividers
+    chillerTeal: '#7fa8a8',    // pale teal mechanical chillers in NE yard
     mech: '#c1beb6',           // rooftop HVAC & mechanical boxes
+    mechDark: '#4d5258',       // dark mechanical equipment units in NE yard
     lightWarm: '#f6eac8',      // recessed warm tunnel & atrium lights
     binBlue: '#1f5aa3',        // utility alley recycling bin
 
     // SPXE 1930s Spanish Colonial Revival palette
     stucco: '#e7dfd0',         // warm historic cream stucco
-    porticoStucco: '#cfc4b3',  // deeper warm taupe-cream stucco on north twin-arch gable portico
-    archTrim: '#f1ece1',       // crisp cream semicircular arch & oculus moldings
+    porticoStucco: '#d9d0c0',  // warm cream stucco on north twin-arch gable portico
+    archTrim: '#f3efe6',       // crisp white-cream semicircular arch & oculus moldings
     tile: '#b85b3a',           // Spanish terracotta barrel-tile pitched roofs
     tileRib: '#944328',        // darker terracotta barrel-tile texture ribs & ridge caps
+    terracottaLattice: '#b45542', // terracotta diagonal lattice inside porch oculus
     brownTrim: '#654d3e',      // bold dark-brown SPXE window surrounds, cornices & eave fascia
     oliveFrame: '#555d52',     // dark olive-bronze north wing casement frames
-    woodDoor: '#5e4636',       // historic recessed twin wood doors
+    woodDoor: '#5e4636',       // historic recessed wood doors
+    woodDoorWarm: '#7a5234',   // rich warm medium-brown paneled wood double doors (porch)
+    lanternBlack: '#2b2d2f',   // wrought-iron carriage wall lanterns & fanlight grilles
+    plaqueGrey: '#8b9094',     // SPX-SPARTAN COMPLEX wall plaque
+    signBlue: '#215aa6',       // ADA / campus signage on porch pier
     brick: '#9e4f3b',          // brick riser fronts on north curved steps
     concrete: '#d2cdc2',       // concrete steps, ADA ramp, curbs, planters
     railSilver: '#b9bec2',     // silver steel pipe handrails & bike rack hoops
@@ -253,17 +255,48 @@ export default function spartanComplex({ THREE, building, heightAt, palette, pai
   }
 
   // Circular oculus medallion facing -v (north) or +v (south)
-  const oculusOnV = (u, y, v, r, dir = -1) => {
-    const gOut = new THREE.CylinderGeometry(r, r, 0.14, 14).rotateX(Math.PI / 2).translate(u, y, v + dir * 0.06);
+  const oculusOnV = (u, y, v, r, dir = -1, terracottaLattice = false) => {
+    const segs = terracottaLattice ? 18 : 14;
+    const gOut = new THREE.CylinderGeometry(r, r, 0.14, segs).rotateX(Math.PI / 2).translate(u, y, v + dir * 0.06);
     push(gOut, C.archTrim);
-    const gIn = new THREE.CylinderGeometry(r * 0.72, r * 0.72, 0.10, 12).rotateX(Math.PI / 2).translate(u, y, v + dir * 0.10);
-    push(gIn, C.louverDark);
-    // Cross lattice mullions inside the oculus
-    box(u - r * 0.70, u + r * 0.70, y - 0.05, y + 0.05, v + dir * 0.15, v + dir * 0.18, C.archTrim);
-    box(u - 0.05, u + 0.05, y - r * 0.70, y + r * 0.70, v + dir * 0.15, v + dir * 0.18, C.archTrim);
+    const gIn = new THREE.CylinderGeometry(r * 0.76, r * 0.76, 0.10, segs).rotateX(Math.PI / 2).translate(u, y, v + dir * 0.10);
+    push(gIn, terracottaLattice ? C.glassDark : C.louverDark);
+    if (terracottaLattice) {
+      // Diagonal terracotta crisscross diamond lattice inside the porch oculus (ground-entry.jpg)
+      const rLat = r * 0.74;
+      for (const ang of [Math.PI / 4, -Math.PI / 4]) {
+        for (const off of [-rLat * 0.44, 0, rLat * 0.44]) {
+          const halfLen = Math.sqrt(Math.max(0.01, rLat * rLat - off * off));
+          const bar = new THREE.BoxGeometry(halfLen * 2, 0.085, 0.06);
+          bar.rotateZ(ang).translate(u - Math.sin(ang) * off, y + Math.cos(ang) * off, v + dir * 0.155);
+          push(bar, C.terracottaLattice);
+        }
+      }
+    } else {
+      // Cross lattice mullions inside the oculus
+      box(u - r * 0.70, u + r * 0.70, y - 0.05, y + 0.05, v + dir * 0.15, v + dir * 0.18, C.archTrim);
+      box(u - 0.05, u + 0.05, y - r * 0.70, y + r * 0.70, v + dir * 0.15, v + dir * 0.18, C.archTrim);
+    }
   };
 
-  // Simple 3D geometric block capitals along +u on a +v-facing wall (no logos/seals, like science_building.js)
+  // Rooftop photovoltaic solar panel array: rows along v (or strips along u), low-poly & crisp from overhead
+  const solarArray = (u0, u1, v0, v1, y, rows = 3, cols = 2, gapU = 0.28, gapV = 0.36) => {
+    const totalU = u1 - u0, totalV = v1 - v0;
+    const cw = (totalU - (cols - 1) * gapU) / cols;
+    const rh = (totalV - (rows - 1) * gapV) / rows;
+    if (cw < 0.4 || rh < 0.4) return;
+    // Thin aluminum rack frame base just proud of roof membrane
+    box(u0 - 0.06, u1 + 0.06, y, y + 0.06, v0 - 0.06, v1 + 0.06, C.solarFrame);
+    for (let r = 0; r < rows; r++) {
+      const rv0 = v0 + r * (rh + gapV), rv1 = rv0 + rh;
+      for (let c = 0; c < cols; c++) {
+        const cu0 = u0 + c * (cw + gapU), cu1 = cu0 + cw;
+        box(cu0, cu1, y + 0.05, y + 0.18, rv0, rv1, C.solar);
+      }
+    }
+  };
+
+  // Simple 3D geometric block capitals along +u (dir=+1, +v wall) or -u (dir=-1, -v wall)
   const LETTERS = {
     A: [[0,0,0,4],[2,0,2,4],[0,4,2,4],[0,2,2,2]],
     C: [[0,0,0,4],[0,4,2,4],[0,0,2,0]],
@@ -278,27 +311,27 @@ export default function spartanComplex({ THREE, building, heightAt, palette, pai
     T: [[0,4,2,4],[1,0,1,4]],
     X: [[0,0,2,4],[0,4,2,0]],
   };
-  const textOnV = (str, uCenter, yBase, vFace, h, col, glow = 0.25) => {
+  const textOnV = (str, uCenter, yBase, vFace, h, col, glow = 0.25, dir = 1) => {
     const chW = h * 0.54, gap = h * 0.24, spW = h * 0.45, thick = h * 0.14;
     let totalW = 0;
     for (let i = 0; i < str.length; i++) totalW += (str[i] === ' ' ? spW : chW) + (i < str.length - 1 ? gap : 0);
-    let cur = uCenter - totalW / 2;
+    let cur = uCenter - dir * (totalW / 2);
     for (const ch of str) {
-      if (ch === ' ') { cur += spW + gap; continue; }
+      if (ch === ' ') { cur += dir * (spW + gap); continue; }
       const segs = LETTERS[ch];
       if (segs) {
         for (const [x0s, y0s, x1s, y1s] of segs) {
-          const ax = cur + (x0s / 2) * chW, ay = yBase + (y0s / 4) * h;
-          const bx = cur + (x1s / 2) * chW, by = yBase + (y1s / 4) * h;
+          const ax = cur + dir * (x0s / 2) * chW, ay = yBase + (y0s / 4) * h;
+          const bx = cur + dir * (x1s / 2) * chW, by = yBase + (y1s / 4) * h;
           const len = Math.hypot(bx - ax, by - ay);
           if (len < 1e-4) continue;
           const ang = Math.atan2(by - ay, bx - ax);
           const g = new THREE.BoxGeometry(len + thick * 0.7, thick, 0.06);
-          g.rotateZ(ang).translate((ax + bx) / 2, (ay + by) / 2, vFace + 0.04);
+          g.rotateZ(ang).translate((ax + bx) / 2, (ay + by) / 2, vFace + dir * 0.04);
           push(g, col, glow);
         }
       }
-      cur += chW + gap;
+      cur += dir * (chW + gap);
     }
   };
 
@@ -316,16 +349,21 @@ export default function spartanComplex({ THREE, building, heightAt, palette, pai
     return finish();
   }
 
-  // ---- Key Elevations & Tunnel Coordinates (verified against OSM r7974256 & path[4037]) --------------------------
+  // ---- Key Elevations & Tunnel Coordinates (verified against OSM r7974256, path[4037] & USGS 2020 LiDAR) --------
   const Y_SINK = -0.85;       // sink all foundations cleanly below lowest NE terrain (-0.45 m)
   const porch = walkKit();
-  const FLOOR_Y = 0.14;       // SPXC tunnel paved floor (cleanly above terrain +0.04..+0.06 m)
+  const FLOOR_Y = 0.14;       // SPXC tunnel paved floor (cleanly clears terrain crown inside tunnel, zero grass bleed)
   const TUNNEL_H = 4.30;      // clear SPXC breezeway ceiling soffit
-  const BRIDGE_H = 10.60;     // SPXC tunnel bridge roof parapet
-  const PASEO_H = 9.60;       // SPXC long 2-storey emerald-spandrel Paseo wing
-  const GYM_H = 13.00;        // SPXC tall main north gym hall
-  const EAST_GYM_H = 12.10;   // SPXC east gym box behind SPARTAN COMPLEX entrance pavilion
-  const UTIL_H = 5.80;        // backside utility connector & louvered mechanical wing
+  const BRICK_BUMP_H = 6.90;  // west red-brick stair bump (LiDAR 6.8 m)
+  const BRIDGE_N_H = 8.95;    // SPXC tunnel bridge north lower tier (LiDAR 8.8 m)
+  const BRIDGE_S_H = 10.95;   // SPXC tunnel bridge south higher tier over Paseo (LiDAR 10.8 m)
+  const PENT_H = 12.40;       // raised west stair/elevator penthouse block between bridge & gym (LiDAR 12.3 m)
+  const PASEO_H = 8.85;       // SPXC long 2-storey emerald-spandrel Paseo wing (LiDAR 8.7 m)
+  const GYM_H = 10.45;        // SPXC main north gym hall parapet (roof deck 9.85 m, LiDAR 9.7..10.6 m)
+  const EAST_GYM_N_H = 10.70; // SPXC east gym north L-wing (LiDAR 10.5 m)
+  const EAST_GYM_S_H = 12.55; // SPXC east gym south raised hall behind entrance pavilion (LiDAR 12.3 m)
+  const UTIL_H = 4.25;        // backside low utility connector & NE utility block (LiDAR 4.0..4.2 m)
+  const LINK_H = 4.35;        // low SPXC-to-SPXE transition bay (LiDAR 4.3 m)
   const SPXE_EAVE = 4.45;     // SPXE historic low Spanish Colonial perimeter wings
   const SPXE_GYM_EAVE = 8.40; // SPXE tall central gymnasium hall eave
   const SPXE_GYM_RIDGE = 12.50;
@@ -372,20 +410,43 @@ export default function spartanComplex({ THREE, building, heightAt, palette, pai
   const eastBridgeGround = [TN1, O[1], O[2], O[3], [-60.87, 21.40], O[33], O[34], TS1];
   prism(eastBridgeGround, Y_SINK, TUNNEL_H, C.cream);
 
-  // Continuous 2nd-storey bridge volume spanning overhead across the entire west arm (y = 4.30 .. 10.60 m)
-  const bridgeUpper = [
-    O[35], O[36], O[37], O[38], O[39], O[40], O[0], O[1], O[2], O[3], [-60.87, 21.40], O[33], O[34],
-  ];
-  prism(bridgeUpper, TUNNEL_H, BRIDGE_H, C.cream);
-  // Bridge flat roof membrane inset cleanly inside parapet coping
-  box(-86.9, -64.3, BRIDGE_H - 0.02, BRIDGE_H + 0.04, -5.95, 22.45, C.roofFlat);
-  box(-89.9, -86.8, BRIDGE_H - 0.02, BRIDGE_H + 0.04, -1.2, 9.5, C.roofFlat);
-  box(-80.0, -72.0, BRIDGE_H, BRIDGE_H + 1.35, 3.0, 10.5, C.mech); // rooftop mechanical unit
+  // Stepped 2nd-storey bridge volumes verified against spartan-complex-center.jpg & 2020 LiDAR:
+  // a) West red-brick stair bump (u = -90.50 .. -87.50, v = -1.74 .. +10.15, height = 6.90 m)
+  box(-90.50, -87.50, TUNNEL_H, BRICK_BUMP_H, -1.74, 10.15, C_BRICK);
+  box(-90.15, -87.55, BRICK_BUMP_H - 0.04, BRICK_BUMP_H + 0.04, -1.40, 9.80, C.roofFlat);
+  box(-90.54, -87.50, BRICK_BUMP_H - 0.22, BRICK_BUMP_H + 0.06, -1.78, 10.19, C.taupe);
+  // b) North lower tunnel-bridge tier (u = -87.63 .. -69.61, v = -6.54 .. +7.20, height = 8.95 m)
+  box(-87.63, -69.61, TUNNEL_H, BRIDGE_N_H, -6.54, 7.20, C.cream);
+  box(-87.05, -70.15, BRIDGE_N_H - 0.22, BRIDGE_N_H - 0.14, -5.95, 6.75, C.roofFlat);
+  // Parapet coping rim around north bridge tier
+  box(-87.65, -69.60, BRIDGE_N_H - 0.22, BRIDGE_N_H + 0.04, -6.56, -6.00, C.cream);
+  box(-87.65, -87.08, BRIDGE_N_H - 0.22, BRIDGE_N_H + 0.04, -6.56, 7.20, C.cream);
+  box(-70.12, -69.60, BRIDGE_N_H - 0.22, BRIDGE_N_H + 0.04, -6.56, 7.20, C.cream);
+  solarArray(-86.2, -71.0, -5.2, 5.8, BRIDGE_N_H - 0.14, 3, 2, 0.35, 0.42);
+  // c) South higher tunnel-bridge tier overlooking Paseo (u = -87.48 .. -69.61, v = +7.20 .. +23.02, height = 10.95 m)
+  box(-87.48, -69.61, TUNNEL_H, BRIDGE_S_H, 7.20, 23.02, C.cream);
+  box(-86.90, -70.15, BRIDGE_S_H - 0.22, BRIDGE_S_H - 0.14, 7.75, 22.45, C.roofFlat);
+  // Parapet coping rim around south bridge tier
+  box(-87.50, -69.60, BRIDGE_S_H - 0.22, BRIDGE_S_H + 0.04, 7.18, 7.72, C.cream);
+  box(-87.50, -69.60, BRIDGE_S_H - 0.22, BRIDGE_S_H + 0.04, 22.48, 23.04, C.cream);
+  box(-87.50, -86.92, BRIDGE_S_H - 0.22, BRIDGE_S_H + 0.04, 7.18, 23.04, C.cream);
+  box(-70.12, -69.60, BRIDGE_S_H - 0.22, BRIDGE_S_H + 0.04, 7.18, 23.04, C.cream);
+  solarArray(-86.0, -71.0, 8.8, 21.5, BRIDGE_S_H - 0.14, 4, 2, 0.35, 0.40);
+  // d) Raised West Stair/Elevator Penthouse Block (u = -69.62 .. -60.87, v = -5.16 .. +11.40, height = 12.40 m)
+  box(-69.62, -60.87, TUNNEL_H, PENT_H, -5.16, 11.40, C.cream);
+  box(-69.08, -61.40, PENT_H - 0.24, PENT_H - 0.16, -4.60, 10.85, C.roofFlat);
+  box(-69.66, -60.85, PENT_H - 0.24, PENT_H + 0.05, -5.20, -4.64, C.taupe);
+  box(-69.66, -60.85, PENT_H - 0.24, PENT_H + 0.05, 10.88, 11.44, C.taupe);
+  box(-69.66, -69.10, PENT_H - 0.24, PENT_H + 0.05, -5.20, 11.44, C.taupe);
+  box(-61.38, -60.85, PENT_H - 0.24, PENT_H + 0.05, -5.20, 11.44, C.taupe);
+  // e) Lower east-of-bridge transition bay (u = -69.61 .. -63.78, v = +11.40 .. +23.01, height = PASEO_H = 8.85 m)
+  box(-69.61, -63.78, TUNNEL_H, PASEO_H, 11.40, 23.01, C.cream);
+  box(-69.15, -64.15, PASEO_H - 0.16, PASEO_H - 0.08, 11.80, 22.50, C.roofFlat);
 
-  // South Paseo Bridge Facade (v = +23.02, Photo #1): 5-bay panoramic glass curtain wall
+  // South Paseo Bridge Facade (v = +23.02, Photo #1): 5-bay panoramic glass curtain wall on raised south tier
   {
     const vF = 23.04;
-    const u0b = -86.6, u1b = -64.6;
+    const u0b = -86.6, u1b = -70.4;
     // Recessed dark lower & pale-blind upper glazing across all 5 bays
     box(u0b, u1b, 4.95, 6.75, vF - 0.14, vF + 0.03, C.glassDark, 0.35);
     box(u0b, u1b, 6.75, 8.75, vF - 0.14, vF + 0.03, C.blinds, 0.25);
@@ -399,8 +460,11 @@ export default function spartanComplex({ THREE, building, heightAt, palette, pai
       box(um - 0.11, um + 0.11, 4.90, 8.82, vF - 0.04, vF + 0.16, C.mullion);
     }
     // Crisp white upper parapet fascia + lower bridge soffit fascia
-    box(-87.48, -63.75, 8.85, BRIDGE_H + 0.05, vF - 0.04, vF + 0.12, C.cream);
-    box(-87.48, -63.75, TUNNEL_H, 4.88, vF - 0.04, vF + 0.10, C.cream);
+    box(-87.48, -69.60, 8.85, BRIDGE_S_H + 0.05, vF - 0.04, vF + 0.12, C.cream);
+    box(-87.48, -69.60, TUNNEL_H, 4.88, vF - 0.04, vF + 0.10, C.cream);
+    // Lower glazed stair/entry bay east of bridge joint (u = -69.6 .. -63.8)
+    box(-69.2, -64.4, 4.95, 7.85, vF - 0.14, vF + 0.03, C.glass, 0.30);
+    for (const um of [-69.2, -66.8, -64.4]) box(um - 0.09, um + 0.09, 4.90, 7.90, vF - 0.04, vF + 0.14, C.mullion);
     // Ground-floor dark recessed stair/entry niche on right side of tunnel (Photo #1)
     box(-72.8, -65.2, FLOOR_Y, 3.65, 22.90, 23.08, C.creamShade);
     box(-68.6, -66.8, FLOOR_Y, 2.55, 22.96, 23.10, C.doorDark);
@@ -411,13 +475,13 @@ export default function spartanComplex({ THREE, building, heightAt, palette, pai
     const vN = -6.54;
     // Taupe-cream frame bands top, bottom & vertical dividers
     box(-87.68, -69.56, TUNNEL_H, 4.88, vN - 0.12, vN + 0.04, C.taupe);
-    box(-87.68, -69.56, BRIDGE_H - 0.55, BRIDGE_H + 0.04, vN - 0.12, vN + 0.04, C.taupe);
+    box(-87.68, -69.56, BRIDGE_N_H - 0.50, BRIDGE_N_H + 0.04, vN - 0.12, vN + 0.04, C.taupe);
     for (let i = 0; i <= 4; i++) {
       const um = -87.4 + (i / 4) * (17.5);
-      box(um - 0.16, um + 0.16, TUNNEL_H, BRIDGE_H, vN - 0.12, vN + 0.04, C.taupe);
+      box(um - 0.16, um + 0.16, TUNNEL_H, BRIDGE_N_H, vN - 0.12, vN + 0.04, C.taupe);
       if (i < 4) {
         const umNext = -87.4 + ((i + 1) / 4) * 17.5;
-        box(um + 0.18, umNext - 0.18, 4.92, BRIDGE_H - 0.58, vN - 0.06, vN + 0.02, C.creamShade);
+        box(um + 0.18, umNext - 0.18, 4.92, BRIDGE_N_H - 0.52, vN - 0.06, vN + 0.02, C.creamShade);
       }
     }
     // Ground-floor glazed vestibule window wall east of the north tunnel mouth (Photo #12)
@@ -429,19 +493,19 @@ export default function spartanComplex({ THREE, building, heightAt, palette, pai
     }
   }
 
-  // West Bridge Facade facing Uchida Hall (u = -87.5 .. -90.5): clean upper ribbon windows + stair bump windows
+  // West Bridge Facade facing Uchida Hall (u = -87.5 .. -90.5): upper ribbon windows + lower brick-bump windows
   {
     box(-87.58, -87.42, 5.2, 8.2, 11.2, 21.6, C.glass, 0.30);
     for (const vm of [11.2, 14.6, 18.0, 21.6]) box(-87.64, -87.42, 5.15, 8.25, vm - 0.08, vm + 0.08, C.mullion);
-    box(-90.58, -90.44, 5.2, 8.2, -0.8, 9.2, C.glass, 0.30);
-    for (const vm of [-0.8, 2.5, 5.8, 9.2]) box(-90.62, -90.44, 5.15, 8.25, vm - 0.08, vm + 0.08, C.mullion);
+    box(-90.58, -90.44, 4.6, 6.2, -0.8, 9.2, C.glass, 0.30);
+    for (const vm of [-0.8, 2.5, 5.8, 9.2]) box(-90.62, -90.44, 4.55, 6.25, vm - 0.08, vm + 0.08, C.mullion);
   }
 
   // SPXC Walkable Breezeway Tunnel Interior (u in [-85.2, -73.2], v in [-6.54, +23.02]) — Photos #1 & #12
   const tunnelCols = [];
   {
-    // Continuous paved concrete tunnel deck + gentle north & south entry aprons
-    box(TUN_U0 - 0.25, TUN_U1 + 0.25, Y_SINK, FLOOR_Y, -7.6, 24.2, C.pave);
+    // Continuous paved concrete tunnel deck flush with north & south tunnel faces
+    box(TUN_U0 - 0.15, TUN_U1 + 0.15, Y_SINK, FLOOR_Y, -6.75, 23.25, C.pave);
     for (let vj = -6.0; vj <= 23.0; vj += 3.6) {
       box(TUN_U0 + 0.05, TUN_U1 - 0.05, FLOOR_Y - 0.01, FLOOR_Y + 0.015, vj - 0.05, vj + 0.05, C.paveJoint);
     }
@@ -477,23 +541,31 @@ export default function spartanComplex({ THREE, building, heightAt, palette, pai
   }
 
   // =================================================================================================================
-  // 2. SPXC TALL MAIN NORTH GYM HALL & EAST GYM BLOCK (u in [-61.0, +22.35]) — Photos #5, #10, #12, #13
+  // 2. SPXC MAIN NORTH GYM HALL & STEPPED EAST GYM BLOCKS (u in [-61.0, +22.35]) — LiDAR + spartan-complex-center.jpg
   // =================================================================================================================
-  // Main tall SPXC gym core (u = -61.0 .. -11.96, v = -27.82 .. +11.4, height = 13.0 m)
-  const northGymPoly = [
-    [-60.87, 11.4], O[3], O[4], O[5], O[6], O[7], O[8], O[9], [-11.96, 11.4],
-  ];
-  prism(northGymPoly, Y_SINK, GYM_H, C.cream);
-  box(-60.4, -12.5, GYM_H - 0.02, GYM_H + 0.04, -27.2, 10.8, C.roofFlat);
-  // Rooftop mechanical units on main gym
-  box(-52.0, -40.0, GYM_H, GYM_H + 1.85, -18.0, -8.5, C.mech);
-  box(-28.0, -18.0, GYM_H, GYM_H + 1.60, -14.0, -5.0, C.mech);
+  // Main SPXC north gym core (u = -61.0 .. -12.0, v = -27.82 .. +11.4, deck 9.85 m, parapet 10.45 m)
+  const northGymRoofY = 9.85;
+  box(-61.00, -11.96, Y_SINK, northGymRoofY, -27.80, 11.40, C.cream);
+  box(-60.45, -12.50, northGymRoofY - 0.02, northGymRoofY + 0.04, -27.25, 10.85, C.roofFlat);
+  // Crisp perimeter parapet walls around main north gym
+  box(-61.02, -11.94, northGymRoofY, GYM_H, -27.82, -27.22, C.cream);
+  box(-61.02, -11.94, northGymRoofY, GYM_H, 10.82, 11.42, C.cream);
+  box(-61.02, -60.42, northGymRoofY, GYM_H, -27.82, 11.42, C.cream);
+  box(-12.52, -11.94, northGymRoofY, GYM_H, -27.82, 11.42, C.cream);
+  // Small exterior flue/pilaster projection O[5..8] (u = -37.4 .. -35.5, v = -29.3 .. -27.8), framed cleanly
+  box(-37.40, -35.55, 3.84, GYM_H, -29.25, -27.78, C.taupe);
+  // 6 rooftop PV solar panel clusters on Main North Gym (2 columns x 3 rows matching spartan-complex-center.jpg!)
+  for (const [cu0, cu1] of [[-56.8, -38.8], [-34.6, -16.6]]) {
+    for (const [cv0, cv1] of [[-24.2, -14.2], [-12.0, -2.0], [0.2, 8.8]]) {
+      solarArray(cu0, cu1, cv0, cv1, northGymRoofY + 0.04, 3, 2, 0.55, 0.35);
+    }
+  }
 
   // North Gym Facade (O[4]->O[9], v = -27.78, Photo #13): crisp vertical taupe pilasters + breeze-block entry porch
   {
     const vN = -27.80;
     // Top horizontal taupe cornice band
-    box(-61.08, -11.88, GYM_H - 0.65, GYM_H + 0.05, vN - 0.22, vN + 0.08, C.taupe);
+    box(-61.08, -11.88, GYM_H - 0.58, GYM_H + 0.05, vN - 0.22, vN + 0.08, C.taupe);
     // 7 tall vertical structural pilasters creating grand recessed bays (Photo #13)
     const pilUs = [-60.75, -53.2, -45.5, -37.8, -30.0, -21.0, -12.25];
     for (const pu of pilUs) {
@@ -521,7 +593,7 @@ export default function spartanComplex({ THREE, building, heightAt, palette, pai
 
   // West Gym Flank facing North Tunnel Lawn (O[3]->O[4], u = -60.95, v = -27.8 .. -5.2, Photo #12)
   {
-    box(-61.12, -60.86, GYM_H - 0.65, GYM_H + 0.05, -27.85, -5.12, C.taupe);
+    box(-61.12, -60.86, GYM_H - 0.58, GYM_H + 0.05, -27.85, -5.12, C.taupe);
     // High horizontal dark-metal intake louver grille visible just east of the north tunnel mouth (Photo #12)
     box(-61.16, -60.88, 6.20, 8.05, -13.4, -7.8, C.louverDark);
     for (let ly = 6.38; ly <= 7.92; ly += 0.28) {
@@ -529,14 +601,40 @@ export default function spartanComplex({ THREE, building, heightAt, palette, pai
     }
   }
 
-  // SPXC East Gym Mass (u = -11.96 .. +22.35, v = -16.55 .. +21.75, smooth warm grey-cream, Photos #3 & #5)
-  box(-12.0, 22.35, Y_SINK, EAST_GYM_H, -16.55, 21.78, C.gymGrey);
-  box(-11.4, 21.75, EAST_GYM_H - 0.02, EAST_GYM_H + 0.04, -15.9, 21.15, C.roofFlat);
-  box(-4.0, 12.0, EAST_GYM_H, EAST_GYM_H + 1.55, -7.0, 4.0, C.mech);
+  // SPXC East Gym — TWO LiDAR-measured stepped tiers matching spartan-complex-center.jpg:
+  // A) East Gym North L-wing (u = -12.0 .. +22.35, v = -12.2 .. +3.6 PLUS NW L-arm u = -12.0 .. -3.5, v = -22.84 .. -12.2, 10.70 m)
+  const eastNDeck = EAST_GYM_N_H - 0.24;
+  box(-12.0, -3.5, Y_SINK, eastNDeck, -22.84, -12.15, C.gymGrey);
+  box(-12.0, 22.35, Y_SINK, eastNDeck, -12.20, 3.65, C.gymGrey);
+  box(-12.0, -7.45, Y_SINK, eastNDeck, 3.60, 11.40, C.gymGrey);
+  box(-11.45, -4.05, eastNDeck - 0.02, eastNDeck + 0.04, -22.30, -12.10, C.roofFlat);
+  box(-11.45, 21.80, eastNDeck - 0.02, eastNDeck + 0.04, -11.65, 3.25, C.roofFlat);
+  // Crisp parapet rim along East Gym North L-wing edges
+  box(-12.02, -3.48, eastNDeck, EAST_GYM_N_H, -22.86, -22.32, C.cream);
+  box(-4.02, -3.48, eastNDeck, EAST_GYM_N_H, -22.86, -11.65, C.cream);
+  box(-4.02, 22.37, eastNDeck, EAST_GYM_N_H, -12.22, -11.68, C.cream);
+  box(21.82, 22.37, eastNDeck, EAST_GYM_N_H, -12.22, 3.65, C.cream);
+  box(-12.02, -11.48, eastNDeck, EAST_GYM_N_H, -22.86, 11.42, C.cream);
+  // Rooftop PV solar arrays on East Gym North L-wing (NW narrow strip + long east-north array)
+  solarArray(-10.8, -5.0, -21.2, -13.4, eastNDeck + 0.04, 3, 1, 0.25, 0.35);
+  solarArray(-2.6, 20.6, -10.8, 2.2, eastNDeck + 0.04, 4, 3, 0.45, 0.35);
+
+  // B) East Gym South Raised Box behind SE Entrance Pavilion (u = -7.5 .. +22.35, v = +3.6 .. +21.78, 12.55 m!)
+  const eastSDeck = EAST_GYM_S_H - 0.28;
+  box(-7.50, 22.35, Y_SINK, eastSDeck, 3.60, 21.78, C.gymGrey);
+  box(-6.95, 21.80, eastSDeck - 0.02, eastSDeck + 0.04, 4.15, 21.20, C.roofFlat);
+  // Crisp perimeter parapet rim on tall East Gym South box
+  box(-7.52, 22.38, eastSDeck, EAST_GYM_S_H, 3.58, 4.12, C.cream);
+  box(-7.52, 22.38, eastSDeck, EAST_GYM_S_H, 21.24, 21.82, C.cream);
+  box(-7.52, -6.96, eastSDeck, EAST_GYM_S_H, 3.58, 21.82, C.cream);
+  box(21.82, 22.38, eastSDeck, EAST_GYM_S_H, 3.58, 21.82, C.cream);
+  // Dense rooftop PV solar panel grid covering East Gym South roof (spartan-complex-center.jpg!)
+  solarArray(-6.0, 20.8, 5.0, 20.2, eastSDeck + 0.04, 5, 3, 0.40, 0.38);
+
   // Crisp vertical corner pilasters & top coping on east gym flank facing Paseo (Photo #5 right side)
-  box(2.70, 22.38, EAST_GYM_H - 0.52, EAST_GYM_H + 0.06, 21.65, 21.92, C.cream);
+  box(2.70, 22.38, EAST_GYM_S_H - 0.52, EAST_GYM_S_H + 0.06, 21.65, 21.92, C.cream);
   for (const pu of [3.2, 12.5, 21.8]) {
-    box(pu - 0.42, pu + 0.42, Y_SINK, EAST_GYM_H, 21.68, 21.94, C.cream);
+    box(pu - 0.42, pu + 0.42, Y_SINK, EAST_GYM_S_H, 21.68, 21.94, C.cream);
   }
   // Low concrete planter & lush green/russet shrub border along Paseo between stair tower & SPXE (Photos #5 & #7)
   box(4.2, 22.0, Y_SINK, 0.35, 21.85, 23.4, C.mulch);
@@ -546,43 +644,46 @@ export default function spartanComplex({ THREE, building, heightAt, palette, pai
       Math.sin(su * 2.9) > 0.25 ? C.russet : C.hedge);
   }
 
-  // Smooth cream transition bay connecting SPXC East Gym to SPXE West end (u = +22.35 .. +29.40, v = -16.55 .. +20.66)
-  box(22.30, 29.45, Y_SINK, 7.40, -16.55, 20.66, C.stucco);
-  box(22.80, 28.95, 7.38, 7.44, -16.0, 20.1, C.roofFlat);
+  // Smooth cream low transition bay connecting SPXC East Gym to SPXE West end (u = +22.35 .. +29.40, LiDAR 4.3 m)
+  box(22.30, 29.45, Y_SINK, LINK_H, -16.55, 20.66, C.stucco);
+  box(22.80, 28.95, LINK_H - 0.02, LINK_H + 0.04, -16.0, 20.1, C.roofFlat);
 
   // =================================================================================================================
   // 3. SPXC LONG 2-STOREY MODERN PASEO WING (u in [-63.78, -14.89], v in [+11.0, +21.40]) — Photos #2, #4, #5
   // =================================================================================================================
   box(-63.78, -14.88, Y_SINK, PASEO_H, 11.0, 21.40, C.cream);
+  box(-14.90, -7.45, Y_SINK, PASEO_H, 11.0, 21.40, C.cream); // connects Paseo roof cleanly to East Gym South box
   box(-63.2, -15.4, PASEO_H - 0.02, PASEO_H + 0.04, 11.4, 20.9, C.roofFlat);
+  // Long double-row rooftop PV solar strip along the South Paseo Wing (spartan-complex-center.jpg!)
+  solarArray(-61.5, -16.5, 12.8, 19.6, PASEO_H + 0.04, 2, 4, 0.45, 0.36);
   {
     const u0w = -63.4, u1w = -15.1, vF = 21.40;
     // Ground-floor dark plinth base
     box(u0w - 0.35, u1w + 0.2, Y_SINK, 0.55, vF - 0.04, vF + 0.10, C.colBase);
     // Ground-floor continuous ribbon window with pale interior blinds & subtle night glow
-    box(u0w, u1w, 0.55, 3.55, vF - 0.08, vF + 0.05, C.glass, 0.42);
-    box(u0w + 0.2, u1w - 0.2, 0.75, 3.35, vF - 0.14, vF + 0.01, C.blinds, 0.20);
-    // SIGNATURE CONTINUOUS EMERALD / SAGE-TEAL METAL SPANDREL BAND (y = 3.55 .. 5.25 m) — Photos #2, #4, #5!
-    box(u0w - 0.35, u1w + 0.2, 3.55, 5.25, vF - 0.04, vF + 0.16, C.emerald);
-    box(u0w - 0.35, u1w + 0.2, 3.52, 3.64, vF - 0.04, vF + 0.20, C.mullion);
-    box(u0w - 0.35, u1w + 0.2, 5.18, 5.30, vF - 0.04, vF + 0.20, C.mullion);
+    box(u0w, u1w, 0.55, 3.45, vF - 0.08, vF + 0.05, C.glass, 0.42);
+    box(u0w + 0.2, u1w - 0.2, 0.75, 3.25, vF - 0.14, vF + 0.01, C.blinds, 0.20);
+    // SIGNATURE CONTINUOUS EMERALD / SAGE-TEAL METAL SPANDREL BAND (y = 3.45 .. 4.95 m) — Photos #2, #4, #5!
+    box(u0w - 0.35, u1w + 0.2, 3.45, 4.95, vF - 0.04, vF + 0.16, C.emerald);
+    box(u0w - 0.35, u1w + 0.2, 3.42, 3.54, vF - 0.04, vF + 0.20, C.mullion);
+    box(u0w - 0.35, u1w + 0.2, 4.88, 5.00, vF - 0.04, vF + 0.20, C.mullion);
     // Fluted vertical panel seam ribs along emerald spandrel
     for (let us = u0w; us <= u1w; us += 2.2) {
-      box(us - 0.04, us + 0.04, 3.60, 5.20, vF + 0.14, vF + 0.20, C.emeraldDark);
+      box(us - 0.04, us + 0.04, 3.50, 4.90, vF + 0.14, vF + 0.20, C.emeraldDark);
     }
-    // 2nd-floor continuous ribbon glass (y = 5.25 .. 8.35 m)
-    box(u0w, u1w, 5.25, 8.35, vF - 0.08, vF + 0.05, C.glassLight, 0.48);
+    // 2nd-floor continuous ribbon glass (y = 4.95 .. 7.75 m)
+    box(u0w, u1w, 4.95, 7.75, vF - 0.08, vF + 0.05, C.glassLight, 0.48);
     // Slim silver vertical mullions across both floors (every 2.2 m)
     for (let um = u0w; um <= u1w; um += 2.2) {
-      box(um - 0.045, um + 0.045, 0.55, 3.55, vF + 0.02, vF + 0.12, C.mullion);
-      box(um - 0.045, um + 0.045, 5.25, 8.35, vF + 0.02, vF + 0.12, C.mullion);
+      box(um - 0.045, um + 0.045, 0.55, 3.45, vF + 0.02, vF + 0.12, C.mullion);
+      box(um - 0.045, um + 0.045, 4.95, 7.75, vF + 0.02, vF + 0.12, C.mullion);
     }
     // Deep dark-bronze structural vertical fins on 2nd floor (spaced every 4.4 m, Photos #2 & #5!)
     for (let uf = u0w + 2.2; uf <= u1w - 1.5; uf += 4.4) {
-      box(uf - 0.14, uf + 0.14, 5.25, 8.40, vF + 0.02, vF + 0.34, C.bronzeFin);
+      box(uf - 0.14, uf + 0.14, 4.95, 7.80, vF + 0.02, vF + 0.34, C.bronzeFin);
     }
     // Crisp overhanging white-silver roof parapet fascia
-    box(u0w - 0.40, u1w + 0.25, 8.35, PASEO_H + 0.04, vF - 0.04, vF + 0.28, C.canopySilver);
+    box(u0w - 0.40, u1w + 0.25, 7.75, PASEO_H + 0.04, vF - 0.04, vF + 0.28, C.canopySilver);
     // Low stepped concrete planter beds & lush Paseo shrubs along front of wing (Photos #2 & #4)
     box(-62.5, -16.8, Y_SINK, 0.42, vF + 0.25, vF + 1.75, C.concrete);
     box(-62.3, -17.0, 0.38, 0.48, vF + 0.42, vF + 1.58, C.mulch);
@@ -627,17 +728,36 @@ export default function spartanComplex({ THREE, building, heightAt, palette, pai
     box(-14.82, -12.62, 2.55, 2.67, 27.26, 27.44, C.mullion);
     for (const du of [-14.78, -13.70, -12.65]) box(du - 0.06, du + 0.06, 0.0, 4.35, 27.26, 27.44, C.mullion);
 
-    // C. Slanted 2-Storey Glass Atrium Curtain Wall (u = -14.8 .. -5.6, hugging underside of curved canopy!) — Photos #3 & #4
+    // C. Slanted 2-Storey Glass Atrium Curtain Wall (u = -14.8 .. -5.6, hugging underside of curved canopy!) — Satterlee photo
     box(-14.85, -5.65, 4.35, 4.52, 27.32, 27.55, C.mullion);
     box(-14.95, -5.65, 6.40, 6.54, 27.34, 27.56, C.mullion);
     box(-15.05, -5.65, 8.35, 8.49, 27.36, 27.58, C.mullion);
-    // Curved dark-tinted upper transom band segmented to tuck cleanly underneath the curved canopy soffit (Photo #4)
-    for (let i = 0; i < 6; i++) {
-      const ua = -15.05 + (i / 6) * 9.35, ub = -15.05 + ((i + 1) / 6) * 9.35;
-      const yTop = Math.min(canopyAtU(ua), canopyAtU(ub)) - 0.28;
-      box(ua, ub + 0.02, 8.44, yTop, 27.28, 27.44, C.glassDark, 0.25);
-      // Enclose upper side of ochre core cleanly under the arched canopy
-      box(ua, ub + 0.02, 9.10, yTop, 21.40, 26.25, C.cream);
+    // Smooth curved upper dark-tinted glass transom + cream soffit enclosure hugging canopyArchY (zero stair-stepping!)
+    {
+      const uL = -15.10, uR = -5.65, nPts = 12;
+      const gShape = new THREE.Shape();
+      gShape.moveTo(uL, 8.42);
+      gShape.lineTo(uR, 8.42);
+      for (let i = nPts; i >= 0; i--) {
+        const uu = uL + (i / nPts) * (uR - uL);
+        gShape.lineTo(uu, canopyAtU(uu) - 0.22);
+      }
+      gShape.closePath();
+      const gTransom = new THREE.ExtrudeGeometry(gShape, { depth: 0.16, bevelEnabled: false });
+      gTransom.translate(0, 0, 27.28);
+      push(gTransom, C.glassDark, 0.25);
+
+      const bShape = new THREE.Shape();
+      bShape.moveTo(-14.70, 9.10);
+      bShape.lineTo(-5.60, 9.10);
+      for (let i = nPts; i >= 0; i--) {
+        const uu = -14.70 + (i / nPts) * (9.10);
+        bShape.lineTo(uu, canopyAtU(uu) - 0.26);
+      }
+      bShape.closePath();
+      const gBack = new THREE.ExtrudeGeometry(bShape, { depth: 4.85, bevelEnabled: false });
+      gBack.translate(0, 0, 21.40);
+      push(gBack, C.cream);
     }
     // Angled west glazed edge leaning outward from -14.5 at y=0 to -15.3 at canopy soffit (~11.0 m)
     {
@@ -683,15 +803,17 @@ export default function spartanComplex({ THREE, building, heightAt, palette, pai
       }
     }
 
-    // E. TALL TERRACOTTA-ROSE SANDSTONE FEATURE PYLON (u = -5.75 .. -1.85, v = 24.8 .. 27.82, rising to 13.45 m!)
-    box(-5.75, -1.85, Y_SINK, 13.45, 24.80, 27.82, C.sandstone);
-    // Crisp vertical top coping & stepped silhouette (slightly taller on east edge matching Photo #3!)
-    box(-5.80, -1.80, 13.38, 13.56, 24.75, 27.88, C.sandstoneJoint);
-    // Rusticated buff-sandstone accent band near base (y = 1.15 .. 1.65 m, Photo #4)
+    // E. TALL TERRACOTTA-ROSE SANDSTONE FEATURE PYLON (u = -5.75 .. -1.85, aligned with East Gym South parapet ~12.45 m!)
+    box(-5.75, -1.85, Y_SINK, 12.42, 24.80, 27.82, C.sandstone);
+    box(-5.80, -1.80, 12.34, 12.50, 24.75, 27.88, C.sandstoneJoint);
+    // Rusticated buff-sandstone accent band near base (y = 1.15 .. 1.65 m, Satterlee photo)
     box(-5.78, -1.82, 1.15, 1.65, 27.78, 27.88, C.sandstoneBuff);
-    // Horizontal cut-sandstone panel joint courses up the entire tall pylon
-    for (const jy of [2.45, 3.65, 4.95, 6.25, 8.20, 9.65, 11.10, 12.40]) {
-      box(-5.78, -1.82, jy - 0.035, jy + 0.035, 27.80, 27.87, C.sandstoneJoint);
+    // Horizontal & subtle vertical cut-sandstone panel joint courses up the pylon (Satterlee photo)
+    for (const jy of [2.45, 3.65, 4.95, 6.25, 8.00, 9.45, 10.90]) {
+      box(-5.78, -1.82, jy - 0.03, jy + 0.03, 27.80, 27.86, C.sandstoneJoint);
+    }
+    for (const ju of [-4.45, -3.15]) {
+      box(ju - 0.025, ju + 0.025, 1.65, 12.34, 27.80, 27.85, C.sandstoneJoint);
     }
     // Warm architectural uplight glow strips at pylon base (Photo #3 dusk!)
     box(-5.2, -4.3, 0.10, 0.45, 27.82, 27.90, C.lightWarm, 0.82);
@@ -739,53 +861,54 @@ export default function spartanComplex({ THREE, building, heightAt, palette, pai
   }
 
   // =================================================================================================================
-  // 5. BACKSIDE UTILITY CONNECTOR & WHITE LOUVERED MECHANICAL YARD (O[10..15]) — Photos #10 & #11
+  // 5. BACKSIDE UTILITY CONNECTOR & WHITE LOUVERED MECHANICAL YARD (O[10..15]) — LiDAR (4.2 m) + spartan-complex-center.jpg
   // =================================================================================================================
   {
-    // Low north connector wing (O[10]->O[11], u = -11.96 .. +15.40, v = -22.84 .. -16.5)
-    box(-11.96, 15.40, Y_SINK, UTIL_H, -22.84, -16.45, C.cream);
-    box(-11.5, 15.0, UTIL_H - 0.02, UTIL_H + 0.04, -22.4, -16.8, C.roofFlat);
-    box(-12.02, 15.45, UTIL_H - 0.36, UTIL_H + 0.05, -22.92, -22.74, C.taupe);
-    // Clerestory windows along north connector wall behind mechanical fence (Photo #10 & #11)
-    box(-8.0, 13.5, 2.95, 4.45, -22.90, -22.78, C.glass, 0.25);
-    for (let um = -8.0; um <= 13.5; um += 2.7) box(um - 0.08, um + 0.08, 2.90, 4.50, -22.94, -22.78, C.taupe);
+    // Low north connector wing (east of East Gym North NW L-arm: u = -3.50 .. +15.40, v = -22.84 .. -12.15)
+    box(-3.50, 15.40, Y_SINK, UTIL_H, -22.84, -12.15, C.cream);
+    box(-3.10, 15.0, UTIL_H - 0.02, UTIL_H + 0.04, -22.4, -12.5, C.roofFlat);
+    box(-3.55, 15.45, UTIL_H - 0.34, UTIL_H + 0.05, -22.92, -22.74, C.taupe);
+    // Clerestory windows along north connector wall behind mechanical fence
+    box(-2.4, 13.5, 2.35, 3.55, -22.90, -22.78, C.glass, 0.25);
+    for (let um = -2.4; um <= 13.5; um += 2.65) box(um - 0.08, um + 0.08, 2.30, 3.60, -22.94, -22.78, C.taupe);
 
-    // Projecting 1-storey cream-stucco utility block (O[11..14], u = +15.35 .. +24.80, v = -27.67 .. -16.5, Photo #10)
-    box(15.35, 24.80, Y_SINK, UTIL_H, -27.67, -16.50, C.cream);
-    box(15.8, 24.3, UTIL_H - 0.02, UTIL_H + 0.04, -27.2, -16.9, C.roofFlat);
-    // Crisp taupe-brown trim framing the north utility facade (Photo #10)
-    box(15.28, 24.86, UTIL_H - 0.38, UTIL_H + 0.05, -27.76, -27.58, C.taupe);
+    // Projecting 1-storey cream-stucco utility block (O[11..14], u = +15.35 .. +24.80, v = -27.67 .. -12.15)
+    box(15.35, 24.80, Y_SINK, UTIL_H, -27.67, -12.15, C.cream);
+    box(15.8, 24.3, UTIL_H - 0.02, UTIL_H + 0.04, -27.2, -12.6, C.roofFlat);
+    // Crisp taupe-brown trim framing the north utility facade
+    box(15.28, 24.86, UTIL_H - 0.34, UTIL_H + 0.05, -27.76, -27.58, C.taupe);
     for (const pu of [15.48, 20.10, 24.66]) box(pu - 0.16, pu + 0.16, Y_SINK, UTIL_H, -27.78, -27.58, C.taupe);
-    // Dark-brown double utility doors + overhead horizontal metal intake louver grille (Photo #10)
-    box(20.95, 23.35, Y_SINK, 2.75, -27.74, -27.60, C.doorDark);
-    box(20.95, 23.35, 3.05, 4.15, -27.76, -27.60, C.louverDark);
-    // Second wide metal intake louver on west bay of utility block (Photo #11)
-    box(16.65, 19.05, 2.45, 3.95, -27.76, -27.60, C.louverDark);
-    for (let ly = 2.62; ly <= 3.85; ly += 0.25) {
+    // Dark-brown double utility doors + overhead horizontal metal intake louver grille
+    box(20.95, 23.35, Y_SINK, 2.45, -27.74, -27.60, C.doorDark);
+    box(20.95, 23.35, 2.68, 3.62, -27.76, -27.60, C.louverDark);
+    // Second wide metal intake louver on west bay of utility block
+    box(16.65, 19.05, 1.95, 3.45, -27.76, -27.60, C.louverDark);
+    for (let ly = 2.12; ly <= 3.35; ly += 0.25) {
       box(16.68, 19.02, ly - 0.03, ly + 0.03, -27.80, -27.72, C.mullion);
     }
-    // Recessed service alley loading ramp & blue campus recycling dumpster (O[14..15], Photo #10)
+    // Recessed service alley loading ramp & blue campus recycling dumpster (O[14..15])
     box(25.1, 28.8, Y_SINK, 0.45, -21.5, -16.6, C.concrete);
     box(26.1, 27.8, 0.45, 1.85, -20.8, -19.2, C.binBlue);
 
-    // WHITE HORIZONTALLY LOUVERED MECHANICAL ENCLOSURE FENCE (u = -2.2 .. +18.2, v = -27.6 .. -22.9, Photos #10 & #11!)
+    // WHITE HORIZONTALLY LOUVERED MECHANICAL ENCLOSURE FENCE (u = -2.2 .. +18.2, v = -27.6 .. -22.9)
     const fU0 = -2.2, fU1 = 18.2, fV0 = -27.6, fV1 = -22.9, fH = 2.35;
-    // Concrete curb underneath fence
     box(fU0, fU1, Y_SINK, 0.16, fV0 - 0.12, fV0 + 0.12, C.concrete);
     box(fU0 - 0.12, fU0 + 0.12, Y_SINK, 0.16, fV0, fV1, C.concrete);
     box(fU1 - 0.12, fU1 + 0.12, Y_SINK, 0.16, fV0, fV1, C.concrete);
-    // Fence posts along north front (v = fV0) + 6 crisp horizontal white louver slats!
     for (let pu = fU0; pu <= fU1 + 0.1; pu += 2.55) {
       box(pu - 0.09, pu + 0.09, 0.10, fH, fV0 - 0.09, fV0 + 0.09, C.louverWhite);
     }
     for (let sy = 0.36; sy <= fH - 0.15; sy += 0.33) {
       box(fU0, fU1, sy - 0.09, sy + 0.09, fV0 - 0.06, fV0 + 0.06, C.louverWhite);
       box(fU0 - 0.06, fU0 + 0.06, sy - 0.09, sy + 0.09, fV0, fV1, C.louverWhite);
-      box(fU1 - 0.06, fU1 + 0.06, sy - 0.09, sy + 0.09, fV0, -27.55, C.louverWhite); // returns to utility corner
+      box(fU1 - 0.06, fU1 + 0.06, sy - 0.09, sy + 0.09, fV0, -27.55, C.louverWhite);
     }
-    // Mechanical yard posts on west return (u = fU0) & equipment units tucked inside yard
     for (const pv of [-25.25, fV1]) box(fU0 - 0.09, fU0 + 0.09, 0.10, fH, pv - 0.09, pv + 0.09, C.louverWhite);
-    box(1.5, 13.5, Y_SINK, 1.95, -26.4, -23.6, C.mech);
+    // Two pale teal HVAC chillers + two dark equipment boxes inside NE yard (spartan-complex-center.jpg!)
+    box(0.4, 4.4, Y_SINK, 2.25, -26.5, -23.7, C.chillerTeal);
+    box(5.6, 9.6, Y_SINK, 2.25, -26.5, -23.7, C.chillerTeal);
+    box(11.0, 14.2, Y_SINK, 1.85, -26.4, -24.2, C.mechDark);
+    box(11.0, 14.2, Y_SINK, 1.55, -24.0, -23.1, C.mechDark);
   }
 
   // =================================================================================================================
@@ -825,45 +948,88 @@ export default function spartanComplex({ THREE, building, heightAt, palette, pai
   // 6) South Low SPXE Paseo Wing Roof (u = 29.4 .. 63.4, v = +12.5 .. +21.93, Photo #7!)
   gableAlongU(29.4, 63.4, 12.6, 21.93, SPXE_EAVE - 0.10, 6.75, C.stucco, C.tile, 0.45, 2.4);
 
-  // C. ICONIC NORTH TWIN-ARCH MISSION ENTRANCE PORTICO (u = 63.4 .. 70.6, center u = 67.0, Photos #8 & #9!)
+  // C. ICONIC NORTH TWIN-ARCH MISSION ENTRANCE PORTICO (u = 63.4 .. 70.6, center u = 67.0, verified vs SPXC/ground-entry.jpg)
   {
     const uC = 67.0, pU0 = 63.4, pU1 = 70.6, vWall = -26.80, vPort = -28.25;
-    // Projecting warm taupe-cream gabled portico piers & upper pediment wall
-    box(pU0, pU0 + 1.15, Y_SINK, 4.45, vPort, vWall + 0.2, C.porticoStucco);      // west pier
-    box(uC - 0.36, uC + 0.36, Y_SINK, 4.45, vPort, vWall + 0.2, C.porticoStucco); // central pier
-    box(pU1 - 1.15, pU1, Y_SINK, 4.45, vPort, vWall + 0.2, C.porticoStucco);      // east pier
-    box(pU0, pU1, 3.72, 4.48, vPort, vWall + 0.2, C.porticoStucco);               // arch spandrel header
+    // Projecting cream-stucco gabled portico outer piers & upper pediment wall (open recessed arcade behind arches!)
+    box(pU0, pU0 + 1.05, Y_SINK, 4.45, vPort, vWall + 0.2, C.porticoStucco);      // west pier (viewer's right)
+    box(pU1 - 1.05, pU1, Y_SINK, 4.45, vPort, vWall + 0.2, C.porticoStucco);      // east pier (viewer's left)
+    box(pU0, pU1, 3.80, 4.48, vPort, vWall + 0.2, C.porticoStucco);               // arch spandrel header
+    // Curved stucco spandrel fill between twin semicircular arches above central column capital
+    box(uC - 0.30, uC + 0.30, 2.75, 3.85, vPort, vPort + 0.42, C.porticoStucco);
+    // Crisp molded horizontal white impost caps & base plinths on outer piers (ground-entry.jpg)
+    for (const [pu0, pu1] of [[pU0 - 0.04, pU0 + 1.12], [pU1 - 1.12, pU1 + 0.04]]) {
+      box(pu0, pu1, 0.16, 0.34, vPort - 0.08, vPort + 0.42, C.archTrim);
+      box(pu0 + 0.65 * (pu0 < uC ? 1 : 0), pu1 - 0.65 * (pu0 > uC ? 1 : 0), 2.52, 2.66, vPort - 0.12, vPort + 0.44, C.archTrim);
+    }
+    // Slender round cream Tuscan/Doric central column between the twin arches (ground-entry.jpg!)
+    cyl(uC, 0.28, 2.50, vPort + 0.20, 0.17, C.archTrim, 12, 0.155);               // tapered shaft
+    cyl(uC, 0.16, 0.29, vPort + 0.20, 0.24, C.archTrim, 12, 0.21);                // molded column base
+    cyl(uC, 2.48, 2.62, vPort + 0.20, 0.16, C.archTrim, 12, 0.24);                // echinus capital
+    box(uC - 0.25, uC + 0.25, 2.60, 2.72, vPort - 0.06, vPort + 0.44, C.archTrim);// abacus block
+    // Portico gabled terracotta barrel-tile roof + terracotta diagonal-lattice oculus (ground-entry.jpg)
     gableAlongV(pU0, pU1, vPort, vWall + 2.2, 4.45, 6.95, C.porticoStucco, C.tile, 0.34, 1.8);
-    // Circular Oculus Medallion centered in the entrance gable pediment (Photo #8!)
-    oculusOnV(uC, 5.42, vPort - 0.02, 0.56, -1);
+    oculusOnV(uC, 5.42, vPort - 0.02, 0.58, -1, true);
+    // Raised white "SPARTAN COMPLEX" block lettering centered above the twin arches (ground-entry.jpg!)
+    textOnV('SPARTAN COMPLEX', uC, 4.05, vPort - 0.03, 0.27, C.letter, 0.25, -1);
 
-    // Twin Semicircular Cream-Trimmed Arches over Recessed Dark-Wood Doors (Photo #8!)
-    const archCenters = [uC - 1.48, uC + 1.48];
-    const archR = 1.12, springY = 2.60;
+    // Twin Semicircular White-Molded Arches over Recessed Paired Dark-Wood Double Doors & Arched Fanlights (ground-entry.jpg)
+    const archCenters = [uC - 1.32, uC + 1.32];
+    const archR = 1.24, springY = 2.60;
     for (const au of archCenters) {
-      // Shaded recessed vestibule niche + dark wood door + glowing transom
-      box(au - 1.05, au + 1.05, Y_SINK, 3.65, vWall - 0.05, vWall + 0.16, C.doorDark);
-      box(au - 0.72, au + 0.72, 0.16, 2.38, vWall - 0.12, vWall + 0.04, C.woodDoor);
-      box(au - 0.72, au + 0.72, 2.42, 3.15, vWall - 0.12, vWall + 0.04, C.glassLight, 0.62);
-      // Segmented semicircular cream architrave ring (8 crisp voussoir segments)
-      const segs = 8;
+      // Shaded recessed doorway backing (trimmed cleanly inside the arch opening) + true semicircular fanlight
+      box(au - 1.02, au + 1.02, Y_SINK, 2.52, vWall - 0.04, vWall + 0.16, C.doorDark);
+      const fanShape = new THREE.Shape();
+      fanShape.absarc(au, 2.48, 0.98, 0, Math.PI, false);
+      fanShape.closePath();
+      const fanG = new THREE.ExtrudeGeometry(fanShape, { depth: 0.14, bevelEnabled: false, curveSegments: 12 });
+      fanG.translate(0, 0, vWall - 0.10);
+      push(fanG, C.glassDark, 0.35);
+      // Fanlight transom bar + vertical & horizontal iron security grille bars inside the semicircle
+      box(au - 0.99, au + 0.99, 2.42, 2.52, vWall - 0.15, vWall - 0.02, C.lanternBlack);
+      box(au - 0.86, au + 0.86, 2.86, 2.91, vWall - 0.15, vWall - 0.08, C.lanternBlack);
+      for (let gu = au - 0.72; gu <= au + 0.73; gu += 0.24) {
+        const gh = Math.sqrt(Math.max(0.04, 0.95 * 0.95 - (gu - au) * (gu - au)));
+        box(gu - 0.018, gu + 0.018, 2.48, 2.48 + gh, vWall - 0.15, vWall - 0.08, C.lanternBlack);
+      }
+      // Paired warm medium-brown paneled wood double doors (2 leaves per arch) with upper glass panes & muntins
+      for (const side of [-1, 1]) {
+        const du0 = side < 0 ? au - 0.94 : au + 0.03;
+        const du1 = side < 0 ? au - 0.03 : au + 0.94;
+        const dm = (du0 + du1) / 2;
+        box(du0, du1, 0.16, 2.42, vWall - 0.12, vWall - 0.02, C.woodDoorWarm);
+        // Upper multi-pane recessed glass lite on each door leaf
+        box(du0 + 0.14, du1 - 0.14, 1.38, 2.18, vWall - 0.15, vWall - 0.08, C.glassDark, 0.45);
+        box(dm - 0.02, dm + 0.02, 1.38, 2.18, vWall - 0.16, vWall - 0.10, C.woodDoor);
+        box(du0 + 0.14, du1 - 0.14, 1.76, 1.80, vWall - 0.16, vWall - 0.10, C.woodDoor);
+        // Dark vertical door pull handle near center meeting stile
+        const hu = side < 0 ? du1 - 0.10 : du0 + 0.10;
+        box(hu - 0.022, hu + 0.022, 0.95, 1.28, vWall - 0.18, vWall - 0.11, C.lanternBlack);
+      }
+      // Smooth 14-segment semicircular white-molded architrave ring (ground-entry.jpg)
+      const segs = 14;
       for (let i = 0; i < segs; i++) {
         const a0 = (i / segs) * Math.PI, a1 = ((i + 1) / segs) * Math.PI;
         const am = (a0 + a1) / 2;
-        const segLen = archR * (a1 - a0) + 0.05;
-        const g = new THREE.BoxGeometry(segLen, 0.24, 0.22);
-        g.rotateZ(am - Math.PI / 2).translate(au + Math.cos(am) * archR, springY + Math.sin(am) * archR, vPort - 0.05);
+        const segLen = archR * (a1 - a0) + 0.04;
+        const g = new THREE.BoxGeometry(segLen, 0.22, 0.18);
+        g.rotateZ(am - Math.PI / 2).translate(au + Math.cos(am) * archR, springY + Math.sin(am) * archR, vPort - 0.06);
         push(g, C.archTrim);
       }
-      // Crisp cream jamb trim down both sides of each arch
-      box(au - archR - 0.10, au - archR + 0.10, 0.16, springY + 0.05, vPort - 0.12, vPort + 0.06, C.archTrim);
-      box(au + archR - 0.10, au + archR + 0.10, 0.16, springY + 0.05, vPort - 0.12, vPort + 0.06, C.archTrim);
+      // Outer jamb molding down outer side of each arch
+      const outerU = au < uC ? au - archR : au + archR;
+      box(outerU - 0.09, outerU + 0.09, 0.16, springY + 0.05, vPort - 0.11, vPort + 0.06, C.archTrim);
     }
-    // Twin warm wall sconces flanking the arches (Photo #8)
-    for (const su of [pU0 + 0.52, pU1 - 0.52]) {
-      box(su - 0.14, su + 0.14, 2.45, 2.70, vPort - 0.22, vPort + 0.02, C.doorDark);
-      box(su - 0.10, su + 0.10, 2.40, 2.50, vPort - 0.20, vPort - 0.04, C.lightWarm, 0.80);
+    // Flanking black wrought-iron carriage wall lanterns on scrolled brackets (ground-entry.jpg)
+    for (const su of [pU0 + 0.50, pU1 - 0.50]) {
+      box(su - 0.04, su + 0.04, 2.35, 2.68, vPort - 0.14, vPort + 0.02, C.lanternBlack); // bracket
+      box(su - 0.16, su + 0.16, 2.72, 2.86, vPort - 0.34, vPort - 0.04, C.lanternBlack); // lantern hood
+      box(su - 0.12, su + 0.12, 2.36, 2.74, vPort - 0.30, vPort - 0.08, C.lightWarm, 0.80); // glass lantern body
+      box(su - 0.13, su + 0.13, 2.28, 2.38, vPort - 0.31, vPort - 0.07, C.lanternBlack); // lantern base
     }
+    // Small silver-grey "SPX-SPARTAN COMPLEX" wall plaque on viewer's left (+u) pier & blue sign on viewer's right (-u) pier
+    box(pU1 - 0.88, pU1 - 0.18, 1.88, 2.08, vPort - 0.06, vPort + 0.02, C.plaqueGrey);
+    box(pU0 + 0.22, pU0 + 0.72, 1.55, 1.98, vPort - 0.06, vPort + 0.02, C.signBlue);
 
     // Curved Brick-Edged Concrete Entry Steps + Concrete Cheek Planters + ADA Ramp with Silver Pipe Rails (Photo #8!)
     // Porch landing deck
@@ -1047,7 +1213,7 @@ export default function spartanComplex({ THREE, building, heightAt, palette, pai
     },
 
     roofed(x, y, z) {
-      if (y < y0 + SIDE_H - 0.3 || y > y0 + BRIDGE_H + 0.7) return false;
+      if (y < y0 + SIDE_H - 0.3 || y > y0 + BRIDGE_S_H + 0.7) return false;
       const [u, v] = toUV([x, z]);
       // 2nd-storey SPXC bridge overhead slab spanning the walkable breezeway tunnel & west side passage
       if (u >= TUN_U0 - 0.15 && u <= TUN_U1 + 0.15 && v >= vTunN - 0.15 && v <= vTunS + 0.15) return true;

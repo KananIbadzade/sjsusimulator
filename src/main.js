@@ -19,7 +19,11 @@ import { createPlayer } from './player.js';
 import { buildCampusDocks } from './vehicles.js';
 import { createPetitioners, createSquirrels } from './campus_life.js';
 import { buildStreetProps } from './street_props.js';
+import { createSeats } from './seats.js';
+import { createCrowd } from './crowd.js';
+import { createStudents } from './students.js';
 import { createMinimap } from './minimap.js';
+import { createLanding } from './landing.js';
 import { installDebug } from './debug.js';
 import { LANDMARKS, buildLandmarks } from './landmarks/index.js';
 import { U, solidMaterial } from './look.js';
@@ -86,6 +90,7 @@ export async function main() {
     lost = true;
     renderer?.setAnimationLoop(null);
     $('settings').close();
+    $('map-modal').close();
     document.exitPointerLock?.();
     try { sessionStorage.setItem('sjsu.lowMemory', '1'); } catch { /* Reload still works. */ }
     $('loading').className = 'error';
@@ -110,13 +115,13 @@ export async function main() {
   const field = makeHeightField(data.terrain), { heightAt } = field;
   if (lost) return;
   const ground = paintGround(data, field, renderer, recovering ? 1024 : touch ? 2048 : 6144, streets);
-  scene.add(buildTerrain(field, ground.texture));
 
   bar(0.6, 'Buildings'); await tick();
   if (lost) return;
   const buildings = buildBuildings(data, heightAt, new Set(Object.keys(LANDMARKS)));
   const landmarks = buildLandmarks(buildings.records, heightAt, buildings.grid);
-  scene.add(buildings.group, landmarks.group);
+  const pools = landmarks.group.getObjectByName('landmark:w1078136775')?.userData.pools; // the swimming pools of the recreation center
+  scene.add(buildTerrain(field, ground.texture, pools?.outlines), buildings.group, landmarks.group);
   // crisp walk, road, curb and plaza-edge strips over the painted ground, drawn near the camera only
   const paths = name === 'sjsu' ? buildPathGeometry({ data, field, heightAt, buildings, ground, floorAt: landmarks.floorAt,
     skipIds: new Set(Object.keys(LANDMARKS)), range: touch ? 220 : 360, streets, markings }) : null;
@@ -133,7 +138,9 @@ export async function main() {
 
   const docks = buildCampusDocks({ heightAt, material: solidMaterial() });
   scene.add(docks.mesh);
-  const props = name === 'sjsu' ? buildStreetProps(heightAt, ground, buildings) : null;
+  const standing = (x, z) => Math.max(heightAt(x, z), landmarks.floorAt?.(x, z, heightAt(x, z) + 0.5) ?? -Infinity); // on a terrace, not under it
+  const props = name === 'sjsu' ? buildStreetProps(standing, ground, buildings) : null;
+  const seats = props ? createSeats({ benches: props.benches, heightAt: standing }) : null;
   if (props) scene.add(props.group);
   const signs = streets ? buildStreetSigns({ frames: markings.frames, marks, heightAt, streets }) : null;
   if (signs) scene.add(signs.group);
@@ -143,14 +150,26 @@ export async function main() {
 
   const modeBtns = [...document.querySelectorAll('#mode-bar button[data-mode]')];
   const syncModeUI = mode => {
-    modeBtns.forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
-    $('ride').textContent = mode === 'foot' ? 'Ride' : 'Walk';
-    $('switch-ride').hidden = mode === 'foot';
+    modeBtns.forEach(b => b.classList.toggle('active', b.dataset.mode === (mode === 'swim' ? 'foot' : mode)));
+    const riding = mode !== 'foot' && mode !== 'sit' && mode !== 'swim';
+    $('ride').hidden = mode === 'swim';
+    $('ride').textContent = riding ? 'Walk' : 'Ride';
+    $('switch-ride').hidden = !riding;
     $('switch-ride').textContent = mode === 'bike' ? 'Scooter' : 'Bike';
   };
   const floorAt = streets ? (x, z, y) => Math.max(landmarks.floorAt(x, z, y), heightAt(x, z) + streets.lift(x, z)) : landmarks.floorAt;
-  const player = createPlayer({ camera, dom: canvas, heightAt, buildings, docks, onMode: syncModeUI, playing,
-    floorAt, ceilAt: landmarks.ceilAt, roofed: landmarks.roofed, resolveCollision: (pos, r) => { landmarks.resolveCollision?.(pos, r); signs?.resolveCollision(pos, r); } });
+  const resolveCollision = (pos, r) => { landmarks.resolveCollision?.(pos, r); signs?.resolveCollision(pos, r); };
+  const crowd = seats ? createCrowd({ max: 24 }) : null;
+  const students = crowd ? createStudents({ crowd, seats, floor: (x, z) => Math.max(standing(x, z), heightAt(x, z) + streets.lift(x, z)) }) : null;
+  if (crowd) scene.add(crowd.group);
+  const showSeat = near => { // near: 'near' a free place, 'sit' while sitting, null otherwise
+    const text = near === 'sit' ? 'Stand up' : 'Sit down';
+    $('sit').hidden = $('seat-hint').hidden = !near;
+    $('sit').textContent = text.split(' ')[0];
+    $('seat-hint').textContent = `C  ${text}`;
+  };
+  const player = createPlayer({ camera, dom: canvas, heightAt, buildings, docks, seats, pools, onMode: syncModeUI, onSeat: showSeat, playing,
+    floorAt, ceilAt: landmarks.ceilAt, roofed: landmarks.roofed, resolveCollision: (pos, r) => { resolveCollision(pos, r); students?.resolveCollision(pos, r); } });
   scene.add(player.rig);
   modeBtns.forEach(b => b.addEventListener('click', () => player.setMode(b.dataset.mode)));
   syncModeUI('foot');
@@ -166,12 +185,13 @@ export async function main() {
   const quality = createQuality({ renderer, camera, trees, touch, recovering });
   const ui = createUI(camera, player, name === 'sjsu', quality, ambience);
 
-  // pre-painted minimap + full map overlay (M) with South Campus Shuttle fast-travel
+  // pre-painted minimap + the big map (M): search and click to travel
+  const landing = createLanding({ data, field, buildings, floorAt, ceilAt: landmarks.ceilAt, roofed: landmarks.roofed, resolveCollision, trees, streets, pools });
   const minimap = createMinimap({
-    data, streets, field, playing, miniCanvas: $('minimap'), fullCanvas: $('fullmap'),
+    data, streets, field, buildings, landing, playing, miniCanvas: $('minimap'), fullCanvas: $('fullmap'),
     modalEl: $('map-modal'), stopsEl: $('shuttle-stops'),
     onOpen: () => { resetTouch?.(); player.clearInput(); },
-    onTravel: (x, z) => { player.go(x, z); banner.update(player.pos, performance.now(), true); },
+    onTravel: ({ x, y, z, yaw }) => { player.go(x, z, y); player.look(yaw, -0.18); player.state.yaw = yaw; banner.update(player.pos, performance.now(), true); },
   });
   const resetTouch = touch ? installTouch(canvas, player, minimap, playing) : null;
   $('map-btn').addEventListener('click', () => minimap.setOpen(!minimap.isOpen()));
@@ -203,14 +223,15 @@ export async function main() {
       minimap.update(player.pos, player.state.camYaw);
     }
     props?.update();
+    students?.update(dt, students.clock(), player.pos, touch || quality.state().tier === 'low');
     const fc = getFreeCam();
     if (fc) { camera.position.set(...fc.pos); camera.lookAt(...fc.at); }
-    sky.update(camera.position); trees.update(camera.position); paths?.update(camera.position); streets?.update(camera.position); grass?.update(camera.position);
+    crowd?.update(dt, camera.position); sky.update(camera.position); trees.update(camera.position); paths?.update(camera.position); streets?.update(camera.position); grass?.update(camera.position);
     renderer.render(scene, camera);
   };
   const info = { name, buildings: buildings.stats, landmarks: landmarks.stats, trees: trees.stats, paths: paths?.stats, grass: grass?.stats };
   frame(0);
-  getFreeCam = installDebug({ renderer, scene, buildings, frame, player, heightAt, info, minimap, play: ui.play, quality }) || getFreeCam;
+  getFreeCam = installDebug({ renderer, scene, buildings, frame, player, heightAt, info, minimap, play: ui.play, quality, students }) || getFreeCam;
 
   let last = performance.now();
   renderer.setAnimationLoop(t => {
