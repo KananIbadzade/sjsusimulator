@@ -66,6 +66,10 @@ const LEAN = Object.fromEntries(Object.entries(SKELETON).map(([build, S]) => { /
   return [build, a];
 }));
 
+// What a pose keeps from frame to frame. Everybody needs one: the player here, each person of a crowd in crowd.js.
+export const freshBlend = () => ({ flyFwd: 0, flyRight: 0, run: 0, swim: 0, turn: 0, air: 0, land: 0, vy: 0, fell: false });
+const pace = speed => clamp((speed - 2.5) / 8.5, 0, 1); // 0 a walk, 0.4 a jog, 1 a sprint
+
 export function createAvatar(mat) {
   const joint = parent => { const g = new THREE.Group(); parent.add(g); return g; };
   const root = new THREE.Group(), body = joint(root), headPivot = joint(body); // the hips and the top of the neck
@@ -105,7 +109,7 @@ export function createAvatar(mat) {
   streaks.visible = false;
   root.add(streaks);
 
-  const own = { flyFwd: 0, flyRight: 0, run: 0, swim: 0 }; // what a pose keeps from frame to frame; crowd.js brings one for each person
+  const own = freshBlend();
   let S, now, lean;
 
   function setBuild(build) {
@@ -138,12 +142,16 @@ export function createAvatar(mat) {
     return S.thigh * Math.cos(a) + (S.hip - S.thigh) * Math.cos(b) + Math.max(0.08 * Math.sin(b), -0.09 * Math.sin(b));
   };
 
-  function animate({ mode, speed, boost, ground, phase, dt, time, walkSpeed, vFwd = 0, vRight = 0, seat = 0.46, talk = 0 }, blend = own) {
+  function animate({ mode, speed, boost, ground, phase, dt, time, walkSpeed, vFwd = 0, vRight = 0, seat = 0.46, talk = 0, turn = 0, vy = 0, flip = 0 }, blend = own) {
     const lerp = (a, b, k) => a + (b - a) * Math.min(1, dt * k);
     const moving = speed > 0.35;
     const flyFwd = blend.flyFwd = lerp(blend.flyFwd, mode === 'fly' ? clamp(vFwd / 12, -1, 1) : 0, 8);
     const flyRight = blend.flyRight = lerp(blend.flyRight, mode === 'fly' ? clamp(vRight / 12, -1, 1) : 0, 8);
-    const run = blend.run = lerp(blend.run, mode === 'foot' && ground && boost && speed > walkSpeed * 1.15 ? 1 : 0, 10);
+    // turn: how sharp the way bends, positive to the left. vy: up or down, m/s. flip: 0 to 1 through a forward flip.
+    const airborne = mode === 'foot' && !ground, look = blend.turn = lerp(blend.turn, mode === 'foot' ? clamp(turn, -1, 1) : 0, 10);
+    const run = blend.run = lerp(blend.run, mode === 'foot' ? pace(speed) : 0, airborne ? 0 : 8);
+    if (airborne) { blend.vy = vy; blend.fell = true; } else if (blend.fell) { blend.fell = false; blend.land = mode === 'foot' ? clamp(-blend.vy / 8, 0, 1) : 0; }
+    const air = blend.air = lerp(blend.air, airborne ? 1 : 0, 16), land = blend.land = lerp(blend.land, 0, 5);
     const stroke = blend.swim = lerp(blend.swim, mode === 'swim' && moving ? 1 : 0, 6);
 
     // Reset base transforms
@@ -160,22 +168,14 @@ export function createAvatar(mat) {
     now.eyes.scale.y = 1 - blink(time) * 0.87;
     headPivot.rotation.set(glance(time + 50, 5.1) * 0.10 * still, glance(time, 3.7) * 0.55 * still, 0);
 
-    if (mode === 'foot' && !ground) {
-      body.position.y = S.hip + 0.05;
-      body.rotation.x = -0.10;
-      headPivot.rotation.x = 0.07;
-      for (let i = 0; i < 2; i++) {
-        legs[i].hip.rotation.x = i ? 0.62 : -0.22;
-        legs[i].knee.rotation.x = i ? -0.95 : -0.40;
-        arms[i].shoulder.rotation.set(i ? -0.35 : 0.55, 0, arms[i].side * 0.45);
-        arms[i].elbow.rotation.x = 0.65;
-      }
-    } else if (mode === 'foot') {
+    if (mode === 'foot') {
       const rate = Math.min(1, speed / Math.max(walkSpeed, 1)), p = phase * Math.PI * 2, amp = 0.52 + run * 0.40;
       body.rotation.set(-(0.05 * rate + run * 0.20), Math.sin(p) * (0.07 + run * 0.08) * rate, Math.cos(p) * (S === SKELETON.female ? 0.035 : 0.018) * rate);
       headPivot.rotation.x -= body.rotation.x * 0.7;
       headPivot.rotation.y -= body.rotation.y * 0.8;
       headPivot.rotation.z = -body.rotation.z * 0.8;
+      body.rotation.y += look * 0.16 * rate; // the shoulders and, more, the eyes go into the turn first
+      headPivot.rotation.y += look * 0.45;
       for (let i = 0; i < 2; i++) {
         const s = (i ? 1 : -1) * Math.sin(p) * rate, lift = Math.max(0, Math.cos(p + (i ? 0 : Math.PI))) * rate, back = Math.max(0, -s);
         legs[i].hip.rotation.x = s * amp + run * 0.22 * lift - body.rotation.x * 0.5;
@@ -210,6 +210,34 @@ export function createAvatar(mat) {
         arms[0].elbow.rotation.x += two * 0.95;
         headPivot.rotation.x = Math.sin(time * 2.1) * 0.06;
         headPivot.rotation.y = Math.sin(time * 0.7) * 0.22;
+      }
+      if (land > 0.01) { // the knees take the weight; at a run they only give a little
+        const bend = land * (1 - 0.5 * run);
+        body.rotation.x -= bend * 0.24;
+        headPivot.rotation.x += bend * 0.18;
+        for (let i = 0; i < 2; i++) {
+          legs[i].hip.rotation.x += bend * 0.85;
+          legs[i].knee.rotation.x -= bend * 1.45;
+          arms[i].shoulder.rotation.z += arms[i].side * bend * 0.45;
+          arms[i].elbow.rotation.x += bend * 0.4;
+        }
+        body.position.y = Math.min(S.hip, Math.max(legDown(legs[0]), legDown(legs[1])));
+      }
+      if (air > 0.01) { // up with one knee and both arms, down with the legs reaching for the ground and the arms wide
+        const rise = clamp(blend.vy / 8 + 0.5, 0, 1), tuck = flip > 0 ? Math.sin(Math.PI * flip) ** 0.6 : 0;
+        const to = (o, k, free, rolled) => { o.rotation[k] += (free + (rolled - free) * tuck - o.rotation[k]) * air; };
+        body.position.y += (S.hip + 0.04 - body.position.y) * air;
+        to(body, 'x', -0.08 - 0.12 * rise - 0.12 * run, -0.25);
+        to(body, 'z', 0, 0);
+        to(headPivot, 'x', 0.10 * rise - 0.22 * (1 - rise), -0.55);
+        for (let i = 0; i < 2; i++) {
+          to(legs[i].hip, 'x', i ? 0.22 + 0.60 * rise : 0.04 - 0.34 * rise, 1.80);
+          to(legs[i].knee, 'x', i ? -0.30 - 0.85 * rise : -0.20 - 0.40 * rise, -2.15);
+          to(arms[i].shoulder, 'x', i ? 0.25 + 0.75 * rise : 0.25 + 0.95 * rise, 1.05);
+          to(arms[i].shoulder, 'z', arms[i].side * (0.95 - 0.65 * rise), arms[i].side * 0.10);
+          to(arms[i].elbow, 'x', 0.35 + 0.35 * rise, 1.55);
+        }
+        if (flip > 0) body.rotation.x -= flip * flip * (3 - 2 * flip) * Math.PI * 2;
       }
     } else if (mode === 'fly') {
       // Directional flying: W = arms first, S = backward lean, A/D = symmetric left/right bank

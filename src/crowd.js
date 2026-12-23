@@ -18,11 +18,12 @@
 //   outfit  { body, hairStyle, skin, hair, top, pants, backpack } as in the character editor; to change it, pass a new object
 //   seat    height of the seat over y, for 'sit' (0.46 if left out)
 //   talk    0 to 1, gestures while standing
+//   flip    0 to 1, through a forward flip in the air (0 if left out)
 import * as THREE from 'three';
 import { solidMaterial } from './look.js';
-import { createAvatar, AVATAR_PRESETS, TONES, tonesOf } from './avatar.js';
+import { createAvatar, freshBlend, AVATAR_PRESETS, TONES, tonesOf } from './avatar.js';
 import { createBicycleRig, createScooterRig } from './vehicles.js';
-import { MODES, STRIDE } from './player.js';
+import { MODES, STRIDE, stepLength } from './player.js';
 
 const FAR = 200;          // nobody is drawn further away (m)
 const PEDAL = 4.2;        // metres per turn of the pedals
@@ -99,8 +100,8 @@ export function createCrowd({ max = 60 } = {}) {
 
   const people = Array.from({ length: max }, (_, i) => ({
     shown: false, fresh: true, outfit: null, colors: new Float32Array(13), build: 'male', hair: 'short',
-    blend: { flyFwd: 0, flyRight: 0, run: 0, swim: 0 }, phase: 0, roll: 0, lean: 0, time: i * 7.3,
-    x: 0, y: 0, z: 0, yaw: 0, px: 0, pz: 0, pyaw: 0, mode: 'foot', speed: 0, boost: false, ground: true, vFwd: 0, vRight: 0, seat: 0.46, talk: 0,
+    blend: freshBlend(), phase: 0, roll: 0, lean: 0, time: i * 7.3,
+    x: 0, y: 0, z: 0, yaw: 0, px: 0, py: 0, pz: 0, pyaw: 0, vy: 0, turn: 0, flip: 0, mode: 'foot', speed: 0, boost: false, ground: true, vFwd: 0, vRight: 0, seat: 0.46, talk: 0,
   }));
 
   function dress(p, outfit) {
@@ -112,9 +113,9 @@ export function createCrowd({ max = 60 } = {}) {
   }
   function set(i, person) {
     const p = people[i];
-    const { x, y, z, yaw = 0, mode = 'foot', speed = 0, boost = false, ground = true, vFwd = 0, vRight = 0, seat = 0.46, talk = 0 } = person;
+    const { x, y, z, yaw = 0, mode = 'foot', speed = 0, boost = false, ground = true, vFwd = 0, vRight = 0, seat = 0.46, talk = 0, flip = 0 } = person;
     p.x = x; p.y = y; p.z = z; p.yaw = yaw; p.mode = MODES[mode] ? mode : 'foot'; p.speed = speed; p.boost = boost; p.ground = ground;
-    p.vFwd = vFwd; p.vRight = vRight; p.seat = seat; p.talk = talk;
+    p.vFwd = vFwd; p.vRight = vRight; p.seat = seat; p.talk = talk; p.flip = flip;
     if (person.outfit !== p.outfit || !p.outfit) dress(p, person.outfit || AVATAR_PRESETS.male);
     if (!p.shown) { p.shown = true; p.fresh = true; }
   }
@@ -124,16 +125,18 @@ export function createCrowd({ max = 60 } = {}) {
   function advance(p, dt) {
     let moved = Math.hypot(p.x - p.px, p.z - p.pz), turn = p.yaw - p.pyaw;
     if (p.fresh || moved > 6) moved = turn = 0; // just arrived, or travelled by map
+    const { fresh } = p;
     p.fresh = false;
     p.px = p.x; p.pz = p.z; p.pyaw = p.yaw;
     p.time += dt;
-    // Below the player's usual 4.6 m/s, steps get shorter instead of slower, so a stroll does not slide.
-    const stride = p.mode === 'bike' ? PEDAL : p.mode !== 'foot' || p.speed > 4.6 ? STRIDE : 0.25 + p.speed * 0.283;
-    p.phase = (p.phase + moved / (stride * (p.boost && p.mode !== 'swim' ? 1.5 : 1) * 2)) % 1;
+    const stride = p.mode === 'foot' ? stepLength(p.speed) : (p.mode === 'bike' ? PEDAL : STRIDE) * (p.boost && p.mode !== 'swim' ? 1.5 : 1);
+    p.phase = (p.phase + moved / (stride * 2)) % 1;
+    p.vy = dt > 0 && !fresh ? (p.y - p.py) / dt : 0; p.py = p.y;
     p.roll = (p.roll + moved) % 1000;
     const cfg = MODES[p.mode], rate = dt > 0 ? Math.atan2(Math.sin(turn), Math.cos(turn)) / dt : 0;
     const lean = cfg.lean ? THREE.MathUtils.clamp(-rate / cfg.turn * 1.4, -cfg.lean, cfg.lean) * Math.min(1, p.speed / 6) : 0;
     p.lean += (lean - p.lean) * Math.min(1, dt * 8);
+    p.turn = cfg.turn ? rate / cfg.turn : 0;
   }
 
   function update(dt, cameraPosition) {
@@ -145,7 +148,7 @@ export function createCrowd({ max = 60 } = {}) {
       avatar.setBuild(p.build);
       avatar.animate({
         mode: p.mode, speed: p.speed, boost: p.boost, ground: p.ground, phase: p.phase, dt, time: p.time, vFwd: p.vFwd, vRight: p.vRight,
-        walkSpeed: p.mode === 'foot' && !p.boost ? THREE.MathUtils.clamp(p.speed, 2, 4.6) : MODES[p.mode].walk, seat: p.seat, talk: p.talk,
+        walkSpeed: p.mode === 'foot' && !p.boost ? THREE.MathUtils.clamp(p.speed, 2, MODES.foot.walk) : MODES[p.mode].walk, seat: p.seat, talk: p.talk, turn: p.turn, vy: p.vy, flip: p.flip,
       }, p.blend);
       rig.position.set(p.x, p.y, p.z);
       rig.rotation.y = p.yaw;
