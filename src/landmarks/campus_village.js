@@ -1,8 +1,18 @@
 // landmarks/campus_village.js: SJSU Campus Village residential complex — photo-accurate rebuild of all four dorms:
-//   - campusVillage2 (OSM w594034896): Campus Village 2 — 10-story 2016 SCB/Sundt hall (h = 34.5 m) with iconic
-//     full-height Spartan-blue cantilevered glass corner tower + golden-cedar soffit, 2-story white colonnade over
-//     recessed red brick base, east terracotta-rust accent pier + glass stair slot, west white/slate precast rhythm,
-//     and white roof with terracotta-rust NW mechanical penthouse.
+//   - campusVillage2 (OSM w594034896): Campus Village 2 — 10-story 2016 SCB/Sundt residence hall (main roof 35.3 m,
+//     parapet 36.15 m, central terracotta penthouse 39.75/40.65 m, SE stair bulkhead 37.45/37.85 m world Y) with SW
+//     full-height glass corner study lounge tower + Spartan-blue sculptural lounge frames + golden-yellow cantilevered
+//     canopy, open cream Floor 1 colonnade over low sloping red-brick base, cool grey Floor 2 podium band, cream precast
+//     Floors 3–10 with vertical grey-panel window bays in 3-3-2 tiers, solid terracotta-rust NW wing, and east inner
+//     courtyard blue-glass stairwell/lounge shaft.
+//     Seen: SW corner, west facade, south colonnade, terracotta NW wing & golden soffits (OCMI portfolio photos
+//     hero-image.jpg, gallery.jpg, thumbnail-1.jpg); all roofs, central penthouse, SE bulkhead, terracotta NW wing &
+//     east inner courtyard glass tower (local data-images/main-campus/CV2/campus-village-2.jpg overhead).
+//     Measured: main roof 35.3 m, parapet 36.15 m, central penthouse U=[179.4,192.6] V=[127.8,145.6] at 39.75/40.65 m,
+//     SE bulkhead U=[191.5,197.5] V=[159.0,163.2] at 37.45/37.85 m, sloping grade 2.52 m (south) to 0.63 m (north)
+//     (cached USGS 2020 LiDAR & terrain heightAt).
+//     Inferred: north facade (V=98.9) and east north-wing lower colonnade windows mirror the west/south precast + grey
+//     podium language; east inner courtyard south-wing bays mirror the south facade.
 //   - campusVillageC (OSM w25774740): Campus Village C / The Suites — 7-story Phase 1 Niles Bolton L-wing (h = 26.7 m)
 //     with 2-story deep red brick base & arched 2nd-floor windows, dusty terracotta-rose mid GFRC + cream corner towers,
 //     full-height blue-grey glass stairwells, cream attic cornice, terracotta-red hipped metal roofs & perimeter hedges.
@@ -466,190 +476,478 @@ function decoratePhase1Edge(b, e, ei, opts) {
 }
 
 // ============================================================================
-// 1. CAMPUS VILLAGE 2 (OSM w594034896) — 10 stories, h = 34.5 m, 28 vertices
-//    Modeled directly from Photos 2, 3, 5, 9, 10, 12!
+// 1. CAMPUS VILLAGE 2 (OSM w594034896) — 10 stories, 28 vertices
+//    Refined from OCMI exterior photos, CV2 overhead map, and 2020 USGS LiDAR.
 // ============================================================================
-export function campusVillage2({ THREE, building, paint, mergeGeometries, material }) {
+export function campusVillage2({ THREE, building, heightAt, paint, mergeGeometries, material }) {
   const { cx, cz, pts, edges } = prepareFootprint(building);
-  const yBase = building.base || 0;
-  const H = building.h || 34.5;
+  const yBase = building.base || 1.41;
   const b = createMeshBuilder(THREE, paint, mergeGeometries, material);
 
+  // Exact SJSU Campus Village campus-grid frame (+U = ENE, +V = SSE, world metres)
+  const CA = 0.8585, SA = 0.5128;
+  const ROT_UV = Math.atan2(SA, CA);
+  const toUV = (x, z) => [CA * x - SA * z, SA * x + CA * z];
+  const fromUV = (u, v) => [CA * u + SA * v, -SA * u + CA * v];
+  const Y = yWorld => yWorld - yBase;
+
+  function boxUV(u0, u1, y0w, y1w, v0, v1, hex, glow = 0, skipBottom = false) {
+    const w = u1 - u0, h = y1w - y0w, d = v1 - v0;
+    if (w <= 0.005 || h <= 0.005 || d <= 0.005) return;
+    const [wx, wz] = fromUV((u0 + u1) * 0.5, (v0 + v1) * 0.5);
+    b.box(wx - cx, Y((y0w + y1w) * 0.5), wz - cz, w, h, d, ROT_UV, hex, glow, skipBottom);
+  }
+
+  function cylUV(u, v, y0w, y1w, rTop, rBot, segs, hex, glow = 0) {
+    if (y1w - y0w <= 0.01) return;
+    const [wx, wz] = fromUV(u, v);
+    const lx = wx - cx, lz = wz - cz, y0 = Y(y0w), y1 = Y(y1w);
+    const arr = b.bucket(hex, glow);
+    for (let i = 0; i < segs; i++) {
+      const a0 = (i / segs) * Math.PI * 2;
+      const a1 = ((i + 1) / segs) * Math.PI * 2;
+      const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+      const b0 = [lx + c0 * rBot, y0, lz + s0 * rBot];
+      const b1 = [lx + c1 * rBot, y0, lz + s1 * rBot];
+      const t0 = [lx + c0 * rTop, y1, lz + s0 * rTop];
+      const t1 = [lx + c1 * rTop, y1, lz + s1 * rTop];
+      const mnX = (c0 + c1) * 0.5, mnZ = (s0 + s1) * 0.5;
+      b.pushFaceTri(arr, b0, b1, t1, mnX, 0, mnZ);
+      b.pushFaceTri(arr, b0, t1, t0, mnX, 0, mnZ);
+    }
+  }
+
   const C = {
-    precast: '#e8e5dd',       // crisp off-white/warm-white precast panels (Photos 3, 5, 10)
-    precastShade: '#d5d2c9',  // subtle precast panel joint & soffit tone
-    slateUpper: '#8d969e',    // cool medium slate-grey upper band on west wing (Photo 10)
-    podiumGrey: '#747c84',    // cool grey 2nd-floor podium band on east north-wing (Photo 5)
-    brick: '#8d4738',         // warm red-brown brick 2-story recessed base (Photos 3, 5, 10)
-    terraPier: '#9d5d4a',     // monumental east terracotta-rust accent pier (Photo 5)
-    terraRoof: '#9e5f4d',     // terracotta-rust NW rooftop mechanical penthouse screen (Photos 9, 10, 12)
-    spartanBlue: '#1f61ad',   // iconic vibrant Spartan-blue corner lounge tower vertical fins & mullions (Photo 3!)
-    blueGlass: '#4b86aa',     // sky-reflective full-height corner study lounge curtain glass (Photos 3, 10)
-    cedarSoffit: '#c9883a',   // warm golden-cedar wood overhang soffit atop blue tower & stair slot (Photos 3, 5)
-    resGlass: '#2e4150',      // narrow vertical dark residential windows
-    lobbyGlass: '#2b4456',    // ground-floor glazed lobby doors & windows
-    mullionDark: '#30373f',   // dark aluminum mullions & canopy trim
-    roofWhite: '#d8d5cd',     // clean light-white roof membrane (Photos 9, 10, 12)
-    hvac: '#bcc1c6',          // rooftop HVAC equipment
+    precast: '#e5dfd3',       // warm cream-white architectural precast (OCMI photos)
+    precastShade: '#d2cbc0',  // horizontal panel seams & soffit shadow
+    stairGrey: '#d7d3ca',     // pale cool-grey NW bevel & smooth east end panels
+    podiumGrey: '#989fa5',    // cool medium-grey Floor 2 precast podium band (OCMI photos)
+    bayGrey: '#a3a9ae',       // vertical recessed grey-panel window strips on Floors 3–10
+    brick: '#944a3b',         // warm red-brown brick low retaining/planter base wall
+    terra: '#9c4c3b',         // solid terracotta-rust NW wing, central penthouse & SE bulkhead
+    terraShade: '#843e30',    // terracotta trim & reveal shadow
+    spartanBlue: '#1259a8',   // Spartan-blue sculptural lounge frame on SW glass tower
+    loungeGlass: '#4f7d96',   // sky-reflective blue-grey curtain wall glass (SW & east shafts)
+    mullionLight: '#bac2c8',  // crisp silver-grey curtain-wall mullions
+    goldSoffit: '#c9911c',    // warm golden-yellow soffit atop SW glass tower & NW corner
+    resGlass: '#293a47',      // narrow vertical dark residential windows
+    lobbyGlass: '#243746',    // deeply recessed Floor 1 lobby storefront glazing
+    mullionDark: '#323942',   // dark frames, door mullions & penthouse louvers
+    roofDark: '#7b756d',      // warm medium-dark grey/taupe flat roof membrane (CV2 overhead)
+    coping: '#d7d2c8',        // light grey-cream parapet coping
   };
 
-  const yPodium2 = 6.2;       // 2-story tall open colonnade & red brick base (Photo 3!)
-  const yRoof = H - 0.30;
-  const upperFloors = 8;      // floors 3..10 above 2-story base (10 stories total)
-  const floorH = (H - 0.85 - yPodium2) / upperFloors;
+  // Measured world-Y levels (2020 USGS LiDAR + OCMI ground photos)
+  const Y_FOOT_W = -0.20;     // 0.83 m below lowest north ground (0.63 m) so no wall ever floats
+  const Y_FL2_BOT = 6.70;     // top of tall Floor 1 open colonnade & lobby
+  const Y_FL2_TOP = 10.10;    // top of Floor 2 cool-grey podium band
+  const UPPER_FLOORS = 8;     // Floors 3..10
+  const FLOOR_H = 3.15;       // 8 * 3.15 = 25.20 -> roof deck 35.30 m
+  const Y_ROOF = 35.30;       // LiDAR main roof deck (35.12–35.4 m)
+  const Y_PARAPET = 36.15;    // LiDAR main parapet top (36.0–36.4 m)
 
-  // 1. Primary footprint shell (sunk -0.70 m below building.base)
-  b.ringWalls(edges, Y_FOOT, yPodium2, C.brick);
-  b.ringWalls(edges, yPodium2, H, C.precast);
-  b.ringCap(pts, yRoof, C.roofWhite);
-  b.parapetCoping(edges, yRoof, H + 0.18, 0.28, 0.08, C.precast, 0.7);
+  // Sample terrain height safely at an edge point (offset slightly outward onto the real grade)
+  const groundAt = (e, s) => {
+    if (!heightAt) return yBase;
+    const wx = cx + e.ax + e.tx * s + e.nx * 0.8;
+    const wz = cz + e.az + e.tz * s + e.nz * 0.8;
+    const g = heightAt(wx, wz);
+    return Number.isFinite(g) ? g : yBase;
+  };
 
-  // 2. ICONIC SW CORNER CANTILEVERED SPARTAN-BLUE GLASS STUDY LOUNGE TOWER (Photos 2, 3, 10!)
-  // Wraps the SW corner (u in [-14.7, -5.8], v in [28.0, 36.9]) from Floor 3 (y = 6.4 m) to Roof (H + 0.45 m),
-  // supported below by a slim round corner column over the open 2-story brick porch!
+  // Annotate every edge with exact world (U, V) midpoint & normal
+  const wEdges = edges.map((e, ei) => {
+    const [aU, aV] = toUV(e.ax + cx, e.az + cz);
+    const [bU, bV] = toUV(e.bx + cx, e.bz + cz);
+    const [nU, nV] = toUV(e.nx, e.nz);
+    const mU = (aU + bU) * 0.5, mV = (aV + bV) * 0.5;
+    // NW terracotta wing: e#14 (west court east wall), e#15 (west court south wall), e#16 (narrow west end).
+    // Excludes north main wall e#23 (nV < -0.7), west court south return e#11/e#13 (nV < -0.7), and NW stair bevel e#17..22.
+    const isTerraNW = (mV < 127.0 && mU < 185.6 && nV > -0.7 && !(mV < 107.0 && mU < 172.5));
+    const isNWBevel = mV <= 107.2 && mU <= 172.5 && mV >= 98.5 && nV > -0.7;
+    return { ...e, ei, aU, aV, bU, bV, mU, mV, nU, nV, isTerraNW, isNWBevel };
+  });
+
+  // 1. Primary footprint shell (sunk to Y_FOOT_W = -0.20 m world Y), dark taupe roof & parapet coping.
+  // Skip the solid outer shell across the SW corner glass lounge tower (e#8 and west end of e#7) so its recessed
+  // Floor 1–2 glazed corner lobby and round corner column are unobstructed.
+  for (const e of wEdges) {
+    const wallCol = e.isTerraNW ? C.terra : e.isNWBevel ? C.stairGrey : C.precast;
+    const isSWWest = e.nU < -0.7 && e.mV > 165.0;
+    const isSWSouth = e.nV > 0.7 && e.mV > 170.0 && e.len > 20.0;
+    if (isSWWest) {
+      // Enclosed cleanly by the SW glass lounge tower block below
+    } else if (isSWSouth) {
+      b.wallQuad(e, 0, 20.65, Y(Y_FOOT_W), Y(Y_PARAPET), 0, wallCol);
+    } else {
+      b.wallQuad(e, 0, e.len, Y(Y_FOOT_W), Y(Y_PARAPET), 0, wallCol);
+    }
+    // Inner parapet wall drop down to roof deck so parapet has realistic thickness from above
+    const arr = b.bucket(C.coping);
+    const q = (s, yw) => [e.ax + e.tx * s - e.nx * 0.30, Y(yw), e.az + e.tz * s - e.nz * 0.30];
+    b.pushFaceTri(arr, q(0, Y_ROOF), q(e.len, Y_ROOF), q(e.len, Y_PARAPET), -e.nx, 0, -e.nz);
+    b.pushFaceTri(arr, q(0, Y_ROOF), q(e.len, Y_PARAPET), q(0, Y_PARAPET), -e.nx, 0, -e.nz);
+  }
+  b.ringCap(pts, Y(Y_ROOF), C.roofDark);
+  b.parapetCoping(edges, Y(Y_PARAPET - 0.14), Y(Y_PARAPET + 0.06), 0.32, 0.08, C.coping, 0.6);
+
+  // 2. ICONIC SW CORNER GLASS LOUNGE TOWER (OCMI photos + CV2 overhead)
+  // World U in [170.00, 179.35], V in [165.20, 174.05]
   {
-    const bu0 = -14.88, bu1 = -5.75, bv0 = 28.0, bv1 = 37.05;
-    // Recessed open 2-story corner porch backing + slim round column (Photo 3!)
-    b.uvBox(bu0 + 0.4, bu1, yPodium2 - 0.55, yPodium2 + 0.12, bv0, bv1 - 0.2, C.precastShade);
-    b.uvCyl(-13.8, 35.8, Y_FOOT, yPodium2 - 0.4, 0.34, 0.36, 10, '#a6aaae');
-    // Blue-teal full-height curtain wall shell (floors 3..10) + crisp white cantilevered soffit slab underneath (Photo 3!)
-    b.uvBox(bu0 - 0.08, bu1 + 0.04, yPodium2 - 0.30, yPodium2 + 0.14, bv0 - 0.04, bv1 + 0.08, C.precast);
-    b.uvBox(bu0, bu1, yPodium2 + 0.14, H + 0.05, bv0, bv1, C.blueGlass, 0.58);
-    // Iconic vibrant Spartan-blue vertical corner & accent fins + floor band mullions (Photo 3!)
-    for (const fu of [bu0 - 0.06, bu0 + 3.0, bu0 + 6.0, bu1 - 0.15]) {
-      b.uvBox(fu - 0.14, fu + 0.14, yPodium2 + 0.05, H + 0.20, bv1 - 0.12, bv1 + 0.16, C.spartanBlue);
+    const u0 = 170.00, u1 = 179.35, v0 = 165.20, v1 = 174.05;
+    // Recessed Floor 1–2 glazed corner lobby + slender round corner column + low concrete base curb (OCMI thumb!)
+    boxUV(u0 + 0.55, u1 + 0.05, Y_FOOT_W, Y_FL2_TOP - 0.15, v0 - 0.05, v1 - 0.55, C.lobbyGlass, 0.52, true);
+    // Floor 1–2 glass lobby mullions (silver-grey framing wrapping both West & South corner lobby walls)
+    for (const fu of [u0 + 0.62, u0 + 2.7, u0 + 5.0, u0 + 7.2, u1 - 0.10]) {
+      boxUV(fu - 0.06, fu + 0.06, Y_FOOT_W, Y_FL2_TOP - 0.15, v1 - 0.62, v1 - 0.48, C.mullionLight, 0, true);
     }
-    for (const fv of [bv0 + 0.2, bv0 + 3.2, bv0 + 6.2, bv1 - 0.15]) {
-      b.uvBox(bu0 - 0.16, bu0 + 0.12, yPodium2 + 0.05, H + 0.20, fv - 0.14, fv + 0.14, C.spartanBlue);
+    for (const fv of [v0 + 0.10, v0 + 2.4, v0 + 4.8, v0 + 6.9, v1 - 0.62]) {
+      boxUV(u0 + 0.48, u0 + 0.62, Y_FOOT_W, Y_FL2_TOP - 0.15, fv - 0.06, fv + 0.06, C.mullionLight, 0, true);
     }
-    // Horizontal Spartan-blue floor spandrel ribbons wrapping both faces of the glass tower
-    for (let fl = 0; fl <= upperFloors; fl++) {
-      const fy = yPodium2 + 0.12 + fl * floorH;
-      b.uvBox(bu0 - 0.10, bu1 + 0.05, fy - 0.12, fy + 0.12, bv0, bv1 + 0.10, C.spartanBlue);
+    // Horizontal Floor 1/2 lobby spandrel beam + low light-concrete base curb
+    boxUV(u0 + 0.48, u1 + 0.05, Y_FL2_BOT - 0.16, Y_FL2_BOT + 0.16, v0 - 0.05, v1 - 0.48, C.mullionLight);
+    boxUV(u0 + 0.44, u1 + 0.05, Y_FOOT_W, 3.15, v0 - 0.05, v1 - 0.44, C.precastShade, 0, true);
+    // Round corner column & north/east recessed piers supporting the cantilevered Floor 3–10 glass tower
+    cylUV(u0 + 0.72, v1 - 0.72, Y_FOOT_W, Y_FL2_TOP - 0.10, 0.34, 0.36, 10, '#c0c4c8');
+    // Cantilevered Floor 3 underside soffit slab
+    boxUV(u0 - 0.06, u1 + 0.06, Y_FL2_TOP - 0.30, Y_FL2_TOP + 0.10, v0 - 0.06, v1 + 0.06, C.precast);
+
+    // Floors 3–10 full-height sky-reflective blue-grey curtain wall
+    const yGlassTop = Y_ROOF + 0.45;
+    boxUV(u0, u1, Y_FL2_TOP + 0.10, yGlassTop, v0, v1, C.loungeGlass, 0.48);
+
+    // Crisp light-silver aluminum curtain-wall mullions (4 bays on each exposed face + floor spandrels)
+    for (let k = 0; k <= 4; k++) {
+      const fu = u0 + (u1 - u0) * (k / 4);
+      const fv = v0 + (v1 - v0) * (k / 4);
+      boxUV(fu - 0.065, fu + 0.065, Y_FL2_TOP + 0.06, yGlassTop, v1 - 0.06, v1 + 0.09, C.mullionLight, 0, true);
+      boxUV(u0 - 0.09, u0 + 0.06, Y_FL2_TOP + 0.06, yGlassTop, fv - 0.065, fv + 0.065, C.mullionLight, 0, true);
     }
-    // Iconic cantilevered roof eyebrow canopy with warm golden-cedar wood soffit (Photo 3!)
-    b.uvBox(bu0 - 1.05, bu1 + 0.35, H + 0.02, H + 0.20, bv0 - 0.25, bv1 + 1.05, C.cedarSoffit);
-    b.uvBox(bu0 - 1.10, bu1 + 0.40, H + 0.20, H + 0.52, bv0 - 0.30, bv1 + 1.10, C.precast);
+    for (let fl = 0; fl <= UPPER_FLOORS; fl++) {
+      const fy = Y_FL2_TOP + 0.10 + fl * FLOOR_H;
+      if (fy > yGlassTop) continue;
+      boxUV(u0 - 0.08, u1 + 0.04, fy - 0.11, fy + 0.11, v0, v1 + 0.08, C.mullionLight);
+      // Mid-story thin horizontal transom rail
+      if (fl < UPPER_FLOORS) {
+        const tm = fy + FLOOR_H * 0.52;
+        boxUV(u0 - 0.05, u1 + 0.02, tm - 0.04, tm + 0.04, v0, v1 + 0.05, C.mullionLight);
+      }
+    }
+
+    // Iconic Spartan-Blue sculptural frame wrapping the stacked 3-story study lounges on the West face (OCMI thumb!)
+    const vBlueSpine = v1 - 2.35; // bold vertical blue spine ~2.35 m north of the SW corner on the West face
+    boxUV(u0 - 0.34, u0 + 0.04, Y_FL2_TOP + 0.05, yGlassTop, vBlueSpine - 0.16, vBlueSpine + 0.16, C.spartanBlue);
+    // Projecting horizontal Spartan-blue accent ledges at Floors 3, 6, and 9 wrapping back north across the West glass
+    for (const fy of [Y_FL2_TOP + 0.12, Y_FL2_TOP + 3 * FLOOR_H + 0.12, Y_FL2_TOP + 6 * FLOOR_H + 0.12]) {
+      boxUV(u0 - 0.36, u0 + 0.04, fy - 0.16, fy + 0.16, v0 + 0.05, vBlueSpine + 0.16, C.spartanBlue);
+    }
+    // Matching thin vertical blue accent strip at the north join of the West glass tower
+    boxUV(u0 - 0.18, u0 + 0.04, Y_FL2_TOP + 0.05, yGlassTop, v0 - 0.02, v0 + 0.18, C.spartanBlue);
+
+    // Iconic cantilevered roof eyebrow canopy with warm golden-yellow soffit & crisp white fascia (OCMI thumb!)
+    boxUV(u0 - 1.15, u1 + 0.25, yGlassTop, yGlassTop + 0.26, v0 - 0.20, v1 + 1.15, C.goldSoffit);
+    boxUV(u0 - 1.20, u1 + 0.30, yGlassTop + 0.26, yGlassTop + 0.62, v0 - 0.25, v1 + 1.20, C.precast);
+    boxUV(u0 - 1.05, u1 + 0.15, yGlassTop + 0.60, yGlassTop + 0.68, v0 - 0.10, v1 + 1.05, C.roofDark, 0, true);
+    // Slim top guardrail along the cantilevered canopy edge
+    boxUV(u0 - 1.18, u1 + 0.28, yGlassTop + 0.62, yGlassTop + 0.96, v1 + 1.08, v1 + 1.18, C.precastShade);
+    boxUV(u0 - 1.18, u0 - 1.08, yGlassTop + 0.62, yGlassTop + 0.96, v0 - 0.22, v1 + 1.18, C.precastShade);
   }
 
-  // 3. Facade articulation tailored per real orientation (South colonnade, West pool side, East quad side!)
-  for (let ei = 0; ei < edges.length; ei++) {
-    const e = edges[ei];
-    if (e.len < 4.8) continue;
+  // 3. CENTRAL ELEVATED TERRACOTTA PENTHOUSE (LiDAR U=[179.4, 192.6], V=[127.8, 145.6], roof 39.75 / parapet 40.65 m)
+  {
+    const pu0 = 179.4, pu1 = 192.6, pv0 = 127.8, pv1 = 145.6;
+    const yDeck = 39.75, yTop = 40.65;
+    boxUV(pu0, pu1, Y_ROOF - 0.10, yTop, pv0, pv1, C.terra, 0, true);
+    // Dark taupe penthouse roof recessed inside coping
+    boxUV(pu0 + 0.26, pu1 - 0.26, yDeck, yTop + 0.02, pv0 + 0.26, pv1 - 0.26, C.roofDark, 0, true);
+    // Light parapet coping rim around the central penthouse (4 clean edges, no z-fight)
+    boxUV(pu0 - 0.08, pu1 + 0.08, yTop - 0.14, yTop + 0.08, pv0 - 0.08, pv0 + 0.28, C.coping);
+    boxUV(pu0 - 0.08, pu1 + 0.08, yTop - 0.14, yTop + 0.08, pv1 - 0.28, pv1 + 0.08, C.coping);
+    boxUV(pu0 - 0.08, pu0 + 0.28, yTop - 0.14, yTop + 0.08, pv0 + 0.28, pv1 - 0.28, C.coping);
+    boxUV(pu1 - 0.28, pu1 + 0.08, yTop - 0.14, yTop + 0.08, pv0 + 0.28, pv1 - 0.28, C.coping);
+    // Subtle dark mechanical louver grilles on the east & north penthouse faces
+    boxUV(pu1 - 0.02, pu1 + 0.06, Y_ROOF + 1.3, yDeck - 0.9, pv0 + 3.2, pv1 - 3.2, C.mullionDark, 0, true);
+    boxUV(pu0 + 2.8, pu1 - 2.8, Y_ROOF + 1.3, yDeck - 0.9, pv0 - 0.06, pv0 + 0.02, C.mullionDark, 0, true);
+  }
 
-    const isSouthMain = e.nv > 0.7 && e.mv > 32;            // e#7: South face (Photo 3)
-    const isWestLong = e.nu < -0.7 && e.mv > -15;           // e#10: West face facing SRAC pool (Photo 10)
-    const isEastSouthPier = e.nu > 0.7 && e.mv > 20 && e.mv < 31.5; // e#4: East south-wing terracotta pier (Photo 5!)
-    const isEastSouthPorch = e.nu > 0.7 && e.mv >= 31.5;    // e#6: East south-wing corner porch & white panel (Photo 5!)
-    const isEastNorthMain = e.nu > 0.7 && e.mv < 12;        // e#26: East north-wing facing CV quad (Photo 5!)
+  // 4. SE WING SMALL TERRACOTTA STAIR/MECH BULKHEAD (LiDAR U=[191.5, 197.5], V=[159.0, 163.2], 37.45/37.85 m + CV2 overhead)
+  {
+    const bu0 = 191.5, bu1 = 197.5, bv0 = 159.0, bv1 = 163.2;
+    const yDeck = 37.45, yTop = 37.85;
+    boxUV(bu0, bu1, Y_ROOF - 0.10, yTop, bv0, bv1, C.terra, 0, true);
+    boxUV(bu0 + 0.20, bu1 - 0.20, yDeck, yTop + 0.02, bv0 + 0.20, bv1 - 0.20, C.roofDark, 0, true);
+    boxUV(bu0 - 0.06, bu1 + 0.06, yTop - 0.12, yTop + 0.06, bv0 - 0.06, bv0 + 0.22, C.coping);
+    boxUV(bu0 - 0.06, bu1 + 0.06, yTop - 0.12, yTop + 0.06, bv1 - 0.22, bv1 + 0.06, C.coping);
+    boxUV(bu0 - 0.06, bu0 + 0.22, yTop - 0.12, yTop + 0.06, bv0 + 0.22, bv1 - 0.22, C.coping);
+    boxUV(bu1 - 0.22, bu1 + 0.06, yTop - 0.12, yTop + 0.06, bv0 + 0.22, bv1 - 0.22, C.coping);
+    // Small roof access door on the south-west bulkhead wall (visible in CV2 overhead!)
+    boxUV(bu0 - 0.05, bu0 + 0.02, Y_ROOF + 0.2, Y_ROOF + 2.1, bv0 + 1.2, bv0 + 2.4, C.precast, 0, true);
+    // Low terracotta parapet accent wrapping the SE east edge (e#4, seen in CV2 overhead)
+    boxUV(200.6, 201.76, Y_ROOF, Y_PARAPET + 0.55, 159.0, 162.8, C.terra, 0, true);
+    boxUV(200.55, 201.82, Y_PARAPET + 0.45, Y_PARAPET + 0.62, 158.95, 162.85, C.coping);
+  }
 
-    // Special case: East South-Wing Monumental Terracotta-Rust Pier (Photo 5!)
-    if (isEastSouthPier) {
-      b.wallQuad(e, 0.0, e.len, Y_FOOT, H - 0.15, 0.06, C.terraPier);
-      // Subtle vertical architectural reveal grooves on lower pier face (seen in Photo 5!)
-      for (const frac of [0.22, 0.34, 0.48, 0.62, 0.76]) {
-        const s = e.len * frac;
-        b.wallQuad(e, s - 0.04, s + 0.04, 0.5, 8.8, 0.08, C.mullionDark);
+  // 5. NW TERRACOTTA CORNER GOLDEN-YELLOW ROOF OVERHANG SOFFIT (seen at top-left of OCMI hero photo!)
+  boxUV(168.68, 170.60, Y_PARAPET - 0.32, Y_PARAPET - 0.10, 106.65, 107.45, C.goldSoffit);
+  boxUV(168.65, 170.65, Y_PARAPET - 0.10, Y_PARAPET + 0.12, 106.62, 107.48, C.terra);
+
+  // 6. EAST INNER COURTYARD FULL-HEIGHT BLUE-GLASS STAIR/LOUNGE SHAFT (seen in CV2 overhead!)
+  // Sits at the recessed inner east notch U=[185.1, 191.2], V=[144.8, 147.1] right beneath the central penthouse
+  {
+    const gu0 = 185.10, gu1 = 191.20, gv0 = 144.80, gv1 = 147.05;
+    boxUV(gu0, gu1, Y_FL2_BOT, Y_PARAPET + 0.45, gv0, gv1, C.loungeGlass, 0.46, true);
+    // Horizontal & vertical light-silver curtain-wall mullions
+    for (let fl = 0; fl <= UPPER_FLOORS + 1; fl++) {
+      const fy = Y_FL2_BOT + fl * FLOOR_H;
+      if (fy <= Y_PARAPET + 0.35) {
+        boxUV(gu0 - 0.06, gu1 + 0.06, fy - 0.09, fy + 0.09, gv0 - 0.06, gv1 + 0.06, C.mullionLight);
       }
-      // Full-height recessed vertical glazed stairwell slot + golden cedar eyebrow at south edge (Photo 5!)
-      b.wallQuad(e, e.len - 1.55, e.len - 0.05, 6.2, H - 0.55, 0.09, C.blueGlass, 0.52);
-      b.wallQuad(e, e.len - 0.84, e.len - 0.76, 6.2, H - 0.55, 0.11, C.mullionDark);
-      b.edgeBox(e, e.len - 1.85, e.len + 0.25, H - 0.55, H - 0.15, 0.0, 0.85, C.cedarSoffit);
-      continue;
     }
+    for (const fu of [gu0 + 0.05, gu0 + 2.05, gu0 + 4.05, gu1 - 0.05]) {
+      boxUV(fu - 0.06, fu + 0.06, Y_FL2_BOT, Y_PARAPET + 0.45, gv1 - 0.06, gv1 + 0.08, C.mullionLight, 0, true);
+    }
+    // Terracotta-rust roof cap & west framing return tying into the central penthouse
+    boxUV(gu0 - 0.08, gu1 + 0.08, Y_PARAPET + 0.45, Y_PARAPET + 0.78, gv0 - 0.08, gv1 + 0.08, C.terra);
+    boxUV(gu0 - 0.12, gu1 + 0.12, Y_PARAPET + 0.74, Y_PARAPET + 0.88, gv0 - 0.12, gv1 + 0.12, C.coping);
+  }
 
-    // Special case: East South-Wing Open Corner Breezeway + Clean Concrete Wall (Photo 5 left!)
-    if (isEastSouthPorch) {
-      // Corner concrete pier + upper beam framing the 2-story open red-brick porch
-      b.edgeBox(e, e.len - 1.05, e.len + 0.15, Y_FOOT, yPodium2, -0.05, 0.42, C.precast, 0, true);
-      b.edgeBox(e, 0.0, e.len + 0.15, yPodium2 - 0.65, yPodium2 + 0.15, -0.05, 0.32, C.precast);
-      b.wallQuad(e, 0.4, e.len - 1.2, 0.3, yPodium2 - 0.9, 0.05, C.lobbyGlass, 0.55);
-      // Subtle architectural precast panel joint lines above
-      for (let fl = 0; fl < upperFloors; fl++) {
-        const fy = yPodium2 + fl * floorH;
-        b.wallQuad(e, 0.1, e.len - 0.1, fy, fy + 0.08, 0.03, C.precastShade);
-      }
-      continue;
-    }
-
-    // Compute active window span (on South Main face e#7, exclude the SW blue glass tower section!)
-    let sStart = e.startConvex ? 0.55 : 0.95;
-    let sEnd = e.len - (e.endConvex ? 0.55 : 0.95);
-    if (isSouthMain) {
-      // e#7 runs from u=+15.2 (s=0) to u=-14.6 (s=29.9); SW blue corner starts at u=-5.75 (s=20.95)
-      sEnd = Math.min(sEnd, 20.6);
-    }
+  // Helper: draw the cream precast + Floor 1 colonnade + sloping low brick base + Floor 2 grey band + 3-3-2 vertical
+  // grey-panel window bays seen on West & South facades (OCMI photos + CV2 overhead).
+  function decoratePrecastEdge(e, sStart, sEnd, opts = {}) {
+    const {
+      nBays,
+      colonnadeDepth = 0.48,
+      colonnadeCols = 5,
+      brickHeight = 1.05,
+      skipColonnade = false,
+      seed = 210,
+    } = opts;
     const span = sEnd - sStart;
-    if (span < 2.6) continue;
+    if (span < 2.2) return;
 
-    // Ground/2-story base treatment
-    if (isSouthMain) {
-      // Iconic 2-story white concrete colonnade piers over recessed red-brick lobby (Photo 3!)
-      const nCols = 4;
-      for (let k = 0; k <= nCols; k++) {
-        const sc = sStart + span * (k / nCols);
-        b.edgeBox(e, sc - 0.48, sc + 0.48, Y_FOOT, yPodium2, -0.05, 0.68, C.precast, 0, true);
+    // A. Floor 1: open cream colonnade piers + recessed dark glass lobby + low sloping red-brick base wall
+    if (!skipColonnade) {
+      const nSegs = Math.max(2, colonnadeCols);
+      for (let k = 0; k < nSegs; k++) {
+        const a = sStart + span * (k / nSegs);
+        const c = sStart + span * ((k + 1) / nSegs);
+        const gMid = groundAt(e, (a + c) * 0.5);
+        const yBrickTop = Math.min(Y_FL2_BOT - 2.35, Math.max(gMid + brickHeight, yBase + 0.15));
+        // Low warm red-brown brick base/planter wall following local terrain grade
+        b.edgeBox(e, a + 0.34, c - 0.34, Y(Y_FOOT_W), Y(yBrickTop), -0.02, 0.22, C.brick, 0, true);
+        b.edgeBox(e, a + 0.32, c - 0.32, Y(yBrickTop), Y(yBrickTop + 0.10), -0.02, 0.26, C.precastShade, 0, true);
+        // Deeply recessed Floor 1 lobby storefront glazing above the low brick wall
+        b.wallQuad(e, a + 0.38, c - 0.38, Y(yBrickTop + 0.10), Y(Y_FL2_BOT - 0.45), 0.04, C.lobbyGlass, 0.56);
+        // Slim vertical mullion dividing each lobby glass bay
+        const m = (a + c) * 0.5;
+        b.wallQuad(e, m - 0.04, m + 0.04, Y(yBrickTop + 0.10), Y(Y_FL2_BOT - 0.45), 0.055, C.mullionDark);
       }
-      b.edgeBox(e, sStart - 0.5, sEnd + 0.4, yPodium2 - 0.62, yPodium2 + 0.18, -0.05, 0.68, C.precast);
-      // Glazed ground lobby doors inside the recessed brick wall
-      b.wallQuad(e, sStart + 1.0, sEnd - 1.0, 0.25, 3.6, 0.05, C.lobbyGlass, 0.68);
-    } else if (isEastNorthMain) {
-      // Cool medium-grey 2nd-floor podium band above glazed ground lobby + white columns (Photo 5!)
-      b.wallQuad(e, 0.05, e.len - 0.05, 3.6, yPodium2 + 1.2, 0.04, C.podiumGrey);
-      b.wallQuad(e, sStart + 0.6, sEnd - 0.6, 0.25, 3.4, 0.05, C.lobbyGlass, 0.68);
-      const nCols = Math.max(3, Math.round(span / 5.2));
-      for (let k = 0; k <= nCols; k++) {
-        const sc = sStart + span * (k / nCols);
-        b.edgeBox(e, sc - 0.28, sc + 0.28, Y_FOOT, 3.7, -0.05, 0.28, C.precast, 0, true);
+      // Tall cream-white colonnade piers standing proud from below grade up to Floor 2 slab
+      for (let k = 0; k <= nSegs; k++) {
+        const sc = sStart + span * (k / nSegs);
+        b.edgeBox(e, sc - 0.38, sc + 0.38, Y(Y_FOOT_W), Y(Y_FL2_BOT), -0.04, colonnadeDepth, C.precast, 0, true);
       }
-    } else {
-      // Red-brown brick 2-story base with slim vertical white precast piers & ground lobby windows (Photo 10!)
-      const nCols = Math.max(2, Math.round(span / 4.8));
-      for (let k = 0; k <= nCols; k++) {
-        const sc = sStart + span * (k / nCols);
-        b.edgeBox(e, sc - 0.24, sc + 0.24, Y_FOOT, yPodium2, -0.04, 0.16, C.precast, 0, true);
-      }
-      b.wallQuad(e, sStart + 0.5, sEnd - 0.5, 0.40, 3.5, 0.05, C.lobbyGlass, 0.62);
+      // Cream Floor 2 colonnade lintel beam
+      b.edgeBox(e, sStart - 0.38, sEnd + 0.38, Y(Y_FL2_BOT - 0.48), Y(Y_FL2_BOT + 0.18), -0.04, colonnadeDepth, C.precast);
     }
 
-    // West facade upper slate-grey zone (Floors 7..10, Photo 10!)
-    if (isWestLong) {
-      const ySlateBot = yPodium2 + floorH * 4.0;
-      b.wallQuad(e, 0.04, e.len - 0.04, ySlateBot, H - 0.25, 0.032, C.slateUpper);
+    // B. Floor 2: cool medium-grey precast band between cream piers (OCMI photos!)
+    b.wallQuad(e, sStart - 0.20, sEnd + 0.20, Y(Y_FL2_BOT + 0.18), Y(Y_FL2_TOP - 0.16), 0.032, C.podiumGrey);
+    // Crisp horizontal cream floor-tier ribbons at Floors 2/3, 5/6, and 8/9
+    for (const yBelt of [Y_FL2_TOP, Y_FL2_TOP + 3 * FLOOR_H, Y_FL2_TOP + 6 * FLOOR_H]) {
+      b.edgeBox(e, sStart - 0.25, sEnd + 0.25, Y(yBelt - 0.18), Y(yBelt + 0.18), 0.0, 0.11, C.precast);
     }
 
-    // Crisp vertical columns of narrow modern rectangular windows (Photos 3, 5, 10!)
-    const nBays = Math.max(2, Math.floor(span / 2.75));
+    // C. Vertical window bays: narrow windows on Floor 2 + 3-3-2 vertical recessed grey-panel window strips on Floors 3–10
+    const bays = nBays || Math.max(2, Math.round(span / 3.05));
+    const bayW = span / bays;
+    for (let bi = 0; bi < bays; bi++) {
+      const mid = sStart + (bi + 0.5) * bayW;
+      const winW = Math.min(1.06, bayW * 0.38);
+      const stripW = Math.min(1.48, bayW * 0.52);
+      const ws0 = mid - winW * 0.5, ws1 = mid + winW * 0.5;
+      const ss0 = mid - stripW * 0.5, ss1 = mid + stripW * 0.5;
+
+      // Floor 2 narrow window set inside the grey podium panel
+      const g2 = roomHash(seed + e.ei * 11, 1, bi) > 0.55 ? 0.44 : 0.0;
+      b.wallQuad(e, ws0, ws1, Y(Y_FL2_BOT + 0.72), Y(Y_FL2_TOP - 0.52), 0.062, C.resGlass, g2);
+
+      // Floors 3–10: vertical recessed grey-panel strip grouped into 3-story, 3-story, and 2-story tiers (OCMI photos!)
+      const tiers = [
+        [0, 3], // Floors 3, 4, 5
+        [3, 6], // Floors 6, 7, 8
+        [6, 8], // Floors 9, 10
+      ];
+      for (const [f0, f1] of tiers) {
+        const ty0 = Y_FL2_TOP + f0 * FLOOR_H + 0.18;
+        const ty1 = Y_FL2_TOP + f1 * FLOOR_H - 0.18;
+        // Alternating vertical grey precast channel strip (matches OCMI gallery & CV2 overhead!)
+        if ((bi + f0) % 2 === 0 || bays <= 3) {
+          b.wallQuad(e, ss0, ss1, Y(ty0), Y(ty1), 0.036, C.bayGrey);
+        }
+        for (let fl = f0; fl < f1; fl++) {
+          const fy0 = Y_FL2_TOP + fl * FLOOR_H;
+          const wy0 = fy0 + FLOOR_H * 0.24;
+          const wy1 = fy0 + FLOOR_H * 0.84;
+          const hv = roomHash(seed + e.ei * 17, fl + 2, bi);
+          const glow = hv > 0.66 ? 0.50 : hv > 0.40 ? 0.30 : 0.0;
+          b.wallQuad(e, ws0, ws1, Y(wy0), Y(wy1), 0.068, C.resGlass, glow);
+        }
+      }
+    }
+  }
+
+  // Helper: draw the solid terracotta-rust NW wing facade (OCMI hero/gallery + CV2 overhead)
+  function decorateTerracottaEdge(e, nBays, hasGroundSign = false, seed = 260) {
+    const mStart = e.startConvex ? 0.75 : 1.05;
+    const mEnd = e.endConvex ? 0.75 : 1.05;
+    const span = e.len - mStart - mEnd;
+    if (span < 1.8) return;
     const bayW = span / nBays;
 
-    for (let fl = 0; fl < upperFloors; fl++) {
-      const fy0 = yPodium2 + fl * floorH;
-      const wy0 = fy0 + floorH * 0.24;
-      const wy1 = fy0 + floorH * 0.80;
+    // Subtle ground plinth & dark base reveal sunk cleanly below grade
+    const gMid = groundAt(e, e.len * 0.5);
+    b.wallQuad(e, 0.02, e.len - 0.02, Y(Y_FOOT_W), Y(Math.max(gMid + 0.45, yBase - 0.2)), 0.025, C.terraShade);
 
-      // Subtle precast horizontal panel seam
-      b.wallQuad(e, sStart, sEnd, fy0, fy0 + 0.10, 0.038, C.precastShade);
-
+    if (hasGroundSign) {
+      // Subtle crisp off-white "Campus Village 2" signage bar near lower south corner of e#16 (OCMI hero photo)
+      b.wallQuad(e, 0.75, 2.35, Y(gMid + 2.45), Y(gMid + 2.72), 0.05, C.precast);
+    } else {
+      // Ground-floor recessed dark windows on inner courtyard terracotta walls (e#14, e#15)
       for (let bi = 0; bi < nBays; bi++) {
-        const mid = sStart + (bi + 0.5) * bayW;
-        const winW = Math.min(1.12, bayW * 0.44);
-        const ws0 = mid - winW * 0.5, ws1 = mid + winW * 0.5;
-        const hv = roomHash(202 + ei * 13, fl, bi);
-        const glow = hv > 0.64 ? 0.54 : hv > 0.38 ? 0.36 : 0.0;
+        const mid = mStart + (bi + 0.5) * bayW;
+        const winW = Math.min(1.10, bayW * 0.44);
+        b.wallQuad(e, mid - winW * 0.5, mid + winW * 0.5, Y(gMid + 1.15), Y(Y_FL2_BOT - 0.90), 0.062, C.lobbyGlass, 0.46);
+      }
+    }
 
-        // West facade floors 3..6 cool blue-grey recessed spandrel strips between white vertical piers (Photo 10)
-        if (isWestLong && fl < 4) {
-          b.wallQuad(e, ws0 - 0.10, ws1 + 0.10, fy0 + 0.10, fy0 + floorH, 0.045, '#b8c3ca');
-        }
-        b.wallQuad(e, ws0, ws1, wy0, wy1, 0.068, C.resGlass, glow);
+    // Floors 2..10 crisp rectangular windows in terracotta-rust walls (9 rows, matching OCMI hero!)
+    for (let bi = 0; bi < nBays; bi++) {
+      const mid = mStart + (bi + 0.5) * bayW;
+      const winW = Math.min(1.06, bayW * 0.42);
+      const ws0 = mid - winW * 0.5, ws1 = mid + winW * 0.5;
+      // Floor 2 window
+      const g2 = roomHash(seed + e.ei * 13, 1, bi) > 0.55 ? 0.42 : 0.0;
+      b.wallQuad(e, ws0, ws1, Y(Y_FL2_BOT + 0.75), Y(Y_FL2_TOP - 0.55), 0.062, C.resGlass, g2);
+      // Floors 3..10 windows
+      for (let fl = 0; fl < UPPER_FLOORS; fl++) {
+        const fy0 = Y_FL2_TOP + fl * FLOOR_H;
+        const hv = roomHash(seed + e.ei * 19, fl + 2, bi);
+        const glow = hv > 0.65 ? 0.48 : hv > 0.38 ? 0.28 : 0.0;
+        b.wallQuad(e, ws0, ws1, Y(fy0 + FLOOR_H * 0.25), Y(fy0 + FLOOR_H * 0.80), 0.062, C.resGlass, glow);
       }
     }
   }
 
-  // 4. Rooftop terracotta-rust NW mechanical penthouse screen + white HVAC enclosures (Photos 9, 10, 12!)
-  b.penthouseUV(-11.8, 3.8, yRoof, H + 3.2, -35.2, -25.2, C.terraRoof, C.precast, C.mullionDark, C.roofWhite);
-  b.penthouseUV(-8.5, 8.5, yRoof, H + 2.4, -6.5, 4.5, C.precast, C.precastShade, C.mullionDark, C.roofWhite);
-  b.uvBox(-6.0, 5.0, yRoof, H + 1.5, 25.5, 32.0, C.hvac, 0, true);
+  // 7. Apply real per-orientation facade decoration across all 28 footprint edges
+  for (const e of wEdges) {
+    if (e.len < 4.5) continue;
+
+    // A. Solid terracotta-rust NW wing (e#14 west court east wall, e#15 west court south wall, e#16 narrow west end)
+    if (e.isTerraNW) {
+      if (e.len > 15.0) {
+        decorateTerracottaEdge(e, 6, false, 261);       // e#15: 6 columns (CV2 overhead)
+      } else if (e.len > 10.0) {
+        decorateTerracottaEdge(e, 4, false, 262);       // e#14: 4 columns (CV2 overhead)
+      } else {
+        decorateTerracottaEdge(e, 2, true, 263);        // e#16: 2 columns + lower sign bar (OCMI hero)
+      }
+      continue;
+    }
+
+    // B. NW bevel light-grey stair corner (e#20) — plain smooth stair shaft, no fake windows
+    if (e.isNWBevel) continue;
+
+    // C. South Main Facade (e#7: U=200.0 -> 170.1, len 29.86 m)
+    if (e.nV > 0.7 && e.mV > 170) {
+      // s = 0..18.2 is the colonnade & 6 upper bays; s = 18.2..20.6 is the smooth pier beside the SW glass tower;
+      // s = 20.6..29.86 is the SW glass corner tower itself.
+      decoratePrecastEdge(e, 0.75, 18.2, {
+        nBays: 6, colonnadeDepth: 0.62, colonnadeCols: 4, brickHeight: 0.85, seed: 211,
+      });
+      // Smooth corner pier between colonnade and SW glass tower (OCMI thumb right edge!)
+      b.wallQuad(e, 18.2, 20.6, Y(Y_FL2_BOT + 0.18), Y(Y_FL2_TOP - 0.16), 0.032, C.podiumGrey);
+      continue;
+    }
+
+    // D. SW glass tower west edge (e#8) — already modeled by the SW glass tower block
+    if (e.nU < -0.7 && e.mV > 165) continue;
+
+    // E. West Long Facade facing SRAC pool & lawn (e#10: len 39.15 m — OCMI hero & gallery!)
+    if (e.nU < -0.7 && e.mV > 125 && e.mV < 166) {
+      decoratePrecastEdge(e, 0.85, e.len - 0.85, {
+        nBays: 12, colonnadeDepth: 0.56, colonnadeCols: 8, brickHeight: 1.05, seed: 212,
+      });
+      continue;
+    }
+
+    // F. East North-Wing Main Facade facing sloping road & CVC (e#26: len 39.05 m)
+    if (e.nU > 0.7 && e.mV < 147 && e.len > 20) {
+      // Leave smooth light-grey precast end panel at the south 3.4 m adjacent to the east court glass shaft
+      decoratePrecastEdge(e, 0.85, e.len - 3.6, {
+        nBays: 11, colonnadeDepth: 0.44, colonnadeCols: 7, brickHeight: 1.00, seed: 213,
+      });
+      b.wallQuad(e, e.len - 3.6, e.len, Y(Y_FL2_BOT), Y(Y_PARAPET), 0.03, C.stairGrey);
+      continue;
+    }
+
+    // G. East Inner Court North Wall (e#27: len 11.3 m — light grey end panel east of the glass shaft)
+    if (e.nV > 0.7 && e.mV > 144 && e.mV < 149) {
+      b.wallQuad(e, 0.0, e.len - 2.6, Y(Y_FL2_BOT), Y(Y_PARAPET), 0.03, C.stairGrey);
+      // Recessed lobby glass at ground level under the smooth panel
+      const gMid = groundAt(e, e.len * 0.4);
+      b.wallQuad(e, 0.5, e.len - 2.8, Y(gMid + 0.9), Y(Y_FL2_BOT - 0.45), 0.05, C.lobbyGlass, 0.52);
+      continue;
+    }
+
+    // H. East Inner Court West Wall (e#2: len 13.6 m — north 3.2 m terracotta return beside glass shaft + 3 bays)
+    if (e.nU > 0.7 && e.mV > 145 && e.mV < 160 && e.mU < 188) {
+      b.wallQuad(e, 0.0, 3.2, Y(Y_FOOT_W), Y(Y_PARAPET), 0.04, C.terra);
+      decoratePrecastEdge(e, 3.4, e.len - 0.8, {
+        nBays: 3, colonnadeDepth: 0.36, colonnadeCols: 2, brickHeight: 0.95, seed: 214,
+      });
+      continue;
+    }
+
+    // I. East Inner Court South Wall (e#3: len 16.6 m)
+    if (e.nV < -0.7 && e.mV > 157 && e.mV < 161) {
+      decoratePrecastEdge(e, 0.95, e.len - 0.85, {
+        nBays: 5, colonnadeDepth: 0.40, colonnadeCols: 3, brickHeight: 0.95, seed: 215,
+      });
+      continue;
+    }
+
+    // J. SE East Face (e#4: len 9.0 m) & SE Corner Step (e#6: len 6.05 m)
+    if (e.nU > 0.7 && e.mV > 158 && e.mV < 168.5) {
+      decoratePrecastEdge(e, 0.75, e.len - 0.75, {
+        nBays: 3, colonnadeDepth: 0.42, colonnadeCols: 2, brickHeight: 0.90, seed: 216,
+      });
+      continue;
+    }
+    if (e.nU > 0.7 && e.mV >= 168.5) {
+      // SE corner open colonnade pier + recessed lobby glass + Floor 2 grey panel + clean precast upper wall
+      const gMid = groundAt(e, e.len * 0.5);
+      b.edgeBox(e, e.len - 0.95, e.len + 0.10, Y(Y_FOOT_W), Y(Y_FL2_BOT), -0.04, 0.48, C.precast, 0, true);
+      b.edgeBox(e, 0.0, e.len + 0.10, Y(Y_FL2_BOT - 0.48), Y(Y_FL2_BOT + 0.18), -0.04, 0.48, C.precast);
+      b.edgeBox(e, 0.2, e.len - 1.0, Y(Y_FOOT_W), Y(gMid + 0.85), -0.02, 0.20, C.brick, 0, true);
+      b.wallQuad(e, 0.35, e.len - 1.10, Y(gMid + 0.92), Y(Y_FL2_BOT - 0.48), 0.05, C.lobbyGlass, 0.55);
+      b.wallQuad(e, 0.05, e.len - 0.05, Y(Y_FL2_BOT + 0.18), Y(Y_FL2_TOP - 0.16), 0.032, C.podiumGrey);
+      for (const yBelt of [Y_FL2_TOP, Y_FL2_TOP + 3 * FLOOR_H, Y_FL2_TOP + 6 * FLOOR_H]) {
+        b.edgeBox(e, 0.0, e.len, Y(yBelt - 0.18), Y(yBelt + 0.18), 0.0, 0.10, C.precast);
+      }
+      continue;
+    }
+
+    // K. North Main Wall (e#23: len 26.8 m), NE step (e#24: len 8.1 m), and West Court South Return (e#11, e#13)
+    const bays = Math.max(2, Math.round((e.len - 1.5) / 3.1));
+    decoratePrecastEdge(e, 0.80, e.len - 0.80, {
+      nBays: bays,
+      colonnadeDepth: 0.40,
+      colonnadeCols: Math.max(2, Math.round(e.len / 5.2)),
+      brickHeight: 1.00,
+      seed: 217 + e.ei,
+    });
+  }
 
   return b.finish(cx, yBase, cz);
 }
