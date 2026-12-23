@@ -42,6 +42,7 @@ import scienceBuilding from './science_building.js';
 import smithCarlosStatue from './smith_carlos_statue.js';
 import uchidaHall from './uchida_hall.js';
 import boccardoGate from './boccardo_gate.js';
+import { lucasGate, bankGate, swensonGate } from './campus_gates.js';
 import paseoFountain from './paseo_fountain.js';
 import studentWellness from './student_wellness.js';
 import northParkingGarage from './north_parking_garage.js';
@@ -97,7 +98,7 @@ export const LANDMARKS = {
   w25774784: hughGillisHall, // Hugh Gillis Hall (HGH)
   w25774763: duncanHall,     // Duncan Hall (DH)
   w25774762: southParkingGarage, // South Parking Garage (SPG)
-  w649334874: uchidaHall,     // Yoshihiro Uchida Hall (YUH) + Swenson Gate pylons
+  w649334874: uchidaHall,     // Yoshihiro Uchida Hall (YUH)
   w25774833: businessTower,  // Business Tower (BT)
   w25774691: boccardoBusinessCenter, // Boccardo Business Center (BBC)
   w467837309: scienceBuilding, // Science Building (SCI)
@@ -153,6 +154,9 @@ export function buildLandmarks(records, heightAt, grid) {
     const extras = [
       ['smith-carlos-statue', smithCarlosStatue],
       ['boccardo-gate', boccardoGate],
+      ['lucas-gate', lucasGate],
+      ['bank-gate', bankGate],
+      ['swenson-gate', swensonGate],
       ['paseo-fountain', paseoFountain],
       ['tower-lawn-fountain', towerLawnFountain],
       ['uchida-bike-cage', uchidaBikeCage],
