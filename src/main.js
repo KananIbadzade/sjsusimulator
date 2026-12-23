@@ -20,6 +20,7 @@ import { buildCampusDocks } from './vehicles.js';
 import { createPetitioners, createSquirrels } from './campus_life.js';
 import { buildStreetProps } from './street_props.js';
 import { createMinimap } from './minimap.js';
+import { createLanding } from './landing.js';
 import { installDebug } from './debug.js';
 import { LANDMARKS, buildLandmarks } from './landmarks/index.js';
 import { U, solidMaterial } from './look.js';
@@ -86,6 +87,7 @@ export async function main() {
     lost = true;
     renderer?.setAnimationLoop(null);
     $('settings').close();
+    $('map-modal').close();
     document.exitPointerLock?.();
     try { sessionStorage.setItem('sjsu.lowMemory', '1'); } catch { /* Reload still works. */ }
     $('loading').className = 'error';
@@ -149,8 +151,9 @@ export async function main() {
     $('switch-ride').textContent = mode === 'bike' ? 'Scooter' : 'Bike';
   };
   const floorAt = streets ? (x, z, y) => Math.max(landmarks.floorAt(x, z, y), heightAt(x, z) + streets.lift(x, z)) : landmarks.floorAt;
+  const resolveCollision = (pos, r) => { landmarks.resolveCollision?.(pos, r); signs?.resolveCollision(pos, r); };
   const player = createPlayer({ camera, dom: canvas, heightAt, buildings, docks, onMode: syncModeUI, playing,
-    floorAt, ceilAt: landmarks.ceilAt, roofed: landmarks.roofed, resolveCollision: (pos, r) => { landmarks.resolveCollision?.(pos, r); signs?.resolveCollision(pos, r); } });
+    floorAt, ceilAt: landmarks.ceilAt, roofed: landmarks.roofed, resolveCollision });
   scene.add(player.rig);
   modeBtns.forEach(b => b.addEventListener('click', () => player.setMode(b.dataset.mode)));
   syncModeUI('foot');
@@ -166,12 +169,13 @@ export async function main() {
   const quality = createQuality({ renderer, camera, trees, touch, recovering });
   const ui = createUI(camera, player, name === 'sjsu', quality, ambience);
 
-  // pre-painted minimap + full map overlay (M) with South Campus Shuttle fast-travel
+  // pre-painted minimap + the big map (M): search and click to travel
+  const landing = createLanding({ data, field, buildings, floorAt, ceilAt: landmarks.ceilAt, roofed: landmarks.roofed, resolveCollision, trees, streets });
   const minimap = createMinimap({
-    data, streets, field, playing, miniCanvas: $('minimap'), fullCanvas: $('fullmap'),
+    data, streets, field, buildings, landing, playing, miniCanvas: $('minimap'), fullCanvas: $('fullmap'),
     modalEl: $('map-modal'), stopsEl: $('shuttle-stops'),
     onOpen: () => { resetTouch?.(); player.clearInput(); },
-    onTravel: (x, z) => { player.go(x, z); banner.update(player.pos, performance.now(), true); },
+    onTravel: ({ x, y, z, yaw }) => { player.go(x, z, y); player.look(yaw, -0.18); player.state.yaw = yaw; banner.update(player.pos, performance.now(), true); },
   });
   const resetTouch = touch ? installTouch(canvas, player, minimap, playing) : null;
   $('map-btn').addEventListener('click', () => minimap.setOpen(!minimap.isOpen()));
