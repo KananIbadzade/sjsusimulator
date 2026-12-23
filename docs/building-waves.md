@@ -8,7 +8,9 @@ Each wave goes through the same steps: build, review the five together, then one
 (#84 to #88). Ground 2 is merged (#90). Wave 4 is merged, one pull request per building (#92 to #96). Ground 3 is merged
 (#97 to #99). Wave 5 is merged, one pull request per building (#100 to #104). Ground 4 is merged (#106). Wave 6 is
 merged, one pull request per building (#107 to #111). Ground 5 is merged (#113). Wave 7 is merged, one pull request per
-building (#115 to #119). Wave 8 has not started.
+building (#115 to #119). Wave 8 is merged (#140 to #144). From Wave 9 on, pull requests go into `main`: Wave 9 is merged
+(#149 to #151, #157, #158), and so are Wave 10 (#174 to #178) and Wave 11 (#179 to #183). All 55 planned buildings are built.
+Six are on hold.
 
 ## Order of work
 
@@ -132,7 +134,7 @@ Do not wait only on the local photos. When a wall, roof, stair, or street detail
 | IT — Information Technology | O + G | Yes · `w25775903` | Use the blue-awning entrance to check the low building labeled **CC** on the 3D map. |
 | SPM — Spartan Memorial | O + identity notes | Yes · `w25780815` | Check the former chapel’s roof and footprint under its historical name on the shared NAISSC model. |
 
-## Wave 8
+## Wave 8 (merged)
 
 | Building | Evidence | Model before the wave / OSM id | Work |
 |---|---|---|---|
@@ -142,7 +144,7 @@ Do not wait only on the local photos. When a wall, roof, stair, or street detail
 | ISB — Interdisciplinary Sciences Building | O + tunnel-exit notes | Yes · `w1078071070` | Check the tower and low wing from the lawn while preserving the post-2020 building height. |
 | YUH — Yoshihiro Uchida Hall | O + five G | Yes · `w649334874` | Check the barrel roof, recessed entrance, and west terrace against the Uchida views. |
 
-## Wave 9
+## Wave 9 (merged)
 
 | Building | Evidence | Model before the wave / OSM id | Work |
 |---|---|---|---|
@@ -152,7 +154,7 @@ Do not wait only on the local photos. When a wall, roof, stair, or street detail
 | SPXC — Spartan Complex Center | O + G of porch only | Yes · `r7974256` | Verify the signed twin-arch porch and the center-section passage on the shared complex. |
 | CVC — Campus Village C | O + grade notes | Yes · `w25774740` | Check the roof around the court and the entry beside the road that descends north toward CV2. |
 
-## Wave 10
+## Wave 10 (merged)
 
 | Building | Evidence | Model before the wave / OSM id | Work |
 |---|---|---|---|
@@ -162,7 +164,7 @@ Do not wait only on the local photos. When a wall, roof, stair, or street detail
 | NAISSC — Native American Indigenous Student Success Center | O + identity notes | Yes · `w25780815` | Verify the present-day entrance and identity on the building also listed as SPM. |
 | CV2 — Campus Village 2 | O + grade notes | Yes · `w594034896` | Check the stepped roof and entry levels from the labeled CV2 view and measured grade. |
 
-## Wave 11
+## Wave 11 (merged)
 
 | Building | Evidence | Model before the wave / OSM id | Work |
 |---|---|---|---|
@@ -201,4 +203,4 @@ Known differences, left on purpose until the building waves are done:
 - **CP:** the north wall was not seen. LiDAR shows roof stacks that no view confirms; they are not modeled.
 - **CVB:** the north faces were not seen. The real ramp court on S 10th Street has a raised walkway to the portico door.
   Without it, that door stands about 3.5 m above the ground.
-- **All Wave 1 steps and ramps outside a footprint** are visual only; the player walks through them.
+- **Student Union:** the outside stair hangs about 4 m above the court and cannot be climbed yet. All other outdoor stairs can (#155, #156).
