@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { palette } from './look.js';
 import { toPts, rng } from './geom.js';
+import { PAVING } from './places.js';
 
 const NO_TREES = new Set(['pitch', 'paving', 'water']);
 const PATH_MIN = 3.2; // metres. Most OSM foot ways have no width and arrive as 2.4, which vanishes at this map scale.
@@ -382,6 +383,8 @@ function paintSjsuPlazas(ctx, field, s, inlays) {
   pad(286, 311, 170.8, 197);
   ctx.fillStyle = palette.path;
   inset(rect(0, 0, ux, uz, vx, vz, 289.9, 311, 181.5, 185));
+
+  for (const { ring, color } of PAVING) { ctx.fillStyle = color; poly(ring); ctx.fill(); }
 }
 
 // A 2D context stand-in for the tree mask: paintSjsuPlazas draws through it at 1 px per metre. Hard paving and solid

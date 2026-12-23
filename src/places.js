@@ -1,0 +1,25 @@
+// places.js: outdoor places rebuilt from photos, where the map knows only lawn and walks.
+//
+// Each place is one file in landmarks/ with the model as its default export and a `place` beside it, which says what the
+// rest of the world does there:
+//   name    for the seats table
+//   paving  [{ ring, color }]  painted over the ground in this order; walks end at its edge; palette.grass opens a lawn again
+//   clear   [ring]             no tree of the LiDAR bake, no bench and no lamp of street_props.js inside
+//   trees   [[x, z, kind, height, crown radius, color]]  planted by hand, also inside `clear`; kind 0 round, 1 conifer,
+//                              2 fan palm, 3 date palm; the color of the crown may be left out
+//   pits    [{ ring, y }]      the ground inside lies at y and is not drawn: the model draws floor and walls. The hole in the
+//                              terrain reaches up to 4.5 m past the ring, so the model covers that rim too
+//   seats   the lines of the table in seats.js
+// Rings are [[x, z], ...] in world metres.
+import { inside } from './geom.js';
+import { place as chavezPlaza } from './landmarks/chavez_plaza.js';
+import { place as artCourtyard } from './landmarks/art_courtyard.js';
+import { place as theaterCourtyard } from './landmarks/theater_courtyard.js';
+import { place as northWalk } from './landmarks/north_walk.js';
+
+export const PLACES = [chavezPlaza, artCourtyard, theaterCourtyard, northWalk];
+const all = key => PLACES.flatMap(p => p[key] || []);
+export const PAVING = all('paving'), PLANTED = all('trees'), PITS = all('pits');
+export const PLACE_SEATS = Object.fromEntries(PLACES.filter(p => p.seats).map(p => [p.name, p.seats]));
+const rings = all('clear');
+export const keptClear = (x, z) => rings.some(r => inside([r], x, z));

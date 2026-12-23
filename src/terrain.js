@@ -14,11 +14,12 @@
 import * as THREE from 'three';
 import { U, LIGHT, FOG, palette } from './look.js';
 import { inside } from './geom.js';
+import { PITS } from './places.js';
 
 // Height in a cell with corners a b / c d, split into two triangles along b-c.
 const split = (a, b, c, d, u, v) => (u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v));
 
-export function makeHeightField(t) {
+export function makeHeightField(t, pits = t.core ? PITS : []) { // pits: places.js, for the campus bake
   const { x0, z0, dx, dz, nx, nz, h } = t;
   const grid = (x, z) => { // bilinear on the data grid, clamped at the edges
     const fx = Math.min(Math.max((x - x0) / dx, 0), nx - 1.0001), fz = Math.min(Math.max((z - z0) / dz, 0), nz - 1.0001);
@@ -51,7 +52,9 @@ export function makeHeightField(t) {
     }
     core = { i0, j0, nx: cnx, nz: cnz, n, row, h: H, fine };
   }
-  return { heightAt, grid, x0, z0, W, D, sx, sz, cx, cz, core };
+  const low = pits.map(({ ring, y }) => ({ ring, y, x: Math.min(...ring.map(p => p[0])), X: Math.max(...ring.map(p => p[0])), z: Math.min(...ring.map(p => p[1])), Z: Math.max(...ring.map(p => p[1])) }));
+  const withPits = (x, z) => low.find(p => x > p.x && x < p.X && z > p.z && z < p.Z && inside([p.ring], x, z))?.y ?? heightAt(x, z);
+  return { heightAt: low.length ? withPits : heightAt, grid, x0, z0, W, D, sx, sz, cx, cz, core, pits };
 }
 
 // 64 x 64 random bytes, read with texelFetch and interpolated in the shader (value noise). Made once and shared by every
@@ -69,9 +72,11 @@ function grainTexture() {
 
 // The terrain mesh, textured with the painted ground canvas (ground.js) in world space, plus an apron out to the
 // horizon so the edge of the data never shows as a cliff against the sky. A swimming pool lies lower than the ground, so
-// triangles that touch one of the `pools` outlines are left out; the deck around the pool covers the gap.
+// triangles that touch one of the `pools` outlines are left out; the deck around the pool covers the gap. The same goes
+// for the pits of places.js.
 export function buildTerrain(field, groundTex, pools = []) {
   const { grid, x0, z0, W, D, sx, sz, cx, cz, core } = field;
+  pools = [...pools, ...field.pits.map(p => p.ring)];
   const pos = [], idx = [];
   for (let j = 0; j <= sz; j++) for (let i = 0; i <= sx; i++) {
     const x = x0 + i * cx, z = z0 + j * cz;

@@ -69,6 +69,10 @@ import campusVillagePlaza from './dorm_plaza.js';
 import { towerLawnFountain, uchidaBikeCage, towerAxisPlaza } from './tower_lawn_details.js';
 import westGarage from './west_garage.js';
 import southCampusGarage from './south_campus_garage.js';
+import chavezPlaza from './chavez_plaza.js';
+import artCourtyard from './art_courtyard.js';
+import theaterCourtyard from './theater_courtyard.js';
+import northWalk from './north_walk.js';
 
 export const LANDMARKS = {
   s4: exampleTower,          // "Tower" in data/sample.json
@@ -168,6 +172,10 @@ export function buildLandmarks(records, heightAt, grid) {
       ['spartan-rose-garden', spartanRoseGarden],
       ['paseo-san-antonio-plaza', paseoSanAntonioPlaza],
       ['campus-village-plaza', campusVillagePlaza],
+      ['chavez-plaza', chavezPlaza],
+      ['art-courtyard', artCourtyard],
+      ['theater-courtyard', theaterCourtyard],
+      ['north-walk', northWalk],
     ];
     for (const [id, build] of extras) {
       try {

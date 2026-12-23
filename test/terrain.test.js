@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { makeHeightField, buildTerrain } from '../src/terrain.js';
 
 const { terrain } = JSON.parse(readFileSync(new URL('../data/sjsu.json', import.meta.url)));
-const field = makeHeightField(terrain), { heightAt, core, x0, z0, cx, cz } = field;
+const field = makeHeightField(terrain, []), { heightAt, core, x0, z0, cx, cz } = field;
 const { core: _, ...coarse } = terrain;
 const old = makeHeightField(coarse);
 const geo = buildTerrain(field, null).children[0].geometry;
