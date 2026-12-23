@@ -10,9 +10,9 @@
 //   crowd.update(dt, camera.position);       // once per frame
 //
 // person: { x, y, z, yaw, mode, speed, boost, ground, vFwd, vRight, outfit, seat, talk }
-//   y       the ground under the feet, also while sitting
+//   y       the ground under the feet, also while sitting; the water surface for 'swim'
 //   yaw     0 looks north, like player.state.yaw
-//   mode    'foot', 'bike', 'scooter', 'fly' or 'sit'
+//   mode    'foot', 'bike', 'scooter', 'fly', 'sit' or 'swim'
 //   speed   metres per second; steps, pedals and wheels follow the real way between two updates
 //   vFwd, vRight  speed along and across the view, for 'fly'
 //   outfit  { body, hairStyle, skin, hair, top, pants, backpack } as in the character editor; to change it, pass a new object
@@ -90,7 +90,7 @@ export function createCrowd({ max = 60 } = {}) {
 
   const people = Array.from({ length: max }, (_, i) => ({
     shown: false, fresh: true, outfit: null, colors: new Float32Array(6), build: 'male', hair: 'short',
-    blend: { flyFwd: 0, flyRight: 0, run: 0 }, phase: 0, roll: 0, lean: 0, time: i * 7.3,
+    blend: { flyFwd: 0, flyRight: 0, run: 0, swim: 0 }, phase: 0, roll: 0, lean: 0, time: i * 7.3,
     x: 0, y: 0, z: 0, yaw: 0, px: 0, pz: 0, pyaw: 0, mode: 'foot', speed: 0, boost: false, ground: true, vFwd: 0, vRight: 0, seat: 0.46, talk: 0,
   }));
 
@@ -121,7 +121,7 @@ export function createCrowd({ max = 60 } = {}) {
     p.time += dt;
     // Below the player's usual 4.6 m/s, steps get shorter instead of slower, so a stroll does not slide.
     const stride = p.mode === 'bike' ? PEDAL : p.mode !== 'foot' || p.speed > 4.6 ? STRIDE : 0.25 + p.speed * 0.283;
-    p.phase = (p.phase + moved / (stride * (p.boost ? 1.5 : 1) * 2)) % 1;
+    p.phase = (p.phase + moved / (stride * (p.boost && p.mode !== 'swim' ? 1.5 : 1) * 2)) % 1;
     p.roll = (p.roll + moved) % 1000;
     const cfg = MODES[p.mode], rate = dt > 0 ? Math.atan2(Math.sin(turn), Math.cos(turn)) / dt : 0;
     const lean = cfg.lean ? THREE.MathUtils.clamp(-rate / cfg.turn * 1.4, -cfg.lean, cfg.lean) * Math.min(1, p.speed / 6) : 0;

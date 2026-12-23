@@ -150,8 +150,9 @@ export async function main() {
 
   const modeBtns = [...document.querySelectorAll('#mode-bar button[data-mode]')];
   const syncModeUI = mode => {
-    modeBtns.forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
-    const riding = mode !== 'foot' && mode !== 'sit';
+    modeBtns.forEach(b => b.classList.toggle('active', b.dataset.mode === (mode === 'swim' ? 'foot' : mode)));
+    const riding = mode !== 'foot' && mode !== 'sit' && mode !== 'swim';
+    $('ride').hidden = mode === 'swim';
     $('ride').textContent = riding ? 'Walk' : 'Ride';
     $('switch-ride').hidden = !riding;
     $('switch-ride').textContent = mode === 'bike' ? 'Scooter' : 'Bike';
@@ -167,7 +168,7 @@ export async function main() {
     $('sit').textContent = text.split(' ')[0];
     $('seat-hint').textContent = `C  ${text}`;
   };
-  const player = createPlayer({ camera, dom: canvas, heightAt, buildings, docks, seats, onMode: syncModeUI, onSeat: showSeat, playing,
+  const player = createPlayer({ camera, dom: canvas, heightAt, buildings, docks, seats, pools, onMode: syncModeUI, onSeat: showSeat, playing,
     floorAt, ceilAt: landmarks.ceilAt, roofed: landmarks.roofed, resolveCollision: (pos, r) => { resolveCollision(pos, r); students?.resolveCollision(pos, r); } });
   scene.add(player.rig);
   modeBtns.forEach(b => b.addEventListener('click', () => player.setMode(b.dataset.mode)));
@@ -185,7 +186,7 @@ export async function main() {
   const ui = createUI(camera, player, name === 'sjsu', quality, ambience);
 
   // pre-painted minimap + the big map (M): search and click to travel
-  const landing = createLanding({ data, field, buildings, floorAt, ceilAt: landmarks.ceilAt, roofed: landmarks.roofed, resolveCollision, trees, streets });
+  const landing = createLanding({ data, field, buildings, floorAt, ceilAt: landmarks.ceilAt, roofed: landmarks.roofed, resolveCollision, trees, streets, pools });
   const minimap = createMinimap({
     data, streets, field, buildings, landing, playing, miniCanvas: $('minimap'), fullCanvas: $('fullmap'),
     modalEl: $('map-modal'), stopsEl: $('shuttle-stops'),
