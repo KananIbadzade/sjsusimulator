@@ -63,6 +63,7 @@ function walk(points, y, speed = 4.6, dt = 1 / 30) {
 const meshOf = id => landmarks.group.children.find(o => o.name === `landmark:${id}`);
 const at = (id, pts) => pts.map(([u, v]) => { const p = meshOf(id).localToWorld(new THREE.Vector3(u, 0, v)); return [p.x, p.z]; });
 const EC = 'w25774723', KING = 'w25774796', SU = 'w25774831', COURT = 'theater-courtyard', SB = 'w411543435', ATM = 'w411542756';
+const CARLOS = 'san-carlos-walk', onGround = (u, v) => heightAt(...at(CARLOS, [[u, v]])[0]) - meshOf(CARLOS).position.y;
 const world = (id, y) => y - meshOf(id).position.y; // the Student Union and its courtyard share a frame; their heights are world heights
 const scale = (id, h) => buildings.records.find(r => r.id === id).h / h;
 const portal = (u, v) => [-52.45 + 0.8639 * u + 0.5058 * v, -27.05 - 0.5036 * u + 0.8626 * v]; // King Library, from its corner at 4th Street
@@ -71,6 +72,8 @@ const portal = (u, v) => [-52.45 + 0.8639 * u + 0.5058 * v, -27.05 - 0.5036 * u 
 const STAIRS = [
   ['Event Center, north entrance', EC, [[-78, -12.3], [-73, -12.3], [-62, -12.3], [-59, -20], [-41, -23], [-33, -23], [-30.7, -20]], 6.37],
   ['Event Center, south entrance', EC, [[-78, 21.2], [-73, 21.2], [-59, 21.2], [-50, 21.2], [-40, 23.7], [-30.7, 23.7]], 6.37],
+  ['Event Center, from the Paseo in under the overhang', CARLOS, [[140, 84], [140, 79], [137, 76.6]], onGround(137, 76.6)],
+  ['Paseo de San Carlos, across the planting strip to the south walk', CARLOS, [[40.5, 84], [49, 95.4], [49, 96]], onGround(49, 96)],
   ['Event Center, across the upper deck to the rotunda terrace', EC, [[-78, 21.2], [-59, 21.2], [-40, 23.7], [-30.7, 20], [-30.7, -20], [-33, -23], [-41, -23], [-59, -20], [-58, -14]], 4.25],
   ['Boccardo, west stairs', 'w25774691', [[-50, 6.2], [-40, 6.1], [-36, 6]], 4.88],
   ['Associated Students House, front steps', 'w372288906', [[5.05, 15], [5.05, 10.2]], 1.05 * scale('w372288906', 10.7)],
@@ -151,6 +154,8 @@ const WALLS = [
   ['Event Center, box office from the ground', EC, [-66, 37], [-66, 30], 0],
   ['Event Center, column under the overhang', EC, [44, 28.5], [48, 28.5], 0.2],
   ['Event Center, wall under the overhang', EC, [50, 31], [50, 25], 0.2],
+  ['Paseo de San Carlos, fence of the yard', CARLOS, [118, 84], [118, 80], 0.3],
+  ['Paseo de San Carlos, bike racks', CARLOS, [90, 82], [90, 78.5], 0.3],
   ['Event Center, pylon', EC, [-78, -7.3], [-68, -7.3], 0],
   ['Event Center, closed doors on the upper deck', EC, [-30.7, 0], [-24, 0], 6.7],
   ['Event Center, railing over the Sport Club roof', EC, [-31, 5], [-38, 5], 6.7],

@@ -72,6 +72,7 @@ import southCampusGarage from './south_campus_garage.js';
 import chavezPlaza from './chavez_plaza.js';
 import artCourtyard from './art_courtyard.js';
 import artWalks from './art_walks.js';
+import sanCarlosWalk from './san_carlos_walk.js';
 import theaterCourtyard from './theater_courtyard.js';
 import northWalk from './north_walk.js';
 import boccardoCourt from './boccardo_court.js';
@@ -183,6 +184,7 @@ export function buildLandmarks(records, heightAt, grid) {
       ['chavez-plaza', chavezPlaza],
       ['art-courtyard', artCourtyard],
       ['art-walks', artWalks],
+      ['san-carlos-walk', sanCarlosWalk],
       ['theater-courtyard', theaterCourtyard],
       ['north-walk', northWalk],
       ['boccardo-court', boccardoCourt],
