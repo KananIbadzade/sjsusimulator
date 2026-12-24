@@ -28,7 +28,7 @@ export default function dwightBentelHall({ THREE, building, palette, paint, merg
 
   // Colours: SJSU palette first. The base band, diamonds and arch brick follow ground-02.jpg / ground-arch.jpg.
   const C = {
-    wall: palette.wallHeritage,  // stucco (palette entry tagged for Dwight Bentel)
+    wall: '#cdbda1',             // rough grey-tan stucco (ground-01.jpg, ground-03.jpg)
     tile: palette.roofPitched,   // Spanish tile
     course: '#a04e31',           // shadow line between tile rows (ground-03.jpg)
     cap: '#cf7f5e',              // paler hip and ridge caps (ground-01.jpg, ground-03.jpg)
@@ -43,7 +43,7 @@ export default function dwightBentelHall({ THREE, building, palette, paint, merg
     soffit: '#4e4a40',           // shaded eave soffit and fascia (ground-03.jpg)
     cream: '#e6dcc4',            // diamond fields in the base band (ground-02.jpg)
     olive: '#8f8558',            // centre tiles of the diamonds (ground-02.jpg)
-    panel: '#d9ccb6',            // spandrel panels between the floors (ground-03.jpg)
+    panel: '#c2b397',            // spandrel panels between the floors (ground-03.jpg)
     door: '#3a2c22',             // dark wood doors / vestibule
     well: '#9f9c95',             // sunken light well on the west flat roof (overhead)
   };

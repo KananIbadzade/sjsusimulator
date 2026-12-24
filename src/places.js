@@ -16,8 +16,9 @@ import { place as chavezPlaza } from './landmarks/chavez_plaza.js';
 import { place as artCourtyard } from './landmarks/art_courtyard.js';
 import { place as theaterCourtyard } from './landmarks/theater_courtyard.js';
 import { place as northWalk } from './landmarks/north_walk.js';
+import { place as boccardoCourt } from './landmarks/boccardo_court.js';
 
-export const PLACES = [chavezPlaza, artCourtyard, theaterCourtyard, northWalk];
+export const PLACES = [chavezPlaza, artCourtyard, theaterCourtyard, northWalk, boccardoCourt];
 const all = key => PLACES.flatMap(p => p[key] || []);
 export const PAVING = all('paving'), PLANTED = all('trees'), PITS = all('pits');
 export const PLACE_SEATS = Object.fromEntries(PLACES.filter(p => p.seats).map(p => [p.name, p.seats]));
