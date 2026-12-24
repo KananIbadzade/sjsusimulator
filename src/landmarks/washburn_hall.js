@@ -8,10 +8,11 @@
 // doors beside it, and the north block with plain brick walls and one dark door near the north end of its east wall. Two small
 // pictures on the SJSU housing page (no date, before the recreation center): the same entrance from the north-east, and the
 // north side of the west slab.
+// Street level pictures of 2024 and 2026: the window bays in the two end walls, the blinds, the wooden fence of the patio.
 // Overhead (data-images/main-campus/WSH): the south side (columns, two columns of low windows, three white doors), the tower at
 // the joint, the canopy, the walled yard, the round shelter, the porch openings with a pier, the west steps, the patio fence.
 // Inferred: window heights (from the photos, about 0.2 m), depth of the porches and of the entrance recess, the shelter posts,
-// the height of the yard wall, the size of the wing's east windows, the cheek wall at the west steps. The end walls, the west
+// the height of the yard wall, the size of the wing's east windows, the cheek wall at the west steps. The west
 // side of the north block and the west and north sides of the wing were not seen in a photo and are plain.
 
 export default function washburnHall({ THREE, building, heightAt, palette, paint, mergeGeometries, material }) {
@@ -24,8 +25,8 @@ export default function washburnHall({ THREE, building, heightAt, palette, paint
   const ground = (s, t) => heightAt(...world([s, t]));
   const FOOT = 0.2, PAD = 1.2, HEAD = 3.85, EAVE = 9.83, TOP = 10.08, LOW = 4.55, LTOP = 4.82; // FOOT is below the lowest ground (0.80)
   const C = {
-    brick: '#a05443', panel: '#8f493c', dark: '#6f3a31', trim: '#d8d2c6', roof: '#8d8784', glass: palette.glass, bar: '#cdd0cc', white: '#eceae4',
-    canopy: '#a9adb6', metal: '#4b4e50', paving: palette.paving, step: palette.steps, fence: '#a3968a', stone: '#8d8a86', black: '#33373a',
+    brick: '#a8533f', panel: '#8f493c', dark: '#6f3a31', trim: '#d8d2c6', roof: '#8d8784', glass: palette.glass, blind: '#8d9596', beige: '#cfc4b0', bar: '#cdd0cc', white: '#eceae4',
+    canopy: '#a9adb6', metal: '#4b4e50', paving: palette.paving, step: palette.steps, fence: '#94795c', stone: '#8d8a86', black: '#33373a',
   };
 
   const parts = [];
@@ -54,9 +55,9 @@ export default function washburnHall({ THREE, building, heightAt, palette, paint
   const south = T => (a0, a1, yA, yB, o0, o1, col, glow) => box(a0, a1, T - o1, T - o0, yA, yB, col, glow);
   const east = S => (a0, a1, yA, yB, o0, o1, col, glow) => box(S + o0, S + o1, a0, a1, yA, yB, col, glow);
   // Glass with a pale frame and cols panes.
-  const windowOn = (wall, a0, a1, yA, yB, cols = 2, bar = C.bar) => {
+  const windowOn = (wall, a0, a1, yA, yB, cols = 2, bar = C.bar, pane = C.glass) => {
     const w = 0.07;
-    wall(a0, a1, yA, yB, -0.1, 0.02, C.glass, 0.85);
+    wall(a0, a1, yA, yB, -0.1, 0.02, pane, pane === C.glass ? 0.85 : 0.3);
     wall(a0, a1, yB - w, yB, 0.02, 0.06, bar);
     wall(a0 - 0.05, a1 + 0.05, yA - 0.06, yA + 0.02, -0.02, 0.1, bar); // sill
     for (let k = 0; k <= cols; k++) {
@@ -89,7 +90,7 @@ export default function washburnHall({ THREE, building, heightAt, palette, paint
   // 3. Windows. Sills of the three floors, and the column centers along the slabs.
   const SILL = [2.42, 5.17, 7.92], H = 1.28, W = 0.92;
   const columns = (wall, list, floors = [0, 1, 2], w = W, lift = 0) => {
-    for (const c of list) for (const f of floors) windowOn(wall, c - w, c + w, SILL[f] + lift, SILL[f] + H);
+    for (const c of list) for (const f of floors) windowOn(wall, c - w, c + w, SILL[f] + lift, SILL[f] + H, 2, C.bar, C.blind);
   };
   const NW = north(3.55), NE = north(8.2), SW = south(-8), SE = south(-3.3);
   columns(NW, [-43.6, -40.15, -36.7, -33.25, -29.8, -26.35, -22.9, -19.45, -16, -12.55, -9.1]);
@@ -103,6 +104,13 @@ export default function washburnHall({ THREE, building, heightAt, palette, paint
   columns(SE, [24, 27.3], [0, 1, 2], 0.77, 0.63);
   columns(SE, [2.4, 5.55, 8.7], [1, 2]);
   columns(SE, [10.2], [0], 0.77);
+
+  // The end walls: one bay of tall windows with beige panels between the floors.
+  const west = S => (a0, a1, yA, yB, o0, o1, col, glow) => box(S - o1, S - o0, a0, a1, yA, yB, col, glow);
+  for (const [wall, a, b] of [[east(45.6), 4, 7], [west(-49), 0.1, 2.9]]) {
+    wall(a - 0.06, b + 0.06, 1.25, EAVE - 0.35, -0.1, 0.03, C.beige);
+    for (const y of [2.15, 4.95, 7.7]) windowOn((s0, s1, y0, y1, o0, o1, col, glow) => wall(s0, s1, y0, y1, o0 + 0.04, o1 + 0.04, col, glow), a, b, y, y + 1.7, 2);
+  }
 
   // 4. Three white doors on the south side, and the canopy between the slab and the wing.
   for (const [a, b] of [[-13.95, -12.1], [-11.3, -10.4], [-9.6, -7.75]]) {
