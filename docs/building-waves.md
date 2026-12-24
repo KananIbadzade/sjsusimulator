@@ -10,7 +10,7 @@ Each wave goes through the same steps: build, review the five together, then one
 merged, one pull request per building (#107 to #111). Ground 5 is merged (#113). Wave 7 is merged, one pull request per
 building (#115 to #119). Wave 8 is merged (#140 to #144). From Wave 9 on, pull requests go into `main`: Wave 9 is merged
 (#149 to #151, #157, #158), and so are Wave 10 (#174 to #178) and Wave 11 (#179 to #183). All 55 planned buildings are built.
-Six are on hold.
+Six are on hold; one of them, M-F, is built since.
 
 ## Order of work
 
@@ -181,7 +181,7 @@ Do not wait only on the local photos. When a wall, roof, stair, or street detail
 | CG — AS Community Garden | O + named land-cover polygon | No building model | Retain the site check and assign its beds and walks to the later ground system. |
 | M-A — Modular A | Shared O + labeled plan | No | Hold until the unit west of ASH can be matched to its own baked footprint. |
 | M-B — Modular B | Shared O + labeled plan | No | Hold until the adjacent unit between M-A and ASH has a distinct verified footprint. |
-| M-F — Modular F | Shared O + labeled plan | No · `w411543435` | Located: it is the block named Service Building. Not in the current build. |
+| M-F — Modular F | Shared O + labeled plan + street level photos | Yes · `w411543435` | Built as the Service Building (#199). |
 | CRC — Career Center | Campus map PDF | Inside the ADM model · `w25774774` | Located: it is the north wing of Administration. Not in the current build. |
 | WC — Welcome Center | Notes only | SU host only | Skip pending a WC-specific view of the north ground-floor entrance in the Student Union. |
 
@@ -191,16 +191,10 @@ softball and tennis.
 
 ## Later detail milestone
 
-Known differences, left on purpose until the building waves are done:
+Known differences that are left. Each needs a picture of a wall that nobody has seen yet:
 
-- **BBC:** the brick is too orange. The stairs down to the lower court and back up, and the small garden at ground level
-  on the left, are not modeled. Ground 1 sets the level of the court and reseats the building.
-- **DBH:** the walls use the shared cream; the photos show a greyer tan.
-- **ADM:** the entry reads as a dark opening; the photo shows lighter glass doors.
-- **ASH:** the roof is flatter and simpler than the real one.
 - **HB:** the north wall was not seen in any view. It is plain.
 - **HGH:** the east wall was not seen. It is plain. The west half of the north windows copies the east half.
 - **CP:** the north wall was not seen. LiDAR shows roof stacks that no view confirms; they are not modeled.
 - **CVB:** the north faces were not seen. The real ramp court on S 10th Street has a raised walkway to the portico door.
   Without it, that door stands about 3.5 m above the ground.
-- **Student Union:** the outside stair hangs about 4 m above the court and cannot be climbed yet. All other outdoor stairs can (#155, #156).
