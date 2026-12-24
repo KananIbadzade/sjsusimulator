@@ -16,6 +16,9 @@
 //   parapet (no north mansard), SE & SW exterior stairs.
 //   Note: Concept3D overhead maps/details README depict a single continuous sloped blue glass canopy on the south face;
 //   real photos and LiDAR show three stacked sawtooth solar-bay tiers instead, so the model matches real life.
+// - Street level pictures of July and August 2024 from all sides: the entrance with its name, the ground floor east of it,
+//   the two outside stairs with their middle landing, the two boards on the south-west tower (drawn as plain fields and
+//   words), and the north wall, which is flat with four rows of windows.
 //
 // Measured (USGS 3DEP 2020 LiDAR, above local ground):
 // - 4 tall inner corner towers: 24.10 m (SW 24.11, SE 24.15, NW 24.02, NE 24.14)
@@ -31,6 +34,7 @@
 // - Exact north-half mechanical penthouse louver orientation and individual solar panel row spacing.
 
 import { walkKit } from './walk_kit.js';
+import { addBlockText } from './garage_kit.js';
 
 export default function clarkHall({ THREE, building, paint, mergeGeometries, material }) {
   const [x0, z0, x1, z1] = building.box;
@@ -64,6 +68,8 @@ export default function clarkHall({ THREE, building, paint, mergeGeometries, mat
     canopyRib: '#5c646c',   // charcoal standing-seam ribs across sloped canopies
     glassMirror: '#445660', // downward-sloping reflective bronze-slate tinted glass
     glassVision: '#24323d', // recessed dark-tinted vision windows (warm night glow)
+    pane: '#5f6654',        // olive tint of the ground floor glass
+    blue: '#2453a6', gold: '#e2b23c', sand: '#efe6c8', door: '#d9dbd8',
     mullion: '#2a3036',     // dark bronze-charcoal window mullions, drip noses, lettering bar
     rail: '#eceae4',        // crisp white exterior metal stair railings & support columns
     roof: '#9b9a94',        // flat upper roof membrane inside the mansard/parapet
@@ -291,62 +297,62 @@ export default function clarkHall({ THREE, building, paint, mergeGeometries, mat
   }
 
   const walk = walkKit();
-  function southCornerStair(signU) {
-    // signU = -1 for SW corner, +1 for SE corner
-    const tallEdgeU = signU * 35.95;
-    const outEdgeV = signU < 0 ? 14.85 : 15.24;
-    const landU0 = signU < 0 ? tallEdgeU - 1.75 : tallEdgeU;
-    const landU1 = signU < 0 ? tallEdgeU : tallEdgeU + 1.75;
-    const outerSide = signU < 0 ? { w: true } : { e: true };
-
-    // 1. Upper 2nd-floor exit door & small white-railed balcony on the outer tower face (seen in DSC03919)
-    const balU0 = signU < 0 ? tallEdgeU - 2.25 : tallEdgeU + 0.35;
-    const balU1 = signU < 0 ? tallEdgeU - 0.35 : tallEdgeU + 2.25;
-    const balV0 = outEdgeV;
-    const balV1 = outEdgeV + 1.25;
-    const balY = 4.35;
-    // Recessed exit doorway on the outer tower south face
-    const dU0 = (balU0 + balU1) / 2 - 0.50, dU1 = (balU0 + balU1) / 2 + 0.50;
-    box(dU0, dU1, balY, balY + 2.10, outEdgeV - 0.04, outEdgeV + 0.06, C.concShadow);
-    // Small balcony deck + slender white column to ground + white horizontal rail
-    box(balU0, balU1, balY - 0.20, balY, balV0, balV1, C.concDark);
-    const colU = signU < 0 ? balU1 - 0.14 : balU0 + 0.14;
-    box(colU - 0.07, colU + 0.07, 0.25, balY - 0.18, balV1 - 0.18, balV1 - 0.04, C.rail);
-    horizontalRail(balU0, balU1, balV0, balV1, balY, { s: true, w: true, e: true });
-
-    // 2. Lower wide exterior stair landing along the tall tower side wall (y = 2.15 m, open underneath)
-    const lV0 = outEdgeV + 0.60, lV1 = 20.15, lY = 2.15;
-    box(landU0, landU1, lY - 0.24, lY, lV0, lV1, C.concDark);
-    // Three white support legs down to ground (leaves open bike-parking bay under landing as in DSC03919)
-    const legU = signU < 0 ? landU0 + 0.12 : landU1 - 0.12;
-    for (const lv of [lV0 + 0.15, (lV0 + lV1) / 2, lV1 - 0.15]) {
-      box(legU - 0.07, legU + 0.07, 0.25, lY - 0.22, lv - 0.07, lv + 0.07, C.rail);
-    }
-    horizontalRail(landU0, landU1, lV0, lV1, lY, { n: true, ...outerSide });
-
-    // 3. Sloped stair flight descending southward from the landing to the south walk (v = 20.15 .. 22.85)
-    const runV0 = lV1, runV1 = 22.85;
-    const steps = 9;
+  function southCornerStair(signU) { // signU = -1 for SW corner, +1 for SE corner. A flight along the tower, a landing, a flight back to the door
+    const at = u => signU * u, span = (a, b) => [Math.min(at(a), at(b)), Math.max(at(a), at(b))];
+    const outEdgeV = signU < 0 ? 14.85 : 15.24, V0 = 22.4, V1 = 23.9, MID = 2.5, TOP = 4.35, side = 37.75;
+    const slab = (a, b, v0, v1, y) => { const [u0, u1] = span(a, b); box(u0, u1, y - 0.2, y, v0, v1, C.concDark); walk.box(u0, u1, v0, v1, y - 0.2, y); };
+    const leg = (u, v, y) => box(at(u) - 0.06, at(u) + 0.06, -0.1, y - 0.2, v - 0.06, v + 0.06, C.rail);
+    const bars = (put, solid) => { for (const h of [0.3, 0.55, 0.8, 1.05]) put(h); solid(); };
+    // First flight: up along the south face, away from the entrance
+    const [f0, f1] = span(29.7, 34), steps = 14, low = 0.12;
     for (let i = 0; i < steps; i++) {
-      const t0 = i / steps, t1 = (i + 1) / steps;
-      const sv0 = runV0 + (runV1 - runV0) * t0;
-      const sv1 = runV0 + (runV1 - runV0) * t1;
-      const sy = lY * (1 - t0) + 0.25 * t0;
-      box(landU0 + 0.04, landU1 - 0.04, Math.max(0.22, sy - 0.34), sy, sv0, sv1 + 0.02, C.concDark);
+      const a = 29.7 + 4.3 * i / steps, y = low + (MID - low) * (i + 1) / steps, [u0, u1] = span(a, a + 4.3 / steps + 0.02);
+      box(u0, u1, Math.max(-0.1, y - 0.36), y, V0 + 0.05, V1 - 0.05, C.concDark);
     }
-    // Sloped outer white handrail along the stair flight
-    const railU0 = signU < 0 ? landU0 : landU1 - 0.07;
-    const railU1 = signU < 0 ? landU0 + 0.07 : landU1;
-    slopedV(railU0, railU1, lY + 1.02, runV0, 1.20, runV1, 0.06, C.rail);
-    slopedV(railU0, railU1, lY + 0.56, runV0, 0.74, runV1, 0.045, C.rail);
-    box(railU0, railU1, 0.25, 1.24, runV1 - 0.07, runV1, C.rail);
-    walk.box(landU0, landU1, lV0, lV1, lY - 0.24, lY);
-    walk.ramp(landU0, landU1, runV0, runV1, lY, 0.25, 'v', { rise: (lY - 0.25) / steps, deep: 0.35 });
-    walk.wall(railU0, railU1, lV0, runV1, 0.25, lY + 1.02);
-    walk.wall(landU0, landU1, lV0, lV0 + 0.06, lY - 0.24, lY + 1.02);
+    walk.ramp(f0, f1, V0, V1, signU < 0 ? MID : low, signU < 0 ? low : MID, 'u', { rise: (MID - low) / steps, deep: 0.35 });
+    slab(34, side, V0, V1, MID);
+    for (const u of [34.2, side - 0.12]) for (const v of [V0 + 0.12, V1 - 0.12]) leg(u, v, MID);
+    // Second flight: back along the side of the tall tower, up to the door in the shorter one
+    const n = 11, B = 17.4;
+    const [s0, s1] = span(35.98, side);
+    for (let i = 0; i < n; i++) {
+      const v = V0 - (V0 - B) * i / n, y = MID + (TOP - MID) * (i + 1) / n;
+      box(s0, s1, y - 0.36, y, v - (V0 - B) / n - 0.02, v, C.concDark);
+    }
+    walk.ramp(s0, s1, B, V0, TOP, MID, 'v', { rise: (TOP - MID) / n, deep: 0.35 });
+    slab(35.98, side, outEdgeV, B, TOP);
+    leg(side - 0.12, B - 0.12, TOP);
+    const [d0, d1] = span(36.35, 37.35);
+    box(d0, d1, TOP, TOP + 2.1, outEdgeV - 0.04, outEdgeV + 0.05, C.door);
+    box(d0 - 0.09, d1 + 0.09, TOP, TOP + 2.2, outEdgeV - 0.05, outEdgeV + 0.02, C.concShadow);
+    // Railings: along the outer side of both flights and round the landings
+    const rail = 0.05, o0 = Math.min(at(side), at(side - 0.05)), slope1 = Math.atan2(MID - low, 4.3);
+    bars(h => {
+      const g = new THREE.BoxGeometry(4.3 / Math.cos(slope1), 0.045, rail).rotateZ(signU * slope1).translate(at(31.85), (low + MID) / 2 + h, V1 - 0.03);
+      push(g, C.rail);
+      const [a, b] = span(34, side); box(a, b, MID + h - 0.022, MID + h + 0.022, V1 - 0.05, V1, C.rail);
+      box(o0, o0 + 0.05, MID + h - 0.022, MID + h + 0.022, V0, V1, C.rail);
+      slopedV(o0, o0 + 0.05, MID + h, V0, TOP + h, B, 0.045, C.rail);
+      box(o0, o0 + 0.05, TOP + h - 0.022, TOP + h + 0.022, outEdgeV, B, C.rail);
+    }, () => {
+      walk.wall(f0, f1, V1 - 0.05, V1, 0, MID + 1.05); walk.wall(...span(34, side), V1 - 0.05, V1, MID - 0.2, MID + 1.05);
+      walk.wall(o0, o0 + 0.05, V0, V1, MID - 0.2, MID + 1.05); walk.wall(o0, o0 + 0.05, outEdgeV, V0, MID, TOP + 1.05);
+    });
+    for (const [u, v, y] of [[29.75, V1 - 0.03, low], [34, V1 - 0.03, MID], [side - 0.03, V1 - 0.03, MID], [side - 0.03, V0, MID], [side - 0.03, B, TOP], [side - 0.03, outEdgeV + 0.1, TOP]])
+      box(at(u) - 0.035, at(u) + 0.035, y - 0.1, y + 1.08, v - 0.035, v + 0.035, C.rail);
   }
   southCornerStair(-1); // SW exterior stair (ground-front.jpg + clark-hall.jpg)
   southCornerStair(1);  // SE exterior stair (clark-hall-tables.jpg + clark-hall.jpg)
+
+  // Two boards on the south face of the south-west tower
+  {
+    const v = 22.3, board = (u0, u1, yA, yB, out, col) => box(u0, u1, yA, yB, v - 0.02, v + out, col);
+    const say = (text, y, h, col, maxW) => addBlockText(text, { sCenter: -30.9, yCenter: y, letterH: h, maxW, emitRect: (a, b, p, q) => board(a, b, p, q, 0.13, col) });
+    for (const [a, b] of [[6.6, 14.9], [15.2, 23.2]]) { board(-33.35, -28.45, a, b, 0.06, C.concLight); board(-33.25, -28.55, a + 0.1, b - 0.1, 0.09, C.blue); }
+    board(-33.24, -28.56, 20.6, 23.08, 0.11, C.sand); board(-33.24, -28.56, 20.3, 20.6, 0.11, C.gold);
+    say('CHAMPIONS', 17.2, 0.85, C.gold, 4.3); say('BUILT HERE', 16.1, 0.85, C.gold, 4.3);
+    board(-33.24, -28.56, 6.72, 8.5, 0.11, C.sand); board(-33.24, -28.56, 8.5, 8.9, 0.11, C.gold);
+  }
 
   // Inferred low exit landings tucked inside NW & NE corner re-entrants
   function northCornerLanding(signU) {
@@ -446,14 +452,14 @@ export default function clarkHall({ THREE, building, paint, mergeGeometries, mat
       }
     }
 
-    // --- D. East Ground Floor Recessed Storefront Glazing & Concrete Pilasters (y = 0.28 .. 4.50 m) ---
-    box(pavU1 + 0.1, u1 - 0.1, 0.28, 4.50, faceV - 1.65, faceV - 1.45, C.glassVision, 1.0);
-    for (let u = pavU1 + 1.5; u < u1 - 0.6; u += 2.1) {
-      box(u - 0.05, u + 0.05, 0.28, 4.50, faceV - 1.49, faceV - 1.37, C.mullion);
-    }
-    box(pavU1 + 0.1, u1 - 0.1, 2.70, 2.82, faceV - 1.49, faceV - 1.37, C.mullion);
-    for (let u = pavU1 + 6.4; u < u1 - 3.0; u += 6.6) {
-      box(u - 0.36, u + 0.36, 0.28, 4.54, faceV - 1.70, faceV - 0.95, C.conc);
+    // --- D. East Ground Floor: a plain concrete wall with a pair of white doors, then a long row of windows between piers ---
+    box(pavU1, u1, 0.28, 4.50, faceV - 1.65, faceV - 1.25, C.conc);
+    box(0.6, 2.7, 0.28, 2.55, faceV - 1.27, faceV - 1.19, C.concShadow);
+    for (const u of [0.7, 1.68]) { box(u, u + 0.92, 0.3, 2.48, faceV - 1.22, faceV - 1.15, C.door); box(u + 0.22, u + 0.7, 1.3, 2.2, faceV - 1.18, faceV - 1.13, C.glassVision, 1.0); }
+    for (let u = 6.2; u < 26; u += 5.4) {
+      box(u, u + 4.7, 0.95, 3.2, faceV - 1.27, faceV - 1.2, C.mullion);
+      for (let k = 0; k < 3; k++) box(u + 0.1 + k * 1.53, u + 1.53 + k * 1.53, 1.05, 3.1, faceV - 1.22, faceV - 1.17, C.glassVision, 1.0);
+      box(u - 0.62, u - 0.08, 0.28, 4.54, faceV - 1.30, faceV - 0.95, C.conc);
     }
   }
 
@@ -462,6 +468,7 @@ export default function clarkHall({ THREE, building, paint, mergeGeometries, mat
   //    Matched to SJSU Events Calendar photo, Calisphere Choice 1984 cover,
   //    DSC03919, and LiDAR (eave 3.95 m at v = 24.95 sloping to 6.05 m at v = 21.1).
   // ============================================================================
+  const ENTRY = [-16.45, -11.85, 22.95]; // the open recess of the main doors: u from, u to, v of the doors
   {
     const pavU0 = -27.85, pavU1 = -3.72, pavV = 24.92;
     // Flanking concrete end walls
@@ -473,20 +480,25 @@ export default function clarkHall({ THREE, building, paint, mergeGeometries, mat
     box(pavU0, pavU1, 3.96, 4.10, pavV - 0.14, pavV + 0.06, C.tileTrim);
     // Shaded soffit ceiling under the entrance overhang
     box(pavU0 + 0.60, pavU1 - 0.60, 3.18, 3.30, 22.6, pavV - 0.48, C.concDark);
-    // Dark lettering bar centered over the main entrance doors ("ROBERT D. CLARK HALL")
-    box(-16.6, -11.6, 3.46, 3.68, pavV + 0.03, pavV + 0.09, C.mullion);
+    addBlockText('ROBERT D. CLARK HALL', { sCenter: -14.15, yCenter: 3.6, letterH: 0.32, maxW: 5.4, emitRect: (a, b, p, q) => box(a, b, p, q, pavV + 0.03, pavV + 0.09, C.mullion) });
 
     // Two slim concrete columns framing the central entrance portal (matches SJSU photo & Calisphere)
     box(-16.95, -16.45, 0.25, 3.26, pavV - 0.52, pavV - 0.04, C.conc);
     box(-11.85, -11.35, 0.25, 3.26, pavV - 0.52, pavV - 0.04, C.conc);
 
-    // Recessed ground-floor storefront glass & central double doors
-    box(pavU0 + 0.62, pavU1 - 0.62, 0.28, 3.22, 22.85, 23.08, C.glassVision, 1.0);
-    box(pavU0 + 0.62, pavU0 + 0.78, 0.28, 3.22, 23.08, pavV - 0.46, C.glassVision, 0.8);
-    for (let u = pavU0 + 2.0; u < pavU1 - 1.0; u += 1.92) {
-      box(u - 0.05, u + 0.05, 0.28, 3.22, 23.04, 23.14, C.mullion);
+    // Large panes of olive glass on both sides, and the doors 2 m behind the front between them
+    for (const [a, b] of [[pavU0 + 0.62, ENTRY[0]], [ENTRY[1], pavU1 - 0.62]]) {
+      const n = Math.round((b - a) / 2.3);
+      box(a, b, 0.2, 3.22, pavV - 0.75, pavV - 0.55, C.pane, 0.6);
+      for (let k = 0; k <= n; k++) { const u = a + (b - a) * k / n; box(u - 0.06, u + 0.06, 0.2, 3.22, pavV - 0.6, pavV - 0.47, C.mullion); }
+      for (const y of [0.2, 3.12]) box(a, b, y, y + 0.1, pavV - 0.58, pavV - 0.49, C.mullion);
     }
-    box(pavU0 + 0.62, pavU1 - 0.62, 2.38, 2.50, 23.04, 23.14, C.mullion);
+    box(ENTRY[0], ENTRY[1], 0.2, 3.22, ENTRY[2] - 0.2, ENTRY[2], C.pane, 0.8);
+    box(ENTRY[0] - 0.12, ENTRY[0], 0.2, 3.22, ENTRY[2], pavV - 0.5, C.pane); box(ENTRY[1], ENTRY[1] + 0.12, 0.2, 3.22, ENTRY[2], pavV - 0.5, C.pane);
+    box(ENTRY[0], ENTRY[1], 0.2, 0.3, ENTRY[2], pavV + 0.04, C.concDark);
+    for (let k = 0; k <= 4; k++) { const u = ENTRY[0] + (ENTRY[1] - ENTRY[0]) * k / 4; box(u - 0.07, u + 0.07, 0.3, 3.22, ENTRY[2] - 0.02, ENTRY[2] + 0.08, C.mullion); }
+    box(ENTRY[0], ENTRY[1], 2.3, 2.44, ENTRY[2] - 0.02, ENTRY[2] + 0.07, C.mullion);
+    for (const u of [-14.45, -13.95]) box(u, u + 0.05, 1.2, 1.7, ENTRY[2] + 0.06, ENTRY[2] + 0.14, C.rail);
 
     // Sloping terracotta barrel-tile shed roof (LiDAR: 3.95 m front -> 6.05 m back)
     slopedV(pavU0 + 0.34, pavU1 - 0.34, 4.02, pavV - 0.02, 6.08, 20.95, 0.22, C.tile);
@@ -512,54 +524,20 @@ export default function clarkHall({ THREE, building, paint, mergeGeometries, mat
 
   // ============================================================================
   // 6. NORTH FACADE (facing -v toward Administration & north parking lot)
-  //    Verified from clark-hall.jpg, ADM/administration.jpg, and 2020 LiDAR:
-  //    Straight vertical architectural concrete wall at v = -19.55 up to the
-  //    22.85 m parapet (NO terracotta mansard, NO south-style protruding solar
-  //    canopies, NO projecting north entrance canopy). Horizontal concrete
-  //    spandrels at LiDAR hit heights (~5, 9, 13, 17, 20-23 m) with recessed
-  //    horizontal ribbon glazing and 8 rhythmic structural bays (inferred detail).
+  //    A flat concrete wall up to the 22.85 m parapet, with four rows of windows (pictures of 2024). Eight windows in a row,
+  //    each of five panes. The ground floor is closed, with two service doors (inferred).
   // ============================================================================
   {
     const u0 = -27.55, u1 = 27.45, faceV = -19.55;
-    const span = u1 - u0;
-
-    // Upper parapet wall (19.65 .. 22.85 m) & flat coping rim
-    box(u0, u1, H_EAVE, H_RIDGE, faceV, faceV + 0.65, C.conc);
+    box(u0, u1, 0.28, H_RIDGE, faceV, faceV + 0.65, C.conc);
     box(u0 - 0.04, u1 + 0.04, H_RIDGE - 0.14, H_RIDGE + 0.06, faceV - 0.04, faceV + 0.72, C.concLight);
-
-    // Horizontal concrete spandrel bands separating Floors 1-5 (matched to LiDAR wall hits)
-    const spandrels = [
-      [4.45, 5.75],
-      [8.45, 9.75],
-      [12.45, 13.75],
-      [H_LOGGIA_BOT, 17.72],
-    ];
-    for (const [yA, yB] of spandrels) {
-      box(u0, u1, yA, yB, faceV, faceV + 0.55, C.conc);
-      box(u0, u1, yA - 0.12, yA + 0.02, faceV + 0.50, faceV + 1.35, C.concShadow);
+    for (const y of [4.5, 8.5, 12.5, 16.5, 20.4]) box(u0, u1, y, y + 0.05, faceV - 0.015, faceV + 0.1, C.concDark);
+    for (const y of [5.75, 9.75, 13.75, 17.7]) for (let k = 0; k < 8; k++) {
+      const a = u0 + 0.95 + k * (u1 - u0) / 8;
+      box(a, a + 5, y, y + 1.35, faceV - 0.03, faceV + 0.1, C.mullion);
+      for (let i = 0; i < 5; i++) box(a + 0.06 + i * 0.98, a + 0.98 + i * 0.98, y + 0.08, y + 1.27, faceV - 0.05, faceV + 0.1, C.glassMirror, 0.7);
     }
-
-    // Recessed dark horizontal ribbon windows on Floors 1-5 (glow warmly at night)
-    const bands = [
-      [0.28, 4.48],
-      [5.72, 8.48],
-      [9.72, 12.48],
-      [13.72, H_LOGGIA_BOT + 0.03],
-      [17.68, H_EAVE + 0.03],
-    ];
-    for (const [yA, yB] of bands) {
-      box(u0 + 0.15, u1 - 0.15, yA, yB, faceV + 0.95, faceV + 1.15, C.glassVision, 1.0);
-      for (let u = u0 + 1.8; u < u1 - 0.9; u += 2.3) {
-        box(u - 0.045, u + 0.045, yA, yB, faceV + 0.88, faceV + 0.98, C.mullion);
-      }
-    }
-
-    // 7 intermediate vertical concrete piers matching the 8-bay structural frame
-    const pierCount = 8, pierStep = span / pierCount;
-    for (let i = 1; i < pierCount; i++) {
-      const pu = u0 + i * pierStep;
-      box(pu - 0.36, pu + 0.36, 0.28, H_EAVE, faceV - 0.04, faceV + 0.62, C.conc);
-    }
+    for (const u of [-18, 14]) box(u, u + 1.9, 0.28, 2.5, faceV - 0.05, faceV + 0.1, C.vent);
   }
 
   // ============================================================================
@@ -695,6 +673,12 @@ export default function clarkHall({ THREE, building, paint, mergeGeometries, mat
   const mesh = new THREE.Mesh(geo, material);
   mesh.position.set(cx, y0, cz);
   mesh.rotation.y = -theta;
+  // The recess of the main doors is open: the outline follows it.
+  const toWorld = (u, v) => [cx + u * cosT - v * sinT, cz + u * sinT + v * cosT];
+  const front = ringUV.findIndex(([u, v], i) => { const [p, q] = ringUV[(i + 1) % ringUV.length]; return v > 24 && q > 24 && Math.min(u, p) < ENTRY[0] && Math.max(u, p) > ENTRY[1]; });
+  const back = ringUV[front][0] > ringUV[(front + 1) % ringUV.length][0], [e0, e1] = back ? [ENTRY[1], ENTRY[0]] : ENTRY;
+  mesh.userData.collide = [[...outerW.slice(0, front + 1), ...[[e0, 24.95], [e0, ENTRY[2]], [e1, ENTRY[2]], [e1, 24.95]].map(p => toWorld(...p)), ...outerW.slice(front + 1)]];
+  walk.box(ENTRY[0], ENTRY[1], ENTRY[2], 24.96, -1, 0.3);
   walk.install(mesh);
   return mesh;
 }
