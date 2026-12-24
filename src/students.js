@@ -12,7 +12,7 @@ const STEP = 0.5;                       // metres between two points of a track
 const FEW = { walks: 18, rides: 4, strolls: 6, groups: 2, sitters: 6 }; // on phones and at Low quality: 40 people instead of 96
 export const CROWD = 96;
 export const GROUPS = [
-  { x: 14, z: -6, n: 3, turn: 0.4 }, { x: -205, z: 22, n: 3, turn: 1.2 }, { x: 258.6, z: -42.3, n: 2, turn: 0.8 }, { x: -95, z: 182, n: 4, turn: 0.3 },
+  { x: 14, z: -6, n: 3, turn: 0.4 }, { x: -208, z: 26.3, n: 3, turn: 1.2 }, { x: 258.6, z: -42.3, n: 2, turn: 0.8 }, { x: -95, z: 182, n: 4, turn: 0.3 },
   { x: 222.5, z: 50.2, n: 2, turn: 2 }, { x: 190, z: -120, n: 2, turn: 1.1 }, { x: 25.4, z: -161.2, n: 2, turn: 0.2 }, { x: -285, z: -12, n: 2, turn: 2.6 },
 ];
 // The nearest places in seats.js: friends at a table by the Student Union, at one in Campus Village and on a bench at Duncan Hall.

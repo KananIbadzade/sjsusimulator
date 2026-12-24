@@ -69,7 +69,7 @@ import campusVillageC from './campus_village_c.js';
 import joeWestHall, { joeWestSkybridge } from './joe_west_hall.js';
 import alquistBuilding from './alquist_building.js';
 import campusVillagePlaza from './dorm_plaza.js';
-import { towerLawnFountain, uchidaBikeCage, towerAxisPlaza } from './tower_lawn_details.js';
+import { towerLawnFountain, uchidaBikeCage } from './tower_lawn_details.js';
 import westGarage from './west_garage.js';
 import southCampusGarage from './south_campus_garage.js';
 import chavezPlaza from './chavez_plaza.js';
@@ -81,6 +81,7 @@ import unionTerrace from './union_terrace.js';
 import unionNorth from './union_north.js';
 import theaterCourtyard from './theater_courtyard.js';
 import seventhWalk from './seventh_walk.js';
+import towerCrossing from './tower_crossing.js';
 import ninthWalk from './ninth_walk.js';
 import northWalk from './north_walk.js';
 import boccardoCourt from './boccardo_court.js';
@@ -186,7 +187,6 @@ export function buildLandmarks(records, heightAt, grid) {
       ['paseo-fountain', paseoFountain],
       ['tower-lawn-fountain', towerLawnFountain],
       ['uchida-bike-cage', uchidaBikeCage],
-      ['tower-axis-plaza', towerAxisPlaza],
       ['spartan-rose-garden', spartanRoseGarden],
       ['paseo-san-antonio-plaza', paseoSanAntonioPlaza],
       ['campus-village-plaza', campusVillagePlaza],
@@ -202,6 +202,7 @@ export function buildLandmarks(records, heightAt, grid) {
       ['dining-yard', diningYard],
       ['washburn-lawn', washburnLawn],
       ['seventh-walk', seventhWalk],
+      ['tower-crossing', towerCrossing],
       ['theater-courtyard', theaterCourtyard],
       ['north-walk', northWalk],
       ['boccardo-court', boccardoCourt],

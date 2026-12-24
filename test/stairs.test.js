@@ -224,6 +224,8 @@ const WALLS = [
   ['Central Plant yard, fence of the sunken dock', 'plant-yard', [-11.5, 8], [-6, 8], 0.2],
   ['Central Plant yard, fence above the service lane', 'plant-yard', [50, -39], [50, -43], 0.2],
   ['9th Street walk, bed of Campus Village 2', 'ninth-walk', [-9, 30], [-13, 30], 0.4],
+  ['Tower Hall crossing, brick planter', 'tower-crossing', [1.8, -11.5], [1.8, -7.6], 0.1],
+  ['Tower Hall crossing, garden at the arch', 'tower-crossing', [29, 2], [29, 8], 0.1],
   ['Service Building, door', SB, [8, 1.6], [8, -2], 0.95],
   ['Service Building, railing of the deck', SB, [8, 1.6], [8, 4.2], 0.95],
   ['Service Building, railing of the long ramp', SB, [8, 4.95], [8, 7.5], 0.5],
