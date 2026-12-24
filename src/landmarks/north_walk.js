@@ -128,7 +128,7 @@ export default function northWalk(ctx) {
     }
   };
   hedge(256.7, 258.1, -90.2, -74.5, 1.15); hedge(258.6, 265.5, -91.7, -90.3, 1.15);
-  hedge(227, 228.2, -57.6, -44.5, 1.15); hedge(231.9, 242.6, -60.3, -59, 1.15);
+  hedge(227, 228.2, -57.6, -44.5, 1.15); hedge(231.9, 240.4, -60.3, -59, 1.15);
   k.block(L(rect(256.9, 258.5, -91.75, -90.25)), ground(257.7, -91) + 0.95, C.concrete);
 
   // 4. The gravel circle with four picnic tables. The benches stand on both sides of a table, along v.

@@ -129,6 +129,7 @@ export default function associatedStudentsHouse({ THREE, building, mergeGeometri
 
   // ---- Levels (metres above building.base) for h = 10.7, the peak of the main hip; scaled to building.h at the end. ----
   const H = 10.7;
+  const RIDGE = 12.1;  // ridge of the main hips (2020 LiDAR: 11.2 to 12.2 m over the ground)
   const DECK = 1.05;   // porch floor / ground floor (six risers in the photos)
   const FL2 = 4.55;    // second floor line, porch roof top
   const EAVE = 7.6;    // main wall-plate line under the hip roofs
@@ -158,10 +159,10 @@ export default function associatedStudentsHouse({ THREE, building, mergeGeometri
   prism(shapeOf(offset(Rw, 0.18)), 4.3, 4.58, C.trim);
   prism(shapeOf(offset(Rw, -0.1)), 4.57, 4.63, C.flat);
 
-  // 3. Hip roofs with deep boxed eaves: front block (ridge front-to-back, peak = h) and the wider rear block
+  // 3. Hip roofs with deep boxed eaves: front block (ridge front-to-back) and the wider rear block
   //    (cross ridge), which the overheads show as one complex brown roof.
   const aU0 = westV, aU1 = P[20][0];
-  const k = (H - EAVE) / ((aU1 - aU0) / 2);
+  const k = (RIDGE - EAVE) / ((aU1 - aU0) / 2);
   hipRoof(aU0, aU1, rearV + 0.8, frontV, EAVE, k, 0.7);
   hipRoof(westPt[0], P[20][0], rearV, westRear, EAVE, k, 0.7);
 
@@ -224,12 +225,12 @@ export default function associatedStudentsHouse({ THREE, building, mergeGeometri
     box(bayU + du - 0.32, bayU + du + 0.32, 9.3, 9.8, dV1 + 0.05, dV1 + 0.09, C.glass, 0.6);
   }
   const sdV = (frontV + westRear) / 2;
-  box(westV + 1.1, westV + 2.6, 8.0, 8.95, sdV - 0.75, sdV + 0.75, C.wall);
-  hipRoof(westV + 1.1, westV + 2.6, sdV - 0.75, sdV + 0.75, 8.95, 0.6, 0.3);
-  box(westV + 1.05, westV + 1.1, 8.25, 8.8, sdV - 0.45, sdV + 0.45, C.roofEdge);
+  box(westV + 1.1, westV + 2.6, 8.0, 9.4, sdV - 0.75, sdV + 0.75, C.wall);
+  hipRoof(westV + 1.1, westV + 2.6, sdV - 0.75, sdV + 0.75, 9.4, 0.6, 0.3);
+  box(westV + 1.05, westV + 1.1, 8.7, 9.25, sdV - 0.45, sdV + 0.45, C.roofEdge);
   // Brick-free cream chimney with a dark cap behind the dormer.
-  box(bayU + 1.6, bayU + 2.25, 9.0, H + 0.55, -0.9, -0.1, C.trim);
-  box(bayU + 1.52, bayU + 2.33, H + 0.55, H + 0.7, -0.98, -0.02, C.roofEdge);
+  box(bayU + 1.6, bayU + 2.25, 9.0, RIDGE + 0.55, -0.9, -0.1, C.trim);
+  box(bayU + 1.52, bayU + 2.33, RIDGE + 0.55, RIDGE + 0.7, -0.98, -0.02, C.roofEdge);
 
   // 7. Porch roof: cream entablature and a thin brown roof, bulging around the bay and wrapping the west corner.
   const pr = 4.1, pFront = P[3][1] + 0.1, pWest = Math.min(P[7][0], P[8][0]) - 0.12, pEast = P[23][0] + 0.15;

@@ -73,6 +73,7 @@ import chavezPlaza from './chavez_plaza.js';
 import artCourtyard from './art_courtyard.js';
 import theaterCourtyard from './theater_courtyard.js';
 import northWalk from './north_walk.js';
+import boccardoCourt from './boccardo_court.js';
 import campusAtmCenter from './campus_atm_center.js';
 import serviceBuilding from './service_building.js';
 
@@ -181,6 +182,7 @@ export function buildLandmarks(records, heightAt, grid) {
       ['art-courtyard', artCourtyard],
       ['theater-courtyard', theaterCourtyard],
       ['north-walk', northWalk],
+      ['boccardo-court', boccardoCourt],
     ];
     for (const [id, build] of extras) {
       try {

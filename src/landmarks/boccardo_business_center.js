@@ -99,7 +99,7 @@ export default function boccardoBusinessCenter({ THREE, building, palette, paint
 
   // Colours: SJSU palette first; per-building tints named with their photo source.
   const C = {
-    brick: palette.wallBrick,  // brick ends and the brick wall under the wing (both photos)
+    brick: '#b2786a',          // rose brick of the ends and of the wall under the wing (both photos)
     band: '#9c5641',           // red-brown band over the recessed ground floor (ground-plaza.jpg)
     fin: palette.trim,         // tall pale fins and floor mullions (ground-plaza.jpg)
     cap: '#e7e1d5',            // pale concrete cap / parapet (ground-plaza.jpg)

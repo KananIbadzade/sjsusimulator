@@ -127,9 +127,9 @@ export default function administration({ THREE, building, palette, paint, mergeG
       ebox(e, s0, s1, dIn, 0, DH, SLAB0, C.wall);
       ebox(e, s0, doorA, dIn, 0, 0.1, DH, C.wall);
       ebox(e, dB, s1, dIn, 0, 0.1, DH, C.wall);
-      ebox(e, doorA, dB, -d + 0.02, -d + 0.07, 0.12, DH - 0.05, C.glass, 0, 0.7);  // glass doors at the back
-      for (const s of [doorA + 0.8, dB - 0.8]) ebox(e, s - 0.04, s + 0.04, -d + 0.05, -d + 0.1, 0.12, DH - 0.05, C.mullion);
-      ebox(e, doorA, dB, -d + 0.05, -d + 0.1, DH - 0.6, DH - 0.52, C.mullion);
+      ebox(e, doorA, dB, -d + 0.02, -d + 0.07, 0.12, DH - 0.05, '#93a5aa', 0, 0.7);  // light glass doors at the back
+      for (const s of [doorA + 0.05, doorA + 0.8, dB - 0.8, dB - 0.05]) ebox(e, s - 0.05, s + 0.05, -d + 0.05, -d + 0.12, 0.12, DH - 0.05, C.door);
+      for (const y of [0.12, DH - 0.6, DH - 0.15]) ebox(e, doorA, dB, -d + 0.05, -d + 0.11, y, y + 0.1, C.door);
       ebox(e, doorA + 0.55, doorA + 0.85, 0, 0.12, DH + 0.85, DH + 1.15, '#8a7a4c');  // small wall lamp
       // Flush service door near the south corner, and the small louvered vent high on the wall.
       ebox(e, dA + 1.0, dA + 2.2, 0, 0.03, 0.12, 2.2, C.door);
