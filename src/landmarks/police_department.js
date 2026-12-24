@@ -212,6 +212,12 @@ export default function policeDepartment({ THREE, building, paint, mergeGeometri
   // South tower block: u = UW..-14.50, v = V_TWR..VS, top y = 16.95 (parapet 17.35)
   const UE_TWR = -14.50;
   box(C.stucco, UW, UE_TWR, V_TWR, VS, FOOT, 16.95);
+  // The name on the south and the east wall of the tower (picture of March 2026).
+  const NAME = '#8a8072';
+  for (const [text, y, w] of [['UNIVERSITY', 9.3, 4.2], ['POLICE DEPARTMENT', 8.5, 6.6]]) {
+    addBlockText(text, { sCenter: 0, yCenter: y, letterH: 0.55, maxW: w, emitRect: (a, b, y0, y1) => box(NAME, -19.4 + a, -19.4 + b, VS, VS + 0.05, y0, y1) });
+    addBlockText(text, { sCenter: 0, yCenter: y, letterH: 0.45, maxW: w * 0.8, emitRect: (a, b, y0, y1) => box(NAME, UE_TWR + 0.02, UE_TWR + 0.07, 254.6 - b, 254.6 - a, y0, y1) });
+  }
   box(C.deck, UW + 0.38, UE_TWR - 0.38, V_TWR + 0.38, VS - 0.38, 16.93, 16.99);
   // South tower parapet rim
   box(C.stuccoTrim, UW, UE_TWR, V_TWR, V_TWR + 0.38, 16.95, 17.36);
