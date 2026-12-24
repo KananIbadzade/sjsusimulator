@@ -21,15 +21,26 @@
 // Inferred: exact east cascading double express ramp slope bays (from footprint bump-out + overhead + Watry/McCarthy
 //   description), Alma Ave south facade blue/yellow spandrel rhythm and vehicle entry bay width, SW south-face Speed
 //   City panel details.
+// Inside: four walkable decks and the two ramps of the east wing: the lower one goes from the street at its south end past deck 2
+//   to deck 3, the upper one from deck 2 past deck 3 to the roof. Ways in: the south bay of the portal on S 10th St and the south
+//   end of the ramp wing (a lane on the map leads to each), the middle bay of the portal, the two bays on Alma Ave and the stair
+//   doors. The rows run across the garage, as the overhead shows them. Inferred: level landings on the ramps, columns, lights,
+//   the stairs in the two west towers, and which stalls are taken. The south-east tower is closed.
 // Local right-handed frame anchored at NW corner v5 = (1330.6, 1572.7):
 //   +u = ENE (0.860657, -0.509185), +v = SSE along S 10th St (0.509185, 0.860657), y = world metres.
 import { addBlockText } from './garage_kit.js';
+import { garageInside } from './garage_inside.js';
 
 const OX = 1330.6, OZ = 1572.7;
 const UX = 0.8606572863, UZ = -0.5091846772;
 const VX = 0.5091846772, VZ = 0.8606572863;
 
+const uv = (x, z) => [(x - OX) * UX + (z - OZ) * UZ, (x - OX) * VX + (z - OZ) * VZ], xz = (u, v) => [OX + u * UX + v * VX, OZ + u * UZ + v * VZ];
+
 const C = {
+  floor: '#909396',
+  ceiling: '#949aa1',
+  column: '#83878c',
   blue: '#1472c8',
   blueMid: '#1d68b8',
   blueDark: '#0c4c8e',
@@ -56,7 +67,9 @@ const C = {
   line: '#d8c068',
 };
 
-export default function southCampusGarage({ THREE, building, paint, mergeGeometries, material }) {
+export default function southCampusGarage(ctx) {
+  const { THREE, building, paint, mergeGeometries, material } = ctx;
+  const g = garageInside(ctx, { uv, xz, seed: 956530357, colors: C });
   const B = building.base;
   const FOOT = B - 1.2;
   const L1 = B + 0.02;         // ground floor slab
@@ -75,7 +88,7 @@ export default function southCampusGarage({ THREE, building, paint, mergeGeometr
   const U_EAST = 103.45;
   const V_RAMP = 87.20;
   const V_SOUTH = 111.00;
-  const DEPTH = 6.5;           // open deck visual recess depth
+  const HIGH = L4 + 6;         // top of the outer walls, as a player feels them
 
   // ---- triangle collector keyed by (hex, glow) ----
   const bags = new Map();
@@ -115,31 +128,14 @@ export default function southCampusGarage({ THREE, building, paint, mergeGeometr
   // =========================================================================
   // 1. INTERIOR CORE, OPEN DECK SLABS, SOFFITS & ROOF DECK
   // =========================================================================
-  // Shaded core box inset DEPTH from perimeter walls so all open bays read with true interior depth
-  box(DEPTH, U_MAIN - DEPTH, FOOT, L4 - 0.30, DEPTH, V_SOUTH - DEPTH, C.dark, 'yY');
-  // Ground slab around the open perimeter band
-  quad([0, L1, 0], [U_MAIN, L1, 0], [U_MAIN, L1, V_SOUTH], [0, L1, V_SOUTH], [0, 1, 0], C.deckIn);
-  quad([U_MAIN, L1, 0.3], [U_EAST, L1, 0.3], [U_EAST, L1, V_RAMP], [U_MAIN, L1, V_RAMP], [0, 1, 0], C.deckIn);
-
-  // Intermediate deck slabs (L2, L3) and ceiling soffit under L4 around the perimeter band
-  for (const y of [L2, L3]) {
-    const slabH = 0.32;
-    // West & east perimeter strips
-    box(0.15, DEPTH, y - slabH, y, 0.15, V_SOUTH - 0.15, C.deckIn, 'uU');
-    box(U_MAIN - DEPTH, U_MAIN - 0.15, y - slabH, y, 0.15, V_SOUTH - 0.15, C.deckIn, 'uU');
-    // North & south perimeter strips (between west & east strips)
-    box(DEPTH, U_MAIN - DEPTH, y - slabH, y, 0.15, DEPTH, C.deckIn, 'vV');
-    box(DEPTH, U_MAIN - DEPTH, y - slabH, y, V_SOUTH - DEPTH, V_SOUTH - 0.15, C.deckIn, 'vV');
+  // The ground slab rises a little toward Alma Ave, like the ground under it.
+  const ground = [[0, B + 0.04], [40, B + 0.05], [60, B + 0.08], [87.2, B + 0.14], [V_SOUTH, B + 0.25]];
+  const floorOf = v => { let i = 1; while (i < 4 && v > ground[i][0]) i++; const [a, p] = ground[i - 1], [b, q] = ground[i]; return p + (q - p) * (v - a) / (b - a); };
+  const T1 = 5.6, T2 = 88.8;   // inner sides of the west towers and of the south-east tower
+  for (const [u0, u1, v0, v1] of [[T1, T2, 0.1, V_SOUTH - 0.1], [0.15, T1, 6, 105], [T2, U_MAIN - 0.1, 0.1, 105.5], [U_MAIN - 0.1, U_EAST - 0.1, 0.3, V_RAMP]]) {
+    ground.slice(1).forEach(([b], i) => { const p = Math.max(v0, ground[i][0]), q = Math.min(v1, b); if (p < q) g.deck(u0, u1, p, q, floorOf(p), floorOf(q), { axis: 'v', deep: 0 }); });
+    if (u1 < U_MAIN) for (const y of LEVELS) g.deck(u0, u1, v0, v1, y, y, { deep: y === L4 ? 0.3 : 0.32, open: y === L4, hex: y === L4 ? C.deck : C.floor });
   }
-  // Underside soffit of roof deck over open perimeter bands
-  quad([0.15, L4 - 0.30, 0.15], [DEPTH, L4 - 0.30, 0.15], [DEPTH, L4 - 0.30, V_SOUTH - 0.15], [0.15, L4 - 0.30, V_SOUTH - 0.15], [0, -1, 0], C.soffit);
-  quad([U_MAIN - DEPTH, L4 - 0.30, 0.15], [U_MAIN - 0.15, L4 - 0.30, 0.15], [U_MAIN - 0.15, L4 - 0.30, V_SOUTH - 0.15], [U_MAIN - DEPTH, L4 - 0.30, V_SOUTH - 0.15], [0, -1, 0], C.soffit);
-  quad([DEPTH, L4 - 0.30, 0.15], [U_MAIN - DEPTH, L4 - 0.30, 0.15], [U_MAIN - DEPTH, L4 - 0.30, DEPTH], [DEPTH, L4 - 0.30, DEPTH], [0, -1, 0], C.soffit);
-  quad([DEPTH, L4 - 0.30, V_SOUTH - DEPTH], [U_MAIN - DEPTH, L4 - 0.30, V_SOUTH - DEPTH], [U_MAIN - DEPTH, L4 - 0.30, V_SOUTH - 0.15], [DEPTH, L4 - 0.30, V_SOUTH - 0.15], [0, -1, 0], C.soffit);
-
-  // Open concrete top roof deck (main rectangle + east express ramp top landing)
-  quad([0.2, L4, 0.2], [U_MAIN - 0.2, L4, 0.2], [U_MAIN - 0.2, L4, V_SOUTH - 0.2], [0.2, L4, V_SOUTH - 0.2], [0, 1, 0], C.deck);
-  quad([U_MAIN - 0.2, L4, 0.4], [U_EAST - 0.2, L4, 0.4], [U_EAST - 0.2, L4, 24.0], [U_MAIN - 0.2, L4, 24.0], [0, 1, 0], C.deck);
 
   // Interior ceiling lights visible through open decks on all levels
   for (const y of [L1, L2, L3]) {
@@ -165,12 +161,30 @@ export default function southCampusGarage({ THREE, building, paint, mergeGeometr
     const gv0 = isNorth ? vStart + 1.55 : vStart + 0.85;
     const gv1 = gv0 + 3.55;
     const glassTop = B + 13.55;
-    // Left & right blue piers flanking the glass curtain wall on the west face
-    box(u0, u1, FOOT, TOWER_TOP, v0, gv0, C.blue, 'y');
-    box(u0, u1, FOOT, TOWER_TOP, gv1, v1, C.blue, 'y');
-    // Blue tower cap above glass + backing behind glass
-    box(u0, u1, glassTop, TOWER_TOP, gv0, gv1, C.blue, 'vV');
-    box(u0 + 0.45, u1, FOOT, glassTop, gv0, gv1, C.blue, 'yvV');
+    // Blue walls round the stair: two piers beside the glass, the sides, and a cap; the inner side has a door on every deck
+    const wall = (a, b, y0, y1, c, d, skip) => { box(a, b, y0, y1, c, d, C.blue, skip); g.wall(a, b, c, d, y0, Math.max(y1, HIGH)); };
+    wall(u0, u0 + 0.5, FOOT, TOWER_TOP, v0, gv0, 'y'); wall(u0, u0 + 0.5, FOOT, TOWER_TOP, gv1, v1, 'y');
+    box(u0, u0 + 0.5, glassTop, TOWER_TOP, gv0, gv1, C.blue, 'vV'); g.wall(u0, u0 + 0.5, gv0, gv1, FOOT, HIGH);
+    box(u0, u1, TOWER_TOP - 0.3, TOWER_TOP, v0, v1, C.blue);
+    const M = v => (isNorth ? v : V_SOUTH - v), S = (a, b) => [M(a), M(b)].sort((p, q) => p - q); // the south tower is the north one, mirrored
+    wall(u0, u1, FOOT, TOWER_TOP, ...S(-0.25, 0.05), 'y'); wall(u0, u1, FOOT, TOWER_TOP, ...S(5.75, 6), 'y');
+    const inside = [5.35, u1], hall = S(4.4, 5.75), stand = [floorOf(M(5)), ...LEVELS], [r0, r1] = S(1.4, 4.35), up = isNorth ? -1 : 1;
+    wall(...inside, FOOT, TOWER_TOP, ...S(0.05, 4.4), 'yvV');
+    stand.forEach((y, i) => {
+      box(...inside, y + 2.4, i < 3 ? stand[i + 1] : TOWER_TOP, ...hall, C.blue, 'Y'); // over the door
+      if (i === 3) g.wall(...inside, ...hall, y + 2.4, HIGH);
+      const land = { hex: C.concRaw, deep: i ? 0.2 : 0, sides: 'vV' };
+      g.deck(0.15, u1, ...S(4.35, 5.75), y, y, land);
+      if (i === 3) return;
+      const mid = (y + stand[i + 1]) / 2;
+      g.deck(0.15, 5.35, ...S(0.05, 1.4), mid, mid, { ...land, deep: 0.2 });
+      g.flight(0.15, 2.7, r0, r1, y, mid, up, C.concRaw); g.flight(2.8, 5.35, r0, r1, mid, stand[i + 1], -up, C.concRaw);
+      box(2.7, 2.8, y + (i ? -0.3 : 0), stand[i + 1] + (i === 2 ? 1.05 : -0.3), r0, r1, C.concRaw, 'y'); // between the flights
+      g.light('v', M(5.05), 2.7, stand[i + 1] - 0.24);
+    });
+    g.wall(2.7, 2.8, r0, r1, FOOT, HIGH); g.wall(0.15, 2.75, ...S(4.3, 4.4), L4 - 0.2, HIGH);
+    for (const h of [0.6, 1.05]) box(0.15, 2.7, L4 + h, L4 + h + 0.07, ...S(4.32, 4.38), C.rail, 'uU');
+    g.keep(5.6, 9.5, ...S(-1, 6.5));
     // Base sill under glass
     box(u0, u0 + 0.50, FOOT, B + 0.32, gv0, gv1, C.blue, 'yU');
     // Horizontal aluminum panel seam lines on outer blue walls
@@ -202,9 +216,9 @@ export default function southCampusGarage({ THREE, building, paint, mergeGeometr
     const pv0 = Math.min(faceV, faceV - outSign * 0.55);
     const pv1 = Math.max(faceV, faceV - outSign * 0.55);
     // Ground floor dark concrete base + stair exit door recess
-    box(pu0, pu1, FOOT, L2 - 0.10, pv0 + (isNorth ? 0.25 : 0), pv1 - (isNorth ? 0 : 0.25), C.concDark, 'y');
-    const doorV = faceV - outSign * 0.22;
-    quad([pu0 + 0.9, B + 0.02, doorV], [pu0 + 3.2, B + 0.02, doorV], [pu0 + 3.2, B + 2.75, doorV], [pu0 + 0.9, B + 2.75, doorV], [0, 0, outSign], C.dark);
+    const base = [pv0 + (isNorth ? 0.25 : 0), pv1 - (isNorth ? 0 : 0.25)], way = [pu0 + 0.9, pu0 + 3.2];
+    box(pu0, way[0], FOOT, L2 - 0.10, ...base, C.concDark, 'y'); box(way[1], pu1, FOOT, L2 - 0.10, ...base, C.concDark, 'y'); box(...way, B + 2.75, L2 - 0.10, ...base, C.concDark, 'uU');
+    g.wall(pu0, way[0], pv0, pv1, FOOT, HIGH); g.wall(way[1], pu1, pv0, pv1, FOOT, HIGH); g.wall(...way, pv0, pv1, B + 2.75, HIGH);
     // Bright blue architectural frame (heavy top header, thin lower sill, outer vertical trim)
     box(pu0, pu1 + 0.35, RUNNER_TOP - 0.90, RUNNER_TOP, pv0 - (isNorth ? 0.20 : 0), pv1 + (isNorth ? 0 : 0.20), C.blue);
     box(pu0, pu1 + 0.35, L2 - 0.15, L2 + 0.25, pv0 - (isNorth ? 0.15 : 0), pv1 + (isNorth ? 0 : 0.15), C.blue);
@@ -270,9 +284,7 @@ export default function southCampusGarage({ THREE, building, paint, mergeGeometr
         box(0.12, 0.22, topY + 0.32, topY + 0.42, v0 + 1.15, v1 - 1.15, C.rail);
       }
     }
-    // Mid-bay interior column set back slightly
-    const vm = (v0 + v1) * 0.5;
-    box(5.2, 6.0, FOOT, L4 - 0.30, vm - 0.35, vm + 0.35, C.concDark, 'yY');
+    g.wall(0, 1.35, v0, v0 + 1.15, FOOT, HIGH); g.wall(0, 1.35, v1 - 1.15, v1, FOOT, HIGH); g.wall(0, 0.55, v0, v1, FOOT, HIGH);
   };
 
   // Helper: folded-louver aluminum screen section over open ground-floor bays
@@ -284,8 +296,9 @@ export default function southCampusGarage({ THREE, building, paint, mergeGeometr
     for (let i = 0; i <= groundBays; i++) {
       const pv = v0 + i * bayW;
       const a = Math.max(v0, pv - 0.55), b = Math.min(v1, pv + 0.55);
-      box(0, 1.25, FOOT, L2, a, b, C.concDark, 'yY');
+      box(0, 1.25, FOOT, L2, a, b, C.concDark, 'yY'); g.wall(0, 1.25, a, b, FOOT, L2);
     }
+    g.wall(-0.24, 0.6, v0, v1, FOOT, HIGH);
     for (let i = 0; i < groundBays; i++) {
       const a = v0 + i * bayW + 0.55, b = v0 + (i + 1) * bayW - 0.55;
       box(0.25, 0.60, FOOT, B + 0.48, a, b, C.concDark, 'y');
@@ -360,13 +373,14 @@ export default function southCampusGarage({ THREE, building, paint, mergeGeometr
     // Ground-floor pedestrian/shuttle entrance under the portal
     box(0.0, 1.35, FOOT, L2, pv0 + 5.2, pv0 + 6.4, C.concDark, 'yY');
     box(0.0, 1.35, FOOT, L2, pv1 - 6.4, pv1 - 5.2, C.concDark, 'yY');
-    // Illuminated ground entry ceiling & flanking low curbs
+    // Illuminated ground entry ceiling & a low curb in the north bay
     box(0.25, 0.65, FOOT, B + 0.45, iw0, pv0 + 5.2, C.concDark, 'y');
-    box(0.25, 0.65, FOOT, B + 0.45, pv1 - 5.2, iw1, C.concDark, 'y');
+    for (const [a, b] of [[pv0, iw0], [pv0 + 5.2, pv0 + 6.4], [pv1 - 6.4, pv1 - 5.2], [iw1, pv1]]) g.wall(-0.55, 1.35, a, b, FOOT, HIGH);
+    g.wall(-0.55, 0.65, iw0, pv0 + 5.2, FOOT, HIGH); g.wall(-0.55, 0.65, iw0, iw1, L2 - 0.4, HIGH); // two bays are open: people in the middle, cars in the south one
     box(0.5, 4.5, L2 - 0.36, L2 - 0.28, pv0 + 6.6, pv1 - 6.6, C.lamp, 'Y', 1);
     // Entry bollards
     for (const bv of [pv0 + 6.65, pv1 - 6.65]) {
-      box(-0.65, -0.45, B, B + 0.95, bv - 0.10, bv + 0.10, C.mullion, 'y');
+      box(-0.65, -0.45, B - 0.1, B + 0.95, bv - 0.10, bv + 0.10, C.mullion, 'y'); g.wall(-0.65, -0.45, bv - 0.1, bv + 0.1, B - 0.1, B + 1.2);
     }
 
     // Upper graphic screen backdrop (silver-grey perforated aluminum)
@@ -444,8 +458,9 @@ export default function southCampusGarage({ THREE, building, paint, mergeGeometr
       const pu = uStart + i * bw;
       const a = Math.max(uStart, pu - 0.55), b = Math.min(uEnd, pu + 0.55);
       box(a, b, FOOT, L2, 0, 1.15, C.concDark, 'yY');
-      box(a, b, L2, PAR, 0, 1.15, C.conc, 'y');
+      box(a, b, L2, PAR, 0, 1.15, C.conc, 'y'); g.wall(a, b, 0, 1.15, FOOT, PAR);
     }
+    g.wall(uStart, uEnd, 0, 0.5, FOOT, HIGH);
     for (let i = 0; i < bays; i++) {
       const a = uStart + i * bw + 0.55, b = uStart + (i + 1) * bw - 0.55;
       // Dark grey ground-floor low wall
@@ -474,8 +489,10 @@ export default function southCampusGarage({ THREE, building, paint, mergeGeometr
       const pu = uStart + i * bw;
       const a = Math.max(uStart, pu - 0.55), b = Math.min(uEnd, pu + 0.55);
       box(a, b, FOOT, L2, V_SOUTH - 1.15, V_SOUTH, C.concDark, 'yY');
-      box(a, b, L2, PAR, V_SOUTH - 1.15, V_SOUTH, C.conc, 'y');
+      box(a, b, L2, PAR, V_SOUTH - 1.15, V_SOUTH, C.conc, 'y'); g.wall(a, b, V_SOUTH - 1.15, V_SOUTH, FOOT, PAR);
     }
+    const drive = [uStart + 3 * bw, uStart + 5 * bw];
+    g.wall(uStart, drive[0], V_SOUTH - 0.5, V_SOUTH, FOOT, HIGH); g.wall(drive[1], uEnd, V_SOUTH - 0.5, V_SOUTH, FOOT, HIGH); g.wall(...drive, V_SOUTH - 0.5, V_SOUTH, B + 2.7, HIGH);
     for (let i = 0; i < bays; i++) {
       const a = uStart + i * bw + 0.55, b = uStart + (i + 1) * bw - 0.55;
       const isDriveEntry = (i === 3 || i === 4); // wide Alma Ave vehicle entrance opening
@@ -498,6 +515,7 @@ export default function southCampusGarage({ THREE, building, paint, mergeGeometr
     const su0 = 88.8, su1 = U_MAIN + 0.30, sv0 = 105.5, sv1 = V_SOUTH + 0.35;
     const gu0 = su0 + 1.15, gu1 = su1 - 1.15;
     const gTop = B + 12.9;
+    g.wall(su0, su1, sv0, sv1, FOOT, HIGH);
     box(su0, gu0, FOOT, SE_TOP, sv0, sv1, C.blue, 'y');
     box(gu1, su1, FOOT, SE_TOP, sv0, sv1, C.blue, 'y');
     box(gu0, gu1, gTop, SE_TOP, sv0, sv1, C.blue, 'uU');
@@ -514,9 +532,20 @@ export default function southCampusGarage({ THREE, building, paint, mergeGeometr
   //    + EAST NOTCH WALL (u = 94.45, v = 87.2..105.5)
   // =========================================================================
   {
-    // Main east wall behind the express ramp wing + dark NE interior backing (prevents daylight see-through at NE corner)
-    box(U_MAIN - 0.45, U_MAIN, FOOT, L4, 0.5, V_RAMP, C.dark, 'yY');
-    box(U_MAIN, U_EAST - 0.35, FOOT, L4 - 0.30, 5.5, 6.2, C.dark, 'yY');
+    // Main east wall behind the express ramp wing, open where a landing of a ramp lies beside a deck
+    const ways = [[6.6, 13, L3, L4 - 0.3], [45, 51.5, L2, L3 - 0.32], [52.5, 59.5, L3, L4 - 0.3], [82.4, 86.2, FOOT, L2 - 0.4], [82.4, 86.2, L2, L3 - 0.32]];
+    const cuts = [0.5, V_RAMP, ...ways.flatMap(w => [w[0], w[1]])].sort((a, b) => a - b).filter((v, i, all) => v !== all[i - 1]);
+    cuts.slice(1).forEach((b, i) => {
+      const a = cuts[i], open = ways.filter(w => a >= w[0] && b <= w[1]);
+      let y = FOOT;
+      for (const [y0, y1] of [...open.map(w => w.slice(2)), [L4, L4]]) {
+        if (y0 > y) { box(U_MAIN - 0.45, U_MAIN - 0.05, y, y0, a, b, C.conc, 'U'); box(U_MAIN - 0.05, U_MAIN, y, y0, a, b, C.dark, 'u'); g.wall(U_MAIN - 0.45, U_MAIN, a, b, y, y0); }
+        y = y1;
+      }
+    });
+    for (const w of ways) g.keep(86, U_MAIN, w[0] - 0.5, w[1] + 0.5, w[2], w[3]);
+    // dark NE interior backing (prevents daylight see-through at NE corner)
+    box(U_MAIN, U_EAST - 0.35, FOOT, L4 - 0.30, 5.5, 6.2, C.dark, 'yY'); g.wall(U_MAIN, U_EAST, 5.5, 6.2, FOOT, L4 - 0.3);
     box(U_EAST - 0.45, U_EAST, FOOT, L4 - 0.30, 0.5, 12.0, C.conc, 'y'); // solid concrete NE corner return on east ramp head
     // Intermediate floor slabs inside the NE corner landing so north bay 11 has solid decks & ceilings
     for (const y of [L2, L3]) box(U_MAIN, U_EAST - 0.15, y - 0.32, y, 0.15, 5.6, C.deckIn);
@@ -534,29 +563,37 @@ export default function southCampusGarage({ THREE, building, paint, mergeGeometr
       const yCap = rampTopAt(cv + 0.5) - 0.02;
       box(U_EAST - 1.05, U_EAST + 0.04, FOOT, yCap, cv, cv + 1.0, C.conc, 'y');
       box(U_MAIN, U_MAIN + 0.85, FOOT, yCap, cv, cv + 1.0, C.concDark, 'y');
+      g.wall(U_EAST - 1.05, U_EAST, cv, cv + 1, FOOT, HIGH); g.wall(U_MAIN, U_MAIN + 0.85, cv, cv + 1, FOOT, HIGH);
     }
     // Cascading sloped ramp decks & outer concrete spandrel parapets
     box(U_MAIN, U_EAST, L4 - 0.35, PAR, 0.5, 1.0, C.conc); // north parapet return
     box(U_EAST - 0.45, U_EAST, L4 - 0.35, PAR, 0.5, 24.0, C.conc);
     // Ramp 1: Roof L4 (v = 24.0) descending south to L3 (v = 56.0)
-    slopedBoxU(U_MAIN, U_EAST - 0.45, 24.0, 56.0, L4 - 0.38, L4, L3 - 0.38, L3, C.deck);
     slopedBoxU(U_EAST - 0.45, U_EAST, 24.0, 56.0, L4 - 0.40, PAR, L3 - 0.40, L3 + 1.25, C.conc);
     // Ramp 2: L3 (v = 56.0) descending south to L2 (v = 87.2)
-    slopedBoxU(U_MAIN, U_EAST - 0.45, 56.0, V_RAMP, L3 - 0.38, L3, L2 - 0.38, L2, C.deck);
     slopedBoxU(U_EAST - 0.45, U_EAST, 56.0, V_RAMP, L3 - 0.40, L3 + 1.25, L2 - 0.40, L2 + 1.25, C.conc);
     // Lower cascade ramp parallel below: L3 (v = 12.0) -> L2 (v = 48.0) -> Ground L1 (v = 87.2)
-    slopedBoxU(U_MAIN, U_EAST - 0.45, 12.0, 48.0, L3 - 0.35, L3, L2 - 0.35, L2, C.deckIn);
     slopedBoxU(U_EAST - 0.45, U_EAST, 12.0, 48.0, L3 - 0.38, L3 + 1.05, L2 - 0.38, L2 + 1.05, C.conc);
-    slopedBoxU(U_MAIN, U_EAST - 0.45, 48.0, V_RAMP, L2 - 0.35, L2, L1, L1 + 0.30, C.deckIn);
     slopedBoxU(U_EAST - 0.45, U_EAST, 48.0, V_RAMP, L2 - 0.38, L2 + 1.05, FOOT, B + 1.20, C.concDark);
-    // South end wall of express ramp bump-out (v = V_RAMP, u = U_MAIN .. U_EAST)
-    box(U_MAIN, U_EAST, FOOT, L2 + 1.25, V_RAMP - 0.45, V_RAMP, C.conc, 'y');
+    // Drive surfaces: the slopes of the walls above, with a level piece where a ramp passes a deck
+    const G = floorOf(V_RAMP), upper = [[0.4, L4], [27, L4], [52.5, L3], [59.5, L3], [83.5, L2], [V_RAMP, L2]], lower = [[6.2, L3], [14.5, L3], [45, L2], [51.5, L2], [83.5, G], [V_RAMP, G], [V_RAMP + 1.5, B + 0.08]];
+    for (const line of [upper, lower]) line.slice(1).forEach(([b, yb], i) => {
+      const [a, ya] = line[i], open = line === upper;
+      g.deck(U_MAIN - 0.45, U_EAST - 0.45, a, b, ya, yb, { axis: 'v', deep: a > 83 && !open ? 0 : 0.35, open, hex: open ? C.deck : C.floor });
+    });
+    // South end wall of express ramp bump-out (v = V_RAMP, u = U_MAIN .. U_EAST), over the way in at the foot of the lower ramp
+    box(U_MAIN, U_EAST, L2 - 0.6, L2 + 1.25, V_RAMP - 0.45, V_RAMP, C.conc);
+    g.wall(U_MAIN, U_EAST, V_RAMP - 0.45, V_RAMP, L2 - 0.6, HIGH);
+    g.wall(U_EAST - 0.45, U_EAST, 0, V_RAMP, FOOT, HIGH); g.wall(U_MAIN, U_EAST, 0, 0.5, FOOT, HIGH);
+    g.wall(U_MAIN - 0.45, U_MAIN, 24, V_RAMP, L4, HIGH);
+    g.wall(U_MAIN - 0.5, U_MAIN, V_RAMP, 105.5, FOOT, HIGH);
 
     // East notch face (u = U_MAIN, v = V_RAMP .. 105.5, open concrete bays connecting to SE tower)
     const nv0 = V_RAMP, nv1 = 105.5, nb = 2, nbw = (nv1 - nv0) / nb;
     for (let i = 0; i <= nb; i++) {
       const pv = nv0 + i * nbw;
       box(U_MAIN - 1.15, U_MAIN, FOOT, PAR, Math.max(nv0, pv - 0.5), Math.min(nv1, pv + 0.5), C.conc, 'y');
+      g.wall(U_MAIN - 1.15, U_MAIN, Math.max(nv0, pv - 0.5), Math.min(nv1, pv + 0.5), FOOT, PAR);
     }
     for (let i = 0; i < nb; i++) {
       const a = nv0 + i * nbw + 0.5, b = nv0 + (i + 1) * nbw - 0.5;
@@ -575,28 +612,27 @@ export default function southCampusGarage({ THREE, building, paint, mergeGeometr
   // Roof concrete parapet along east edge of main deck (above ramp opening)
   box(U_MAIN - 0.40, U_MAIN, L4, PAR, 24.0, V_RAMP, C.conc);
 
-  // Yellow-cream painted roof parking stall lines (5 continuous double-loaded aisles, matched to south-campus-garage.jpg & 15.jpg)
-  const line = (u0, v0, u1, v1) => {
-    const du = u1 - u0, dv = v1 - v0, L = Math.hypot(du, dv) || 1;
-    const pu = -dv / L * 0.06, pv = du / L * 0.06, ly = L4 + 0.03;
-    quad([u0 + pu, ly, v0 + pv], [u1 + pu, ly, v1 + pv], [u1 - pu, ly, v1 - pv], [u0 - pu, ly, v0 - pv], [0, 1, 0], C.line);
-  };
-  for (const uc of [17.5, 34.0, 50.5, 67.0, 82.0]) {
-    line(uc, 12.0, uc, 98.0);
-    for (let v = 12.0; v <= 98.0; v += 3.1) {
-      line(uc - 4.8, v, uc + 4.8, v);
-    }
-  }
-  // Perimeter stall rows along west & east edges of roof
-  for (let v = 14.0; v <= 96.0; v += 3.1) {
-    line(1.2, v, 5.8, v);
-    line(U_MAIN - 5.8, v, U_MAIN - 1.2, v);
-  }
+  // Rows and lanes of every deck, read off the overhead: five double rows across the garage and single rows along the walls
+  const rows = [18.6, 36.25, 53.9, 71.55, 89.2], cols = [13.2, 29.7, 46.2, 62.7, 79.2];
+  [L1, ...LEVELS].forEach((level, k) => {
+    const y = k ? () => level : (u, v) => floorOf(v), open = k === 3, more = { taken: [0.45, 0.34, 0.24, 0.1][k], open };
+    for (const v of rows) g.row('u', 13.2, 79.21, v - 4.8, v + 4.8, y, { ...more, double: true });
+    for (const [a, b] of k ? [[14.4, 88.7]] : [[14.4, 36.5], [57.5, 88.7]]) g.row('u', a, b, 105.4, 110.4, y, more);
+    g.row('u', 14.4, 88.7, 0.6, 5.6, y, more);
+    for (const [a, b] of k ? [[8, 104.3]] : [[8, 41.1], [59, 103.1]]) g.row('v', a, b, 0.7, 5.6, y, more);
+    for (const [a, b] of open ? [[25, 80.1]] : [[16, 43.6], [61, 80.3]]) g.row('v', a, b, 89, 93.9, y, more);
+    if (open) return;
+    const ceiling = k === 2 ? L4 - 0.3 : LEVELS[k] - 0.32;
+    for (const u of cols) g.beam(u - 0.25, u + 0.25, 0.5, V_SOUTH - 0.5, ceiling, ceiling - 0.38);
+    for (const v of [9.7, 27.4, 45.1, 62.7, 80.4, 99.7]) for (const u of [9, 21.5, 38, 54.5, 71, 84]) g.light('u', u, v, ceiling - 0.05);
+  });
+  for (const u of cols) for (const v of rows) g.column(u, v, FOOT, L4 - 0.3);
 
   // Slender silver roof light poles with dual glowing LED heads (matched to 04.jpg, 13.jpg, 15.jpg)
   const poleH = 6.2;
   for (const pu of [17.5, 59.5, 76.0]) {
-    for (const pv of [24.0, 55.0, 86.0]) {
+    for (const pv of [rows[0], rows[2], rows[4]]) {
+      g.wall(pu - 0.3, pu + 0.3, pv - 0.3, pv + 0.3, L4, HIGH);
       box(pu - 0.30, pu + 0.30, L4, L4 + 0.75, pv - 0.30, pv + 0.30, C.conc, 'y');
       box(pu - 0.08, pu + 0.08, L4 + 0.75, L4 + poleH, pv - 0.08, pv + 0.08, C.pole, 'y');
       box(pu - 0.95, pu + 0.95, L4 + poleH - 0.14, L4 + poleH + 0.06, pv - 0.18, pv + 0.18, C.pole);
@@ -612,15 +648,14 @@ export default function southCampusGarage({ THREE, building, paint, mergeGeometr
   // ---- Transform all vertices from local (u, y, v) to world (x, y, z) and merge ----
   const geos = [];
   for (const { hex, glow, p } of bags.values()) {
-    for (let i = 0; i < p.length; i += 3) {
-      const u = p[i], v = p[i + 2];
-      p[i] = OX + u * UX + v * VX;
-      p[i + 2] = OZ + u * UZ + v * VZ;
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
-    g.computeVertexNormals();
-    geos.push(paint(g, hex, glow));
+    for (let i = 0; i < p.length; i += 3) [p[i], p[i + 2]] = xz(p[i], p[i + 2]);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+    geo.computeVertexNormals();
+    geos.push(paint(geo, hex, glow));
   }
-  return new THREE.Mesh(mergeGeometries(geos), material);
+  const { geometries, cars } = g.finish(), group = new THREE.Group();
+  group.add(new THREE.Mesh(mergeGeometries([...geos, ...geometries]), material), cars);
+  g.install(group);
+  return group;
 }
