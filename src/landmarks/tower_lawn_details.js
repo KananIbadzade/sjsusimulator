@@ -5,8 +5,6 @@
 // 2. uchidaBikeCage: Wrought-iron SJSU secure bike enclosure ("Bike Cage") at (-218.5, 121.0) on
 //    the Paseo de San Antonio island between Washington Square Hall and Uchida Hall, with island
 //    curb, lamps, Paseo bollards, 14 inverted-U hoops, and 3 stylized parked bicycles.
-// 3. towerAxisPlaza: Square brick-and-cedar bench planters with central lamps, palm-base shrub/sago
-//    beds, and park benches along the Tower Hall brick entry axis and Science Building forecourt.
 //
 // Each exported builder returns ONE merged non-indexed BufferGeometry Mesh (1 draw call, <= 6,000 tris).
 
@@ -621,110 +619,5 @@ export function uchidaBikeCage({ THREE, heightAt, palette, paint, mergeGeometrie
     toWorld(-5.1, 3.0),
   ]];
 
-  return mesh;
-}
-
-// ===========================================================================
-// 3. TOWER HALL ENTRY AXIS & SCIENCE FORECOURT FURNISHINGS
-//    Square brick-and-wood seating planters with central lamps, ornamental
-//    palm-base sago/shrub beds, and park benches along Tower Lawn walkway.
-// ===========================================================================
-export function towerAxisPlaza({ THREE, heightAt, paint, mergeGeometries, material }) {
-  const C = {
-    brick: '#8f4d3b',
-    brickCap: '#a5604b',
-    wood: '#9e5d36',
-    woodAlt: '#8e512e',
-    metal: '#283138',
-    soil: '#6d5642',
-    shrub: '#436f32',
-    shrubLight: '#5a8940',
-    palmFrond: '#4f7f38',
-    lampGlow: '#ffebb8',
-  };
-  const parts = [];
-  const push = (g, col, glow = 0) => parts.push(paint(g, col, glow));
-  const obox = (x, y, z, w, h, d, rotY, col, glow = 0) => {
-    const g = new THREE.BoxGeometry(w, h, d);
-    if (rotY) g.rotateY(rotY);
-    g.translate(x, y, z);
-    push(g, col, glow);
-  };
-
-  // Square brick-base & slatted-cedar seating planter (2.6 x 2.6 m) with central dark lamp post
-  const planters = [
-    [-241.5, 54.0], // Science Building shaded concrete court
-    [-238.5, 22.8], // Tower Hall brick axis north/left flank
-    [-229.5, 35.5], // Tower Hall brick axis south/right flank (facing Tower Lawn)
-  ];
-  const collide = [];
-  const rot = -CAMPUS_THETA;
-  const cR = Math.cos(CAMPUS_THETA), sR = Math.sin(CAMPUS_THETA);
-  for (const [px, pz] of planters) {
-    const y = heightAt(px, pz);
-    obox(px, y + 0.14, pz, 2.55, 0.56, 2.55, rot, C.brick);
-    obox(px, y + 0.45, pz, 2.70, 0.08, 2.70, rot, C.wood);
-    obox(px, y + 0.495, pz, 1.48, 0.04, 1.48, rot, C.soil);
-    // Central dark square lamp post rising from planter center
-    obox(px, y + 2.25, pz, 0.11, 3.65, 0.11, rot, C.metal);
-    obox(px, y + 4.10, pz, 0.46, 0.09, 0.46, rot, C.metal);
-    obox(px, y + 3.96, pz, 0.24, 0.22, 0.24, rot, C.lampGlow, 0.85);
-    const hs = 1.36;
-    collide.push([
-      [px - hs * cR + hs * sR, pz - hs * sR - hs * cR],
-      [px + hs * cR + hs * sR, pz + hs * sR - hs * cR],
-      [px + hs * cR - hs * sR, pz + hs * sR + hs * cR],
-      [px - hs * cR - hs * sR, pz - hs * sR + hs * cR],
-    ]);
-  }
-
-  // Lush ornamental fan/sago palms & green shrub clusters framing the two towering Tower Hall Axis palms
-  for (const [bx, bz] of [[-231.7, 18.8], [-221.7, 28.8]]) {
-    const y = heightAt(bx, bz);
-    push(new THREE.CylinderGeometry(2.6, 2.8, 0.16, 12).translate(bx, y + 0.02, bz), C.soil);
-    for (let k = 0; k < 5; k++) {
-      const a = k * 1.25 + 0.4;
-      const sx = bx + Math.cos(a) * 1.45, sz = bz + Math.sin(a) * 1.45;
-      const r = 0.72 + (k % 2) * 0.22;
-      push(new THREE.IcosahedronGeometry(r, 0).scale(1.1, 0.78, 1.1).translate(sx, y + r * 0.65, sz),
-        k % 2 ? C.shrubLight : C.shrub);
-    }
-    // Compact ornamental sago/fan palm tufts around the tall trunk base
-    for (const [ox, oz, h] of [[1.3, 0.9, 1.9], [-1.2, -1.1, 2.3]]) {
-      const tx = bx + ox, tz = bz + oz, ty = heightAt(tx, tz);
-      push(new THREE.CylinderGeometry(0.12, 0.18, h * 0.75, 6).translate(tx, ty + h * 0.37, tz), C.soil);
-      for (let f = 0; f < 7; f++) {
-        const fa = (f / 7) * Math.PI * 2;
-        const g = new THREE.BoxGeometry(0.28, 0.06, 1.25);
-        g.rotateX(0.32);
-        g.translate(0, 0, 0.62);
-        g.rotateY(fa);
-        g.translate(tx, ty + h * 0.78, tz);
-        push(g, C.palmFrond);
-      }
-    }
-  }
-
-  // 4 dark-wood & metal campus park benches tucked cleanly off the walkways along Tower Lawn edges
-  const benches = [
-    [-226.5, 41.5, -CAMPUS_THETA + Math.PI / 2],
-    [-221.5, 49.5, -CAMPUS_THETA + Math.PI / 2],
-    [-225.2, 33.8, -CAMPUS_THETA + Math.PI / 2],
-    [-236.2, 17.5, -CAMPUS_THETA - Math.PI / 2],
-  ];
-  for (const [bx, bz, brot] of benches) {
-    const y = heightAt(bx, bz);
-    const cb = Math.cos(brot), sb = Math.sin(brot);
-    const pt = (lx, ly, lz, w, h, d, col) => obox(bx + lx * cb + lz * sb, y + ly, bz - lx * sb + lz * cb, w, h, d, brot, col);
-    pt(0, 0.44, 0, 0.46, 0.06, 1.85, C.wood);
-    pt(0.20, 0.72, 0, 0.06, 0.36, 1.85, C.woodAlt);
-    for (const ez of [-0.75, 0.75]) {
-      pt(0, 0.22, ez, 0.50, 0.44, 0.06, C.metal);
-      pt(0.20, 0.62, ez, 0.06, 0.45, 0.06, C.metal);
-    }
-  }
-
-  const mesh = finalizeMesh(THREE, parts, mergeGeometries, material, 0, 0, 0, 0);
-  mesh.userData.collide = collide;
   return mesh;
 }

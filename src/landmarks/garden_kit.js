@@ -2,6 +2,7 @@
 // given in the metres of the place, on its ground.
 //   sheet([a, b, c, d], color, lift, size)    a floor with four corners in pieces of `size` metres, so that it follows the ground
 //   dome(u, v, r, h, color, lift)             a round shrub
+//   bloom(u, v, r, h, color, flower, n)       a round shrub with n flowers on it
 //   hedge(u0, u1, v0, v1, h, side, top)       clipped, in stretches that follow the ground; people cannot walk through
 //   tuft(u, v, r, h, colors, n)               long narrow leaves out of one point
 //   bench(u, v, look, colors, side)           wood on black iron; look is the way it faces along v, 1 or -1; with `side` along u
@@ -22,6 +23,14 @@ export function gardenKit(THREE, { ground, add, quad, solid, block, box, kit }, 
     add(out, color, UP);
   };
   const dome = (u, v, r, h, color, lift = 0.05) => solid(new THREE.SphereGeometry(r, 7, 2, 0, Math.PI * 2, 0, Math.PI * 0.55).scale(1, h / r, 1).translate(u, ground(u, v) + lift, v), color);
+  const bloom = (u, v, r, h, color, flower, n = 30) => {
+    const y = ground(u, v) + 0.05, w = 0.05 + r * 0.025; dome(u, v, r, h, color);
+    for (let i = 0; i < n; i++) {
+      const a = i * 2.4 + u, t = 0.25 + rnd() * 1.05, c = Math.cos(a), s = Math.sin(a), R = r * Math.sin(t) * 0.97, p = [u + c * R, y + h * Math.cos(t) * 0.97, v + s * R], e = [-s * w, 0, c * w], f = [-c * w * Math.cos(t), w * Math.sin(t), -s * w * Math.cos(t)];
+      const at = (i, j) => p.map((q, k) => q + e[k] * i + f[k] * j), q = i % 2 ? quad(at(-1, -1), at(1, -1), at(1, 1), at(-1, 1)) : quad(at(-1.3, 0), at(0, -1.3), at(1.3, 0), at(0, 1.3));
+      add(q, flower, [c * Math.sin(t), Math.cos(t), s * Math.sin(t)]);
+    }
+  };
   const hedge = (u0, u1, v0, v1, h, side, top) => {
     const alongV = v1 - v0 > u1 - u0, L = alongV ? v1 - v0 : u1 - u0, n = Math.ceil(L / 3);
     for (let i = 0; i < n; i++) {
@@ -72,5 +81,5 @@ export function gardenKit(THREE, { ground, add, quad, solid, block, box, kit }, 
     for (const b of [[-0.52, 0.34, -0.12, 0.36], [-0.52, 0.34, -0.25, 0.8], [-0.12, 0.36, -0.27, 0.9], [-0.12, 0.36, 0.38, 0.82], [-0.23, 0.78, 0.38, 0.84], [0.36, 0.95, 0.53, 0.34]]) bar(...b);
     box(u, v - 0.28, 0.12, 0.24, y + 0.89, y + 0.94, tire); box(u, v + 0.36, 0.5, 0.03, y + 0.95, y + 0.98, tire);
   };
-  return { rnd, pick, sheet, dome, hedge, tuft, bench, table, post, armLamp, bellLamp, bike };
+  return { rnd, pick, sheet, dome, bloom, hedge, tuft, bench, table, post, armLamp, bellLamp, bike };
 }
