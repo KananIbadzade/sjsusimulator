@@ -42,7 +42,7 @@ const BENCHES = [[24, 87.45, -1], [56.4, 87.45, -1], [86.6, 87.45, -1], [37, 94.
 const FELLED = [[53.8, 91.8]]; // a tree of the bake on open ground: a spot of lawn under the bark keeps the random order of trees.js
 
 // The paint under the shapes keeps grass and trees away and stays 0.4 m inside them.
-const shrink = ring => {
+export const shrink = ring => {
   const turn = Math.sign(ring.reduce((s, p, i) => { const q = ring[(i + 1) % ring.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0)) * 0.4;
   return ring.map((p, i) => {
     const n = (q, r) => { const L = Math.hypot(r[0] - q[0], r[1] - q[1]); return [-(r[1] - q[1]) / L, (r[0] - q[0]) / L]; };

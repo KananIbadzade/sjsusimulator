@@ -63,7 +63,7 @@ function walk(points, y, speed = 4.6, dt = 1 / 30) {
 const meshOf = id => landmarks.group.children.find(o => o.name === `landmark:${id}`);
 const at = (id, pts) => pts.map(([u, v]) => { const p = meshOf(id).localToWorld(new THREE.Vector3(u, 0, v)); return [p.x, p.z]; });
 const EC = 'w25774723', KING = 'w25774796', SU = 'w25774831', COURT = 'theater-courtyard', SB = 'w411543435', ATM = 'w411542756';
-const CARLOS = 'san-carlos-walk', onGround = (u, v) => heightAt(...at(CARLOS, [[u, v]])[0]) - meshOf(CARLOS).position.y;
+const CARLOS = 'san-carlos-walk', GARDEN = 'clark-walks', onGround = (u, v, id = CARLOS) => heightAt(...at(id, [[u, v]])[0]) - meshOf(id).position.y;
 const world = (id, y) => y - meshOf(id).position.y; // the Student Union and its courtyard share a frame; their heights are world heights
 const scale = (id, h) => buildings.records.find(r => r.id === id).h / h;
 const portal = (u, v) => [-52.45 + 0.8639 * u + 0.5058 * v, -27.05 - 0.5036 * u + 0.8626 * v]; // King Library, from its corner at 4th Street
@@ -82,6 +82,8 @@ const STAIRS = [
   ['Clark Hall, south-west stairs', 'w411542659', [[-28.9, 26.5], [-28.9, 23.15], [-36.86, 23.15], [-36.86, 16.2]], 4.35],
   ['Clark Hall, south-east stairs', 'w411542659', [[28.9, 26.5], [28.9, 23.15], [36.86, 23.15], [36.86, 16.4]], 4.35],
   ['Clark Hall, main entrance', 'w411542659', [[-14.15, 30], [-14.15, 23.6]], 0.3],
+  ['Clark Hall gardens, through the gap in the grove', GARDEN, [[-16.5, -111.5], [-16.5, -126]], onGround(-16.5, -126, GARDEN)],
+  ['Clark Hall gardens, ramp at the east end', GARDEN, [[-2.1, -138.4], [-2.1, -148]], onGround(-2.1, -139.6, GARDEN) + 0.55],
   ['Dwight Bentel Hall, arch steps', 'w25774647', [[-7.75, 22], [-7.75, 14.4], [-7.1, 13.65]], 0.6],
   ['Dwight Bentel Hall, arch ramp', 'w25774647', [[-5.15, 22], [-5.15, 14.4], [-5.8, 13.65]], 0.6],
   ['Dwight Bentel Hall, east terrace', 'w25774647', [[19.4, 23], [19.4, 18], [24.5, 17.8]], 0.6],
@@ -168,6 +170,8 @@ const WALLS = [
   ['Associated Students House, balustrade', 'w372288906', [-4.5, 10], [-4.5, 14], 1.05],
   ['Clark Hall, landing rail', 'w411542659', [-36.86, 17], [-40, 17], 4.35],
   ['Clark Hall, main doors', 'w411542659', [-14.15, 24], [-14.15, 20], 0.3],
+  ['Clark Hall gardens, fence of the bike yard', GARDEN, [-9, -194], [-9, -188], 0],
+  ['Clark Hall gardens, umbrella table', GARDEN, [-22.5, -126], [-22.5, -130.8], 0.3],
   ['Dwight Bentel Hall, terrace wall', 'w25774647', [15, 18], [15, 24], 0.6],
   ['Dwight Bentel Hall, pier of the arch', 'w25774647', [-8.3, 15], [-8.3, 12], 0.6],
   ['International House, door', 'w359599137', [14, -1], [14, 3], 0.6],
