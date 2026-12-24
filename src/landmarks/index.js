@@ -75,6 +75,7 @@ import artWalks from './art_walks.js';
 import sanCarlosWalk from './san_carlos_walk.js';
 import clarkWalks from './clark_walks.js';
 import unionTerrace from './union_terrace.js';
+import unionNorth from './union_north.js';
 import theaterCourtyard from './theater_courtyard.js';
 import northWalk from './north_walk.js';
 import boccardoCourt from './boccardo_court.js';
@@ -189,6 +190,7 @@ export function buildLandmarks(records, heightAt, grid) {
       ['san-carlos-walk', sanCarlosWalk],
       ['clark-walks', clarkWalks],
       ['union-terrace', unionTerrace],
+      ['union-north', unionNorth],
       ['theater-courtyard', theaterCourtyard],
       ['north-walk', northWalk],
       ['boccardo-court', boccardoCourt],
