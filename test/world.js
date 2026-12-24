@@ -10,6 +10,7 @@ import { buildStreetSigns } from '../src/street_signs.js';
 import { buildBuildings } from '../src/buildings.js';
 import { buildTrees } from '../src/trees.js';
 import { buildStreetProps } from '../src/street_props.js';
+import { dropOldWays } from '../src/places.js';
 import { LANDMARKS, buildLandmarks } from '../src/landmarks/index.js';
 
 class Canvas {
@@ -51,6 +52,7 @@ export function buildWorld() {
   globalThis.document ??= { createElement: () => new Canvas() };
   const json = name => JSON.parse(readFileSync(new URL(`../data/${name}.json`, import.meta.url)));
   const data = json('sjsu'), tagged = json('streets'), marks = json('street_marks');
+  dropOldWays(data);
   const streets = planStreetEdges({ data, streets: tagged }), markings = planMarkings(streets, marks, tagged);
   const field = makeHeightField(data.terrain), { heightAt } = field;
   const ground = paintGround(data, field, { capabilities: { getMaxAnisotropy: () => 1 } }, 64, streets);

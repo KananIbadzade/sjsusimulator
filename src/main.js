@@ -36,6 +36,7 @@ import { installDebug } from './debug.js';
 import { LANDMARKS, buildLandmarks } from './landmarks/index.js';
 import { U, solidMaterial, roughen } from './look.js';
 import { inside } from './geom.js';
+import { dropOldWays } from './places.js';
 import { createPlaceBanner } from './place_banner.js';
 import { createAmbience } from './ambience.js';
 import { createUI, playing } from './ui.js';
@@ -110,6 +111,7 @@ export async function main() {
   const name = parseDataName(location.search);
   bar(0.02, `Loading ${name}`);
   const data = await load(name);
+  dropOldWays(data);
   const [tagged, marks] = name === 'sjsu' ? await Promise.all([load('streets'), load('street_marks')]) : [];
   const streets = tagged ? planStreetEdges({ data, streets: tagged }) : null, markings = streets && planMarkings(streets, marks, tagged);
   const credits = data.credits || [];
