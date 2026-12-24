@@ -57,7 +57,6 @@ export default function uchidaHall({ THREE, building, paint, mergeGeometries, ma
     yucca: '#3c6632',       // spiky yucca fronds (shaded / lower ring)
     yuccaLight: '#568242',  // spiky yucca fronds (upper starburst)
     shrubDark: '#36612a',   // lush deep-green plaza shrubs
-    shrubYellow: '#9eb537', // chartreuse / yellow-green plaza shrubs
     benchWood: '#7a5136',   // courtyard park bench slats
   };
 
@@ -157,7 +156,11 @@ export default function uchidaHall({ THREE, building, paint, mergeGeometries, ma
     }
   }
   for (const v of [4.5, 9.5, 14.5, 19.5]) onFace('W', NW.u0, v - 0.8, v + 0.8, 1.65, 2.8, 0.06, C.glass, 0.5); // 4th St side
-  for (const v of [5, 11]) onFace('E', NW.u1, v - 0.6, v + 0.6, 3.0, 4.4, 0.06, C.glass, 0.5);              // courtyard side
+  for (const v of [8.6, 13.4]) for (const [a, b] of [[1.75, 2.5], [3.45, 4.3]]) {                          // courtyard side
+    onFace('E', NW.u1, v - 0.68, v + 0.68, a - 0.07, b + 0.07, 0.05, C.mullion); for (const d of [-0.45, 0, 0.45]) onFace('E', NW.u1, v + d - 0.2, v + d + 0.2, a, b, 0.08, C.glass, 0.5);
+  }
+  onFace('E', NW.u1, 3.4, 6.2, 1.62, 2.4, 0.06, C.glass, 0.5);
+  for (const [v, y] of [[2, 4.1], [4.9, 4]]) push(new THREE.SphereGeometry(0.3, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2).translate(NW.u1 + 0.05, y, v), C.dark);
   // North barrel service doors (dark slate-blue, Photo #10) & red vertical accent stripes on the west end of the north arch.
   function blueServiceDoor(face, p, a0, a1) {
     const mid = (a0 + a1) / 2;
@@ -365,7 +368,9 @@ export default function uchidaHall({ THREE, building, paint, mergeGeometries, ma
   underRoof(25.6, 34.6, EV - 0.12, EV + 0.1, -0.3, -0.31, C.glass, 0.7);
   for (let u = 25.6; u <= 34.61; u += 1.5) onFace('N', EV, u - 0.06, u + 0.06, -0.3, roofY(u) - 0.35, 0.2, C.mullion);
   for (const y of [2.7, 4.3, 5.0, 7.2]) onFace('N', EV, 25.6, 34.6, y - 0.06, y + 0.06, 0.2, C.mullion);
-  onFace('N', EV, 26.8, 30.0, -0.3, 2.6, 0.16, C.dark, 0.8);                                 // entry doors
+  onFace('N', EV, 26.4, 30.6, -0.3, 2.6, 0.16, C.glass, 0.8);                                // two pairs of doors in light frames
+  for (let u = 26.4; u < 30.7; u += 1.05) onFace('N', EV, u - 0.09, u + 0.09, -0.3, 2.6, 0.24, C.canopy);
+  for (const [a, b] of [[-0.3, 0.3], [2.4, 2.62]]) onFace('N', EV, 26.4, 30.6, a, b, 0.24, C.canopy);
   underRoof(21.7, 25.6, EV - 0.3, EV + 0.1, -0.9, -0.31, C.panel);                           // terracotta panel wall with the name
   for (const y of [2.4, 4.6]) onFace('N', EV, 21.7, 25.6, y, y + 0.12, 0.34, C.band);
   const GLYPH = { Y: '0412 2412 1210', O: '0004 0424 2420 2000', S: '2404 0402 0222 2220 2000', H: '0004 2024 0222', I: '1014', R: '0004 0424 2422 2202 1220', U: '0400 0020 2024', C: '2404 0400 0020', D: '0004 0414 1423 2321 2110 1000', A: '0014 1420 0222', L: '0400 0020' };
@@ -478,22 +483,13 @@ export default function uchidaHall({ THREE, building, paint, mergeGeometries, ma
     // Plaza bench resting against the shell's red-brick plinth (Photo #9).
     bench(40.2, 42.1, 16.2, 16.8, 'N');
 
-    // Lush green/yellow shrub bed + bench along the west side of the 2014 plaza (Photo #9).
-    box(21.75, 25.95, -0.35, 0.22, 6.4, 16.9, C.concrete);                                 // raised planter curb
-    box(21.90, 25.80, -0.20, 0.26, 6.55, 16.75, '#4a3c2e');                                // dark mulch interior
-    for (const [u, v, rx, ry, rz, col] of [
-      [22.8, 7.6, 1.05, 0.55, 1.05, C.shrubYellow],
-      [24.4, 8.2, 1.10, 0.58, 1.05, C.shrubYellow],
-      [22.9, 9.7, 1.15, 0.65, 1.15, C.yuccaLight],
-      [24.6, 10.3, 1.15, 0.68, 1.15, C.shrubYellow],
-      [22.9, 11.9, 1.10, 0.72, 1.10, C.shrubDark],
-      [24.6, 12.6, 1.25, 1.05, 1.25, C.shrubDark],                                         // large rounded bush
-      [24.5, 14.7, 1.05, 0.78, 1.10, C.yucca],
-    ]) {
-      push(new THREE.IcosahedronGeometry(1, 1).scale(rx, ry, rz).translate(u, 0.24 + ry * 0.65, v), col);
+    // Rail on the terrace, a step behind its edge (street level picture of 2024).
+    const rail = arcPts.slice(0, 11).map(([u, v], i) => [u - normals[i][0] * 0.45, v - normals[i][1] * 0.45]);
+    for (let i = 0; i < rail.length - 1; i++) {
+      const [p, q] = [rail[i], rail[i + 1]], L = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.ceil(L / 1.6), turn = Math.atan2(q[0] - p[0], q[1] - p[1]);
+      for (const y of [4.75, 5.05, 5.35]) push(new THREE.BoxGeometry(0.04, 0.04, L).rotateY(turn).translate((p[0] + q[0]) / 2, y, (p[1] + q[1]) / 2), C.metal);
+      for (let k = 0; k < n; k++) { const u = p[0] + (q[0] - p[0]) * k / n, v = p[1] + (q[1] - p[1]) * k / n; box(u - 0.025, u + 0.025, 4.15, 5.37, v - 0.025, v + 0.025, C.metal); }
     }
-    // Plaza bench facing east right beside the shrub bed (Photo #9).
-    bench(26.05, 26.65, 12.0, 13.8, 'E');
   }
 
   // ---------------------------------------------------------------- 5. Red fins on both end walls of the large hall
