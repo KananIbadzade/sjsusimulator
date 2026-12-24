@@ -8,6 +8,8 @@
 // Inferred: window sizes, all details of the north and west walls below the first bedroom floor, the entrance doors, the
 // ground floor under the wings, the bridge pier and posts. All numbers below are world heights and campus-frame metres.
 
+import { addBlockText } from './garage_kit.js';
+
 const CAMPUS_T = -0.5385;
 const COS_T = Math.cos(CAMPUS_T);
 const SIN_T = Math.sin(CAMPUS_T);
@@ -245,7 +247,7 @@ export default function joeWestHall({ THREE, heightAt, paint, mergeGeometries, m
     recess: '#d2aa9d', recessBox: '#cba698', // darker pink in the recesses
     railingWhite: '#ebe7de',  // rails and the fence
     glass: '#293540',         // deeply recessed dark windows inside concrete hoods
-    westGlass: '#4a7396', door: '#2b4a80', // window wall behind the bridge, east door
+    westGlass: '#4a7396', door: '#eceae4', // window wall behind the bridge, frames of the east doors
     yellow: '#e3c062',        // landing and stair sides
     stairs: '#c9c2b5', roof: '#968d86',
   };
@@ -302,14 +304,16 @@ export default function joeWestHall({ THREE, heightAt, paint, mergeGeometries, m
   }
   b.uvBox(191.7, 193.3, -0.4, 0.7, 258.9, 259.05, C.glass);
 
-  // 4. East entrance: landing at the main floor, stair down to the walk, part of the white fence
+  // 4. East entrance: landing at the main floor and the stair down to the walk. The rail along the walk is in dining_yard.js
   const S = { u0: 196.6, u1: 200.9, v0: 225.5, v1: 230.5 }, yEnd = heightAt(...uvToXZ(S.u1, 228)), steps = 14;
   b.uvBox(192.3, 196.1, Y_FOOT, 3.1, 221, 237.1, C.concreteShade);
   b.uvBox(192.3, S.u0, 3, DECK, 220.9, 237.2, C.yellow);
   b.uvBox(192.35, S.u0 + 0.02, DECK, DECK + 0.03, 220.88, 237.2, C.stairs);
   b.uvBox(192.3, 192.47, DECK, 6.9, 222, 236, C.glass, 0.5);
   for (const v of [224.4, 226.8, 229.2, 233.6]) b.uvBox(192.3, 192.55, DECK, Y_UP, v, v + 0.25, C.concrete);
-  b.uvBox(192.3, 192.52, DECK, 6.6, 230.2, 232.6, C.door);
+  for (const [v0, v1, y0, y1] of [[226, 230.4, 5.95, 6.1], [226, 230.4, 6.8, 6.95], ...[0, 1, 2, 3, 4].map(i => [225.95 + i * 1.09, 226.09 + i * 1.09, DECK, 6.9])]) b.uvBox(192.3, 192.55, y0, y1, v0, v1, C.door); // four glass doors
+  b.uvBox(192.3, 192.6, DECK, Y_UP, 230.6, 233.5, C.concrete);
+  addBlockText('JOE WEST HALL', { sCenter: 0, yCenter: 6.2, letterH: 0.24, maxW: 2.4, emitRect: (s0, s1, y0, y1) => b.uvBox(192.6, 192.64, y0, y1, 232.05 - s1, 232.05 - s0, '#4b4642', 0, true) });
   for (let k = 0; k < steps; k++) b.uvBox(S.u0 - 0.1, S.u0 + (S.u1 - S.u0) * (k + 1) / steps, Y_FOOT, DECK - (DECK - yEnd) * (k + 1) / (steps + 1), S.v0, S.v1, C.stairs, 0, true);
   for (const v of [S.v0, S.v1]) {
     b.slope(S.u0, DECK + 0.1, S.u1, yEnd + 0.1, v - 0.1, v + 0.1, 0.75, C.yellow);
@@ -318,18 +322,12 @@ export default function joeWestHall({ THREE, heightAt, paint, mergeGeometries, m
   }
   const rails = [[196.5, 196.5, 221, 225.5], [196.5, 196.5, 230.5, 237.1], [195.4, 196.5, 221, 221], [195.4, 196.5, 237.1, 237.1]];
   for (const q of rails) b.rail(...q, DECK, C.railingWhite);
-  const uF = 201.6, ground = v => heightAt(...uvToXZ(uF, v)), gN = ground(232), gS = ground(246);
-  for (let v = 232; v <= 246; v += 2) {
-    const top = gN + (gS - gN) * (v - 232) / 14 + 1.1;
-    b.uvBox(uF - 0.07, uF + 0.07, ground(v) - 0.3, top, v - 0.07, v + 0.07, C.railingWhite);
-    if (v < 246) for (const h of [0.05, 0.55]) b.uvBox(uF - 0.03, uF + 0.03, top - h - 0.16, top - h, v, v + 2, C.railingWhite);
-  }
 
   const mesh = b.finish(0, 0, 0);
   mesh.userData.open = true; // open ground under the wings
   mesh.userData.collide = [lower.pts];
   mesh.userData.resolveCollision = blockBoxes([...piers.map(q => [...q, Y_FOOT, Y_UP]), ...rails.map(q => [...q, DECK, 5]), [192.3, 196.6, 220.9, 237.2, Y_FOOT, DECK],
-    [S.u0, S.u1 - 1, S.v0, S.v0 + 0.1, Y_FOOT, 5], [S.u0, S.u1 - 1, S.v1 - 0.1, S.v1, Y_FOOT, 5], [uF, uF, 232, 246, Y_FOOT, 3], [175.5, 178.6, 225, 225.4, Y_FOOT, Y_UP], [176.6, 178.6, 232.5, 232.8, Y_FOOT, Y_UP]]);
+    [S.u0, S.u1 - 1, S.v0, S.v0 + 0.1, Y_FOOT, 5], [S.u0, S.u1 - 1, S.v1 - 0.1, S.v1, Y_FOOT, 5], [175.5, 178.6, 225, 225.4, Y_FOOT, Y_UP], [176.6, 178.6, 232.5, 232.8, Y_FOOT, Y_UP]]);
   mesh.userData.floorAt = (x, z, y = DECK) => {
     const [u, v] = xzToUV(x, z);
     if (y > DECK - 0.6 && u > 192.3 && u < S.u0 && v > 220.9 && v < 237.2) return DECK;

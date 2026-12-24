@@ -8,10 +8,11 @@
 // Measured, USGS LiDAR 2020: roof deck 8.7, rim 8.93, underside of the roof 7.8, roof outline, roof box 11.3, landing 3.8 to
 // 3.9 with its parapet 4.3 and rail 4.9, stairs v 226 to 232 with a flat part at 2.0, lift top 6.1, east gallery 3.7 to 4.1
 // at v 220 to 239 with its rail 4.7.
+// Street level pictures of 2024 and 2026: the north side with its windows, the outside stair at the south end of the gallery
+// (drawn in dining_yard.js), the things stored under the floor (also there).
 // Inferred: the wall line (2.7 m behind the roof edge, as far as the laser reaches under it), the heights of the floor band
-// (3.1 to 4.3), the inner columns, and the look of the east gallery. The north and east walls were not seen: brick, no openings.
-// Not modelled: the fences and the closed room under the floor (2018 photos), a low roof at 2.5 on the north side (LiDAR
-// only) and small objects on the roof (LiDAR only).
+// (3.1 to 4.3), the inner columns, and the look of the east gallery. The east wall was not seen: brick, no openings.
+// Not modelled: a low roof at 2.5 on the north side and small objects on the roof (LiDAR only).
 
 export default function diningCommons({ THREE, building, heightAt, palette, paint, mergeGeometries, material }) {
   // Campus frame (u east-north-east, v south-south-east) and world height.
@@ -24,7 +25,7 @@ export default function diningCommons({ THREE, building, heightAt, palette, pain
   const E = { u0: 117.65, u1: 119.25, v0: 232.35, v1: 233.95, top: 6.1 };          // lift
   const BRIDGE = [226, 232];                                                       // open end toward the skybridge
   const C = {
-    wall: '#cdb7ab', joint: '#ab978b', soffit: '#b7a294', under: '#6f655f', brick: '#8c4033', course: '#83392e', blue: '#33509b',
+    wall: '#dccdbf', joint: '#b5a698', soffit: '#c3b3a4', under: '#6f655f', brick: '#9a4c3b', course: '#8d4334', blue: '#33509b',
     rib: '#2a4486', yellow: '#dcc583', step: '#aaa69d', nosing: '#d8b64c', rail: '#c9cbcb', frame: '#b9bcbc', glass: palette.glass,
     dark: '#3a3f45', roof: '#aba29d', board: '#8d98a3', lift: '#8b9da2',
   };
@@ -106,13 +107,13 @@ export default function diningCommons({ THREE, building, heightAt, palette, pain
   }
   for (let k = 0; k < 3; k++) {
     const [a, b] = bay(CU, k);
-    slit(wS, a, a + 0.7); slit(wS, b - 0.7, b);
-    if (k === 1) courses(wS, a + 0.75, b - 0.75);
-    else {
-      windowOn(wS, a + 2.2, b - 2.2, SILL + 0.02, TOPW, 8, [6.9]);
-      courses(wS, a + 0.75, a + 2.15); courses(wS, b - 2.15, b - 0.75);
+    for (const w of [wS, wN]) {
+      slit(w, a, a + 0.7); slit(w, b - 0.7, b);
+      if (k === 1) { courses(w, a + 0.75, b - 0.75); continue; }
+      windowOn(w, a + 2.2, b - 2.2, SILL + 0.02, TOPW, 8, [6.9]);
+      courses(w, a + 0.75, a + 2.15); courses(w, b - 2.15, b - 0.75);
     }
-    courses(wN, a, b); courses(wE, ...bay(CV, k));
+    courses(wE, ...bay(CV, k));
   }
 
   // 5. Entrance bay on the west side: ribbed blue panels, four glass doors in the middle, a single door on each side.
@@ -147,12 +148,11 @@ export default function diningCommons({ THREE, building, heightAt, palette, pain
   guard(L.u, L.u + 0.2, E.v1, L.v1 - 0.2, C.yellow);
   guard(L.u, W.u0 - 0.2, L.v0, L.v0 + 0.2, C.yellow);
   guard(L.u, W.u0 - 0.2, L.v1 - 0.2, L.v1, C.yellow);
-  // East gallery, open where the skybridge meets it.
+  // East gallery, open where the skybridge meets it and at its south end, where a stair goes down (dining_yard.js).
   box(W.u1, G.u - 0.03, UNDER + 0.02, FLOOR, G.v0 + 0.02, G.v1 - 0.02, C.step);
   guard(G.u - 0.2, G.u, G.v0 + 0.2, BRIDGE[0], C.wall);
   guard(G.u - 0.2, G.u, BRIDGE[1], G.v1 - 0.2, C.wall);
   guard(W.u1 + 0.2, G.u, G.v0, G.v0 + 0.2, C.wall);
-  guard(W.u1 + 0.2, G.u, G.v1 - 0.2, G.v1, C.wall);
 
   // 7. Stairs: six risers, a flat part, twelve risers. Yellow edge on the first and last step of each flight.
   const prof = [[S.u0, 0.7], [S.u0, S.g]];

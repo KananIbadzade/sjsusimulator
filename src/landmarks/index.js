@@ -29,6 +29,7 @@ import cefcuStadium, { spartanAthletics } from './cefcu_stadium.js';
 import spartanVillage from './spartan_village.js';
 import eventCenter, { arenaOutline } from './event_center.js';
 import centralPlant, { plantAnnex } from './central_plant.js';
+import diningYard from './dining_yard.js';
 import plantYard from './plant_yard.js';
 import corporationYardOffices from './corporation_yard_offices.js';
 import clarkHall from './clark_hall.js';
@@ -196,6 +197,7 @@ export function buildLandmarks(records, heightAt, grid) {
       ['union-north', unionNorth],
       ['ninth-walk', ninthWalk],
       ['plant-yard', plantYard],
+      ['dining-yard', diningYard],
       ['theater-courtyard', theaterCourtyard],
       ['north-walk', northWalk],
       ['boccardo-court', boccardoCourt],
