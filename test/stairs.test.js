@@ -214,6 +214,7 @@ const WALLS = [
   ['Boccardo court, rail of the ramp', 'boccardo-court', [-23.8, 0], [-20.5, 0], -0.3],
   ['Boccardo court, wall and fence of the ramp', 'boccardo-court', [-23.8, 0], [-27, 0], 0.7],
   ['Boccardo court, hedge at the drive', 'boccardo-court', [-8, 46], [-8, 52], 2],
+  ['9th Street walk, bed of Campus Village 2', 'ninth-walk', [-9, 30], [-13, 30], 0.4],
   ['Service Building, door', SB, [8, 1.6], [8, -2], 0.95],
   ['Service Building, railing of the deck', SB, [8, 1.6], [8, 4.2], 0.95],
   ['Service Building, railing of the long ramp', SB, [8, 4.95], [8, 7.5], 0.5],
