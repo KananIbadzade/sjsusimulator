@@ -149,6 +149,8 @@ const WALLS = [
   ['Event Center, wall beside the south stairs', EC, [-66, 21], [-66, 12], 3.4],
   ['Event Center, north terrace from the ground', EC, [-55, -34], [-55, -26], 0],
   ['Event Center, box office from the ground', EC, [-66, 37], [-66, 30], 0],
+  ['Event Center, column under the overhang', EC, [44, 28.5], [48, 28.5], 0.2],
+  ['Event Center, wall under the overhang', EC, [50, 31], [50, 25], 0.2],
   ['Event Center, pylon', EC, [-78, -7.3], [-68, -7.3], 0],
   ['Event Center, closed doors on the upper deck', EC, [-30.7, 0], [-24, 0], 6.7],
   ['Event Center, railing over the Sport Club roof', EC, [-31, 5], [-38, 5], 6.7],
