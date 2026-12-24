@@ -11,12 +11,18 @@ globalThis.addEventListener ??= () => {};
 const make = () => createPlayer({ camera: new THREE.PerspectiveCamera(), dom: { addEventListener() {} }, heightAt: () => 0, buildings: { grid: new Grid(16), records: [] }, playing: () => true });
 const run = (p, seconds, look = () => {}) => { for (let t = 0; t < seconds; t += 1 / 60) { p.update(1 / 60); look(t); } };
 
-test('walking and running are 1.3 times faster than before', () => {
-  assert.ok(Math.abs(MODES.foot.walk / 4.6 - 1.3) < 0.01 && Math.abs(MODES.foot.boost / 9.5 - 1.3) < 0.01);
+test('walking, running, bike and scooter use the chosen campus speeds, and mode 4 is Superman', () => {
+  assert.equal(MODES.foot.walk, 2.0);
+  assert.equal(MODES.foot.boost, 5.0);
+  assert.equal(MODES.bike.walk, 6.0);
+  assert.equal(MODES.bike.boost, 8.0);
+  assert.equal(MODES.scooter.walk, 7.5);
+  assert.equal(MODES.scooter.boost, 11.0);
+  assert.equal(MODES.fly.label, 'Superman');
   const p = make(); p.stick.y = 1; run(p, 2);
-  assert.ok(Math.abs(Math.hypot(p.state.vx, p.state.vz) - 6) < 0.05);
+  assert.ok(Math.abs(Math.hypot(p.state.vx, p.state.vz) - 2.0) < 0.05);
   p.stick.boost = true; run(p, 2);
-  assert.ok(Math.abs(Math.hypot(p.state.vx, p.state.vz) - 12.4) < 0.05);
+  assert.ok(Math.abs(Math.hypot(p.state.vx, p.state.vz) - 5.0) < 0.05);
 });
 
 test('a second jump in the air goes higher and flips once, and holding the key does not flip', () => {

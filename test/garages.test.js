@@ -177,7 +177,7 @@ for (const g of GARAGES) {
   const xz = pts => pts.map(p => g.frame.xz(...p)), object = landmarks.group.getObjectByName(`landmark:${g.id}`), hooks = object.userData;
   const where = p => [...g.frame.uv(p.x, p.z), p.y].map(c => c.toFixed(1)).join(', ');
   const climb = (label, way, top) => test(`${g.name}: ${label}, up and down`, () => {
-    for (const [mode, speed, dt] of [['walking', 6, 1 / 30], ['sprinting', 12.4, 1 / 60], ['on a bike', 14.5, 1 / 60]]) {
+    for (const [mode, speed, dt] of [['walking', 2.0, 1 / 30], ['sprinting', 5.0, 1 / 60], ['on a bike', 6.0, 1 / 60]]) {
       const pts = xz(way), start = g.decks(...way[0]).at(-1) + 0.3, up = walk(pts, Math.max(start, heightAt(...pts[0])), speed, dt);
       assert.ok(up.arrived, `${mode} up: stopped at ${where(up.p)}`);
       assert.ok(Math.abs(up.p.y - top) < 0.12, `${mode} up: ends at ${up.p.y.toFixed(2)}, not ${top}`);
