@@ -201,19 +201,19 @@ export default function campusVillagePlaza({ THREE, heightAt, paint, mergeGeomet
       tri(face, at(a, WALK.v1, ya), at(a, WALK.v1, da), at(b, WALK.v1, db)); tri(face, at(a, WALK.v1, ya), at(b, WALK.v1, db), at(b, WALK.v1, yb));
     }
   }
-  // Low stepped concrete retaining curb + open wrought-iron picket fence along DC dock (right side of Photo 2!)
-  slopedWallU(-96, -58, 9.1, 0.24, -0.45, 0.72, 8, C.conc, walkY);
-  // Open wrought-iron fence top & bottom horizontal rails + vertical pickets so Dining Commons stays visible behind!
-  slopedWallU(-96, -58, 9.1, 0.04, 2.28, 2.38, 8, C.iron, walkY);
-  slopedWallU(-96, -58, 9.1, 0.04, 0.90, 0.98, 8, C.iron, walkY);
-  for (let u = -95.5; u <= -58.0; u += 1.25) {
-    const thick = Math.abs(Math.round(u) % 5) === 0 ? 0.06 : 0.03;
-    uvBox(u - thick, u + thick, 0.70, 2.38, 9.05, 9.15, C.iron, 0, true, walkY(u));
+  // Solid concrete wall above the Dining Commons yard; at the low west end it carries an iron fence (pictures of August 2024)
+  slopedWallU(-94, -54, 9.1, 0.24, -0.45, 0.98, 24, C.conc, walkY);
+  slopedWallU(-106.4, -94, 9.1, 0.24, -0.45, 0.5, 5, C.conc, walkY);
+  slopedWallU(-106.4, -92, 9.1, 0.04, 2.28, 2.38, 5, C.iron, walkY);
+  slopedWallU(-106.4, -92, 9.1, 0.04, 0.70, 0.78, 5, C.iron, walkY);
+  for (let u = -106.3; u <= -92; u += 0.6) {
+    const thick = Math.abs(Math.round(u) % 5) === 0 ? 0.06 : 0.02;
+    uvBox(u - thick, u + thick, 0.50, 2.38, 9.05, 9.15, C.iron, 0, true, walkY(u));
   }
   // Low concrete curb hugging the SRAC south wall on the north side of the uphill walk
   slopedWallU(-96, -64, 4.2, 0.20, -0.40, 0.35, 6, C.concDark);
   // Yellow safety bollards flanking the Dining Commons gated service entrance (Photo 2 right!)
-  for (const [bu, bv] of [[-95.5, 19.6], [-86.0, 19.6], [-95.5, 25.5]]) {
+  for (const [bu, bv] of [[-107.4, 11.6], [-107.4, 16.2]]) {
     uvCyl(bu, bv, -0.15, 1.05, 0.11, 0.11, 7, C.bollardYel);
   }
   // Ramp corridor streetlamps
@@ -228,6 +228,10 @@ export default function campusVillagePlaza({ THREE, heightAt, paint, mergeGeomet
   // Raised concrete planter wall along the south edge of CV2 plaza (Photo 3 foreground right!)
   slopedWallU(-54, -28, 7.6, 0.32, -0.45, 0.82, 6, C.conc, walkY);
   slopedWallU(-54, -28, 7.6, 0.36, 0.82, 0.92, 6, C.benchTop, walkY);
+  // Its south side, the soil between the two and small white flowers
+  slopedWallU(-54, -26, 9.1, 0.2, -0.45, 0.92, 6, C.conc, walkY);
+  slopedWallU(-54, -28, 8.4, 0.5, 0.3, 0.8, 6, C.soil, walkY);
+  for (let u = -53.4; u < -28.4; u += 0.9) uvBox(u, u + 0.34, 0.8, 0.98, 8.2 + (u * 7.3 % 0.3), 8.55, Math.round(u * 1.1) % 3 ? C.shrubLit : '#eef0ee', 0, true, walkY(u));
 
   // Lush trimmed green shrubs & golden fountain grass beds right outside CV2 SW corner (Photo 3!)
   for (const [u0, u1, v0, v1] of [
@@ -406,8 +410,8 @@ export default function campusVillagePlaza({ THREE, heightAt, paint, mergeGeomet
     uvToWorld(u0, v0), uvToWorld(u1, v0), uvToWorld(u1, v1), uvToWorld(u0, v1),
   ];
   mesh.userData.collide = [
-    uvRect(-96.0, -58.0, 8.7, 9.5), // Dining Commons ramp security fence
-    uvRect(-54.2, -27.8, 7.2, 8.0),   // CV2 south raised planter retaining wall
+    uvRect(-106.4, -54.0, 8.7, 9.5), // Dining Commons ramp security fence
+    uvRect(-54.2, -26, 7.2, 9.4),   // CV2 south raised planter retaining wall
   ];
 
   return mesh;
