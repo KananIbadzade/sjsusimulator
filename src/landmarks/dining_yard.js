@@ -80,8 +80,7 @@ export default function diningYard(ctx) {
   const spots = [[210.6, '#2a2d31'], [216.2, '#8d9398'], [221.6, '#5a2f33'], [230, '#dfe1e0'], [238, '#2f4a6b'], [246.4, '#3a3f46']].map(([v, colorHex], i) => ({ u: west(v) + 2.75, v, yaw: i % 3 ? -Math.PI / 2 : Math.PI / 2, kind: i % 2 ? 'suv' : 'sedan', colorHex }));
   spots.push({ u: 113, v: 208.4, yaw: 0, kind: 'suv', colorHex: '#b9bdc0' }, { u: 112.4, v: 257.4, yaw: 0, kind: 'sedan', colorHex: '#3f5a4a' });
   for (const s of spots) { const [a, b] = Math.abs(s.yaw) > 1 ? [2.25, 0.93] : [0.93, 2.25]; s.y = at(s.u, s.v) + 0.03; kit.wall(...R([s.u - a, s.u + a, s.v - b, s.v + b]), s.y - y0 - 0.5, s.y - y0 + 1.5); }
-  // The north end: five steel posts and a hatched field, the bed with stones and brown grass in its red curb.
-  for (const u of [102.6, 105, 107.4, 109.8, 112.2]) g.post(...P(u, 188.8), 0.11, 1, C.steel);
+  // The north end, south of the steel posts of srac.js: a hatched field, the bed with stones and brown grass in its red curb.
   for (let u = 102.6; u < 111; u += 1.3) line([u, 190.2], [u + 1.6, 192.8], 0.1, C.white, 0.095);
   for (const v of [190.1, 192.9]) line([102.4, v], [112.6, v], 0.1, C.white, 0.095);
   { const r = [96.8, 101.2, 188.2, 191.4], y = at(99, 189.8); for (const [a, b, c, d] of [[r[0], r[1], r[2], r[2] + 0.2], [r[0], r[1], r[3] - 0.2, r[3]], [r[0], r[0] + 0.2, r[2], r[3]], [r[1] - 0.2, r[1], r[2], r[3]]]) box(a, b, c, d, y - 0.4, y + 0.26, C.red);
