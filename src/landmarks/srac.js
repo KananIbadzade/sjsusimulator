@@ -282,13 +282,14 @@ export default function buildSRAC({ THREE, building, heightAt, paint, mergeGeome
   // ============================================================================
   // 2. NORTH FACADE (PASEO DE SAN CARLOS, v = -40.1, u = -37.9 .. +58.7)
   // ============================================================================
-  span(-37.9, -28.7, -40.15, -39.4, 0.25, 4.8, C.sandstone);
+  span(-37.9, -34.8, -40.15, -39.4, 0.25, 4.8, C.sandstone);
   span(-37.9, 57.9, -40.15, -39.4, 4.2, 4.85, C.sandstone);
   span(-37.9, 57.9, -40.18, -39.4, 0.25, 0.72, C.sandDark);
-  curtainWall(-28.7, -39.92, 1.8, -39.92, 0.72, 4.2, {
+  curtainWall(-34.8, -39.92, -33.49, -39.92, 0.1, 4.2, { bay: 1.4, frits: 0, glassCol: C.glassStore, mullionCol: C.mullion, outSign: -1, depth: 0.24 });
+  curtainWall(-33.33, -39.92, -9.8, -39.92, 0.72, 4.2, {
     bay: 3.6, frits: 0, glassCol: C.glassStore, mullionCol: C.aluFrame, outSign: -1, depth: 0.24,
   });
-  span(1.8, 57.9, -40.15, -39.4, 0.25, 4.85, C.sandstone);
+  span(-9.8, 57.9, -40.15, -39.4, 0.25, 4.85, C.sandstone);
   curtainWall(50.0, -40.17, 53.7, -40.17, 0.0, 2.3, { bay: 0.93, frits: 0, glassCol: C.glassStore, mullionCol: C.aluFrame, outSign: -1, pushBars: true });
 
   // 2nd Floor North Curtain Wall (u = -37.9 .. +20.2, y = 4.85 .. 10.0) and the glass corner high above the east end
@@ -341,7 +342,6 @@ export default function buildSRAC({ THREE, building, heightAt, paint, mergeGeome
   span(-43.35, -42.5, -30.3, -28.8, 0.15, 4.85, C.sandstone);
   span(-43.4, -42.5, -40.15, -28.8, 3.68, 4.88, C.sandstone);
   span(-43.4, -42.6, -40.18, -39.5, 0.15, 4.88, C.sandstone);
-  span(-43.48, -43.38, -39.3, -34.2, 4.16, 4.52, C.signDark);
 
   // Narrow vertical sidelight glass slot between sandstone vestibule and leaning portal pier
   curtainWall(-42.55, -28.8, -42.55, -26.8, 0.2, 4.85, {
@@ -890,15 +890,7 @@ export default function buildSRAC({ THREE, building, heightAt, paint, mergeGeome
     const ny = gY(nu + 2.0, -40.8);
     span(nu, Math.min(93.5, nu + 4.8), -41.4, -40.2, ny - 0.25, ny + 0.72, C.hedge);
   }
-  // Low hedge framing the north mulch island + dark lamp post + modern trash bin (Image 7!)
-  for (let nu = 64.0; nu <= 90.0; nu += 6.5) {
-    const ny = gY(nu + 2.5, -45.5);
-    span(nu, Math.min(91.5, nu + 5.6), -46.2, -44.8, ny - 0.25, ny + 0.55, C.shrub);
-  }
   addModernLamp(82.0, -44.2, 0);
-  const trY = gY(66.5, -46.4);
-  span(66.15, 66.85, -46.75, -46.05, trY - 0.2, trY + 0.95, C.pole);
-  span(66.22, 66.78, -46.68, -46.12, trY + 0.92, trY + 1.02, C.aluFrame);
 
   // Merge all colored parts into ONE draw call sharing solidMaterial(true).
   const geo = mergeGeometries(parts.map(g => (g.index ? g.toNonIndexed() : g).deleteAttribute('uv')));
