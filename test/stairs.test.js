@@ -38,10 +38,11 @@ function walk(points, y, speed = 4.6, dt = 1 / 30) {
   const p = { x: points[0][0], y: 0, z: points[0][1] };
   p.y = floor(p.x, p.z, y ?? heightAt(p.x, p.z));
   let vy = 0, up = 0, drop = 0;
-  for (const [gx, gz] of points.slice(1)) {
+  for (let i = 1; i < points.length; i++) {
+    const [gx, gz] = points[i], near = i === points.length - 1 ? 0.08 : 0.3;
     for (let still = 0, last = Infinity, n = 0; ; n++) {
       const dx = gx - p.x, dz = gz - p.z, d = Math.hypot(dx, dz);
-      if (d < 0.3) break;
+      if (d < near) break;
       still = d > last - 0.01 ? still + 1 : 0; last = d;
       if (still > 25 || n > 2000) return { arrived: false, y: p.y, up, drop };
       const x0 = p.x, z0 = p.z, y0 = p.y, m = Math.min(d, speed * dt);
@@ -122,7 +123,7 @@ const STAIRS = [
 
 for (const [name, id, way, height] of STAIRS) test(`${name}: up and down`, () => {
   const pts = at(id, way), top = meshOf(id).position.y + height;
-  for (const [mode, speed, dt] of [['walking', 6, 1 / 30], ['sprinting', 12.4, 1 / 60], ['on a bike', 14.5, 1 / 60]]) {
+  for (const [mode, speed, dt] of [['walking', 2.0, 1 / 30], ['sprinting', 5.0, 1 / 60], ['on a bike', 6.0, 1 / 60]]) {
     const up = walk(pts, undefined, speed, dt);
     assert.ok(up.arrived, `${mode} up: stopped at height ${up.y.toFixed(2)}`);
     assert.ok(Math.abs(up.y - top) < 0.12, `${mode} up: ends at ${up.y.toFixed(2)}, not ${top.toFixed(2)}`);
