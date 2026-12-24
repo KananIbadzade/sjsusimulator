@@ -4,9 +4,13 @@
 // decided the roof levels, the wall colours, the sunshades on the west, south and north-east court walls, the small
 // windows, the maroon ground-floor strip, the navy block, the rooftop solar groups, the shelter and the grey hopper.
 // Three ground photos of August 2024 show the court walls: brick red below, salmon above, large windows in white frames.
-// Inferred: every window strip not seen in the overhead or in those photos (the north and east walls, and the glass under
-// the west sunshades), the storey heights, and the recess depths. No door is modelled where none is seen.
+// Eight street level pictures of August 2024 show the outside: the east wall (orange storeys on a red ground floor, the door
+// beside the navy block) and the navy ends of both wings with their doors. Positions along the walls are solved from them (0.3 m).
+// Inferred: the glass under the west sunshades, the storey heights, the recess depths, and the red service door behind the
+// shrub at the small steps in the east wall, where the pictures show steps and rails only.
 // Roof levels are measured from USGS LiDAR: building.h is the main roof, and the red tower stands about 3 m above it.
+
+import { addBlockText } from './garage_kit.js';
 
 export default function artBuilding({ THREE, building, palette, paint, mergeGeometries, material }) {
   const R = building.rings[0], y0 = building.base, M = building.h;
@@ -27,11 +31,12 @@ export default function artBuilding({ THREE, building, palette, paint, mergeGeom
   const C = {
     cream: palette.wall, trim: palette.trim, glass: palette.glass, roof: palette.roof, floor: palette.paving,
     red: '#ad5643',      // south-west tower
-    brick: '#8a4638',    // west wall and the lower storey of the north-east wing
-    pink: '#a8606a',     // north-east wing, north ends
+    coat: '#b34534', coatDark: '#8e3526', // red plaster: west wall, ground floor and low wing of the east wall, door frames
+    orange: '#cf8a45', orangeDark: '#b87633', // upper storeys of the east wall
+    panel: '#23406f', seam: '#7d4a48', sign: '#e9e6dd', steel: '#c9cbc8', dark: '#2a2f36', // navy ends, letters, doors
     maroon: '#8c4f5c',   // ground-floor strip on the south face
     shade: '#c09a8c',    // dusty pink top of the sunshades
-    navy: '#2f4a72', navyDark: '#263c5e', // south-east block and roof stair house
+    navy: '#2f4a72', navyDark: '#263c5e', // roof stair house
     blue: '#3f66a0',     // small windows and blue glazing
     salmon: '#cf957d', court: '#dbae98', courtRed: '#ab4634', courtBrick: '#983b2d', pipe: '#a45a42', pane: '#7f97a3', // court walls (ground photos)
     solar: '#272c4a', frame: '#a9adb8', grey: '#8f9296',
@@ -97,13 +102,53 @@ export default function artBuilding({ THREE, building, palette, paint, mergeGeom
     for (let k = 1; k < cols; k++) { const a = a0 + (a1 - a0) * k / cols; face(side, bar, a - 0.045, a + 0.045, ya + 0.1, yb - 0.1, C.trim); }
     for (let k = 1; k < rows; k++) { const y = ya + (yb - ya) * k / rows; face(side, bar + SIDE[side][1] * 0.01, a0 + 0.1, a1 - 0.1, y - 0.035, y + 0.035, C.trim); }
   };
+  // Double door of steel and glass with a light above it, on the back wall of a recess.
+  const doors = (side, line, a0, a1, ya, yb) => {
+    const m = (a0 + a1) / 2, sill = yb - 0.62;
+    on(side, line, a0, a1, ya, yb, 0, 0.07, C.steel);
+    for (const [p, q] of [[a0 + 0.1, m - 0.04], [m + 0.04, a1 - 0.1]]) {
+      on(side, line, p + 0.08, q - 0.08, ya + 0.22, ya + 0.98, 0.05, 0.09, C.glass, 0.5);
+      on(side, line, p + 0.08, q - 0.08, ya + 1.12, sill - 0.12, 0.05, 0.09, C.glass, 0.85);
+      on(side, line, q - 0.02, q + 0.02, ya + 0.02, sill, 0.05, 0.085, C.grey);
+    }
+    on(side, line, a0 + 0.12, a1 - 0.12, sill + 0.06, yb - 0.1, 0.05, 0.09, C.glass, 0.85);
+    for (const s of [-1, 1]) on(side, line, m + s * 0.14 - 0.02, m + s * 0.14 + 0.02, ya + 0.85, ya + 1.25, 0.09, 0.14, C.dark);
+  };
+  // Thin seams between the panels of a navy wall. Seams across stand a little further out than seams up.
+  const seams = (side, line, ups, a0, a1, across, ya, yb, skip = () => false) => {
+    for (const a of ups) if (!skip(a)) on(side, line, a - 0.025, a + 0.025, ya, yb, 0, 0.02, C.seam);
+    for (const y of across) on(side, line, a0, a1, y - 0.025, y + 0.025, 0, 0.03, C.seam);
+  };
+  // Letters on a wall: `right` is the way they run along the wall, +1 or -1.
+  const words = (side, line, mid, y, h, right) => addBlockText('ART & DESIGN', { sCenter: 0, yCenter: y, letterH: h, emitRect: (s0, s1, y0, y1) => {
+    const p = mid + right * s0, q = mid + right * s1;
+    on(side, line, Math.min(p, q), Math.max(p, q), y0, y1, 0.03, 0.07, C.sign);
+  } });
+  // North end of a wing: navy panels in a red frame, with a red door recess. `door` is the edge of the door nearest to u0.
+  const DOOR = 2.5, LINTEL = 2.75, DEEP = 1.2;
+  const navyEnd = (line, u0, u1, top, door, sign) => {
+    const d1 = door + DOOR, y1 = top - PAR;
+    face('N', line, u0, door, FOOT, y1, C.panel); face('N', line, d1, u1, FOOT, y1, C.panel); face('N', line, door, d1, LINTEL, y1, C.panel);
+    face('N', line, door, d1, FOOT, 0.02, C.floor);
+    recess('N', line, door, d1, 0.02, LINTEL, DEEP, C.coat, C.coat);
+    for (const [a, b] of [[door - 0.16, door], [d1, d1 + 0.16]]) on('N', line, a, b, FOOT, LINTEL + 0.16, 0, 0.1, C.coat);
+    on('N', line, door, d1, LINTEL, LINTEL + 0.16, 0, 0.1, C.coat);
+    doors('N', line + DEEP, door + 0.35, d1 - 0.35, 0.04, 2.6);
+    on('N', line + DEEP, door + 0.7, d1 - 0.7, 2.64, 2.7, 0, 0.12, C.trim, 0.6);
+    for (const [a, b] of [[u0, u0 + 0.34], [u1 - 0.34, u1]]) on('N', line, a, b, FOOT, top, 0, 0.42, C.coat);
+    on('N', line, u0 + 0.34, u1 - 0.34, top - 0.16, top, 0, 0.42, C.coat);
+    const n = 7, ups = Array.from({ length: n - 1 }, (_, k) => u0 + (u1 - u0) * (k + 1) / n), across = [LINTEL + 0.19];
+    for (let y = LINTEL + 2.95; y < y1 - 0.8; y += 2.75) across.push(y);
+    seams('N', line, ups, u0 + 0.34, u1 - 0.34, across, 0, top - 0.16, a => a > door - 0.2 && a < d1 + 0.2);
+    for (const a of ups) if (a > door - 0.2 && a < d1 + 0.2) on('N', line, a - 0.025, a + 0.025, LINTEL + 0.22, top - 0.16, 0, 0.02, C.seam);
+    words('N', line, sign, 2.35, 0.27, -1);
+  };
   const HEAD = [0.89 * M, 0.56 * M, 0.23 * M]; // window heads / sunshades of the three storeys
 
   // 1. West wing. West face: brick with three sunshades that run on across the tower (overhead).
-  face('W', W, N1, CS, FOOT, M - PAR, C.brick);
+  face('W', W, N1, CS, FOOT, M - PAR, C.coat);
   for (const y of HEAD) sunshade('W', W, N1 + 0.6, S - 0.5, y);
-  face('N', N1, W, CW, FOOT, M - PAR, C.pink);
-  for (const a of [W + 4, CW - 4]) for (const f of [0.34, 0.68]) smallWindow('N', N1, a, f * M);
+  navyEnd(N1, W, CW, M, W + 7.3, W + 5.7);
   // Court side: a row of tall windows on the ground floor between red bands; above it only the two bays by the corner have any.
   face('E', CW, N1, CS, 0.75, M - PAR, C.court);
   face('E', CW, N1, CS, FOOT, 0.75, C.courtRed);
@@ -166,19 +211,49 @@ export default function artBuilding({ THREE, building, palette, paint, mergeGeom
   smallWindow('W', CE, N2 + 1.5, 0.46 * M);
   on('W', CE, CS - 4.6, CS - 0.3, 0.34 * M, 0.52 * M, -0.05, 0.05, C.trim);
   for (let k = 0; k < 4; k++) on('W', CE, CS - 4.5 + k * 1.05, CS - 3.55 + k * 1.05, 0.35 * M, 0.51 * M, 0, 0.09, C.blue, 0.85);
-  face('N', N2, CE, E, FOOT, L - PAR, C.pink);
-  for (const a of [CE + 4, E - 4]) for (const f of [0.17, 0.48]) smallWindow('N', N2, a, f * M);
-  face('N', STEP, CE, E, L - PAR, M - PAR, C.pink);
-  face('E', E, N2, STEP, FOOT, L - PAR, C.pink);
-  face('E', E, STEP, S, FOOT, M - PAR, C.pink);
-  for (const y of HEAD.slice(1)) strip('E', E, N2 + 2, S - 2, y);
-  strip('E', E, STEP + 2, S - 2, HEAD[0]);
+  navyEnd(N2, CE, E, L, E - 10.1, E - 5.9);
+  on('N', N2, E - 12.25, E - 11.6, 3.15, 4.95, 0, 0.08, C.coat); // the narrow window beside the door
+  on('N', N2, E - 12.16, E - 11.69, 3.25, 4.85, 0.05, 0.1, C.pane, 0.85);
+  face('N', STEP, CE, E, L - PAR, M - PAR, C.orange);
 
-  // 5. Navy south-east block: half the main height, clad in vertical panels (overhead).
-  for (const [side, line, a0, a1] of [['W', NW, S, NS], ['S', NS, NW, E], ['E', E, S, NS]]) {
-    face(side, line, a0, a1, FOOT, K - PAR, C.navy);
-    for (let k = 1; k < 6; k++) { const a = a0 + (a1 - a0) * k / 6; on(side, line, a - 0.05, a + 0.05, FOOT, K - PAR - 0.02, -0.03, 0.05, C.navyDark); }
+  // East wall. North of STEP it is red, with four large windows and a pair of narrow ones over each other; south of it two
+  // orange storeys stand 0.18 m out over a red ground floor, with the entrance and a navy field for the name beside it.
+  const OUT = 0.18, FLOOR2 = 3.7, IN0 = S - 6, IN1 = S - 3.4;
+  face('E', E, N2, STEP, FOOT, L - PAR, C.coat);
+  for (let k = 0; k < 4; k++) gridWindow('E', E, STEP - 4.6 - k * 5.1, STEP - 0.35 - k * 5.1, 1.2, 3.6, 4, 4);
+  for (const [ya, yb] of [[1, 3.15], [5.2, 7.2]]) gridWindow('E', E, N2 + 2.9, N2 + 3.95, ya, yb, 1, 2);
+  face('E', E, STEP, IN0, FOOT, FLOOR2, C.coat);
+  face('E', E, IN0, IN1, FOOT, 0.02, C.floor);
+  recess('E', E, IN0, IN1, 0.02, 3.25, 0.5, C.coat, C.coat);
+  face('E', E, IN0, IN1, 3.25, FLOOR2, C.coat);
+  face('E', E, IN1, S, FOOT, FLOOR2, C.dark);
+  doors('E', E - 0.5, IN0 + 0.45, IN1 - 0.2, 0.04, 3);
+  on('E', E - 0.5, IN0 + 0.7, IN1 - 0.6, 3.08, 3.14, 0, 0.12, C.trim, 0.6);
+  for (const a of [IN0 - 0.14, IN1]) on('E', E, a, a + 0.14, FOOT, FLOOR2, 0, 0.1, C.coat);
+  on('E', E, IN0 - 0.52, IN0 - 0.27, 1.3, 1.6, 0, 0.03, C.blue);
+  words('E', E, (IN1 + 0.14 + S) / 2, 2.4, 0.27, -1);
+  on('E', E, STEP, S, FLOOR2, M, 0, OUT, C.orange);
+  on('E', E, STEP, S, FLOOR2, FLOOR2 + 0.14, OUT, OUT + 0.08, C.orangeDark);
+  on('E', E, STEP, S, M - 0.2, M, OUT, OUT + 0.08, C.orangeDark);
+  for (let k = 0; k < 5; k++) { // five bays of windows in both storeys
+    const a = STEP + 0.9 + k * 4.88;
+    gridWindow('E', E + OUT, a, a + 4, 5.2, 7.35, 4, 3);
+    gridWindow('E', E + OUT, a, a + 4, 8.7, 11.2, 4, 4);
   }
+  on('E', E, N2 + 5, STEP + 4, 0.98, 1.05, 0, 0.07, C.coatDark); // a pipe under the windows
+  const SV = STEP + 5.1; // the service door
+  on('E', E, SV - 0.55, SV + 0.55, 0.2, 2.35, 0, 0.04, C.coatDark);
+  on('E', E, SV - 0.47, SV + 0.47, 0.22, 2.27, 0.02, 0.06, C.coat);
+  on('E', E, SV + 0.3, SV + 0.42, 1.18, 1.24, 0.06, 0.12, C.steel);
+  on('E', E, STEP + 9.8, STEP + 10.3, 0.75, 1.3, 0, 0.04, C.trim);
+
+  // 5. Navy south-east block: half the main height, with thin seams, a small window and black pipes in the corner.
+  for (const [side, line, a0, a1] of [['W', NW, S, NS], ['S', NS, NW, E], ['E', E, S, NS]]) {
+    face(side, line, a0, a1, FOOT, K - PAR, C.panel);
+    seams(side, line, [1, 2, 3].map(k => a0 + (a1 - a0) * k / 4), a0, a1, [1.75, 3.5], FOOT, K - PAR);
+  }
+  gridWindow('E', E, S + 0.55, S + 1.45, 1.55, 2.95, 1, 2);
+  for (const a of [S + 0.08, S + 0.24]) on('E', E, a, a + 0.1, FOOT, K, 0.02, 0.12, C.dark);
 
   // 6. Flat roofs, and parapets in the colour of the wall below them. Runs along v stop where a run along u passes.
   const par = (u0, u1, v0, v1, top, col) => box(u0, u1, v0, v1, top - PAR, top, col);
@@ -186,13 +261,13 @@ export default function artBuilding({ THREE, building, palette, paint, mergeGeom
   flat(W, CW, N1, CS, yM, C.roof);
   flat(TE, E, CS, S, yM, C.roof);
   flat(CE, E, STEP, CS, yM, C.roof);
-  par(W, CW, N1, N1 + PW, M, C.pink);
-  par(W, W + PW, N1 + PW, CS, M, C.brick);
+  par(W, CW, N1, N1 + PW, M, C.coat);
+  par(W, W + PW, N1 + PW, CS, M, C.coat);
   par(CW - PW, CW, N1 + PW, CS, M, C.court);
   par(CW - PW, CE + PW, CS, CS + PW, M, C.salmon);
   par(CE, CE + PW, STEP + PW, CS, M, C.courtRed);
-  par(CE, E, STEP, STEP + PW, M, C.pink);
-  par(E - PW, E, STEP + PW, S - PW, M, C.pink);
+  par(CE, E, STEP, STEP + PW, M, C.orange);
+  par(E - PW, E, STEP + PW, S - PW, M, C.orange);
   par(TE, E, S - PW, S, M, C.cream);
   box(TL, TE, S - PW, S, yM, M, C.cream); // the cream wall's top runs on to the tower
   const rim = (u0, u1, v0, v1, top, col) => { // roof and parapet around a rectangle
@@ -201,8 +276,8 @@ export default function artBuilding({ THREE, building, palette, paint, mergeGeom
     par(u0, u0 + PW, v0 + PW, v1 - PW, top, col); par(u1 - PW, u1, v0 + PW, v1 - PW, top, col);
   };
   rim(W, TE, CS, S, T, C.red);
-  rim(CE, E, N2, STEP, L, C.pink);
-  rim(NW, E, S, NS, K, C.navyDark);
+  rim(CE, E, N2, STEP, L, C.coat);
+  rim(NW, E, S, NS, K, C.panel);
 
   // 7. Rooftop solar groups: one string per row from north to south, one digit per panel (overhead).
   const panels = (u, v, du, dv, rows) => rows.forEach((row, j) => [...row].forEach((c, i) => {
@@ -243,5 +318,9 @@ export default function artBuilding({ THREE, building, palette, paint, mergeGeom
   const mesh = new THREE.Mesh(geo, material);
   mesh.position.set(ox, y0, oz);
   mesh.rotation.y = -theta;
+  // The door recesses are open to the player: the outline follows them.
+  const world = (u, v) => [ox + u * cT - v * sT, oz + u * sT + v * cT];
+  const notch = (v, a) => [[a, v], [a, v + DEEP], [a + DOOR, v + DEEP], [a + DOOR, v]].map(p => world(...p));
+  mesh.userData.collide = [[...R.slice(0, 2), ...notch(N1, W + 7.3), ...R.slice(2, 6), ...notch(N2, E - 10.1), ...R.slice(6)]];
   return mesh;
 }
