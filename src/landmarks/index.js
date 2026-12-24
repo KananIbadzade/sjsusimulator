@@ -58,6 +58,7 @@ import spartanMemorial from './spartan_memorial.js';
 import facultyOffices from './faculty_offices.js';
 import dwightBentelHall from './dwight_bentel_hall.js';
 import washburnHall from './washburn_hall.js';
+import washburnLawn from './washburn_lawn.js';
 import itBuilding from './it_building.js';
 import spartanRoseGarden from './spartan_rose_garden.js';
 import centralClassroom, { paseoSanAntonioPlaza } from './central_classroom.js';
@@ -198,6 +199,7 @@ export function buildLandmarks(records, heightAt, grid) {
       ['ninth-walk', ninthWalk],
       ['plant-yard', plantYard],
       ['dining-yard', diningYard],
+      ['washburn-lawn', washburnLawn],
       ['theater-courtyard', theaterCourtyard],
       ['north-walk', northWalk],
       ['boccardo-court', boccardoCourt],

@@ -845,11 +845,7 @@ export default function buildSRAC({ THREE, building, heightAt, paint, mergeGeome
     const hy = gY(hu + 2.5, 43.3);
     span(hu, Math.min(36.8, hu + 5.4), 42.95, 43.75, hy - 0.25, hy + 0.58, C.hedge);
   }
-  // Low hedge along Washburn lawn edge on south side of promenade (v = 50.8)
-  for (let hu = -48.0; hu <= 38.0; hu += 7.0) {
-    const hy = gY(hu + 3.0, 50.9);
-    span(hu, Math.min(40.0, hu + 6.2), 50.45, 51.35, hy - 0.25, hy + 0.68, C.hedge);
-  }
+  // The bed with the hedge along the Washburn lawn is in washburn_lawn.js.
   // Two square sandstone/concrete trash bins flanking the SW 7th St entry (Images 9 & 10!)
   for (const [tu, tv] of [[-48.2, 44.8], [-44.6, 48.2]]) {
     const ty = gY(tu, tv);
