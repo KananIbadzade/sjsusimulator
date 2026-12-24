@@ -198,6 +198,7 @@ const WALLS = [
   ['Student Union, north doors closed', SU, [-5.4, -22], [-5.4, -18], world(SU, 0.78)],
   ['Student Union, doors of the Welcome Center', SU, [29, -27.4], [29, -23], world(SU, 0.78)],
   ['Student Union, curved glass wall', SU, [-60, 12], [-60, 6], world(SU, 0)],
+  ['Student Union north walk, planter with canna lilies', 'union-north', [9, -39], [9, -46], 0],
   ['Student Union, low wall beside the main steps', SU, [42.5, 32.6], [47, 32.6], world(SU, 0.78)],
   ['Student Union, front wall of the terrace beside the main entrance', SU, [30, 32], [30, 36], world(SU, 0.78)],
   ['Student Union, doors of the east entrance', SU, [100, 16], [96, 16], world(SU, 0.75)],
