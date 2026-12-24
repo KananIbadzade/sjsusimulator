@@ -8,17 +8,21 @@
 //   concrete cap; the west end is a brick wall with one tall narrow framed window strip; the ground floor is recessed
 //   (teal panels, cream square columns) under a red-brown band; a pale-capped ramp with a salmon side leaves the west
 //   end wall.
+// - five street level pictures of August 2024: the west end with its wide window bay in a teal frame, the door under it at
+//   the head of the stair, two lines of letters, teal wall flush with the brick below; cream piers and beams over the brick
+//   paving of the arcade.
 // - boccardo-business-center.jpg (overhead): the same fins on the bar's south face (west part) and on the wing's west
 //   face; the south face under the wing is brick with a glazed strip; the west end window strip sits a little north of
 //   the middle and the ramp starts below it; flat roof with a parapet, one penthouse and solar panel arrays.
 // Inferred with no photo: the east face (brick, one window strip on the bar part, mirroring the west end), the wing's
 // north face (plain brick, mostly hidden by Business Tower), the floor heights, and the penthouse/solar sizes.
-// The west ramp climbs to the second floor and is open underneath (photo, overhead). It is walkable up to its door. The
-// footprint alone blocks the player.
+// The west ramp climbs to the second floor and is open underneath (photo, overhead). It is walkable up to its door.
 //
 // Upper floors stand flush on the footprint edge; the ground floor is pulled in (inside the footprint). The OSM
-// footprint keeps blocking the player (no userData overrides). One merged mesh, shared material, 1 draw call.
+// footprint blocks the player, except in the arcade on the two sides of the court. One merged mesh, shared material, 1 draw call.
 
+import { inside as inPolygon } from '../geom.js';
+import { addBlockText } from './garage_kit.js';
 import { walkKit } from './walk_kit.js';
 
 export default function boccardoBusinessCenter({ THREE, building, palette, paint, mergeGeometries, material }) {
@@ -53,7 +57,7 @@ export default function boccardoBusinessCenter({ THREE, building, palette, paint
     { kind: 'brick', gf: 2.2 },  // P1 -> P2  east face (inferred brick)
     { kind: 'brick', gf: 2.2 },  // P2 -> S   south face under the wing: brick + glazed strip (overhead)
     { kind: 'fins', gf: 2.4 },   // S  -> P3  south face, west part: fins (overhead)
-    { kind: 'brick', gf: 2.4 },  // P3 -> P4  west end: brick + tall window strip + ramp (photo, overhead)
+    { kind: 'brick', gf: 0.12 }, // P3 -> P4  west end: brick, window bay, stair; the teal wall below is flush (2024 pictures)
     { kind: 'fins', gf: 2.4 },   // P4 -> P5  bar north face: fins (photo)
     { kind: 'fins', gf: 2.4 },   // P5 -> P6  wing west face: fins (overhead)
     { kind: 'brick', gf: 2.2 },  // P6 -> P0  wing north face, west part (inferred brick)
@@ -99,21 +103,21 @@ export default function boccardoBusinessCenter({ THREE, building, palette, paint
 
   // Colours: SJSU palette first; per-building tints named with their photo source.
   const C = {
-    brick: '#b2786a',          // rose brick of the ends and of the wall under the wing (both photos)
-    band: '#9c5641',           // red-brown band over the recessed ground floor (ground-plaza.jpg)
+    brick: '#a86f63',          // rose brick of the ends and of the wall under the wing (both photos)
+    band: '#b58379',           // smooth rose band over the ground floor (2024 pictures)
     fin: palette.trim,         // tall pale fins and floor mullions (ground-plaza.jpg)
     cap: '#e7e1d5',            // pale concrete cap / parapet (ground-plaza.jpg)
     glass: palette.glass,
-    teal: '#4b7f83',           // ground-floor teal panels (ground-plaza.jpg)
+    teal: '#5a7f6c',           // ground-floor teal panels (2024 pictures); a bluer tone would shine like glass (look.js)
     column: '#e3d9c5',         // cream square ground-floor columns (ground-plaza.jpg)
     gfGlass: '#2e3f4b',
     frame: '#3f7a82',          // teal-blue frame of the tall end-wall window strip (ground-plaza.jpg)
     stripGlass: '#5f86a3',     // lighter blue glass in the window strips (both photos)
-    plinth: palette.paving,
+    plinth: '#8d6052',         // brick paving of the arcade (2024 pictures)
     roof: palette.roof,
     solar: '#27314a',          // rooftop solar arrays (overhead)
     mech: '#e4ded2',
-    rampSide: '#c4846c',       // salmon side / underside of the west ramp (ground-plaza.jpg)
+    rampSide: '#b9877b',       // rose side and underside of the west stair
     rampCap: '#ece7dd',
     rampDeck: palette.steps,
   };
@@ -189,7 +193,21 @@ export default function boccardoBusinessCenter({ THREE, building, palette, paint
     }
   });
 
-  // 3. Red-brown band over the ground floor, a few cm proud of everything above (its underside is the arcade soffit).
+  // Beams from the piers to the wall, a cream lintel along the arcade; at the west end cream corners, two doors and a window.
+  E.forEach(e => {
+    if (e.gf < 1) return;
+    const bays = Math.max(1, Math.round(e.L / 4.65)), bay = e.L / bays;
+    for (let k = 1; k < bays; k++) edgeBox(e, k * bay - 0.25, k * bay + 0.25, Y_GF - 0.5, Y_GF, -e.gf, -0.6, C.column);
+    edgeBox(e, 0.1, e.L - 0.1, Y_GF - 0.42, Y_GF, -0.55, -0.06, C.column);
+  });
+  {
+    const e = E[4];
+    for (const [s0, s1] of [[e.L - 1.5, e.L - 0.02], [0.02, 0.9]]) edgeBox(e, s0, s1, 0.05, Y_GF, -0.75, 0.02, C.column);
+    for (const s of [e.L - 6.6, 4.2]) { edgeBox(e, s - 0.62, s + 0.62, 0.1, 2.5, -0.12, -0.04, C.column); edgeBox(e, s - 0.5, s + 0.5, 0.1, 2.38, -0.12, 0, C.gfGlass, 0.85); }
+    edgeBox(e, e.L - 9.4, e.L - 8.6, 0.9, 2.4, -0.12, -0.02, C.gfGlass, 0.85);
+  }
+
+  // 3. Smooth rose band over the ground floor, a few cm proud of everything above (its underside is the arcade soffit).
   prism(offsetRing(per(() => -0.1)), Y_GF, Y_BAND, C.band);
 
   // 4. Upper floors: glass core (behind the fins) and a brick shell (on the brick edges, hidden behind glass elsewhere).
@@ -218,7 +236,16 @@ export default function boccardoBusinessCenter({ THREE, building, palette, paint
     edgeBox(e, sc - w / 2, sc + w / 2, yA, yB, 0.05, 0.08, C.stripGlass, 0.85);
     for (let y = yA + 0.95; y < yB - 0.3; y += 0.95) edgeBox(e, sc - w / 2, sc + w / 2, y, y + 0.06, 0.08, 0.1, C.fin);
   };
-  strip(E[4], westStripS, 1.5, 5.8 * K, 13.1 * K);
+  { // West end: a wide window bay in a deep teal frame, a dark recess under it over the door, the name in two lines beside it.
+    const e = E[4], a = westStripS - 1.6, b = westStripS + 1.6, yA = 7.2 * K, yB = 13.45 * K, D = 0.45;
+    edgeBox(e, a, b, Y_BAND, yA, -0.05, 0.03, C.gfGlass);
+    for (const [s0, s1, y0, y1] of [[a - 0.16, a, yA - 0.16, yB + 0.16], [b, b + 0.16, yA - 0.16, yB + 0.16], [a, b, yA - 0.16, yA], [a, b, yB, yB + 0.16]]) edgeBox(e, s0, s1, y0, y1, -0.05, D, C.frame);
+    edgeBox(e, a, b, yA, yB, -0.05, D - 0.1, C.stripGlass, 0.85);
+    for (let i = 1; i < 4; i++) edgeBox(e, a + 0.8 * i - 0.025, a + 0.8 * i + 0.025, yA, yB, D - 0.1, D - 0.06, C.frame);
+    for (let y = yA + 0.9; y < yB - 0.4; y += 0.9) edgeBox(e, a, b, y, y + 0.05, D - 0.1, D - 0.06, C.frame);
+    for (const [text, y] of [['JAMES F BOCCARDO', 9.6 * K], ['BUSINESS EDUCATION CENTER', 8.95 * K]])
+      addBlockText(text, { sCenter: 0, yCenter: y, letterH: 0.38, maxW: 6.4, emitRect: (s0, s1, y0, y1) => edgeBox(e, (a - 0.9) / 2 - s1, (a - 0.9) / 2 - s0, y0, y1, 0, 0.05, C.cap) });
+  }
   strip(E[2], E[2].L * 0.6, 2.0, 5.2 * K, 12.9 * K); // south brick wall under the wing, ~40 % from the fins (overhead)
   { const e = E[1], sBar = e.L - Math.abs(P[2][1] - P[5][1]) / 2; strip(e, sBar, 1.5, 5.8 * K, 13.1 * K); } // inferred
 
@@ -277,6 +304,15 @@ export default function boccardoBusinessCenter({ THREE, building, palette, paint
   const mesh = new THREE.Mesh(geo, material);
   mesh.position.set(cx, y0, cz);
   mesh.rotation.y = -theta;
+  // The arcade on the two sides of the court is open: people walk on its brick paving, between the piers and the teal wall.
+  const world = ([u, v]) => [cx + u * cT - v * sT, cz + u * sT + v * cT], onEdge = (e, s, o) => world([e.a[0] + e.t[0] * s + e.n[0] * o, e.a[1] + e.t[1] * s + e.n[1] * o]);
+  const block = (e, s0, s1, o0, o1) => [onEdge(e, s0, o0), onEdge(e, s1, o0), onEdge(e, s1, o1), onEdge(e, s0, o1)];
+  mesh.userData.collide = [offsetRing(per((e, i) => (i === 5 || i === 6 ? e.gf : 0))).map(world), block(E[4], E[4].L - 1.5, E[4].L, -0.75, 0)];
+  for (const e of [E[5], E[6]]) {
+    const bays = Math.round(e.L / 4.65), bay = e.L / bays;
+    for (let k = 1; k < bays; k++) mesh.userData.collide.push(block(e, k * bay - 0.3, k * bay + 0.3, -0.65, -0.05));
+  }
+  mesh.userData.floorAt = (x, z, y) => (y !== undefined && y < y0 + 1 && inPolygon([R], x, z) ? y0 + 0.1 : -Infinity);
   stairs(mesh);
   return mesh;
 }
