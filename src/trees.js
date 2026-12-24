@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { palette, solidMaterial } from './look.js';
-import { toPts, inside, rng } from './geom.js';
+import { toPts, inside, closest, rng } from './geom.js';
 import { keptClear, PLANTED } from './places.js';
 
 const CELL = 250;
@@ -114,14 +114,13 @@ function prototypes() {
 // Surveyed SJSU palm rows (Paseo de San Carlos west colonnade, 7th St Plaza Fountain, and 7th St Paseo).
 function campusPalms() {
   const out = []; // [x, z, kind (2=fan, 3=date), height_m, rad_m]
-  // 1. Paseo de San Carlos California Fan Palm row on the south side (from Boccardo Gate ENE past Uchida/West Garage/
-  //    ISB). Wikimedia Commons "Paseo San Carlos.JPG" (looking west to the gate) shows palms on the south side only and
-  //    broadleaf trees along the north walk, and "San José State University - DSC03954.JPG" one long palm row, so the
-  //    north row is left to the LiDAR trees.
+  // 1. Paseo de San Carlos: a California Fan Palm row beside each of the two walks behind Boccardo Gate. The 2020 LiDAR shows
+  //    ten tops in each row, 7.1 m apart, 11 to 13 m high with the same narrow crowns on both sides. A street level photo of
+  //    the West Garage gives the south row its distance from the walk.
   const ux = 0.8585, uz = -0.5128, vx = 0.5128, vz = 0.8585;
-  for (let s = 13; s <= 93; s += 10) {
-    const cx = -226.0 + ux * s, cz = 232.6 + uz * s;
-    out.push([cx + vx * 10.5, cz + vz * 10.5, 2, 12.4, 2.5]);
+  for (let k = 0; k < 10; k++) for (const side of [-5.5, 14.1]) {
+    const s = 14 + 7.1 * k;
+    out.push([-226.0 + ux * s + vx * side, 232.6 + uz * s + vz * side, 2, 11.9, 2.4]);
   }
   // 2. 7th Street Plaza Fountain — 4 Canary Island Date Palms framing the fountain corners
   for (const [lu, lv] of [[-5.4, -5.2], [5.4, -5.2], [-5.4, 5.2], [5.4, 5.2]]) {
@@ -158,17 +157,14 @@ function campusPalms() {
     out.push([qOx + ux * 28.2 + vx * qv, qOz + uz * 28.2 + vz * qv, 2, 11.8, 2.3]);
   }
   for (const qu of [-16.0, -6.5, 3.0, 12.5, 22.0, 31.5, 41.0, 50.5]) {
-    out.push([qOx + ux * qu + vx * -81.8, qOz + uz * qu + vz * -81.8, 2, 15.2, 2.6]);
+    out.push([qOx + ux * qu + vx * -84.2, qOz + uz * qu + vz * -84.2, 2, 15.2, 2.6]);
   }
   for (const [qu, qv, ph] of [[-14.5, -49.0, 13.5], [-14.5, -35.0, 12.8], [-15.5, 29.0, 13.2], [-15.5, 73.0, 13.4]]) {
     out.push([qOx + ux * qu + vx * qv, qOz + uz * qu + vz * qv, 2, ph, 2.5]);
   }
-  // 7. West Garage 4th St palm row south of central stair tower + NE shear-wall palms (New Images 1, 3, 4)
+  // 7. West Garage 4th St palm row south of central stair tower
   for (const [px, pz] of [[-169.1, 342.6], [-164.0, 351.2], [-158.9, 359.8], [-153.7, 368.3], [-148.6, 376.9], [-143.5, 385.5]]) {
     out.push([px, pz, 2, 16.5, 2.6]);
-  }
-  for (const [px, pz] of [[-206.0, 237.1], [-199.6, 233.2], [-188.0, 226.3]]) {
-    out.push([px, pz, 2, 15.5, 2.6]);
   }
   return out;
 }
@@ -178,7 +174,18 @@ export function buildTrees(data, heightAt, buildings, ground, streets = null) {
   const inBuilding = (x, z) => buildings.grid.at(x, z).some(b => inside(b.rings, x, z));
   const street = { back: 0, shifted: 0, removed: 0, out: {} };
   const free = (x, z) => !ground.blocked(x, z) && ![[0, 0], [2.2, 0], [-2.2, 0], [0, 2.2], [0, -2.2]].some(([a, b]) => inBuilding(x + a, z + b));
-  const palms = data.treeSpecs && data.treeSpecs.length ? campusPalms().filter(([x, z]) => !inBuilding(x, z)) : [];
+  // A palm row is laid out by its spacing, so a trunk can land on a walk that crosses the row: it goes to the edge of the walk.
+  const hard = (x, z) => ground.plazas?.findLast(p => inside([p.ring], x, z))?.hard;
+  const walks = data.treeSpecs?.length ? data.paths.filter(p => p.k === 'path').map(p => ({ pts: toPts(p.p), clear: Math.max(p.w, 3.2) / 2 + 0.8 })) : [];
+  const offWalk = ([x, z, ...palm]) => {
+    let to = [x, z];
+    for (let turn = 0; turn < 3; turn++) for (const { pts, clear } of walks) for (let i = 0; i + 1 < pts.length; i++) {
+      const [px, pz, d2] = closest(...to, ...pts[i], ...pts[i + 1]), d = Math.sqrt(d2);
+      if (d < clear && !hard(...to)) to = d > 0.01 ? [px + (to[0] - px) / d * clear, pz + (to[1] - pz) / d * clear] : to;
+    }
+    return Math.hypot(to[0] - x, to[1] - z) < 3 && !inBuilding(...to) ? [...to, ...palm] : [x, z, ...palm];
+  };
+  const palms = data.treeSpecs && data.treeSpecs.length ? campusPalms().filter(([x, z]) => !inBuilding(x, z)).map(offWalk) : [];
   // Places where a landmark stands on open ground that ground.blocked() does not know about. Zones that the painted
   // plazas now block completely (7th St Plaza Fountain, Science bench planter, MLK east breezeway, MDA magnolia
   // planter, the two SRAC pool decks, CVC courtyard) were dropped: blocked() already keeps trees out of them.
@@ -222,7 +229,6 @@ export function buildTrees(data, heightAt, buildings, ground, streets = null) {
     if ((x + 113.1) ** 2 + (z - 265.8) ** 2 < 81) return false;    // Duncan Hall North tunnel mouth (ISB side)
     if ((x + 73.9) ** 2 + (z - 242.4) ** 2 < 64) return false;     // Duncan Hall NE corner wrap-around steps
     if ((x + 61.6) ** 2 + (z - 251.3) ** 2 < 49) return false;     // Duncan Hall East switchback ADA ramp
-    for (const [px, pz] of palms) if ((x - px) ** 2 + (z - pz) ** 2 < 25) return false;
     return true;
   };
   if (data.treeSpecs && data.treeSpecs.length) {
@@ -236,7 +242,7 @@ export function buildTrees(data, heightAt, buildings, ground, streets = null) {
         if (t.why || !clear) { const why = t.why || 'kept clear for a landmark'; street.out[why] = (street.out[why] || 0) + 1; if (old) street.removed++; }
         else { if (!old) street.back++; if (t.move > 0.01) street.shifted++; }
       }
-      const cut = keptClear(x, z); // it still draws its random numbers below, so all other trees stay the same
+      const cut = keptClear(x, z) || palms.some(([px, pz]) => (x - px) ** 2 + (z - pz) ** 2 < 25); // it still draws its random numbers below, so all other trees stay the same
       if (!old) {
         if (t && !t.why && clear) back.push([t.x, t.z, h >= 13 && h / Math.max(rad, 1.5) > 4.2 ? 1 : 0, h, rad, { back: true, gone: cut, x: t.x, z: t.z }]);
         continue;
