@@ -10,9 +10,13 @@
 // (east), 523404383078749, 890759068596585, 817592015974912 (west).
 // Seen in the overhead (data-images/main-campus/CP/central-plant.jpg): skylight grid, high pale panel, yard beams, machines,
 // fans, the gateways' blue panes from inside, the south awning. An older photo (intpower.com, sj4good1.jpg) agrees.
+// Seen in street level pictures of August 2024: grey concrete, three lines of letters and the doors on the west side, the brick
+// panels of the low building to the south (plantAnnex, OSM w372243565).
 // Inferred: the north face (same grid), the plant's wall to the yard, the corner room's south wall, the portals' back legs.
 // Not modelled: LiDAR points over the roof at u 265-268, v 25-28 (to 15.5) and u 262-269, v 55-61 (to 17), probably exhaust
 // stacks. No view shows them.
+
+import { addBlockText } from './garage_kit.js';
 
 export default function centralPlant({ THREE, building, palette, paint, mergeGeometries, material }) {
   // Plan frame in metres: s east along the north wall, t south along the west wall, y above building.base. At the end the
@@ -21,7 +25,7 @@ export default function centralPlant({ THREE, building, palette, paint, mergeGeo
   const BAND = TOP - 1.98, FOOT = -3.2, SUNK = -2.45, FLOOR = 0.15;  // band underside, wall foot, south and north yard floor
   const EX = 44.35, EY = 32.6, MID = 29.1;                           // east walls of the north and south blocks, line between them
   const C = {
-    brick: '#9a5a4d', frame: '#d6d1c5', roof: palette.roof, floor: '#d9d6ce', dock: '#8f918f', shade: '#45433f', tube: '#ebe9e3', panel: '#c3c4c4',
+    brick: '#9a5a4d', frame: '#c6c1b6', roof: palette.roof, floor: '#d9d6ce', dock: '#8f918f', shade: '#45433f', tube: '#ebe9e3', panel: '#c3c4c4',
     metal: '#a4a5ab', dark: '#5b5d64', blue: '#35508f', glass: '#4a6c96', pane: '#8ba3b6', awning: '#2c3348',
   };
   const NS = Array.from({ length: 10 }, (_, k) => 3.2 + 5.75 * k), WE = Array.from({ length: 7 }, (_, k) => 2.95 + 6.35 * k);
@@ -61,12 +65,19 @@ export default function centralPlant({ THREE, building, palette, paint, mergeGeo
     box(-0.05, 3.2, FOOT, 0.06, a, b, C.floor);
     box(2.9, 3.2, 0.06, 4.4, a, b, C.dock);
     box(2.9, 3.2, 4.4, BAND, a, b, C.shade);
-    box(2.5, 2.9, 4.4, 5.3, a, b, C.panel);
+    box(2.5, 2.9, 4.4, 5.1, a, b, C.frame);
+    box(2.8, 2.9, 0.06, 4.4, a + 0.2, b - 0.2, C.shade); // the rolling gate, three panes of glass above it
+    for (let y = 0.35; y < 4.3; y += 0.3) box(2.77, 2.8, y, y + 0.03, a + 0.2, b - 0.2, C.dark);
+    box(2.8, 2.9, 5.1, 8.9, a, b, C.pane);
+    for (let i = 0; i <= 3; i++) { const t = a + (b - a) * i / 3; box(2.72, 2.8, 5.1, 8.9, t - 0.06, t + 0.06, C.dark); }
+    box(2.72, 2.8, 8.8, 8.95, a, b, C.dark);
     box(-0.1, 3.2, 0.06, BAND, a - 0.3, a + 0.02, C.frame); // proud of the brick ends
     box(-0.1, 3.2, 0.06, BAND, b - 0.02, b + 0.3, C.frame);
     box(0.6, 3.2, BAND, BAND + 0.2, a - 0.3, b + 0.3, C.frame);
   }
   box(-0.12, -0.05, 6.6, 8.3, 35.6, 37.7, C.panel);
+  [['FACILITIES DEVELOPMENT', 5.5], ['& OPERATIONS', 4.9], ['CENTRAL PLANT', 4.3]].forEach(([text, y]) =>
+    addBlockText(text, { sCenter: (WE[2] + WE[3]) / 2, yCenter: y, letterH: 0.36, maxW: 4.7, emitRect: (a, b, y0, y1) => box(-0.1, -0.05, y0, y1, a, b, C.tube) }));
 
   // 3. Closed plant: walls to the yard, the parapet between the blocks, and two roofs that fall slightly from a middle ridge.
   box(EX - 0.4, EX, SUNK, BAND, 0.35, MID, C.brick);
@@ -163,4 +174,22 @@ export default function centralPlant({ THREE, building, palette, paint, mergeGeo
   }
   geo.computeVertexNormals();
   return new THREE.Mesh(geo, material);
+}
+
+// The low building between the plant and Paseo de San Carlos: brick panels between concrete posts under a concrete band.
+export function plantAnnex({ THREE, building, palette, paint, mergeGeometries, material }) {
+  const R = building.rings[0], TOP = building.h, parts = [], C = { brick: '#9a5a4d', frame: '#c6c1b6', door: '#6d7478' };
+  const push = (g, color) => { const f = g.toNonIndexed(); f.deleteAttribute('uv'); parts.push(paint(f, color)); };
+  const roof = new THREE.ExtrudeGeometry(new THREE.Shape(R.map(([x, z]) => new THREE.Vector2(x, -z))), { depth: 0.2, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, TOP - 0.45, 0);
+  roof.deleteAttribute('uv'); parts.push(paint(roof, palette.roof));
+  R.forEach((a, i) => {
+    const b = R[(i + 1) % R.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]), turn = -Math.atan2(b[1] - a[1], b[0] - a[0]), n = Math.max(2, Math.round(L / 5.2));
+    const box = (s0, s1, y0, y1, d, color) => push(new THREE.BoxGeometry(s1 - s0, y1 - y0, d).translate((s0 + s1) / 2, (y0 + y1) / 2, 0).rotateY(turn).translate(a[0], 0, a[1]), color);
+    box(0, L, -2.8, TOP - 0.55, 0.3, C.brick); box(-0.2, L + 0.2, TOP - 0.55, TOP, 0.44, C.frame);
+    for (let k = 0; k <= n; k++) { const s = L * k / n; box(s - 0.2, s + 0.2, -2.8, TOP - 0.55, 0.42, C.frame); }
+    if (L < 12) box(L / 4 - 0.55, L / 4 + 0.55, 0, 2.2, 0.36, C.door);
+  });
+  const geo = mergeGeometries(parts); geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, material); mesh.position.y = building.base;
+  return mesh;
 }
