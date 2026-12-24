@@ -40,10 +40,14 @@ export function pushOutAABB(pt, r, u0, u1, v0, v1) {
   else pt.v = ev1;
 }
 
-function makePart(THREE, geo, hex, tint = 0, glow = 0) {
+// seen(nx, ny): says by its normal whether anybody can see a face. The others are left out: a garage holds hundreds of cars.
+function makePart(THREE, geo, hex, tint = 0, glow = 0, seen = (nx, ny) => ny > -0.9) {
   const g = geo.index ? geo.toNonIndexed() : geo;
   if (g.attributes.uv) g.deleteAttribute('uv');
   g.computeVertexNormals();
+  const { position, normal } = g.attributes, keep = [];
+  for (let i = 0; i < position.count; i += 3) if (seen(normal.getX(i), normal.getY(i))) keep.push(i, i + 1, i + 2);
+  for (const [name, a] of [['position', position], ['normal', normal]]) g.setAttribute(name, new THREE.Float32BufferAttribute(keep.flatMap(i => [a.getX(i), a.getY(i), a.getZ(i)]), 3));
   const n = g.attributes.position.count;
   const c = new THREE.Color(hex);
   const col = new Float32Array(n * 3);
@@ -68,11 +72,11 @@ export function createCarPrototypes(THREE) {
       const tire = new THREE.CylinderGeometry(r, r, 0.24, 8);
       tire.rotateZ(Math.PI / 2);
       tire.translate(x, r, z);
-      parts.push(makePart(THREE, tire, '#1f2328', 0, 0));
+      parts.push(makePart(THREE, tire, '#1f2328', 0, 0, (nx, ny) => ny > -0.9 && nx * x > -0.5)); // not the side toward the car
       const rim = new THREE.CylinderGeometry(r * 0.56, r * 0.56, 0.26, 6);
       rim.rotateZ(Math.PI / 2);
       rim.translate(x, r, z);
-      parts.push(makePart(THREE, rim, '#b8bec4', 0, 0));
+      parts.push(makePart(THREE, rim, '#b8bec4', 0, 0, nx => nx * x > 0.5));
     };
 
     const W = isSuv ? 1.88 : 1.78;
