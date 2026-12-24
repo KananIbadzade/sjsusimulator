@@ -1,7 +1,8 @@
-// landmarks/campus_gates.js: four campus gates of the same family as Boccardo Gate, one merged mesh each.
+// landmarks/campus_gates.js: five campus gates of the same family as Boccardo Gate, one merged mesh each.
 //   Lucas Gate: two towers on the lawn between the two walks at S 10th St and Paseo de San Carlos.
 //   San José National Bank Gate: a tower with two side piers and bench walls, and five pillars along S 7th St.
 //   Swenson Gate: two pylons at S 4th St, between Washington Square Hall and Yoshihiro Uchida Hall.
+//   San Fernando Gate: one pillar with a stone ball, between Dudley Moorhead Hall and the Administration Building.
 //   Boyce Gate: two towers at E San Fernando St, each with an arch to a side pier, at the north end of the 9th Street walk.
 // Seen: Mapillary street and walk pictures (Lucas 15 Nov 2022 and 16 Oct 2023, Bank 10 Jan 2020, Swenson 1 Dec 2022) and a
 // 2008 Wikimedia Commons photo of the Bank Gate, "Portal (2529552181)". Boyce Gate: a 2005 Wikimedia Commons photo from the
@@ -142,6 +143,11 @@ export function swensonGate(ctx) {
     for (const p of [n, s]) tower(ctx.THREE, p, PYLON, 0.23);
     n.flat(S, -0.16, 0.16, 1.92, 2.32, 0.73, C.bronze);
   });
+}
+
+export function fernandoGate(ctx) { // seen: a street level picture of 2026; the place and the height, 4.8 m, are from the LiDAR
+  const u = -89, v = -258;
+  return gate(ctx, u, v, [around(u, v, 0.7)], at => { const p = at(u, v); pillar(ctx.THREE, p); p.sq(0.72, -0.6, 0.16, C.concrete); p.flat(N, -0.17, 0.17, 1.75, 2.15, 0.57, C.bronze); });
 }
 
 export function boyceGate(ctx) {
