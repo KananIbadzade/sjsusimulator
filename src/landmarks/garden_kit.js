@@ -4,10 +4,12 @@
 //   dome(u, v, r, h, color, lift)             a round shrub
 //   hedge(u0, u1, v0, v1, h, side, top)       clipped, in stretches that follow the ground; people cannot walk through
 //   tuft(u, v, r, h, colors, n)               long narrow leaves out of one point
-//   bench(u, v, look, colors)                 wood on black iron; look is the way it faces along v, 1 or -1
+//   bench(u, v, look, colors, side)           wood on black iron; look is the way it faces along v, 1 or -1; with `side` along u
 //   table(u, v, colors, cloth)                a round table with four seats; with `cloth` it has an umbrella
 //   armLamp(u, v, du, dv, color)              a square post with a lamp on a short arm
 //   post(u, v, r, h, color)                   a bollard
+//   bellLamp(u, v, side, colors)              a tall black pole with a bell on an arm to the side 1 or -1 of u, a banner on the other
+//   bike(u, v, color, tire)                   a bicycle that stands along v
 // rnd() and pick(list) draw from the random stream of the place, the same for every visitor.
 export const rect = (u0, u1, v0, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
 
@@ -32,12 +34,13 @@ export function gardenKit(THREE, { ground, add, quad, solid, block, box, kit }, 
     for (let i = 0; i < n; i++) { const a = i * 2.4 + u, c = Math.cos(a), s = Math.sin(a), w = 0.05, f = 0.6 + 0.4 * rnd(); out[i % colors.length].push([[u - s * w, y, v + c * w], [u + c * r * f, y + h * (1.2 - f * 0.5), v + s * r * f], [u + s * w, y, v - c * w]]); }
     out.forEach((t, i) => { add(t, colors[i], UP); add(t, colors[i], [0, -1, 0]); });
   };
-  const bench = (u, v, look, { wood, iron }) => {
-    const y = ground(u, v) + 0.05, put = (dv, w, d, p, q, color, du = 0) => box(u + du, v + look * dv, w, d, y + p, y + q, color);
+  const bench = (u, v, look, { wood, iron }, side = false) => {
+    const y = ground(u, v) + 0.05, put = (dv, w, d, p, q, color, du = 0) => (side ? box(u + look * dv, v + du, d, w, y + p, y + q, color) : box(u + du, v + look * dv, w, d, y + p, y + q, color));
     for (let i = 0; i < 4; i++) put(0.2 - i * 0.13, 1.85, 0.115, 0.4, 0.45, wood);
     for (let i = 0; i < 3; i++) put(-0.28 - i * 0.03, 1.85, 0.045, 0.53 + i * 0.13, 0.645 + i * 0.13, wood);
     for (const e of [-0.86, 0.86]) { put(0.2, 0.06, 0.06, -0.1, 0.64, iron, e); put(-0.33, 0.06, 0.07, -0.1, 0.94, iron, e); put(-0.06, 0.07, 0.6, 0.62, 0.67, iron, e); }
-    kit.prism(rect(u - 0.95, u + 0.95, v - 0.4, v + 0.4), y - 0.5, y + 0.47);
+    const [a, b] = side ? [0.4, 0.95] : [0.95, 0.4];
+    kit.prism(rect(u - a, u + a, v - b, v + b), y - 0.5, y + 0.47);
   };
   const table = (u, v, { top, seat, leg }, cloth, y = ground(u, v) + 0.05, back = false, turn = 0.5, reach = 0.98) => {
     solid(new THREE.CylinderGeometry(0.61, 0.61, 0.05, 10).translate(u, y + 0.74, v), top); solid(new THREE.CylinderGeometry(0.05, 0.05, 0.75, 6).translate(u, y + 0.37, v), leg);
@@ -55,5 +58,19 @@ export function gardenKit(THREE, { ground, add, quad, solid, block, box, kit }, 
     box(u, v, 0.13, 0.13, y - 0.2, y + 4, color); box(u + du * 0.4, v + dv * 0.4, 0.2 + Math.abs(du) * 0.8, 0.2 + Math.abs(dv) * 0.8, y + 4, y + 4.1, color);
     kit.wall(u - 0.12, u + 0.12, v - 0.12, v + 0.12, -2, y + 4);
   };
-  return { rnd, pick, sheet, dome, hedge, tuft, bench, table, post, armLamp };
+  const bellLamp = (u, v, side, { pole, banner, stripe }) => {
+    const y = ground(u, v), tube = (r1, r0, a, b, n, x, color, glow) => solid(new THREE.CylinderGeometry(r1, r0, b - a, n).translate(u + x * side, y + (a + b) / 2, v), color, glow);
+    const bar = (x0, x1, a, b, d, color) => box(u + side * (x0 + x1) / 2, v, x1 - x0, d, y + a, y + b, color);
+    tube(0.12, 0.17, -0.2, 0.55, 8, 0, pole); tube(0.045, 0.07, 0.5, 5.6, 6, 0, pole); bar(0, 0.72, 5.3, 5.35, 0.04, pole);
+    tube(0.05, 0.1, 5.1, 5.34, 6, 0.7, pole); tube(0.1, 0.27, 4.86, 5.12, 10, 0.7, pole); tube(0.2, 0.2, 4.84, 4.87, 10, 0.7, '#fff2ca', 1);
+    bar(-0.68, 0, 5.02, 5.05, 0.03, pole); bar(-0.68, 0, 3.6, 3.63, 0.03, pole); bar(-0.66, -0.08, 3.95, 5.02, 0.015, banner); bar(-0.66, -0.08, 3.63, 3.95, 0.015, stripe);
+    kit.wall(u - 0.13, u + 0.13, v - 0.13, v + 0.13, -4, y + 5);
+  };
+  const bike = (u, v, color, tire) => {
+    const y = ground(u, v) + 0.05, bar = (a, p, b, q) => solid(new THREE.BoxGeometry(0.035, 0.035, Math.hypot(b - a, q - p)).rotateX(-Math.atan2(q - p, b - a)).translate(u, y + (p + q) / 2, v + (a + b) / 2), color);
+    for (const s of [-0.52, 0.52]) solid(new THREE.TorusGeometry(0.32, 0.024, 3, 11).rotateY(Math.PI / 2).translate(u, y + 0.34, v + s), tire);
+    for (const b of [[-0.52, 0.34, -0.12, 0.36], [-0.52, 0.34, -0.25, 0.8], [-0.12, 0.36, -0.27, 0.9], [-0.12, 0.36, 0.38, 0.82], [-0.23, 0.78, 0.38, 0.84], [0.36, 0.95, 0.53, 0.34]]) bar(...b);
+    box(u, v - 0.28, 0.12, 0.24, y + 0.89, y + 0.94, tire); box(u, v + 0.36, 0.5, 0.03, y + 0.95, y + 0.98, tire);
+  };
+  return { rnd, pick, sheet, dome, hedge, tuft, bench, table, post, armLamp, bellLamp, bike };
 }
