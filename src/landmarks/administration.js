@@ -1,6 +1,6 @@
 // landmarks/administration.js: Administration Building (ADM, OSM w25774774).
 //
-// A low two-storey, flat-roofed office block in pale cream stucco: a north wing along the street, an east wing and a
+// A low two-storey, flat-roofed office block in salmon pink stucco: a north wing along the street, an east wing and a
 // deep south wing wrap a C around an open lawn court (the court is outside the footprint). The long faces carry two
 // bands of dark horizontal sunshade louvers over recessed ribbon windows, framed by solid pale end bays. The pale
 // south-west end wall of the south wing has a recessed glass entry at its north corner, a flush service door, a
@@ -28,8 +28,8 @@ export default function administration({ THREE, building, palette, paint, mergeG
   const N = P.length;
 
   const C = {
-    wall: '#efe2bf',     // pale cream stucco (ground-side.jpg, sunlit end wall)
-    wallShade: '#d9c39d',// cream of the recess reveals and soffits
+    wall: '#d9b1a1',     // salmon pink stucco (street level pictures of 2024 and 2026; it was cream before)
+    wallShade: '#c29a8a',// darker pink of the recess reveals and soffits
     coping: '#a9b3bc',   // thin grey metal roof coping (ground-side.jpg)
     roof: palette.roof,  // flat grey roof membrane (administration.jpg)
     louver: '#68717b',   // dark charcoal sunshade slats (ground-side.jpg)
@@ -37,7 +37,7 @@ export default function administration({ THREE, building, palette, paint, mergeG
     glass: '#2c3a44',    // dark ribbon windows behind the louvers
     mullion: '#3a4046',
     base: palette.base,
-    door: '#e9dcc4',     // flush pale service door
+    door: '#e6cbbb',     // flush pale service door
     vent: '#6e6a62',
   };
 
