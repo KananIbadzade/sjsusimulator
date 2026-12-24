@@ -123,7 +123,7 @@ const STAIRS = [
 
 for (const [name, id, way, height] of STAIRS) test(`${name}: up and down`, () => {
   const pts = at(id, way), top = meshOf(id).position.y + height;
-  for (const [mode, speed, dt] of [['walking', 2.0, 1 / 30], ['sprinting', 5.0, 1 / 60], ['on a bike', 6.0, 1 / 60]]) {
+  for (const [mode, speed, dt] of [['walking', 3.0, 1 / 30], ['sprinting', 6.5, 1 / 60], ['on a bike', 7.5, 1 / 60]]) {
     const up = walk(pts, undefined, speed, dt);
     assert.ok(up.arrived, `${mode} up: stopped at height ${up.y.toFixed(2)}`);
     assert.ok(Math.abs(up.y - top) < 0.12, `${mode} up: ends at ${up.y.toFixed(2)}, not ${top.toFixed(2)}`);

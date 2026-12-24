@@ -32,7 +32,7 @@ test('each pose puts every body part where the avatar has it', () => {
     for (let i = 0; i < 40; i++) { // the last frame is at 4.35 s, in the middle of a blink
       const dt = i ? 1 / 60 : 3.7;
       crowd.update(dt, eye);
-      avatar.animate({ ...input, phase: 0, dt, time: 3.7 + i / 60, walkSpeed: { foot: 2.0, run: 2.0, fly: 22, scooter: 7.5 }[mode] ?? (input.mode === 'foot' ? 2 : 6.0) });
+      avatar.animate({ ...input, phase: 0, dt, time: 3.7 + i / 60, walkSpeed: { foot: 3.0, run: 3.0, fly: 22, scooter: 9.0 }[mode] ?? (input.mode === 'foot' ? 2 : 7.5) });
     }
     avatar.root.position.add(new THREE.Vector3(base.x, base.y, base.z));
     avatar.root.updateMatrixWorld(true);
