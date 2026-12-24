@@ -157,10 +157,7 @@ function paintSjsuPlazas(ctx, field, s, inlays) {
   ctx.lineWidth = 4.5 * s;
   ctx.beginPath(); ctx.moveTo(X(-3.0), Z(158.9)); ctx.lineTo(X(-35.5), Z(178.0)); ctx.stroke();
 
-  // 5. Paseo de San Antonio concrete courtyard around YUH glass entrance & relocated Bike Cage + YUH/SPXC alley
-  ctx.fillStyle = '#ddd7ca';
-  poly(rect(-228.0, 127.0, ux, uz, vx, vz, -16, 15, -10, 14));
-  ctx.fill();
+  // 5. YUH/SPXC alley
   ctx.strokeStyle = palette.path;
   ctx.lineWidth = 4.2 * s;
   ctx.beginPath(); ctx.moveTo(X(-166.0), Z(167.0)); ctx.lineTo(X(-176.0), Z(149.0)); ctx.stroke();

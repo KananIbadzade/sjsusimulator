@@ -4,7 +4,7 @@
 //    central water spray plume at Tower Lawn (-191.0, 60.2), ringed by 4 benches & NW trash bin.
 // 2. uchidaBikeCage: Wrought-iron SJSU secure bike enclosure ("Bike Cage") at (-218.5, 121.0) on
 //    the Paseo de San Antonio island between Washington Square Hall and Uchida Hall, with island
-//    curb, lamps, Paseo bollards, 14 inverted-U hoops, and 3 stylized parked bicycles.
+//    curb, lamps, Paseo bollards, 14 inverted-U hoops, and 13 stylized parked bicycles.
 //
 // Each exported builder returns ONE merged non-indexed BufferGeometry Mesh (1 draw call, <= 6,000 tris).
 
@@ -542,7 +542,7 @@ export function uchidaBikeCage({ THREE, heightAt, palette, paint, mergeGeometrie
   }
 
   // -------------------------------------------------------------------------
-  // 5. 3 STYLIZED PARKED BICYCLES (MUTED BLUE, RED, SLATE-GREY)
+  // 5. 13 STYLIZED PARKED BICYCLES (MUTED BLUE, RED, SLATE-GREY, BLACK)
   // -------------------------------------------------------------------------
   function parkedBike(bu, bv, rotY, frameCol) {
     const cosR = Math.cos(rotY), sinR = Math.sin(rotY);
@@ -604,10 +604,11 @@ export function uchidaBikeCage({ THREE, heightAt, palette, paint, mergeGeometrie
     seg([-0.26, 0.95, 0.25], [0.26, 0.95, 0.25], 0.014, C.ironDark);
   }
 
-  // Park 3 bikes neatly alongside interior hoops with subtle natural angle variation
+  // Park 13 bikes neatly alongside interior hoops with subtle natural angle variation
   parkedBike(-2.42, -1.32, 0.14, C.bikeBlue);
   parkedBike(1.32, -1.38, -0.10, C.bikeRed);
   parkedBike(-0.32, 1.35, Math.PI + 0.12, C.bikeGrey);
+  for (const [i, [u, v]] of [[-3.44, -1.4], [-1.04, -1.42], [0.16, -1.36], [2.54, -1.4], [-3.42, 1.42], [-2.24, 1.38], [-1.04, 1.44], [1.36, 1.4], [2.56, 1.36], [3.74, 1.42]].entries()) parkedBike(u, v, (i % 3 ? 0 : Math.PI) + (i % 4 - 1.5) * 0.06, [C.bikeGrey, C.bikeBlue, C.ironDark, C.bikeRed][i % 4]);
 
   const mesh = finalizeMesh(THREE, parts, mergeGeometries, material, CX, y0, CZ, THETA);
 
