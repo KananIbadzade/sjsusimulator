@@ -15,10 +15,13 @@
 //   curved south roof +9.5 m, NW sloped solar roof +13.2..+16.5 m, South Atrium +9.55 m, Beacon Tower cap +19.45 m,
 //   1969 Kump Hall perimeter beams +13.55 m / inner roof +9.5 m / skylights +15.6 m, East Wing +10.25 m,
 //   floor of the theater courtyard near (118, -185) at world height -3.7 m (theater_courtyard.js).
+// - Street level pictures of August 2024, solved against the piers and the footprint: the south and north doors of the glass
+//   hall with the glass room and balcony beside them, the doors in the curved glass wall, the north-west corner with the
+//   College of Professional and Global Education, the plain north wall, and the Welcome Center in the third bay of the hall.
 import { addBlockText } from './garage_kit.js';
 import { walkKit } from './walk_kit.js';
 
-export default function studentUnion({ THREE, building, palette, paint, mergeGeometries, material }) {
+export default function studentUnion({ THREE, building, heightAt, palette, paint, mergeGeometries, material }) {
   const [x0, z0, x1, z1] = building.box;
   const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, y0 = building.base;
 
@@ -50,13 +53,11 @@ export default function studentUnion({ THREE, building, palette, paint, mergeGeo
     doorFrame: '#d4dbe1',   // brushed aluminum entry door frames
     plinth: '#c7c0b4',      // concrete retaining walls, curbs, tower pedestal
     plinthDark: '#b2aa9d',  // recessed pedestal panels / shadow base
-    terrace: '#d8c3b6',     // pinkish-tan paved south terrace (student-union-tables.jpg)
+    terrace: '#b7b3a9',     // grey washed concrete of the south terraces (August 2024)
+    stripe: '#7775a0', band: '#cbc7bd', // the two lines across it
     steps: '#dad5cc',       // light concrete terrace & plaza steps
     soil: '#7c6f59',        // planter soil bed
     shrub: '#5b7c4a',       // low planter shrubs / ornamental grasses
-    umbrella: '#278a94',    // teal cafe umbrellas (student-union-tables.jpg & ground-paseo.jpg)
-    umbrellaDk: '#1e6e77',  // shaded umbrella underside / ribs
-    tableDark: '#3f474e',   // dark cafe table tops, chairs & poles
     roof: '#9e9790',        // warm brownish-grey lower curved roof (student-union-tables.jpg)
     roofKump: '#b3b0a9',    // Kump flat inner roof membrane
     roofMech: '#c6c9cc',    // rooftop trim / curbs
@@ -77,11 +78,19 @@ export default function studentUnion({ THREE, building, palette, paint, mergeGeo
     white: '#e9ebec',       // white metal panels of the east wing
     whiteLine: '#b9bfc3',   // joints between them
     plaster: '#d8d0c1',     // light plaster of the east wing's ENE wall
+    clear: '#66797c',       // green-grey clear glass of the ground floor and the glass hall
+    rail: '#a9c9d2',        // glass balustrade
+    panel: '#dfe0de', panelLine: '#8f9294', grey: '#a5a39e', greyLine: '#85837f', // metal panels: light on the north, grey on the west
+    foodBlue: '#bfdce6',    // banner of the food pantry
+    bench: '#9a5a44',       // red-brown planks
+    poster: '#2f5f9e', posterGold: '#dba63a',
     lampGlass: '#fff2ca',   // round wall lights
   };
 
   const parts = [];
-  const push = (g, col) => parts.push(paint(g, col, col === C.glassDark ? 0.44 : col === C.glass ? 0.22 : 0));
+  const push = (g, col) => parts.push(paint(g, col, col === C.glassDark ? 0.44 : col === C.glass || col === C.clear ? 0.22 : 0));
+
+  const groundOf = (u, v) => heightAt(cx + u * cosR + v * sinR, cz - u * sinR + v * cosR) - y0; // height of the ground in the model
 
   // Axis-aligned box in local (u, y, v)
   const box = (u0, u1, yb, yt, v0, v1, col) => {
@@ -231,7 +240,10 @@ export default function studentUnion({ THREE, building, palette, paint, mergeGeo
   // Enclosed interior building mass (recessed ~3.2 m inside cantilevered concrete overhang)
   const inU0 = 3.8, inU1 = 64.2, inV0 = -30.2, inV1 = 30.3;
   const door = { u0: 34.85, u1: 42.95, v: 21.6 }; // recess of the main entrance (section 1b): its side walls and its back wall
-  box(inU0 + 0.4, door.u0 - 0.02, 0.15, 4.35, inV0 + 0.4, inV1 - 0.4, C.glassDark);
+  const inn = { u0: 25.05, u1: 33.15, v: -26.6 }; // recess of the Welcome Center in the north face (section 1c)
+  box(inU0 + 0.4, inn.u0 - 0.02, 0.15, 4.35, inV0 + 0.4, inV1 - 0.4, C.glassDark);
+  box(inn.u0 - 0.02, inn.u1 + 0.02, 0.15, 4.35, inn.v, inV1 - 0.4, C.glassDark);
+  box(inn.u1 + 0.02, door.u0 - 0.02, 0.15, 4.35, inV0 + 0.4, inV1 - 0.4, C.glassDark);
   box(door.u1 + 0.02, inU1 - 0.4, 0.15, 4.35, inV0 + 0.4, inV1 - 0.4, C.glassDark);
   box(door.u0, door.u1, 0.15, 4.35, inV0 + 0.4, door.v, C.glassDark);
   box(inU0 - 0.35, inU1 + 0.35, 4.25, 4.75, inV0 - 0.35, inV1 + 0.35, C.kump);
@@ -243,21 +255,9 @@ export default function studentUnion({ THREE, building, palette, paint, mergeGeo
     const bu0 = kPiersU[i] + 0.85, bu1 = kPiersU[i + 1] - 0.85;
     const bv0 = kPiersV[i] + 0.85, bv1 = kPiersV[i + 1] - 0.85;
 
-    // NNW facade (v = inV0)
-    addCurtainWall(bu1, inV0, bu0, inV0, 0.15, 4.25, 0.15, 2.8, 1, C.glassDark);
-    if (i === 0 || i === 5) {
-      const mid = (bu0 + bu1) / 2;
-      box(bu0, mid, 4.75, 9.20, inV0 - 0.25, inV0 + 0.15, C.kumpPanel);
-      addCurtainWall(bu1, inV0, mid, inV0, 4.75, 9.20, 0.18, 2.4, 1, C.glass);
-    } else if (i % 2 === 1) {
-      box(bu0 + 0.2, bu1 - 0.2, 4.75, 9.20, inV0 - 0.25, inV0 + 0.15, C.kumpPanel);
-      addCurtainWall(bu1 - 1.2, inV0, bu0 + 1.2, inV0, 5.5, 8.2, 0.28, 2.2, 0, C.glass);
-    } else {
-      addCurtainWall(bu1, inV0, bu0, inV0, 4.75, 9.20, 0.18, 2.6, 1, C.glass);
-    }
-
     // SSE facade (v = inV1); the ground floor of bays 3 to 5 is in section 1b
     if (i < 3) addCurtainWall(bu0, inV1, bu1, inV1, 0.15, 4.25, 0.15, 2.8, 1, C.glassDark);
+    if (i === 0) { box(6.2, 7.5, 0.68, 3.1, inV1 + 0.2, inV1 + 0.36, C.white); box(6.36, 7.34, 0.8, 2.95, inV1 + 0.3, inV1 + 0.4, C.clear); }
     if (i === 0 || i === 5) {
       const mid = (bu0 + bu1) / 2;
       box(mid, bu1, 4.75, 9.20, inV1 - 0.15, inV1 + 0.25, C.kumpPanel);
@@ -289,10 +289,14 @@ export default function studentUnion({ THREE, building, palette, paint, mergeGeo
     if (i === 0 || i === 5) {
       addCurtainWall(inU0, bv0, inU0, bv1, 0.15, 4.25, 0.15, 2.6, 1, C.glassDark);
       addCurtainWall(inU0, bv0, inU0, bv1, 4.75, 9.20, 0.18, 2.6, 1, C.glass);
-      // 2nd-level concrete terrace balcony & sleek silver rail visible on right of pw_02.jpg
+      // A glass room beside the south doors, with a balcony on its roof
       if (i === 5) {
-        box(inU0 - 2.6, inU0, 4.30, 4.78, bv0 - 0.4, bv1 + 0.4, C.kump);
-        box(inU0 - 2.55, inU0 - 2.45, 4.78, 5.75, bv0 - 0.3, bv1 + 0.3, C.alumTrim);
+        const u = inU0 - 2.5, v1 = bv1 + 0.25;
+        addCurtainWall(u, bv0 - 0.8, u, v1, 0.68, 3.65, 0.0, 1.25, 0, C.clear); addCurtainWall(u, v1, inU0, v1, 0.68, 3.65, 0.0, 1.25, 0, C.clear);
+        box(u - 0.2, inU0, 3.6, 4.78, bv0 - 0.8, v1 + 0.2, C.white);
+        box(u - 0.1, u - 0.05, 4.78, 5.75, bv0 - 0.8, v1 + 0.1, C.rail); box(u - 0.1, inU0, 4.78, 5.75, v1 + 0.05, v1 + 0.1, C.rail);
+        box(u - 0.14, u - 0.01, 5.72, 5.79, bv0 - 0.8, v1 + 0.14, C.alumTrim); box(u - 0.14, inU0, 5.72, 5.79, v1 + 0.01, v1 + 0.14, C.alumTrim);
+        for (const v of [21.2, 22.25]) { box(u - 0.2, u - 0.1, 0.68, 3.05, v, v + 0.98, C.white); box(u - 0.23, u - 0.12, 0.95, 2.9, v + 0.12, v + 0.86, C.glassDark); }
       }
     }
   }
@@ -453,6 +457,50 @@ export default function studentUnion({ THREE, building, palette, paint, mergeGeo
   addBlockText('STUDENT UNION', { sCenter: 32.65, yCenter: W(2.42), letterH: 0.13, maxW: 1.15, emitRect: (s0, s1, yb, yt) => rectV(s0, s1, yb, yt, 44.84, C.spartanBlue, -1) });
 
   // =========================================================================
+  // 1c. NORTH FACE of the hall, from the pictures of August 2024. The Welcome Center is in the third bay: four steps, a recess
+  //     with four doors. Bays with a glass and white box over a concrete lip take turns with plain metal panels.
+  // =========================================================================
+  const back = (u0, u1, yb, yt, v, col) => pushQuad(u1, yb, v, u0, yb, v, u0, yt, v, u1, yt, v, col); // faces NNW
+  const panels = (u0, u1, yb, yt, v, col, line, step = 0.95) => { back(u0, u1, yb, yt, v, col); for (let y = yb + step; y < yt - 0.1; y += step) back(u0, u1, y, y + 0.035, v - 0.012, line); };
+  const hallY = W(0.78);
+  for (let i = 0; i < 6; i++) {
+    const u0 = kPiersU[i] + 0.85, u1 = kPiersU[i + 1] - 0.85, um = (u0 + u1) / 2, v = inV0;
+    if (i !== 2) { // ground floor: panels under and over a strip of windows, a glass room in the fourth bay, blue and gold fields at the end
+      const w = i === 3 ? v - 2.2 : v - 0.1;
+      box(u0, u1, -0.6, 4.25, w, v + 0.4, C.entryPanel);
+      if (i === 3) { back(u0 + 0.1, u1 - 0.1, 0.3, 4.1, w - 0.02, C.clear); for (let k = 0; k <= 3; k++) back(u0 + 0.1 + k * 2.58, u0 + 0.2 + k * 2.58, 0.3, 4.1, w - 0.04, C.mullion); }
+      else if (i === 5) { back(u0 + 0.3, u1 - 0.3, 1.9, 4, w - 0.02, C.poster); back(u0 + 0.3, u1 - 0.3, 0.4, 1.9, w - 0.02, C.posterGold); }
+      else { panels(u0, u1, -0.3, 4.2, w - 0.01, C.entryPanel, C.entryLine); back(u0, u1, 2.15, 3.45, w - 0.03, C.glassDark); for (let k = 1; k < 3; k++) back(u0 + k * (u1 - u0) / 3 - 0.04, u0 + k * (u1 - u0) / 3 + 0.04, 2.15, 3.45, w - 0.04, C.mullion); }
+    }
+    if (i % 2 === 0 || i === 3) { // upper floor: a box that stands out over a lip of concrete
+      box(u0, u1, 4.05, 4.95, v - 2.7, v, C.kump);
+      box(um - 0.6, u1, 4.95, 9.1, v - 2.5, v, C.white); for (let y = 5.7; y < 9; y += 0.8) back(um - 0.6, u1, y, y + 0.03, v - 2.515, C.whiteLine);
+      box(u0, um - 0.6, 4.95, 9.1, v - 2.5, v, C.glass); for (const u of [u0 + 0.05, (u0 + um) / 2, um - 0.65]) back(u - 0.05, u + 0.05, 4.95, 9.1, v - 2.53, C.mullionLt); back(u0, um - 0.6, 7, 7.1, v - 2.53, C.mullionLt);
+    } else {
+      panels(u0, u1, 4.75, 9.2, v - 0.1, C.entryPanel, C.entryLine);
+      back(u0, u1, 6.7, 8.6, v - 0.13, C.glass); for (let k = 1; k < 4; k++) back(u0 + k * (u1 - u0) / 4 - 0.04, u0 + k * (u1 - u0) / 4 + 0.04, 6.7, 8.6, v - 0.15, C.mullion);
+      box(u0, u1, 4.6, 5.5, v - 1.1, v, C.kump);
+    }
+  }
+  box(inn.u0, inn.u1, 0.1, hallY, -33.4, inn.v, C.entry); walks.box(inn.u0, inn.u1, -33.4, inn.v, -1, hallY);
+  for (let k = 0; k < 4; k++) { // the top edge belongs to the landing, then three treads, each with a blue nose
+    const y = hallY - k * 0.15, v = -33.4 - k * 0.36;
+    if (k) { box(inn.u0 + 0.5, inn.u1, -0.6, y, v, v + 0.36, C.entry); walks.box(inn.u0 + 0.5, inn.u1, v, v + 0.36, -1, y); }
+    flat(inn.u0 + 0.5, inn.u1, v + 0.005, v + 0.07, y + 0.006, C.spartanBlue);
+  }
+  for (const u of [inn.u0 + 0.75, inn.u1 - 0.3]) { for (const [a, b] of [[[u, hallY, -33.2], [u, hallY + 0.95, -33.2]], [[u, hallY + 0.95, -33.2], [u, W(0.18) + 0.95, -34.9]], [[u, W(0.18) + 0.95, -34.9], [u, W(0.1), -34.9]]]) bar(a, b, 0.05, C.steel); walks.wall(u - 0.03, u + 0.03, -34.9, -33.2, -1, hallY + 0.95); }
+  box(inn.u0, inn.u1, 3.35, 4.3, -30.6, -30.1, C.kump); box(inn.u0, inn.u1, 4.0, 4.1, -32.8, inn.v, C.kumpSoffit);
+  addBlockText('SJSU WELCOME CENTER', { sCenter: -29.1, yCenter: 3.82, letterH: 0.32, maxW: 5, emitRect: (a, b, y0b, y1b) => back(-b, -a, y0b, y1b, -30.62, C.signCharcoal) });
+  for (const [u, out] of [[inn.u0, 1], [inn.u1, -1]]) rectV(-32.4, inn.v, hallY, 4.1, u + out * 0.02, C.kump, out);
+  panels(inn.u0, inn.u1, hallY, 4.1, inn.v - 0.02, C.entryPanel, C.entryLine);
+  back(26.6, 31.6, hallY, 3.3, inn.v - 0.05, C.white);
+  for (let k = 0; k < 4; k++) { const u = 26.72 + k * 1.2; back(u + 0.06, u + 1.1, hallY + 0.12, 2.75, inn.v - 0.07, C.clear); back(u + 0.06, u + 1.1, hallY + 1.05, hallY + 1.17, inn.v - 0.08, C.white); }
+  back(26.8, 31.4, 2.86, 3.2, inn.v - 0.07, C.clear);
+  // A raised strip with a low wall along the two bays before it, and benches with a wooden top
+  box(6, 24.9, -0.6, W(0.66), -34.1, -30.2, C.entry); walks.box(6, 24.9, -34.1, -33.4, -1, W(0.66)); box(19, 25.4, -0.6, W(0.95), -34.45, -34.1, C.entryWall); walks.box(19, 25.4, -34.45, -34.1, -1, W(0.95));
+  for (const u of [9.6, 13.2, 16.8]) { box(u - 1.5, u + 1.5, W(0.63), W(0.71), -34.8, -34.2, C.bench); for (const d of [-1, 1]) box(u + d - 0.25, u + d + 0.25, -0.6, W(0.63), -34.7, -34.2, C.entryWall); walks.box(u - 1.5, u + 1.5, -34.8, -34.2, -1, W(0.71)); }
+
+  // =========================================================================
   // 2. SWEEPING CURVED WEST EXPANSION WING (7th St Paseo & South Terrace)
   //    LiDAR: West Paseo grade -0.78 m, lower canopy +3.3..+3.65 m, curved south
   //    roof +9.55 m, NW sloped solar-panel roof +13.2..+16.5 m.
@@ -492,7 +540,7 @@ export default function studentUnion({ THREE, building, palette, paint, mergeGeo
 
   // West Wing ground-floor & 2nd-floor enclosed interior cores (strictly behind glass & scrim)
   prism([
-    [-98.2, -30.5], [-26.2, -30.5], [-15.2, -29.6], [-15.2, 17.5],
+    [-98.2, -28.4], [-26.2, -28.4], [-15.2, -28.4], [-15.2, 17.5],
     ...sPtsGCore.slice(1).reverse(), [-98.2, sPtsGCore[0][1]],
   ], -0.74, 3.15, C.glassDark);
 
@@ -559,7 +607,7 @@ export default function studentUnion({ THREE, building, palette, paint, mergeGeo
     const [vau, vav] = sPtsVisor[i], [vbu, vbv] = sPtsVisor[i + 1];
 
     // Ground-floor deeply recessed full-height sunlit glass curtain wall (-0.75..3.10 m)
-    addCurtainWall(gau, gav, gbu, gbv, -0.75, 3.10, 0.0, 2.7, 1, C.glass);
+    addCurtainWall(gau, gav, gbu, gbv, -0.95, 3.10, 0.0, 2.7, 1, C.clear);
 
     // Lower cantilevered canopy horizontal soffit + crisp silver-white fascia edge (3.05..3.65 m, LiDAR ~3.3 m!)
     prism([[gau, gav], [gbu, gbv], [cbu, cbv], [cau, cav]], 3.08, 3.55, C.alumSoffit);
@@ -583,15 +631,27 @@ export default function studentUnion({ THREE, building, palette, paint, mergeGeo
     segBox(vau, vav, vbu, vbv, 8.72, 9.58, 0.42, -0.14, C.alum, 0.16);
 
     // Low concrete planter / bench curb curving along the south walkway (ground-paseo.jpg & pw_08.jpg!)
-    if (i >= 1 && i <= N_SEG - 3) {
+    if (i >= 1 && i <= 3) { // only the west end: further on, walk and terrace are one floor
       segBox(sPtsPlanter[i][0], sPtsPlanter[i][1], sPtsPlanter[i + 1][0], sPtsPlanter[i + 1][1], -0.95, 0.35, 0.58, 0.0, C.plinth, 0.08);
     }
+  }
+
+  // Six pairs of white doors in the curved wall, two and two, and the name on the edge of the canopy above them
+  const along = (pts, u) => { const i = Math.max(0, pts.findIndex((p, k) => k && p[0] >= u) - 1), [a, b] = [pts[i], pts[i + 1]], t = (u - a[0]) / (b[0] - a[0]), L = Math.hypot(b[0] - a[0], b[1] - a[1]); return [u, a[1] + (b[1] - a[1]) * t, (b[0] - a[0]) / L, (b[1] - a[1]) / L]; };
+  for (const du of [-79, -76.2, -66, -63.2, -51, -48.2]) {
+    const [u, v, tu, tv] = along(sPtsGlass, du), at = s => [u + tu * s, v + tv * s], y = groundOf(u, v) + 0.06;
+    segBox(...at(-0.98), ...at(0.98), y - 0.3, y + 2.65, 0.14, 0.16, C.white);
+    for (const s of [-0.86, 0.06]) { segBox(...at(s), ...at(s + 0.8), y + 0.12, y + 1.0, 0.1, 0.21, C.glassDark); segBox(...at(s), ...at(s + 0.8), y + 1.1, y + 2.5, 0.1, 0.21, C.glassDark); }
+  }
+  {
+    const [u, v, tu, tv] = along(sPtsCanopy, -70.8), o = 0.1, put = (s, y) => [u + tu * s - tv * o, y, v + tv * s + tu * o];
+    addBlockText('DIAZ COMPEAN STUDENT UNION', { sCenter: 0, yCenter: 3.35, letterH: 0.3, maxW: 6.2, emitRect: (a, b, y0b, y1b) => pushQuad(...put(a, y0b), ...put(b, y0b), ...put(b, y1b), ...put(a, y1b), C.signCharcoal) });
   }
 
   // --- West End Elevation along 7th Street Paseo (ground-paseo.jpg, pw_01.jpg, pw_04.jpg) ---
   // (A) Dramatic silver-white aluminum C-frame entrance nose (u = -104.4..-99.2, v = -4.8..+10.8)
   // FLUSH AT GRADE (-0.75 m rel to building.base) — NO steps (verified by ground-paseo.jpg, pw_01.jpg, 2020 LiDAR!)
-  addCurtainWall(-99.4, -4.1, -99.4, 7.1, -0.75, 3.10, 0.0, 2.2, 1, C.glass);
+  addCurtainWall(-99.4, -4.1, -99.4, 7.1, -0.95, 3.10, 0.0, 2.2, 1, C.clear);
   // Brushed aluminum double entry doors flush with 7th St Paseo paving (ground-paseo.jpg left!)
   box(-99.78, -99.30, -0.75, 1.98, 0.4, 4.6, C.doorFrame);
   box(-99.84, -99.70, -0.68, 1.86, 0.62, 4.38, C.glassDark);
@@ -642,46 +702,67 @@ export default function studentUnion({ THREE, building, palette, paint, mergeGeo
   box(-99.0, -97.6, -0.75, 10.2, -6.5, -4.85, C.glass);
   box(-99.1, -98.95, -0.75, 10.2, -5.72, -5.60, C.mullion);
 
-  // (C) Bold warm taupe architectural cast-concrete volume (v = -20.2..-6.5, LiDAR ~13.4 m west edge, pw_04.jpg!)
-  box(-99.4, -92.4, -1.2, 13.35, -20.2, -6.5, C.westConc);
-  box(-99.48, -99.38, -0.7, 13.35, -13.42, -13.30, C.westConcLine);
-  box(-99.48, -99.38, 3.2, 3.30, -20.2, -6.5, C.westConcLine);
-  box(-99.48, -99.38, 7.1, 7.20, -20.2, -6.5, C.westConcLine);
-  box(-99.48, -99.38, 10.8, 10.90, -20.2, -6.5, C.westConcLine);
+  // (C) Grey metal panels in three rows, with a ribbon window above and a strip of posters at eye level
+  box(-99.4, -92.4, -1.2, 13.35, -20.2, -6.5, C.grey);
+  const west = (v0, v1, yb, yt, col, out = 0.02) => rectV(v0, v1, yb, yt, -99.4 - out, col, -1);
+  for (const y of [2.6, 4.9, 7.2, 9.5]) west(-20.2, -6.5, y, y + 0.05, C.greyLine);
+  for (const v of [-16.8, -13.4, -10]) west(v, v + 0.05, -0.8, 11, C.greyLine);
+  for (let y = 11.2; y < 13; y += 0.3) west(-20, -6.7, y, y + 0.14, C.greyLine, 0.03);
+  west(-19, -8.6, 5.6, 6.6, C.glass, 0.04);
+  west(-19.4, -7.2, 0.6, 1.8, C.poster, 0.04); for (const v of [-18.6, -14.4, -10.2]) west(v, v + 1.1, 0.75, 1.65, C.posterGold, 0.05);
 
-  // (D) NW Cantilevered Glass Corner Lounge Box (v = -31.4..-20.2, pw_04.jpg far left!)
-  box(-98.8, -85.0, -1.2, 3.2, -30.6, -20.2, C.westConc);
-  addCurtainWall(-99.0, -30.6, -99.0, -20.4, 1.8, 3.2, 0.05, 3.0, 0, C.glassDark);
-  box(-101.8, -85.0, 3.20, 3.95, -31.6, -20.0, C.alum);
-  addCurtainWall(-99.4, -30.8, -99.4, -20.4, 3.95, 12.6, 0.0, 3.1, 2, C.glassBright);
-  addCurtainWall(-86.0, -31.0, -99.4, -31.0, 3.95, 12.6, 0.0, 3.1, 2, C.glassBright);
-  box(-101.8, -85.0, 12.60, 13.45, -31.6, -20.0, C.alum);
-  addScrimSeg(-98.6, -31.35, -101.4, -31.35, 4.05, 12.5, 0.14, 55, 6, 0.90);
-  box(-101.6, -101.3, 3.95, 12.65, -31.45, -31.15, C.alumTrim);
-
-  // (E) Long straight NNW Facade of the West Wing (v = -31.4, u = -85.0..-14.1, LiDAR 13.0..16.5 m)
-  addCurtainWall(-25.8, -31.0, -85.0, -31.0, -0.75, 4.0, 0.0, 3.8, 1, C.glassDark);
-  box(-85.0, -25.8, 3.95, 4.55, -31.6, -30.6, C.alum);
-  for (let b = 0; b < 6; b++) {
-    const uA = -85.0 + b * 9.85, uB = uA + 9.85;
-    if (b % 2 === 0) {
-      box(uA, uB, 4.55, 12.8, -31.35, -30.6, C.alum);
-      addCurtainWall(uB - 1.2, -31.35, uA + 1.2, -31.35, 5.6, 11.4, 0.14, 2.8, 1, C.glass);
-    } else {
-      addCurtainWall(uB, -31.1, uA, -31.1, 4.55, 12.8, 0.0, 3.2, 2, C.glass);
+  // (D) North-west corner: a tall volume of light panels over a concrete wall with the name of the college; beside it a slot of
+  // glass over the entrance, and a box window that stands out
+  const joints = (u0, u1, y0b, y1b, v, step = 1.25, long = 3.4) => { // rows of long panels, each second row shifted by half
+    let row = 0;
+    for (let y = y0b; y < y1b - 0.2; y += step, row++) {
+      if (row) back(u0, u1, y, y + 0.03, v - 0.012, C.panelLine);
+      for (let u = u0 + (row % 2 ? long / 2 : long); u < u1 - 0.3; u += long) back(u, u + 0.03, y, Math.min(y1b, y + step), v - 0.012, C.panelLine);
     }
-  }
-  box(-85.0, -25.6, 12.6, 13.45, -31.7, -30.6, C.alum);
-  box(-26.0, -14.1, -0.75, 12.8, -30.4, -20.5, C.alum);
-  addCurtainWall(-14.5, -30.3, -25.5, -30.3, -0.75, 12.0, 0.12, 3.2, 2, C.glass);
-  box(-26.0, -14.0, 12.0, 12.95, -30.6, -29.8, C.alum);
+  };
+  const NV = -31.5;
+  box(-99.4, -91, 3.3, 13.4, NV, -20.2, C.panel); joints(-99.4, -91, 3.3, 13.4, NV);
+  west(NV, -20.2, 3.3, 13.4, C.grey); for (const y of [5.6, 7.9, 10.2]) west(NV, -20.2, y, y + 0.05, C.greyLine, 0.03); west(-30.6, -20.2, 8.4, 9.6, C.glass, 0.04);
+  box(-98.6, -92.6, -1.2, 3.3, NV + 1.2, -20.2, C.westConc);
+  back(-98, -94.4, 1.05, 2.45, NV + 1.17, C.band);
+  ['COLLEGE OF', 'PROFESSIONAL AND', 'GLOBAL EDUCATION'].forEach((text, k) => addBlockText(text, { sCenter: 97.75 - Math.min(3.1, text.length * 0.19) / 2, yCenter: 2.13 - k * 0.37, letterH: 0.2, maxW: 3.1, emitRect: (a, b, y0b, y1b) => back(-b, -a, y0b, y1b, NV + 1.15, C.signCharcoal) }));
+  addCurtainWall(-88.4, NV + 1.4, -91, NV + 1.4, 3.3, 12.8, 0.0, 1.3, 4, C.clear);
+  box(-92.6, -80, -0.9, 3.3, NV + 3, -20.2, C.glassDark); addCurtainWall(-80, NV + 2.4, -92.6, NV + 2.4, -0.9, 3.3, 0.0, 1.4, 1, C.clear);
+  for (const u of [-91.6, -90.5]) { back(u, u + 1, -0.75, 2.2, NV + 2.1, C.mullionLt); back(u + 0.1, u + 0.9, -0.6, 2.1, NV + 2.08, C.glassDark); }
+  box(-92.4, -79.6, 3.0, 3.6, NV - 1.9, NV + 2.6, C.panel); box(-92.2, -79.8, 2.95, 3.0, NV - 1.7, NV + 2.4, C.alumSoffit);
+  box(-88.4, -79.6, 3.6, 8.3, NV - 0.6, NV + 1, C.panel); joints(-88.4, -79.6, 3.6, 8.3, NV - 0.6);
+  back(-87, -81.2, 4.1, 7.2, NV - 0.63, C.mullion); back(-86.8, -84.2, 4.25, 7.05, NV - 0.65, C.glass); back(-84, -81.4, 4.25, 7.05, NV - 0.65, C.glass);
+
+  // (E) The long north side: a plain concrete wall under light panels with a few windows, and the perforated screen on top
+  box(-80, -26, -1.2, 3.4, NV + 1.2, NV + 2.4, C.westConc); for (let u = -76; u < -27; u += 4.6) back(u, u + 0.04, -0.7, 3.4, NV + 1.18, C.westConcLine);
+  box(-79.6, -26, 3.4, 8.6, NV, NV + 1.4, C.panel); box(-79.6, -26, 3.34, 3.4, NV + 0.02, NV + 1.3, C.alumSoffit); joints(-79.6, -26, 3.4, 8.6, NV, 1.3, 4.6);
+  for (const [a, b, y0b, y1b] of [[-72, -69.4, 4.1, 7.2], [-67.4, -64.2, 4.1, 7.2], [-55.2, -54.4, 3.9, 8.5], [-44, -43.2, 3.9, 8.5], [-33.6, -30.4, 4.1, 7.2]]) { back(a, b, y0b, y1b, NV - 0.03, C.mullion); back(a + 0.1, b - 0.1, y0b + 0.1, y1b - 0.1, NV - 0.05, C.glass); }
+  box(-88.4, -26, 8.6, 12.8, NV + 0.3, NV + 1.4, C.scrimBack);
+  for (let k = 0; k < 6; k++) addScrimSeg(-26 - k * 10.4, NV + 0.2, -36.4 - k * 10.4, NV + 0.2, 8.6, 12.7, 0.08, 60 + k, 4, 1.3);
+  box(-99.6, -25.6, 12.7, 13.45, NV - 0.2, NV + 1.2, C.alum);
+
+  // (F) Tall plain block beside the north doors: light panels above, grey below; the food pantry is behind it
+  box(-26, -14.1, -0.9, 12.9, -30.4, -20.5, C.grey); back(-26, -14.1, 6.4, 12.9, -30.42, C.panel); rectV(-30.4, -20.5, 6.4, 12.9, -14.08, C.panel, 1);
+  for (const y of [3.3, 6.4]) { back(-26, -14.1, y, y + 0.05, -30.43, C.greyLine); rectV(-30.4, -20.5, y, y + 0.05, -14.07, C.greyLine, 1); }
+  for (const v of [-27.1, -23.8]) rectV(v, v + 0.05, 0.4, 12.9, -14.07, C.greyLine, 1);
+  for (const u of [-22, -18]) back(u, u + 0.05, -0.8, 12.9, -30.43, C.greyLine);
+  rectV(-27.6, -21, 2.2, 3.05, -14.06, C.foodBlue, 1);
+  addBlockText('SPARTAN FOOD PANTRY', { sCenter: 24.3, yCenter: 2.65, letterH: 0.38, maxW: 5, emitRect: (a, b, y0b, y1b) => rectV(-b, -a, y0b, y1b, -14.04, C.spartanBlue, 1) });
 
   // =========================================================================
   // 3. NEUTRAL GLASS ATRIUM BUFFER CONNECTORS (South Plaza & North Entries)
   //    LiDAR roof = 9.55 m. Crisp bright silver-white mullions (pw_02.jpg, student-union-tables.jpg).
   // =========================================================================
-  box(-16.5, 3.8, -1.0, 0.55, -20.8, 19.6, C.plinth);
+  box(-16.5, 3.8, -1.0, 0.55, -20.3, 19.6, C.plinth);
   box(-15.5, 3.8, 0.55, 9.25, -20.2, 19.2, C.roof);
+
+  function portal(s0, s1, y, d, out) { // a white frame with four sliding doors; out 1 faces SSE at v = d, out -1 faces NNW at v = -d (s runs along -u there)
+    const put = (a, b, yb, yt, o, col) => (out > 0 ? rect(a, b, yb, yt, d + o, col) : back(-b, -a, yb, yt, -d - o, col));
+    box(out > 0 ? s0 : -s1, out > 0 ? s1 : -s0, y, y + 3.05, out > 0 ? d - 0.1 : -d - 0.4, out > 0 ? d + 0.4 : -d + 0.1, C.white);
+    const w = (s1 - s0 - 0.3) / 4;
+    for (let k = 0; k < 4; k++) { const a = s0 + 0.15 + k * w; put(a + 0.07, a + w - 0.07, y + 0.1, y + 1.05, 0.42, C.glassDark); put(a + 0.07, a + w - 0.07, y + 1.17, y + 2.4, 0.42, C.glassDark); }
+    addBlockText('STUDENT UNION', { sCenter: (s0 + s1) / 2, yCenter: y + 2.72, letterH: 0.27, maxW: s1 - s0 - 1, emitRect: (a, b, yb, yt) => put(a, b, yb, yt, 0.42, C.signCharcoal) });
+  }
 
   // Two white atrium roof skylights visible in student-union-tables.jpg north of the tower
   box(-14.2, -4.2, 9.25, 10.35, 9.0, 15.5, C.skyFrame);
@@ -690,23 +771,27 @@ export default function studentUnion({ THREE, building, palette, paint, mergeGeo
 
   // South Plaza 2-story glass atrium portal (u = -12.2..+0.6, v = +19.2, H = 9.55 m — pw_02.jpg!)
   box(-16.6, -12.2, 0.55, 9.55, 18.8, 20.6, C.alum);
-  addCurtainWall(-12.2, 19.2, 0.6, 19.2, 0.55, 8.95, 0.0, 1.6, 2, C.glassBright, C.mullionLt);
-  box(-12.4, 0.8, 8.95, 9.58, 18.8, 20.0, C.alum);
-  // Double entry doors + crisp aluminum canopy at Upper South Terrace level (y = 0.58 m — pw_02.jpg!)
-  box(-9.2, -3.0, 0.58, 3.25, 19.3, 19.72, C.doorFrame);
-  box(-9.0, -3.2, 0.64, 3.10, 19.68, 19.80, C.glassDark);
-  for (const du of [-7.55, -6.10, -4.65]) {
-    box(du - 0.05, du + 0.05, 0.64, 3.10, 19.74, 19.86, C.doorFrame);
-  }
-  box(-9.4, -2.8, 3.20, 3.52, 19.2, 20.3, C.alum);
+  addCurtainWall(-12.2, 19.2, 1.3, 19.2, 0.55, 8.95, 0.0, 1.2, 2, C.clear, C.mullionLt);
+  box(-12.4, 1.4, 8.95, 9.58, 18.8, 20.0, C.alum);
+  // White portal with four doors and the name above them, at the height of the terrace
+  portal(-10.9, -6.3, 0.68, 19.3, 1);
 
-  // North Atrium Buffer Connector (u = -14.0..+0.4, v = -20.5, H = 9.55 m)
-  addCurtainWall(0.4, -20.5, -14.0, -20.5, 0.15, 8.95, 0.0, 2.2, 2, C.glass, C.mullionLt);
+  // North side: the same glass and doors, a raised landing with three steps, a ramp behind a concrete wall and a long concrete seat
+  addCurtainWall(0.4, -20.5, -14.0, -20.5, 0.3, 8.95, 0.0, 1.2, 2, C.clear, C.mullionLt);
   box(-14.2, 0.6, 8.95, 9.58, -21.2, -20.0, C.alum);
-  for (let st = 0; st < 3; st++) {
-    const sv = -21.0 - st * 0.8;
-    box(-11.0, -2.5, -0.6, 0.15 - st * 0.15, sv - 0.8, sv, C.steps);
-  }
+  const landY = W(0.78);
+  portal(3.3, 7.9, landY, 20.62, -1);
+  box(-14.1, 1.4, -0.9, landY, -26.4, -20.3, C.entry); walks.box(-14.1, 1.4, -26.4, -20.3, -1.4, landY);
+  box(-10.9, 0.6, -0.9, landY, -27.6, -26.4, C.entry); walks.box(-10.9, 0.6, -27.6, -26.4, -1.4, landY);
+  for (let k = 1; k < 4; k++) { const y = landY - k * 0.13, v = -27.6 - (k - 1) * 0.4; box(-10.9, 0.6, -0.9, y, v - 0.4, v, C.entry); walks.box(-10.9, 0.6, v - 0.4, v, -1.4, y); back(-10.9, 0.6, y, y + 0.02, v - 0.41, C.entryNose); }
+  box(0.6, 2.2, -0.9, W(1.05), -29.4, -23, C.entryWall); walks.box(0.6, 2.2, -29.4, -23, -1.4, W(1.05));
+  box(-11.3, -10.9, -0.9, W(1.75), -33.2, -23.4, C.entryWall); walks.wall(-11.3, -10.9, -33.2, -23.4, -1.4, W(1.75));
+  box(-14.1, -11.3, -1.2, W(-0.05), -33.2, -31.9, C.entry); walks.ramp(-14.1, -11.3, -32.6, -26.4, W(-0.05), landY, 'v');
+  pushQuad(-14.1, W(-0.05), -32.6, -14.1, landY, -26.4, -11.3, landY, -26.4, -11.3, W(-0.05), -32.6, C.entry);
+  box(-11.3, -9.6, -0.9, W(1.9), -33.6, -32.2, C.entryWall); walks.wall(-11.3, -9.6, -33.6, -32.2, -1.4, W(1.9)); // block at the end of the wall, with the name
+  ['SPARTAN', 'FOOD', 'PANTRY'].forEach((text, k) => addBlockText(text, { sCenter: 10.45, yCenter: W(1.55) - k * 0.27, letterH: 0.2, maxW: 1.3, emitRect: (a, b, y0b, y1b) => back(-b, -a, y0b, y1b, -33.62, C.signCharcoal) }));
+  box(-14, -13.94, W(-0.1), W(2.1), -33.5, -31.9, C.steel); for (let k = 0; k < 24; k++) rectV(-33.3 + (k % 4) * 0.36, -33.12 + (k % 4) * 0.36, W(0.2 + Math.floor(k / 4) * 0.3), W(0.34 + Math.floor(k / 4) * 0.3), -13.92, C.mullion, 1); // the gate stands open
+  for (const u of [-6, -1.6]) { for (const [a, b] of [[[u, landY, -27.4], [u, landY + 0.92, -27.4]], [[u, landY + 0.92, -27.4], [u, landY + 0.5, -28.9]], [[u, landY + 0.5, -28.9], [u, W(0.05), -28.9]]]) bar(a, b, 0.05, C.steel); walks.wall(u - 0.03, u + 0.03, -28.9, -27.4, -1, landY + 0.92); }
 
   // =========================================================================
   // 4. ICONIC PERFORATED STUDENT UNION BEACON TOWER (LiDAR max = 19.44 m!)
@@ -776,6 +861,9 @@ export default function studentUnion({ THREE, building, palette, paint, mergeGeo
   box(-68.2, -27.5, -1.10, cafeY + 0.16, 31.45, 32.05, C.plinth);
   box(-85.4, -84.8, -1.10, cafeY + 0.16, 14.5, 23.9, C.plinth);
 
+  // Two lines across the terrace, one violet and one light
+  for (const [u, w, col] of [[-62.2, 0.5, C.stripe], [-60.6, 1.3, C.band], [-42.4, 0.5, C.stripe], [-40.8, 1.3, C.band]]) pushQuad(u, cafeY + 0.012, 31.3, u + w, cafeY + 0.012, 31.3, u + w, cafeY + 0.012, 17.6, u, cafeY + 0.012, 17.6, col);
+
   // 3 Square/rectangular tree planters along south edge of cafe terrace (wrapping existing LiDAR trees!)
   for (const [pu, pv, hw, hd] of [
     [-54.3, 28.1, 2.2, 2.4],
@@ -784,30 +872,6 @@ export default function studentUnion({ THREE, building, palette, paint, mergeGeo
   ]) {
     box(pu - hw, pu + hw, cafeY - 0.02, cafeY + 0.16, pv - hd, pv + hd, C.plinth);
     box(pu - hw + 0.25, pu + hw - 0.25, cafeY + 0.02, cafeY + 0.19, pv - hd + 0.25, pv + hd - 0.25, C.soil);
-  }
-
-  // 11 Teal Umbrella Cafe Tables arranged in 3 staggered rows on the cafe terrace (student-union-tables.jpg & ground-paseo.jpg!)
-  // All placed strictly clear of the 3 trees, curved walk, and street_props benches/lamps (u=-45..-33, v=29..32).
-  const tables = [
-    [-77.0, 19.5], [-70.5, 18.8], [-64.0, 18.6], [-57.5, 19.0],
-    [-73.5, 24.0], [-67.0, 23.6], [-60.5, 23.8], [-51.5, 21.2],
-    [-45.5, 21.8], [-39.5, 22.6], [-34.0, 23.2],
-  ];
-  for (const [tu, tv] of tables) {
-    // Pole + dark round tabletop (6-sided cylinder) + teal 6-sided umbrella canopy + 2 compact chair pairs
-    const pole = new THREE.CylinderGeometry(0.05, 0.05, 2.25, 6);
-    pole.translate(tu, cafeY + 1.12, tv);
-    push(pole, C.tableDark);
-    const top = new THREE.CylinderGeometry(0.62, 0.62, 0.07, 6);
-    top.translate(tu, cafeY + 0.76, tv);
-    push(top, C.tableDark);
-    const cone = new THREE.ConeGeometry(1.38, 0.44, 6);
-    cone.translate(tu, cafeY + 2.30, tv);
-    push(cone, C.umbrella);
-    // 4 compact cafe chairs around table
-    for (const [du, dv] of [[0.78, 0], [-0.78, 0], [0, 0.78], [0, -0.78]]) {
-      box(tu + du - 0.20, tu + du + 0.20, cafeY, cafeY + 0.46, tv + dv - 0.20, tv + dv + 0.20, C.tableDark);
-    }
   }
 
   // Large Square Planted Bed SW of Beacon Tower (u = -27.5..-19.2, v = 26.2..33.6 — student-union-tables.jpg & pw_09.jpg!)
@@ -1019,6 +1083,14 @@ export default function studentUnion({ THREE, building, palette, paint, mergeGeo
   const outline = [];
   for (const p of building.rings[0]) {
     const [u, v] = uvOf(p), near = (a, b) => Math.hypot(u - a, v - b) < 0.35;
+    if (u < -15 && v > 9) { // the curved wing: along the glass, not along the edge of the canopy
+      if (!outline.glass) outline.push(...sPtsGlass.slice(1).reverse().map(xzOf), xzOf([-99.45, sPtsGlass[0][1]]));
+      outline.glass = true;
+      continue;
+    }
+    if (u < -101 && v < 9) { outline.push(xzOf([-99.45, -4.6])); continue; }
+    if (near(24.7, -33.6)) { outline.push(p, ...[[inn.u0, -33.6], [inn.u0, inn.v], [inn.u1, inn.v], [inn.u1, -33.6]].map(xzOf)); continue; } // the recess of the Welcome Center
+    if (near(-99, -31.4)) { outline.push(...[[-98.7, -30.3], [-92.6, -30.3], [-92.6, -29.1], [-80, -29.1], [-80, -30.3]].map(xzOf)); continue; }
     if (v > 33 && u > 26.2 && u < 44) { // from u 44 to 26.2: around the terrace of the main entrance, once
       if (!outline.open) outline.push(...[[44, 33.75], [44, 31.3], [42.95, 31.3], [42.95, 21.7], [34.85, 21.7], [34.85, 31.3], [33.15, 31.3], [33.15, 30.45], [26.2, 30.45], [26.2, 33.75]].map(xzOf));
       outline.open = true;
@@ -1030,6 +1102,7 @@ export default function studentUnion({ THREE, building, palette, paint, mergeGeo
     else if (!near(93.9, 19.5) && !near(93.9, 20.9)) outline.push(p);
   }
   mesh.userData.collide = [outline];
+  mesh.userData.open = true; // every wall here reaches down to the ground by itself
 
   return mesh;
 }

@@ -63,7 +63,7 @@ function walk(points, y, speed = 4.6, dt = 1 / 30) {
 const meshOf = id => landmarks.group.children.find(o => o.name === `landmark:${id}`);
 const at = (id, pts) => pts.map(([u, v]) => { const p = meshOf(id).localToWorld(new THREE.Vector3(u, 0, v)); return [p.x, p.z]; });
 const EC = 'w25774723', KING = 'w25774796', SU = 'w25774831', COURT = 'theater-courtyard', SB = 'w411543435', ATM = 'w411542756';
-const CARLOS = 'san-carlos-walk', GARDEN = 'clark-walks', onGround = (u, v, id = CARLOS) => heightAt(...at(id, [[u, v]])[0]) - meshOf(id).position.y;
+const CARLOS = 'san-carlos-walk', GARDEN = 'clark-walks', TERRACE = 'union-terrace', onGround = (u, v, id = CARLOS) => heightAt(...at(id, [[u, v]])[0]) - meshOf(id).position.y;
 const world = (id, y) => y - meshOf(id).position.y; // the Student Union and its courtyard share a frame; their heights are world heights
 const scale = (id, h) => buildings.records.find(r => r.id === id).h / h;
 const portal = (u, v) => [-52.45 + 0.8639 * u + 0.5058 * v, -27.05 - 0.5036 * u + 0.8626 * v]; // King Library, from its corner at 4th Street
@@ -117,6 +117,10 @@ const STAIRS = [
   ['King Library, corner steps on 4th Street', KING, [portal(-4, 10), portal(4, 10)], 1.08],
   ['Student Union, main entrance', SU, [[38.9, 37.5], [38.9, 32], [38.9, 23]], world(SU, 0.78)],
   ['Student Union, terrace beside the main entrance', SU, [[38.9, 37.5], [38.9, 32.2], [28, 32.2]], world(SU, 0.78)],
+  ['Student Union, north doors', SU, [[-4, -37], [-4, -30], [-5.4, -21.6]], world(SU, 0.78)],
+  ['Student Union, ramp beside the north doors', SU, [[-12.7, -36], [-12.7, -32.5], [-12.7, -25.4]], world(SU, 0.78)],
+  ['Student Union, Welcome Center', SU, [[29, -39], [29, -34], [29, -27.4]], world(SU, 0.78)],
+  ['Student Union, under the canopy to a door in the glass wall', TERRACE, [[-77.6, 11.5], [-77.6, 8.2]], onGround(-77.6, 8.2, TERRACE)],
   ['Student Union, east entrance from the 9th Street walk', SU, [[107, 16], [100, 15.2]], world(SU, 0.75)],
   ['Student Union, east entrance from the south', SU, [[98.2, 27.5], [98.2, 20.6]], world(SU, 0.75)],
   ['Student Union, east entrance, corner of the steps', SU, [[102.4, 5.6], [99.8, 11]], world(SU, 0.75)],
@@ -191,6 +195,9 @@ const WALLS = [
   ['Hugh Gillis Hall, door', 'w25774784', [-202.77, -257.4], [-202.77, -252], 0],
   ['King Library, lobby glass', KING, portal(10, 3), portal(10, 9), 1.1],
   ['Student Union, doors of the main entrance', SU, [38.9, 23], [38.9, 19], world(SU, 0.78)],
+  ['Student Union, north doors closed', SU, [-5.4, -22], [-5.4, -18], world(SU, 0.78)],
+  ['Student Union, doors of the Welcome Center', SU, [29, -27.4], [29, -23], world(SU, 0.78)],
+  ['Student Union, curved glass wall', SU, [-60, 12], [-60, 6], world(SU, 0)],
   ['Student Union, low wall beside the main steps', SU, [42.5, 32.6], [47, 32.6], world(SU, 0.78)],
   ['Student Union, front wall of the terrace beside the main entrance', SU, [30, 32], [30, 36], world(SU, 0.78)],
   ['Student Union, doors of the east entrance', SU, [100, 16], [96, 16], world(SU, 0.75)],
