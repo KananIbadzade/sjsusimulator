@@ -216,6 +216,8 @@ const WALLS = [
   ['Boccardo court, rail of the ramp', 'boccardo-court', [-23.8, 0], [-20.5, 0], -0.3],
   ['Boccardo court, wall and fence of the ramp', 'boccardo-court', [-23.8, 0], [-27, 0], 0.7],
   ['Boccardo court, hedge at the drive', 'boccardo-court', [-8, 46], [-8, 52], 2],
+  ['7th Street walk, planter along the recreation center', 'seventh-walk', [4, 3], [10, 3], 0.2],
+  ['7th Street walk, planter before Sweeney Hall', 'seventh-walk', [-3, -10], [-9, -10], 0.2],
   ['Washburn Hall lawn, hedge along the promenade', 'washburn-lawn', [-35, -28], [-35, -20], -0.4],
   ['Dining Commons yard, brick room under the floor', 'dining-yard', [-18, 0], [-14, 0], 1],
   ['Joe West Hall, rail along the walk', 'dining-yard', [54, 15], [51, 15], 2.6],
