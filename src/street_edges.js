@@ -28,7 +28,7 @@ const OUT = { stop: 19, taper: 10, lift: 0.07, run: 2 }; // an outer street ends
 const CROSS = { width: 3, bar: 0.6, pitch: 1.2, inset: 0.3, clear: 0.2, past: 1 }; // photos: 0.6 m bars, gaps as wide
 const SLAB = 2.4, JOINT = 0.04, STEP = 6;
 const JOINTS = { cell: 24, range: 45 }; // slab joints: built and drawn in cells near the camera
-const TREE = { behind: 0.8, shift: 1.5, wall: 1.2, clear: 0.4 }; // trunk this far behind the curb face; furthest move; from a wall; from a ramp
+const TREE = { behind: 0.8, shift: 1.5, wall: 1.2, clear: 0.4, pass: 1.7 }; // trunk this far behind the curb face; furthest move; from a wall; from a ramp; from the far edge of the paving, to walk past
 const STRIPED = new Set(['zebra', 'ladder', 'yes', 'zebra:paired', 'ladder:skewed', 'zebra:double']);
 
 const add = (p, u, k) => [p[0] + u[0] * k, p[1] + u[1] * k];
@@ -136,6 +136,14 @@ export function planStreetEdges({ data, streets }) {
     return any ? out.filter(r => r.length > 1) : [pts];
   };
 
+  // In the paving a trunk goes toward the nearer edge until a person can walk past on the other side.
+  const aside = p => {
+    const at = find(...p), s = at?.kind === 'walk' && at.s;
+    if (!s) return p;
+    const off = (a, b) => Math.sqrt(closest(...p, ...a, ...b)[2]), front = s.fp ? len(sub(s.fp, s.p.p)) : CURB.top;
+    const before = off(s.p.p, s.q.p) - front, behind = off(s.bp, s.bq), more = TREE.pass - Math.max(before, behind);
+    return before > 0 && more > 0 ? add(p, unit(sub(s.bp, s.p.p)), before > behind ? more : -Math.min(more, before)) : p;
+  };
   // Where a LiDAR tree stands on the new streets. Its point is the top of the crown, not the trunk, so it may move up to
   // 1.5 m to stand behind the curb and clear of a ramp. null: not on these streets. { why }: no place for it.
   let edges = null;
@@ -149,7 +157,11 @@ export function planStreetEdges({ data, streets }) {
     }
     let best = 9, hit = null;
     for (const e of edges.at(x, z)) { const q = closest(x, z, ...e.g.p.p, ...e.g.q.p); if (q[2] < best) { best = q[2]; hit = { ...e, q }; } }
-    if (!hit) return at.kind === 'road' ? { why: 'in the road' } : { x, z, move: 0 };
+    if (!hit) {
+      if (at.kind === 'road') return { why: 'in the road' };
+      const p = aside([x, z]);
+      return { x: p[0], z: p[1], move: Math.hypot(p[0] - x, p[1] - z) };
+    }
     const { c, g, q } = hit, road = at.kind === 'road', v = (road ? -1 : 1) * Math.sqrt(best), n = unit(mix2(g.p.n, g.q.n, 0.5)), d = unit(sub(g.q.p, g.p.p));
     const u = g.p.u + Math.hypot(q[0] - g.p.p[0], q[1] - g.p.p[1]), out = Math.max(0, TREE.behind - v);
     let slide = 0;
@@ -157,10 +169,10 @@ export function planStreetEdges({ data, streets }) {
     if (ramp && v < CURB.top + RAMP.depth + TREE.clear) slide = u - ramp.a < ramp.b - u ? ramp.a - TREE.clear - u : ramp.b + TREE.clear - u;
     const move = Math.hypot(out, slide);
     if (move > TREE.shift) return { why: out > TREE.shift || !ramp ? 'in the road' : 'on a ramp or driveway' };
-    const p = add(add([x, z], n, out), d, slide), to = find(...p);
+    const p = aside(add(add([x, z], n, out), d, slide)), to = find(...p);
     if (!to || to.kind === 'road') return { why: 'in the road' };
     for (const [a, b] of [[0, 0], [TREE.wall, 0], [-TREE.wall, 0], [0, TREE.wall], [0, -TREE.wall]]) if (inBuilding(p[0] + a, p[1] + b)) return { why: 'too near a building' };
-    return { x: p[0], z: p[1], move };
+    return { x: p[0], z: p[1], move: Math.hypot(p[0] - x, p[1] - z) };
   };
 
   let joints = null;
