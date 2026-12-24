@@ -31,9 +31,11 @@ import { place as seventhWalk } from './landmarks/seventh_walk.js';
 import { place as towerCrossing } from './landmarks/tower_crossing.js';
 import { place as towerWalk } from './landmarks/tower_walk.js';
 import { place as uchidaCourt } from './landmarks/uchida_court.js';
+import { place as isbLawn } from './landmarks/isb_lawn.js';
+import { place as garageWalk } from './landmarks/garage_walk.js';
 import { place as southGarage } from './landmarks/south_parking_garage.js';
 
-export const PLACES = [chavezPlaza, artCourtyard, theaterCourtyard, northWalk, boccardoCourt, southGarage, artWalks, sanCarlosWalk, clarkWalks, unionTerrace, unionNorth, ninthWalk, plantYard, diningYard, washburnLawn, seventhWalk, towerCrossing, towerWalk, uchidaCourt];
+export const PLACES = [chavezPlaza, artCourtyard, theaterCourtyard, northWalk, boccardoCourt, southGarage, artWalks, sanCarlosWalk, clarkWalks, unionTerrace, unionNorth, ninthWalk, plantYard, diningYard, washburnLawn, seventhWalk, towerCrossing, towerWalk, uchidaCourt, isbLawn, garageWalk];
 const all = key => PLACES.flatMap(p => p[key] || []);
 export const PAVING = all('paving'), PLANTED = all('trees'), PITS = all('pits');
 export const PLACE_SEATS = Object.fromEntries(PLACES.filter(p => p.seats).map(p => [p.name, p.seats]));
