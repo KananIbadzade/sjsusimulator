@@ -11,6 +11,7 @@
 //   windows in a red-brick arch with subtle curved tile accent, brick/concrete steps with stepped cheek walls & loop handrails,
 //   and the freestanding red-brick "WASHINGTON SQUARE HALL" monument sign.
 import { walkKit } from './walk_kit.js';
+import { addBlockText } from './garage_kit.js';
 
 export default function washingtonSquare({ THREE, building, palette, paint, mergeGeometries, material }) {
   const outer = building.rings[0];
@@ -53,6 +54,9 @@ export default function washingtonSquare({ THREE, building, palette, paint, merg
     concrete: '#ccc5b8',      // lower concrete steps & stepped retaining cheek walls
     concreteTop: '#dcd6ca',   // lighter top face of concrete cheek walls & landings
     bronze: '#563e2b',        // dark bronze monument sign nameplate
+    curtain: '#bfc3bb',       // white curtains behind the south windows
+    letters: '#4a5566',       // blue-grey letters on the 4th Street wall
+    metalRoof: '#a5584c',     // red metal roof over the basement windows
   };
 
   const parts = [];
@@ -176,8 +180,9 @@ export default function washingtonSquare({ THREE, building, palette, paint, merg
   const V_SOUTH = 16.12;
   const VP_MAIN = 3.90;   // exact center of Grand S 4th St Entrance Portal
 
-  function buildWingShell(u0, u1, v0, v1, eaveH, { skipWestBeltSouth = false } = {}) {
+  function buildWingShell(u0, u1, v0, v1, eaveH, { skipWestBeltSouth = false, plain = false } = {}) {
     const pPad = 0.06;
+    if (plain) { box(u0, u1, Y_FOOT, eaveH, v0, v1, C.stucco); box(u0 - 0.12, u1 + 0.12, eaveH - 0.28, eaveH, v0 - 0.12, v1 + 0.12, C.trim); return; }
     box(u0 - pPad, u1 + pPad, Y_FOOT, Y_PLINTH, v0 - pPad, v1 + pPad, C.brick);
     box(u0 - pPad - 0.03, u1 + pPad + 0.03, Y_PLINTH, Y_SILL1, v0 - pPad - 0.03, v1 + pPad + 0.03, C.stone);
     box(u0, u1, Y_SILL1, eaveH, v0, v1, C.stucco);
@@ -211,7 +216,7 @@ export default function washingtonSquare({ THREE, building, palette, paint, merg
   // (D) South Projecting Auditorium Pavilion (v4..v11 stepped corner piers)
   const U_SP0 = -1.96, U_SP1 = 14.02, V_SP1 = 20.22, V_SP2 = 21.22, U_SP_C = (U_SP0 + U_SP1) / 2;
   buildWingShell(U_SP0, U_SP1, V_SOUTH, V_SP1, Y_EAVE);
-  buildWingShell(-0.93, 13.04, V_SP1, V_SP2, Y_EAVE);
+  buildWingShell(-0.93, 13.04, V_SP1, V_SP2, Y_EAVE, { plain: true });
 
   // =========================================================================
   // 2. TERRACOTTA SKIRT ROOF + FLAT CENTRAL WELL (LiDAR + overhead map verified!)
@@ -345,10 +350,9 @@ export default function washingtonSquare({ THREE, building, palette, paint, merg
     beam([su0, sye + 0.02, sv1], [U_SP_C, syr + 0.02, sv1], 0.26, 0.22, C.roofRidge);
     beam([su1, sye + 0.02, sv1], [U_SP_C, syr + 0.02, sv1], 0.26, 0.22, C.roofRidge);
     // Subtle carved stone gable vent medallion (warm stone, matching overhead illustration)
-    const med = new THREE.CylinderGeometry(0.58, 0.58, 0.14, 12).rotateX(Math.PI / 2);
-    addGeo(med.translate(U_SP_C, sye + 1.28, gv + 0.04), C.stone);
-    const medIn = new THREE.CylinderGeometry(0.38, 0.38, 0.16, 12).rotateX(Math.PI / 2);
-    addGeo(medIn.translate(U_SP_C, sye + 1.28, gv + 0.06), C.stoneDark);
+    box(U_SP_C - 0.42, U_SP_C + 0.42, sye + 0.05, sye + 1.45, gv, gv + 0.07, C.stoneDark);
+    for (const d of [-0.28, 0, 0.28]) box(U_SP_C + d - 0.06, U_SP_C + d + 0.06, sye + 0.15, sye + 1.35, gv, gv + 0.11, C.stone);
+    for (const y of [0.3, 0.72, 1.14]) box(U_SP_C - 0.36, U_SP_C + 0.36, sye + y, sye + y + 0.09, gv, gv + 0.12, C.stone);
   }
 
   // =========================================================================
@@ -426,7 +430,27 @@ export default function washingtonSquare({ THREE, building, palette, paint, merg
   addWindowRow('E', U_EAST, 7.2, 14.8, 2, 2.25);
   addWindow('E', U_EAST, 4.6, 2.4, 8.6, 2.40);
   // (5) South Facade flanking the South Pavilion
-  addWindowRow('S', V_SOUTH, -28.5, -3.5, 6, 2.35);
+  addWindowRow('S', V_SOUTH, -28.5, -11.83, 4, 2.35);
+  addWindowRow('S', V_SOUTH, -7.67, -3.5, 1, 2.35);
+  { // the bay between them: a pair of small arched windows, and two blind brick arches below
+    const uc = -9.75, VS = V_SOUTH;
+    for (const d of [-0.6, 0.6]) {
+      addWindow('S', VS, uc + d, 6.3, 8.9, 0.85, { arched: true });
+      for (let k = 0; k < 8; k++) { const f = a => [uc + d + Math.cos(a) * 0.5, 3.75 + Math.sin(a) * 0.55, VS + 0.04], [p, r] = [f(Math.PI * k / 8), f(Math.PI * (k + 1) / 8)]; beam(p, r, 0.09, 0.24, k % 2 ? C.brick : C.brickDark); }
+    }
+    for (const d of [-1.1, 0, 1.1]) box(uc + d - 0.12, uc + d + 0.12, 3, 3.78, VS, VS + 0.08, C.brick);
+  }
+  { // west of the pavilion: a sloped red metal roof over the basement windows behind a low wall with a rail
+    const u0 = -12.6, u1 = -2.6, v0 = V_SOUTH + 0.05, v1 = V_SOUTH + 1.95, y0r = 1.5, y1r = 0.42;
+    quad([u0, y1r, v1], [u1, y1r, v1], [u1, y0r, v0], [u0, y0r, v0], C.metalRoof);
+    for (const [a, sgn] of [[u0, 0], [u1, 1]]) { const p = [a, y0r, v0], r = [a, y1r, v1], f = [a, Y_FOOT, v0]; sgn ? tri(p, r, f, C.metalRoof) : tri(r, p, f, C.metalRoof); }
+    for (let u = u0 + 0.5; u < u1; u += 0.5) beam([u, y0r + 0.02, v0], [u, y1r + 0.02, v1], 0.05, 0.05, C.metalRoof);
+    box(u0, u1, Y_FOOT, 0.4, v1, v1 + 0.24, C.concrete);
+    for (let i = 0; i <= 5; i++) { const u = u0 + 0.1 + (u1 - u0 - 0.2) * i / 5; box(u - 0.025, u + 0.025, 0.4, 1.25, v1 + 0.1, v1 + 0.15, C.iron); }
+    for (const y of [0.85, 1.22]) box(u0 + 0.1, u1 - 0.1, y, y + 0.05, v1 + 0.1, v1 + 0.15, C.iron);
+    walk.wall(u0, u1, v0, v1 + 0.24, Y_FOOT, 1.6);
+  }
+  for (const [text, y] of [['SAN JOSE STATE', 9.1], ['UNIVERSITY', 8.4]]) addBlockText(text, { sCenter: 13.3, yCenter: y, letterH: 0.5, maxW: 4.3, emitRect: (a, b, y0, y1) => box(U_WEST - 0.05, U_WEST, y0, y1, a, b, C.letters) });
   addWindowRow('S', V_SOUTH, 15.6, 35.8, 5, 2.35);
 
   // =========================================================================
@@ -786,37 +810,29 @@ export default function washingtonSquare({ THREE, building, palette, paint, merg
   }
 
   // =========================================================================
-  // 6. SOUTH PROJECTING AUDITORIUM PAVILION FACADE (v = +21.22)
-  //    Matched to washington-square-hall.jpg: 5 vertical window bays with arched
-  //    2nd-floor tops framed by slender stucco piers & stepped corner piers!
+  // 6. SOUTH PAVILION FACADE (v = +21.22), after a street level picture of 2024: plain stucco down to the ground, four sloped
+  //    buttresses, three wide windows with curtains, and above them small arched windows, the middle three under brick arches.
   // =========================================================================
   {
-    const US = U_SP_C; // 6.03
-    const VS = V_SP2;  // 21.22
-    // 5 vertical bays across u = -0.93..13.04 (span 13.97 m)
-    const bayOffsets = [-4.90, -2.45, 0.0, 2.45, 4.90];
-    for (const du of bayOffsets) {
-      const wu = US + du;
-      // 2nd-floor tall arched-top auditorium windows
-      addWindow('S', VS, wu, 6.05, 9.15, 1.68, { arched: true });
-      // 1st-floor matching windows (center bay has recessed glazed double doors + steps)
-      if (du === 0) {
-        box(wu - 1.05, wu + 1.05, 0.55, 4.40, VS - 0.02, VS + 0.10, C.vestibule);
-        box(wu - 0.92, wu + 0.92, 0.60, 3.85, VS + 0.06, VS + 0.14, C.iron);
-        wallQuad('S', VS + 0.15, wu - 0.80, wu - 0.06, 0.85, 3.25, C.doorGlass);
-        wallQuad('S', VS + 0.15, wu + 0.06, wu + 0.80, 0.85, 3.25, C.doorGlass);
-        wallQuad('S', VS + 0.15, wu - 0.80, wu + 0.80, 3.36, 3.75, C.doorGlass);
-        box(wu - 1.45, wu + 1.45, Y_FOOT, 0.52, VS, VS + 0.95, C.brick);
-        box(wu - 1.65, wu + 1.65, Y_FOOT, 0.24, VS + 0.95, VS + 1.55, C.concrete);
-        walk.box(wu - 1.45, wu + 1.45, VS, VS + 0.95, Y_FOOT, 0.52 * q);
-        walk.box(wu - 1.65, wu + 1.65, VS + 0.95, VS + 1.55, Y_FOOT, 0.24 * q);
-      } else {
-        addWindow('S', VS, wu, Y_SILL1, 4.68, 1.68, { sill: false });
+    const US = U_SP_C, VS = V_SP2;
+    const curtain = (dir, coord, pos, y0, y1, w) => wallQuad(dir, coord + 0.108, pos - w / 2 + 0.09, pos + w / 2 - 0.09, y0, y1, C.curtain);
+    for (const du of [-4.45, 0, 4.45]) {
+      addWindow('S', VS, US + du, 1.15, 4.7, du ? 2.5 : 3.1, { sill: false }); curtain('S', VS, US + du, 1.25, 4.1, du ? 2.5 : 3.1);
+      box(US + du - 1.35, US + du + 1.35, 5.25, 5.75, VS, VS + 0.05, C.stuccoRecess);
+    }
+    for (const du of [-5, -3.9, -1.05, 0, 1.05, 3.9, 5]) {
+      const w = 0.82, mid = Math.abs(du) < 2, top = mid ? 8.75 : 8.5;
+      addWindow('S', VS, US + du, 6.45, top, w, { arched: true }); curtain('S', VS, US + du, 6.55, top - 0.75, w);
+      if (mid) for (let k = 0; k < 7; k++) { // brick arch over the window
+        const p = a => [Math.cos(a), Math.sin(a)], [c0, s0] = p(Math.PI * k / 7), [c1, s1] = p(Math.PI * (k + 1) / 7), y = top - w * 0.34, r0 = w / 2 + 0.06, r1 = w / 2 + 0.24, v = VS + 0.13;
+        quad([US + du + c0 * r0, y + s0 * r0, v], [US + du + c0 * r1, y + s0 * r1, v], [US + du + c1 * r1, y + s1 * r1, v], [US + du + c1 * r0, y + s1 * r0, v], k % 2 ? C.brick : C.brickDark);
       }
     }
-    // Slender vertical stucco piers dividing the 5 bays (matching overhead illustration)
-    for (const dp of [-6.12, -3.68, -1.22, 1.22, 3.68, 6.12]) {
-      box(US + dp - 0.16, US + dp + 0.16, Y_SILL1, Y_EAVE - 0.28, VS - 0.02, VS + 0.14, C.stuccoRecess);
+    for (const [u0, u1, out] of [[-7, -5.95, -0.75], [-2.75, -1.85, 0], [1.85, 2.75, 0], [5.95, 7, 0.75]]) { // wide at the foot, flat with the wall at 6 m
+      const a = US + u0, b = US + u1, f0 = a + Math.min(out, 0), f1 = b + Math.max(out, 0), v0 = VS - 0.3, v = VS + 1.45, w = VS + 0.06, y = 6;
+      quad([f0, Y_FOOT, v], [f1, Y_FOOT, v], [b, y, w], [a, y, w], C.stucco);
+      quad([f0, Y_FOOT, v0], [f0, Y_FOOT, v], [a, y, w], [a, y, v0], C.stucco); quad([f1, Y_FOOT, v], [f1, Y_FOOT, v0], [b, y, v0], [b, y, w], C.stucco);
+      walk.wall(Math.min(a, f0), Math.max(b, f1), VS, VS + 1.25, Y_FOOT, 4);
     }
     // Side walls of the South Pavilion
     addWindow('W', U_SP0, 18.2, Y_SILL1, 4.68, 2.05, { sill: false });
@@ -836,7 +852,6 @@ export default function washingtonSquare({ THREE, building, palette, paint, merg
     [U_WEST, V_NORTH_W, Y_EAVE], [U_IN, V_IN, Y_EAVE],
     [U_NW0, V_NORTH_TIP, Y_EAVE_N], [U_NW1, V_NORTH_TIP, Y_EAVE_N],
     [U_SP0, V_SP1, Y_EAVE], [U_SP1, V_SP1, Y_EAVE],
-    [-0.93, V_SP2, Y_EAVE], [13.04, V_SP2, Y_EAVE],
   ]) pilaster(pu, pv, ph);
 
   // Merge all parts into ONE non-indexed geometry sharing the single landmark material (1 draw call!)

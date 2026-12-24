@@ -95,7 +95,6 @@ const STAIRS = [
   ['Central Classroom, main entrance', 'w25774674', [[19, 3], [15.2, 3]], 0.36],
   ['Central Classroom, garden ramp and arcade', 'w25774674', [[-12, 24], [-12, 21.2], [-9.35, 21.2], [-9.35, 25], [-6, 25], [-6, 41]], 0.48],
   ['Washington Square Hall, main entrance', 'w25774768', [[-39, 2.95], [-31, 2.95]], 1.05 * scale('w25774768', 12.14)],
-  ['Washington Square Hall, south door', 'w25774768', [[6.03, 24.5], [6.03, 21.7]], 0.52 * scale('w25774768', 12.14)],
   ['Spartan Complex East, porch steps', 'r7974256', [[67, -33.5], [67, -29.1], [65.8, -28.85], [65.55, -27.5]], 0.16],
   ['Spartan Complex East, porch side walk', 'r7974256', [[54.5, -28.8], [64.9, -28.87], [65.55, -27.5]], 0.16],
   ['Arch plaza, from the Paseo past the fountain and through the arch', 'chavez-plaza', [[-20, 3.5], [-3, 3.2], [3, 2.6], [6.5, 0.2], [13, 0.1], [16.5, 0.2]], 0.16],
