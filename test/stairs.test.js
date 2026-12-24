@@ -226,6 +226,8 @@ const WALLS = [
   ['9th Street walk, bed of Campus Village 2', 'ninth-walk', [-9, 30], [-13, 30], 0.4],
   ['Tower Hall crossing, brick planter', 'tower-crossing', [1.8, -11.5], [1.8, -7.6], 0.1],
   ['Tower Hall crossing, garden at the arch', 'tower-crossing', [29, 2], [29, 8], 0.1],
+  ['Tower Hall walk, map board', 'tower-walk', [0, -55.4], [7, -55.4], 0.1],
+  ['Paseo de San Antonio, boulder', 'tower-walk', [33.6, 70], [33.6, 76], 0.1],
   ['Service Building, door', SB, [8, 1.6], [8, -2], 0.95],
   ['Service Building, railing of the deck', SB, [8, 1.6], [8, 4.2], 0.95],
   ['Service Building, railing of the long ramp', SB, [8, 4.95], [8, 7.5], 0.5],

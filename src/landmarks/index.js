@@ -82,6 +82,7 @@ import unionNorth from './union_north.js';
 import theaterCourtyard from './theater_courtyard.js';
 import seventhWalk from './seventh_walk.js';
 import towerCrossing from './tower_crossing.js';
+import towerWalk from './tower_walk.js';
 import ninthWalk from './ninth_walk.js';
 import northWalk from './north_walk.js';
 import boccardoCourt from './boccardo_court.js';
@@ -203,6 +204,7 @@ export function buildLandmarks(records, heightAt, grid) {
       ['washburn-lawn', washburnLawn],
       ['seventh-walk', seventhWalk],
       ['tower-crossing', towerCrossing],
+      ['tower-walk', towerWalk],
       ['theater-courtyard', theaterCourtyard],
       ['north-walk', northWalk],
       ['boccardo-court', boccardoCourt],
