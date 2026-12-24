@@ -21,19 +21,29 @@
 // lights 22.2 and both ramps of the spiral: the west one falls from the deck's north mouth, the east one is the same shape
 // turned 180 degrees round the open core.
 // Inferred: bay counts, exact duct places, stall lines, door layout, the south face of the towers (from the drawing).
+// Inside: the decks are 3.1 m apart, as measured. The two half turns that the LiDAR shows on the roof go on below, 3.1 m lower each
+// time: a double spiral, so that each way leads from one end of a deck to the other end of the next. The ways in are the entry on
+// San Fernando Street and the exit on Elizabeth Street (both on the map), and the two stairs on 10th Street. The lanes follow the
+// map, the rows the painted roof. Inferred: the drive on the ground between the two ways in and the spiral, columns, lights, stair
+// flights, and which stalls are taken. Left out: the lowest west turn. The LiDAR shows its inner wall and the map its lane, but the
+// photographed entrance of the Student Services Center stands there. All other rooms of the ground floor are closed.
 // Local frame: u = east-north-east, v = south-south-east, y = world height.
 import { addBlockText } from './garage_kit.js';
+import { garageInside } from './garage_inside.js';
 
-export default function northParkingGarage({ THREE, building, heightAt, paint, mergeGeometries, material }) {
+const uv = (x, z) => [0.8585 * x - 0.5128 * z, 0.5128 * x + 0.8585 * z], xz = (u, v) => [0.8585 * u + 0.5128 * v, -0.5128 * u + 0.8585 * v];
+
+export default function northParkingGarage(ctx) {
+  const { THREE, heightAt, paint, mergeGeometries, material } = ctx;
   const C = {
     pale: '#d9d5cb', wall: '#cbc6bb', band: '#d3cfc5', shade: '#a29d94', joint: '#9b968c', slab: '#4c4946', soffit: '#383635',
     dark: '#232224', core: '#212022', fin: '#4d2b27', brick: '#a5594c', brickHi: '#b86f5f', cap: '#cfc8bb', rail: '#d6d9d8',
     glass: '#2c4a52', glassDeep: '#1d323a', deck: '#6b6766', ramp: '#605d5d', line: '#d8d6cf', blue: '#2f68b8', navy: '#223e68',
     letter: '#35322f', green: '#5d7d42', paver: '#a97364', paverEdge: '#8e5c4f', yellow: '#d2b26e', sandstone: '#c8b6a2',
-    sandCap: '#dcd0c1', frame: '#4a4f54', post: '#8d9296', lamp: '#f4ecd2',
+    sandCap: '#dcd0c1', floor: '#8f8a85', ceiling: '#a39d94', column: '#a29d94', frame: '#4a4f54', post: '#8d9296', lamp: '#f4ecd2',
   };
   const FOOT = -1.4, L = [3.6, 6.7, 9.8, 12.9], DECK = 16, TOP = 17, SLAB = 0.45, FIN0 = 3.0, BAND0 = 14.9, FLOOR = -0.36;
-  const xz = (u, v) => [0.8585 * u + 0.5128 * v, -0.5128 * u + 0.8585 * v];
+  const g = garageInside(ctx, { uv, xz, seed: 13509190, colors: C }), HIGH = 21.5; // HIGH: top of the outer walls, as a player feels them
   // Drawn 9th St sidewalk sits 0.15 m above terrain heightAt; fall back to FLOOR if heightAt is absent.
   const grade = (u, v) => { if (!heightAt) return FLOOR; const [x, z] = xz(u, v); return heightAt(x, z) + 0.15; };
 
@@ -57,7 +67,7 @@ export default function northParkingGarage({ THREE, building, heightAt, paint, m
     if (has('Y')) quad([u0, y1, v0], [u1, y1, v0], [u1, y1, v1], [u0, y1, v1], [0, 1, 0], hex, glow);
   };
   // wall along a line of [u, v, y0, y1], from offset oa (face A) to offset ob (face B); going south, + is west
-  const wall = (pts, oa, ob, hex, { bottom = false, faceA = true, faceB = true, top = true } = {}) => {
+  const wall = (pts, oa, ob, hex, { bottom = false, faceA = true, faceB = true, top = true, glow = 0 } = {}) => {
     const dir = (p, q) => { const x = q[0] - p[0], z = q[1] - p[1], l = Math.hypot(x, z) || 1; return [-z / l, x / l]; };
     const side = pts.map((p, i) => {
       const a = i ? dir(pts[i - 1], p) : dir(p, pts[1]), b = i < pts.length - 1 ? dir(p, pts[i + 1]) : a;
@@ -67,8 +77,8 @@ export default function northParkingGarage({ THREE, building, heightAt, paint, m
     const at = (i, o, y) => [pts[i][0] + side[i][0] * o, y, pts[i][1] + side[i][1] * o];
     for (let i = 0; i < pts.length - 1; i++) {
       const j = i + 1, n = dir(pts[i], pts[j]), [, , a0, a1] = pts[i], [, , b0, b1] = pts[j];
-      if (faceB) quad(at(i, ob, a0), at(j, ob, b0), at(j, ob, b1), at(i, ob, a1), [n[0], 0, n[1]], hex);
-      if (faceA) quad(at(i, oa, a0), at(j, oa, b0), at(j, oa, b1), at(i, oa, a1), [-n[0], 0, -n[1]], hex);
+      if (faceB) quad(at(i, ob, a0), at(j, ob, b0), at(j, ob, b1), at(i, ob, a1), [n[0], 0, n[1]], hex, glow);
+      if (faceA) quad(at(i, oa, a0), at(j, oa, b0), at(j, oa, b1), at(i, oa, a1), [-n[0], 0, -n[1]], hex, glow);
       if (top) quad(at(i, oa, a1), at(j, oa, b1), at(j, ob, b1), at(i, ob, a1), [0, 1, 0], hex);
       if (bottom) quad(at(i, oa, a0), at(j, oa, b0), at(j, ob, b0), at(i, ob, a0), [0, -1, 0], hex);
     }
@@ -78,35 +88,30 @@ export default function northParkingGarage({ THREE, building, heightAt, paint, m
     }
   };
 
-  // ---- decks: slabs, dark core, top deck ----
-  for (const y of L) {
-    box(230, 302.8, y - SLAB, y, -435.9, -382.4, C.slab, 'V');
-    box(230, 302.8, y - SLAB, y, -353.8, -300.1, C.slab, 'v');
-    box(302.8, 307.5, y - SLAB, y, -430.3, -305.1, C.slab, 'u');
+  // ---- decks: four and the roof, with the opening for the spiral ----
+  const C1 = DECK - SLAB;
+  for (const y of [...L, DECK]) {
+    const open = y === DECK, more = { deep: SLAB, hex: open ? C.deck : C.floor, open }, piece = (...ring) => g.slope(ring.map(([u, v]) => [u, y, v]), more);
+    for (const r of [[229.8, 303.3, -436.2, -383], [229.8, 231.4, -383, -382.4], [247.5, 303.3, -383, -353.6], [238.1, 247.5, -383, -379.75], [229.8, 303.3, -353.6, -299.8], [303.3, 308, -430.8, -304.6]]) g.deck(...r, y, y, more);
+    piece([238.1, -379.75], [247.5, -379.75], [247.5, -378.2], [242.3, -378.2]);
+    piece([239.6, -353.6], [247.5, -353.6], [247.5, -358.3], [241.9, -358.3]); piece([239.6, -353.6], [241.9, -358.3], [240.4, -356.6], [240.4, -356.6]);
+    piece([231.4, -353.6], [232.8, -353.6], [233, -357.1], [231.4, -356.8]);
   }
-  const C0 = FOOT, C1 = DECK - SLAB;
-  box(235.5, 300, C0, C1, -433, -382.4, C.core, 'yYV');
-  box(235.5, 300, C0, C1, -353.8, -303, C.core, 'yYv');
-  box(300, 304.6, C0, C1, -427.4, -308, C.core, 'yYu');
-  box(231.8, 235.5, C0, C1, -433, -428, C.core, 'yYU'); box(231.8, 235.5, C0, C1, -308, -303, C.core, 'yYU'); // no view through the west corners
+  // a felt wall along a line of [u, v]; y0 may change from piece to piece
+  const fence = (line, y0, y1 = HIGH, w = 0.2) => line.slice(1).forEach((q, i) => {
+    const p = line[i], l = Math.hypot(q[0] - p[0], q[1] - p[1]), a = (q[1] - p[1]) / l * w / 2, b = -(q[0] - p[0]) / l * w / 2;
+    g.prism([[p[0] + a, p[1] + b], [q[0] + a, q[1] + b], [q[0] - a, q[1] - b], [p[0] - a, p[1] - b]], typeof y0 === 'function' ? y0(i) : y0, y1);
+  });
   // the open shaft round the spiral
-  quad([247.55, C0, -382.4], [247.55, C0, -353.8], [247.55, C1, -353.8], [247.55, C1, -382.4], [-1, 0, 0], C.dark);
-  quad([231.4, C0, -382.4], [247.55, C0, -382.4], [247.55, C1, -382.4], [231.4, C1, -382.4], [0, 0, 1], C.dark);
-  quad([231.4, C0, -353.8], [247.55, C0, -353.8], [247.55, C1, -353.8], [231.4, C1, -353.8], [0, 0, -1], C.dark);
+  const shaft = [[242.3, -378.2], [247.5, -378.2], [247.5, -358.3], [242.2, -358.3]];
+  wall(shaft.map(p => [...p, FOOT, C1]), -0.1, 0.1, C.shade, { top: false, faceB: false, glow: 0.03 }); wall(shaft.map(p => [...p, FOOT, C1]), -0.1, 0.1, C.dark, { top: false, faceA: false });
+  fence(shaft, FOOT);
   for (const y of L.slice(1)) box(247.2, 247.55, y - 0.5, y + 0.7, -378.2, -358.3, C.shade, 'U');
   // end walls where the open decks meet the drum
-  box(229.8, 235.5, FOOT, C1, -382.7, -382.4, C.wall, 'yYU');
-  box(229.8, 235.5, FOOT, C1, -353.8, -353.5, C.wall, 'yYU');
+  box(229.8, 231.5, FOOT, C1, -382.7, -382.4, C.wall, 'yYU');
+  box(229.8, 231.5, FOOT, C1, -353.8, -353.5, C.wall, 'yYU');
 
   const outer = [[229.8, -353.8], [229.8, -299.6], [303.3, -299.6], [303.3, -304.6], [308.05, -304.6], [308.05, -430.8], [303.3, -430.8], [303.3, -436.2], [229.8, -436.4], [229.8, -382.4]];
-  const notch = [[231.4, -382.4], [231.4, -383], [238.2, -383], [238, -379.7], [242.3, -378.2], [247.5, -378.2], [247.5, -358.3], [241.9, -358.3], [240.4, -356.6], [239.6, -353.6], [232.8, -353.6], [233, -357.1], [231.4, -356.8], [231.4, -353.8]];
-  const plan = [...outer, ...notch].map(([u, v]) => new THREE.Vector2(u, -v));
-  for (const f of THREE.ShapeUtils.triangulateShape(plan, [])) {
-    const [a, b, c] = f.map(i => [plan[i].x, DECK, -plan[i].y]);
-    if ((b[2] - a[2]) * (c[0] - a[0]) > (b[0] - a[0]) * (c[2] - a[2])) tri(C.deck, 0, a, b, c); else tri(C.deck, 0, a, c, b);
-  }
-  for (const [a, b, d] of [[229.8, 303.3, [-436.2, -382.4]], [229.8, 303.3, [-353.8, -299.8]], [303.3, 308, [-430.8, -304.6]]])
-    quad([a, C1, d[0]], [b, C1, d[0]], [b, C1, d[1]], [a, C1, d[1]], [0, -1, 0], C.soffit);
   wall(outer.map(([u, v]) => [u, v, BAND0, TOP]), -0.3, 0.12, C.band, { bottom: true }); // the deep pale top band
   wall([[238.1, -379.8], [242.3, -378.2], [247.5, -378.2], [247.5, -358.3], [241.9, -358.3]].map(p => [...p, C1, TOP]), -0.15, 0.15, C.band, { bottom: true });
   wall([[233, -357.1], [231.4, -356.8], [231.4, -354.2]].map(p => [...p, C1, TOP]), -0.15, 0.15, C.band, { bottom: true });
@@ -115,14 +120,13 @@ export default function northParkingGarage({ THREE, building, heightAt, paint, m
   const open = [[-430, -408.7], [-405.9, -382.4], [-353.8, -330.6], [-327.7, -305.4]];
   for (const [v0, v1] of open) {
     for (const y of L) {
-      box(229.72, 230.05, y - 0.55, y + 0.3, v0, v1, C.pale, 'U');
-      for (const h of [0.5, 0.78, 1.06]) box(229.78, 229.88, y + h, y + h + 0.1, v0, v1, C.rail);
+      box(229.72, 230.05, y - 0.55, y + 0.3, v0, v1, C.pale, 'vV');
+      for (const h of [0.5, 0.78, 1.06]) box(229.78, 229.88, y + h, y + h + 0.1, v0, v1, C.rail, 'vV');
       const n = Math.round((v1 - v0) / 2.9);
-      for (let i = 0; i <= n; i++) { const v = v0 + 0.1 + (v1 - v0 - 0.2) * i / n; box(229.88, 229.98, y + 0.3, y + 1.16, v - 0.06, v + 0.06, C.post, 'yYU'); }
-      for (const t of [0.25, 0.75]) { const v = v0 + (v1 - v0) * t; box(232.4, 232.6, y + 2.42, y + 2.5, v - 0.9, v + 0.9, C.lamp, 'Y', 1); } // strip lights
+      for (let i = 0; i <= n; i++) { const v = v0 + 0.1 + (v1 - v0 - 0.2) * i / n; box(229.88, 229.98, y + 0.3, y + 1.16, v - 0.06, v + 0.06, C.post, 'yYvV'); }
     }
     const n = Math.max(2, Math.round((v1 - v0) / 8));
-    for (let i = 0; i <= n; i++) { const v = v0 + 0.35 + (v1 - v0 - 0.7) * i / n; box(230.5, 231.2, FOOT, C1, v - 0.35, v + 0.35, C.shade, 'yY'); }
+    for (let i = 0; i <= n; i++) { const v = v0 + 0.35 + (v1 - v0 - 0.7) * i / n; box(230.5, 231.2, FOOT, C1, v - 0.35, v + 0.35, C.shade, 'yY'); g.wall(230.5, 231.2, v - 0.35, v + 0.35, FOOT, C1); }
   }
   // ground storey on 9th Street
   box(229.86, 230.3, FOOT, 3.05, -405.9, -382.4, C.pale, 'yYU');
@@ -154,24 +158,24 @@ export default function northParkingGarage({ THREE, building, heightAt, paint, m
     const w = len / bays;
     for (let k = 0; k < bays; k++) {
       const a = k * w, gap = 0.5, n = Math.round((w - 2 * gap) / 0.52);
-      for (let i = 0; i < n; i++) { const s = a + gap + (i + 0.5) * (w - 2 * gap) / n; bar(s - 0.11, s + 0.11, -0.26, 0, FIN0, BAND0, C.fin, 'iY'); }
-      for (const y of [5, 8.1, 11.2, 14.3]) bar(a + gap, a + w - gap, -0.42, -0.34, y - 0.08, y + 0.08, C.dark, 'iey'); // fin rails
+      for (let i = 0; i < n; i++) { const s = a + gap + (i + 0.5) * (w - 2 * gap) / n; bar(s - 0.11, s + 0.11, -0.26, 0, FIN0, BAND0, C.fin, 'yY'); }
       if (closed(k)) {
         quad(P(a, -1.2, -0.6), P(a + w, -1.2, -0.6), P(a + w, -1.2, 3.2), P(a, -1.2, 3.2), [nu, 0, nv], C.glass);
-        for (const t of [0.02, 1 / 3, 2 / 3]) bar(a + w * t, a + w * t + 0.1, -1.2, -1.12, 0.8, 3.15, C.rail, 'iyY');
+        for (const t of [0.02, 1 / 3, 2 / 3]) bar(a + w * t, a + w * t + 0.1, -1.2, -1.12, 0.8, 3.15, C.rail, 'iyYe');
         quad(P(a, -1.18, 0.95), P(a + w, -1.18, 0.95), P(a + w, 0.12, FOOT), P(a, 0.12, FOOT), [nu * 0.7, 0.7, nv * 0.7], C.brickHi);
       } else {
         bar(a + 0.4, a + w - 0.4, -0.5, -0.1, 2.35, FIN0 + 0.05, C.cap); // beam over a car entry
-        quad(P(a, -3, FLOOR), P(a + w, -3, FLOOR), P(a + w, 0, FLOOR), P(a, 0, FLOOR), [0, 1, 0], C.ramp);
-        quad(P(a, -2.95, FOOT), P(a + w, -2.95, FOOT), P(a + w, -2.95, 3.2), P(a, -2.95, 3.2), [nu, 0, nv], C.dark);
         for (const [s, d] of [[a, 1], [a + w, -1]]) quad(P(s, -3, FOOT), P(s, 0, FOOT), P(s, 0, 3.2), P(s, -3, 3.2), [du * d, 0, dv * d], C.wall);
       }
     }
     for (let k = 0; k <= bays; k++) { // slab edges and a column in the gaps
       const s = Math.min(len - 0.45, Math.max(0.45, k * w));
-      for (const y of L) bar(s - 0.42, s + 0.42, -0.62, -0.3, y - 0.45, y + 0.5, C.pale, 'i');
-      bar(s - 0.3, s + 0.3, -1.1, -0.62, FOOT, C1, C.shade, 'iyY');
+      for (const y of L) bar(s - 0.42, s + 0.42, -0.62, -0.3, y - 0.45, y + 0.5, C.pale, 'iY');
+      bar(s - 0.3, s + 0.3, -1.1, -0.62, FOOT, C1, C.shade, 'yY');
+      const [p, q] = [P(s - 0.3, -1.1, 0), P(s + 0.3, -0.6, 0)];
+      g.wall(Math.min(p[0], q[0]), Math.max(p[0], q[0]), Math.min(p[2], q[2]), Math.max(p[2], q[2]), FOOT, C1);
     }
+    for (const y of L) { bar(0, len, -0.66, -0.56, y - SLAB, y + 1.1, C.slab, 'yei'); quad(P(0, -0.66, y), P(len, -0.66, y), P(len, -0.66, y + 1.1), P(0, -0.66, y + 1.1), [-nu, 0, -nv], C.wall, 0.03); } // parapet behind the fins
   };
   const S = 73.5 / 9;
   face(229.8, -299.6, 1, 0, 73.5, 0, 1, 9, k => k > 0);              // E San Fernando St, entry in the west bay
@@ -185,7 +189,7 @@ export default function northParkingGarage({ THREE, building, heightAt, paint, m
 
   // corner posts, where two fin faces meet
   for (const [u, v] of [[229.95, -300.85], [229.95, -436.15], [302.05, -436.05], [302.05, -300.85], [306.8, -430.65], [306.8, -305.85]]) {
-    box(u, u + 1.1, FOOT, C1, v, v + 1.1, C.shade, 'yY');
+    box(u, u + 1.1, FOOT, C1, v, v + 1.1, C.shade, 'yY'); g.wall(u, u + 1.1, v, v + 1.1, FOOT, C1);
     box(u - 0.2, u + 1.3, FOOT, 0.35, v - 0.2, v + 1.3, C.brick, 'y');
   }
 
@@ -213,18 +217,32 @@ export default function northParkingGarage({ THREE, building, heightAt, paint, m
     path.push(keys[0].map((_, q) => { const a = K(i - 1)[q], b = K(i)[q], c = K(i + 1)[q], d = K(i + 2)[q]; return 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t); }));
   }
   const turn = p => [2 * CU - p[0], 2 * CV - p[1], 2 * CU - p[2], 2 * CV - p[3], p[4]];
-  for (const [ramp, east] of [[path, false], [path.map(turn), true]]) {
-    for (let i = 0; i < ramp.length - 1; i++) {
-      const a = ramp[i], b = ramp[i + 1];
-      quad([a[0], a[4], a[1]], [b[0], b[4], b[1]], [b[2], b[4], b[3]], [a[2], a[4], a[3]], [0, 1, 0], C.ramp);
+  // Half turn m lies m levels under the measured one. The lowest east one ends on the ground, the one above it at the plate on deck 1.
+  const eastPath = path.map(turn);
+  for (const [ramp, east] of [[path, false], [eastPath, true]]) {
+    for (let m = 0; m < (east ? 5 : 4); m++) {
+      const step = m ? 3 : 1, y = p => p[4] - 3.1 * m, turns = ramp.filter((_, i) => i % step === 0 && (i < 28 || m === 4));
+      for (let i = 1; i < turns.length; i++) { const a = turns[i - 1], b = turns[i]; g.slope([[a[0], y(a), a[1]], [b[0], y(b), b[1]], [b[2], y(b), b[3]], [a[2], y(a), a[3]]], { deep: 0.6, hex: m ? C.floor : C.ramp, open: !m, under: m < 4 }); }
+      if (m < (east ? 3 : 4)) { // the joint: from the end of this half turn to the inner edge of the next one, and to the deck beside it
+        const next = east ? path : eastPath, a = [ramp[27][0], y(ramp[27]), ramp[27][1]], b = [ramp[27][2], y(ramp[27]), ramp[27][3]], [c, d, e, f] = [0, 3, 6, 9].map(i => [next[i][2], y(next[i]) - 3.1, next[i][3]]);
+        for (const r of [[a, c, d, d], [a, d, e, b], [b, e, f, f]]) g.slope(r, { deep: 0.6 });
+      }
+      if (m) wall(ramp.filter((_, i) => i > 8 && i < 32 && i % 3 === 0).map(p => [p[2], p[3], y(p) - 0.6, y(p) + 1]), -0.15, 0.15, C.pale, { faceA: false });
     }
     wall(ramp.map(p => [p[2], p[3], p[4] - 0.6, p[4] + 1]), -0.15, 0.15, C.pale, { bottom: true });
-    wall(ramp.map(p => [p[2], p[3], p[4] - 4.2, p[4] - 0.6]), -0.1, 0.1, C.dark, { top: false });
-    if (east) {
-      wall(ramp.slice(0, 28).map(p => [p[0], p[1], p[4] - 0.6, p[4] + 1]), -0.15, 0.15, C.pale, { bottom: true });
-      wall(ramp.slice(0, 31).map(p => [p[0], p[1], 2, p[4] - 0.6]), -0.1, 0.1, C.dark, { top: false });
-    }
+    fence(ramp.slice(9, 32).map(p => [p[2], p[3]]), FOOT, HIGH, 0.3);
+    fence(ramp.slice(0, 10).map(p => [p[2], p[3]]), i => ramp[i][4] - 0.7, HIGH, 0.3);
+    if (!east) continue;
+    wall(ramp.slice(0, 28).map(p => [p[0], p[1], p[4] - 0.6, p[4] + 1]), -0.15, 0.15, C.pale, { bottom: true });
+    const side = [...ramp.slice(0, 27).map(p => [p[0], p[1], FOOT, p[4] - 0.6]), [242.4, -378.3, FOOT, 12.4]];
+    wall(side, -0.1, 0.1, C.shade, { top: false, faceB: false, glow: 0.03 }); wall(side, -0.1, 0.1, C.dark, { top: false, faceA: false });
+    fence(side, FOOT);
   }
+  fence([[229.8, -382.4], ...path.slice(0, 27), [231.3, -356], [231.5, -353.7], [229.8, -353.7]], FOOT, HIGH, 0.5); // the drum
+  fence([[238.1, -379.8], [242.3, -378.2]], C1); fence([[233, -357.1], [231.4, -356.8], [231.4, -354.2]], C1);
+  for (const r of [[[231.4, -383], [238.2, -383], [236.4, -375.9], [231.6, -376.8]], [[238.2, -383], [240.2, -379.7], [236.4, -373.3], [236.4, -375.9]]]) g.slope(r.map(([u, v]) => [u, L[0], v]));
+  const end = [[231.6, -382.6], [231.6, -376.8], [236.3, -375.9], [236.4, -373.2]]; // closes the plate and the ground under it
+  wall(end.map(p => [...p, FOOT, 5.5]), -0.1, 0.1, C.shade, { top: false, glow: 0.03 }); fence(end, FOOT, 5.5);
   // open core: dark shaft with the parapets of the lower turns, and two columns
   const ring = (r, y0, y1, hex) => { const N = 20; for (let i = 0; i < N; i++) {
     const a = i / N * 2 * Math.PI, b = (i + 1) / N * 2 * Math.PI, m = (a + b) / 2, p = (t, y) => [CU + Math.cos(t) * r, y, CV + Math.sin(t) * r];
@@ -396,15 +414,39 @@ export default function northParkingGarage({ THREE, building, heightAt, paint, m
     }
   }
 
-  // ---- open concrete stairs on 10th Street ----
-  for (const [v0, v1, p0] of [[-409.3, -402.3, -405.4], [-333.5, -326.6, -333.5]]) {
-    box(308.05, 311.1, FOOT, 18.3, v0 + 0.3, v1 - 0.3, C.dark, 'yYu');
+  // ---- open concrete stairs on 10th Street: up along the street, back along the deck; the door is between the two wall slabs ----
+  const doors = []; // where a stair meets the decks
+  for (const [v0, v1, low] of [[-409.3, -402.3, false], [-333.5, -326.6, true]]) {
+    const a = v0 + 0.3, b = v1 - 0.3, hall = low ? [a, a + 1.6] : [b - 1.6, b], rest = low ? [b - 1.3, b] : [a, a + 1.3], [r0, r1] = low ? [hall[1], rest[0]] : [rest[1], hall[0]];
+    const slabs = low ? [v0, v0 + 2.75] : [v1 - 3.1, v1 - 0.35], door = [slabs[0] + 0.35, slabs[1]], base = Math.max(...hall.flatMap(v => [308.2, 312].map(u => heightAt(...xz(u, v))))) + 0.04;
+    doors.push(hall);
     box(308.05, 312, 18.3, 18.7, v0, v1, C.wall);
-    for (const p of [p0, p0 + 2.75]) box(308.05, 312.05, FOOT, 18.3, p, p + 0.35, C.wall, 'yYu');
-    for (let y = 0.5; y < 17; y += 1.55) {
-      box(308.05, 311.4, y - 0.15, y + 0.15, v0 + 0.05, v1 - 0.05, C.pale, 'u');
-      for (const h of [0.55, 0.95]) box(308.05, 311.45, y + h, y + h + 0.08, v0 + 0.05, v1 - 0.05, C.rail, 'uy');
-    }
+    slabs.forEach((p, i) => box(i === (low ? 0 : 1) ? 308.05 : 311.05, 312.05, FOOT, 18.3, p, p + 0.35, C.wall, 'yY'));
+    // the frame outside: a slab edge and two rails at every half level, along the front and round the ends
+    const hoop = (y0, y1, t, cut) => { // t: metres in front of the slab edge; cut: open at the door
+      for (const [p, q] of cut ? [low ? [door[1], v1 - 0.05] : [v0 + 0.05, door[0]]] : [[v0 + 0.05, v1 - 0.05]]) box(311.1 + t, 311.4 + t, y0, y1, p, q, ...(y1 - y0 > 0.2 ? [C.pale, 'vV'] : [C.rail, 'vVyY']));
+      const e = low ? [v1 - 0.3, v1 - 0.05] : [v0 + 0.05, v0 + 0.3];
+      box(308.05, 311.1, y0, y1, ...e, ...(y1 - y0 > 0.2 ? [C.pale, 'uU'] : [C.rail, 'uUyY']));
+    };
+    for (let y = 0.5; y < 17; y += 1.55) { hoop(y - 0.15, y + 0.15, 0, y < 1); for (const h of [0.55, 0.95]) hoop(y + h, y + h + 0.08, 0.05, y < 1); }
+    // flights, landings, and the wall to the decks
+    const stand = [base, ...L, DECK], half = i => 2.05 + 3.1 * i, land = { deep: 0.2, hex: C.shade, sides: 'vV' };
+    stand.forEach((y, i) => { g.deck(307.9, 311.1, ...(i ? hall : [a, b]), y, y, i ? land : { ...land, deep: 0 }); if (i < 5) g.deck(308.2, 311.1, ...rest, half(i), half(i), land); });
+    for (let i = 0; i < 5; i++) { g.flight(309.7, 311.1, r0, r1, stand[i], half(i), low ? 1 : -1); g.flight(308.2, 309.6, r0, r1, half(i), stand[i + 1], low ? -1 : 1); }
+    const deckWall = low ? [hall[1], v1] : [v0, hall[0]];
+    quad([308.2, FOOT, deckWall[0]], [308.2, FOOT, deckWall[1]], [308.2, 18.3, deckWall[1]], [308.2, 18.3, deckWall[0]], [1, 0, 0], C.dark);
+    quad([307.9, 3.2, deckWall[0]], [307.9, 3.2, deckWall[1]], [307.9, C1, deckWall[1]], [307.9, C1, deckWall[0]], [-1, 0, 0], C.wall);
+    { const v = low ? v0 + 0.36 : v1 - 0.36; quad([308.2, FOOT, v], [311.05, FOOT, v], [311.05, 18.3, v], [308.2, 18.3, v], [0, 0, low ? 1 : -1], C.dark); }
+    quad([308.2, FOOT, hall[0]], [308.2, FOOT, hall[1]], [308.2, 3.15, hall[1]], [308.2, 3.15, hall[0]], [1, 0, 0], C.navy); // closed door
+    box(309.65, 309.7, stand[1] - 1.5, DECK + 1.05, r0, r1, C.slab, 'yvV'); // between the flights
+    for (const h of [0.55, 0.95]) box(309.7, 311.1, DECK + h, DECK + h + 0.08, ...(low ? [r0, r0 + 0.08] : [r1 - 0.08, r1]), C.rail, 'uU');
+    // the same, as a player feels it
+    g.wall(311.1, 311.4, v0, door[0], FOOT, HIGH); g.wall(311.1, 311.4, door[1], v1, FOOT, HIGH); g.wall(311.1, 311.4, ...door, 1.9, HIGH);
+    g.wall(308.05, 312.05, v0, v0 + 0.33, FOOT, HIGH); g.wall(308.05, 312.05, v1 - 0.33, v1, FOOT, HIGH);
+    for (const p of slabs) g.wall(311.1, 312.05, p, p + 0.35, FOOT, HIGH);
+    g.wall(309.6, 309.7, r0, r1, FOOT, HIGH); g.wall(309.65, 311.1, ...(low ? [r0 - 0.05, r0 + 0.05] : [r1 - 0.05, r1 + 0.05]), DECK - 0.2, HIGH);
+    g.wall(307.9, 308.2, ...hall, FOOT, 3.2); g.wall(308, 308.2, ...deckWall, FOOT, HIGH);
+    g.keep(302, 308, hall[0] - 0.5, hall[1] + 0.5);
   }
 
   // ---- sloped brick bank & planters at the foot of the 9th Street wall ----
@@ -435,20 +477,62 @@ export default function northParkingGarage({ THREE, building, heightAt, paint, m
   for (let v = -432; v <= -304; v += 2.9) { if (clear(230, v)) line(230.4, v, 234.9, v + 1.4); if (v > -429 && v < -307) line(303.2, v + 1.4, 307.6, v); }
   for (let u = 237; u < 301; u += 2.9) { line(u, -435.8, u, -431.2); line(u, -300.2, u, -304.8); }
   for (const u of [248, 271, 295]) for (const v of [-417, -396, -378, -358.8, -339, -318]) {
-    box(u - 0.1, u + 0.1, DECK, 22.1, v - 0.1, v + 0.1, C.post, 'yY');
+    box(u - 0.1, u + 0.1, DECK, 22.1, v - 0.1, v + 0.1, C.post, 'yY'); g.wall(u - 0.1, u + 0.1, v - 0.1, v + 0.1, DECK, 22);
     box(u - 1.5, u + 1.5, 22.05, 22.2, v - 0.15, v + 0.15, C.post);
   }
+
+  // ---- inside: rows and lanes on every deck ----
+  [...L, DECK].forEach((y, k) => {
+    const open = k === 4, h = () => y, more = { pitch: 3.1, taken: [0.42, 0.34, 0.26, 0.2, 0.1][k], open, lines: !open }, edge = { ...more, pitch: 2.9, lean: 1.4 }, lanes = [239, 253.45, 265.35, 277.25, 289.15, 301];
+    for (const s of [247.5, 259.4, 271.3, 283.2, 295.1]) for (const [a, b] of s < 248 ? [[-429.4, -392.2], [-350, -311.2]] : [[-429.4, -311.2]]) {
+      if (!open) { g.row('v', a, b, s - 4.2, s + 4.2, h, { ...more, lean: 4.8, double: true }); continue; }
+      g.row('v', a + 4.8, b + 4.8, s - 4.2, s, h, { ...more, lean: -2.4 }); g.row('v', a + 2.4, b + 2.4, s, s + 4.2, h, { ...more, lean: 2.4 });
+    }
+    for (const [a, b] of [[-432, -388.4], [-349.4, -304]]) g.row('v', a, b, open ? 230.4 : 231.3, open ? 234.9 : 235.7, h, edge);
+    g.row('v', -426.2, -308, open ? 303.2 : 302.7, open ? 307.6 : 307.1, h, { ...edge, lean: -1.4 });
+    for (const t of [-435.4, -304.9]) g.row('u', 237, 300.9, t, t + 4.5, h, { ...edge, lean: 0 });
+    if (open) return;
+    for (let v = -418; v < -300; v += 15.5) {
+      for (const s of k ? [] : [247.5, 259.4, 271.3, 283.2, 295.1]) if (s > 248 || v < -386.9 || v > -350) g.column(s, v, y, C1);
+      for (const u of lanes) if (u > 247 || v < -388 || v > -352) g.light('v', v + 7.7, u, y + 3.1 - SLAB - 0.04);
+    }
+    for (const v of [-330.6, -408.7]) quad([229.95, y, v], [229.95, y, v + 2.9], [229.95, y + 3.1 - SLAB, v + 2.9], [229.95, y + 3.1 - SLAB, v], [1, 0, 0], C.shade); // closed doors to the towers
+  });
+  // Outer walls, as a player feels them.
+  const T = 0.66, E0 = 308.05 - T; // T: from the outline to the parapet behind the fins
+  for (const v of [[-436.4, -382.4], [-353.8, -299.6]]) g.wall(229.8, 230.1, ...v, FOOT, HIGH);
+  for (const [v0, gap] of [[-436.4, [238.3, 245.8]], [-299.6 - T, [231.3, 237.6]]]) {
+    g.wall(229.8, gap[0], v0, v0 + T, FOOT, HIGH); g.wall(gap[1], 303.3, v0, v0 + T, FOOT, HIGH); g.wall(...gap, v0, v0 + T, 2.35, HIGH);
+  }
+  for (const v of [[-436.4, -430.8], [-304.6, -299.6]]) g.wall(303.3 - T, 303.3, ...v, FOOT, HIGH);
+  g.wall(303.3, 308.05, -430.8, -430.8 + T, FOOT, HIGH); g.wall(303.3, 308.05, -304.6 - T, -304.6, FOOT, HIGH);
+  [-430.8, ...doors.flat(), -304.6].forEach((v, i, all) => { if (i % 2 === 0) g.wall(E0, 308.05, v, all[i + 1], FOOT, HIGH); });
+  for (const d of [0, -78.1]) { g.wall(221.85, 225.8, d - 334.9, d - 325.1, FOOT, HIGH); g.wall(225.8, 229.8, d - 330.6, d - 327.7, FOOT, HIGH); }
+  g.wall(226.2, 229.8, -430.3, -416.65, FOOT, 2.1);
+  // ---- ground: the drive between the two ways in and the spiral. Behind its walls is the Student Services Center ----
+  const low = [[-438.4, -0.9], [-436.4, -0.7], [-420, -0.42], [-405, -0.3], [-392, -0.16], [-345, -0.16], [-325, -0.04], [-299.6, 0.04], [-297.6, -0.26]];
+  for (const [u0, u1, v0, v1] of [[238, 246.1, -438.4, -433.4], [231.7, 254, -433.4, -383], [231.4, 241.6, -383, -372], [247.9, 254, -383, -302.6], [231.7, 247.9, -310, -302.6], [230.2, 238, -302.6, -297.6]]) low.slice(1).forEach(([b, yb], i) => {
+    const [a, ya] = low[i], p = Math.max(a, v0), q = Math.min(b, v1), y = v => ya + (yb - ya) * (v - a) / (b - a);
+    if (p < q) g.deck(u0, u1, p, q, y(p), y(q), { axis: 'v', deep: 0, hex: C.ramp });
+  });
+  for (const r of [[231.7, 231.9, -433.4, -382.5], [231.7, 238, -433.6, -433.4], [246.1, 254.2, -433.6, -433.4], [254, 254.2, -433.4, -302.5], [241.6, 247.9, -383, -382.8], [241.6, 241.8, -382.8, -378.8], [247.7, 247.9, -382.8, -310],
+    [231.7, 247.9, -310.2, -310], [231.7, 231.9, -310, -302.5], [229.8, 231.9, -302.6, -302.4], [238, 254.2, -302.6, -302.4]]) g.wall(...r, FOOT, 3.16, C.wall, 'yY', 0.03);
+  for (const v of [-424, -410, -396, -376, -360, -344, -328, -312]) g.light('v', v, 251, 3.11);
+  for (const v of [-424, -410, -396]) g.light('v', v, 238, 3.11);
+  g.light('u', 238, -306, 3.11);
 
   const parts = [...bags.values()].map(({ hex, glow, a }) => {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(a, 3));
-    g.computeVertexNormals();
+    g.rotateY(Math.atan2(0.5128, 0.8585)).computeVertexNormals();
     return paint(g, hex, glow);
   });
-  const mesh = new THREE.Mesh(mergeGeometries(parts).rotateY(Math.atan2(0.5128, 0.8585)), material);
-  mesh.userData.collide = [building.rings[0], ...planters.map(([a, b]) => [xz(227.9, a), xz(229.7, a), xz(229.7, b), xz(227.9, b)]),
+  const { geometries, cars } = g.finish(), group = new THREE.Group();
+  group.add(new THREE.Mesh(mergeGeometries([...parts, ...geometries]), material), cars);
+  g.install(group);
+  group.userData.collide = [...planters.map(([a, b]) => [xz(227.9, a), xz(229.7, a), xz(229.7, b), xz(227.9, b)]),
     [xz(225.28, -382.12), xz(227.52, -382.12), xz(227.52, -379.88), xz(225.28, -379.88)],
     ...bollards.map(([u, v]) => [xz(u - 0.21, v - 0.21), xz(u + 0.21, v - 0.21), xz(u + 0.21, v + 0.21), xz(u - 0.21, v + 0.21)]),
     ...ducts.map(([u, v]) => [xz(u - 0.45, v - 0.45), xz(u + 0.45, v - 0.45), xz(u + 0.45, v + 0.45), xz(u - 0.45, v + 0.45)])];
-  return mesh;
+  return group;
 }
