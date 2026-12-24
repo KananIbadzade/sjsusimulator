@@ -224,6 +224,7 @@ const WALLS = [
   ['Central Plant yard, fence above the service lane', 'plant-yard', [50, -39], [50, -43], 0.2],
   ['9th Street walk, bed of Campus Village 2', 'ninth-walk', [-9, 30], [-13, 30], 0.4],
   ['San Fernando Gate, pillar', 'fernando-gate', [0, -4], [0, 0], 0.1],
+  ['San Fernando side, container at Hugh Gillis Hall', 'fernando-side', [-60, -20], [-60, -15.8], 0.1],
   ['ISB lawn, rain garden', 'isb-lawn', [-8, -14], [-15, -14], 0.1],
   ['South Garage walk, ivy beside Duncan Hall', 'garage-walk', [-24, 10], [-12, 10], 0.1],
   ['South Garage walk, water pipes', 'garage-walk', [-14.4, -10], [-14.4, -15], 0.1],

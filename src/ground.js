@@ -357,11 +357,9 @@ function paintSjsuPlazas(ctx, field, s, inlays) {
   inset(rect(0, 0, ux, uz, vx, vz, 133.2, 141.5, -189.2, -183.5));
   inset(rect(0, 0, ux, uz, vx, vz, 133.2, 141.5, -173.7, -169));
 
-  // University Theatre (HGH overhead, w25774784). The OSM path fork and
-  // 2020 USGS LiDAR tree crowns suggest the garden edge beside the entrance.
+  // University Theatre (HGH overhead, w25774784): the way to its entrance. The plaza before it is in landmarks/fernando_side.js.
   ctx.fillStyle = palette.paving;
-  campusPoly([[-254.5, -265.5], [-243, -265.5], [-243, -241], [-246, -237], [-246, -235],
-    [-243.3, -232.5], [-243.3, -227.1], [-254.5, -227.1]]);
+  campusPoly([[-254.5, -232], [-243.3, -232], [-243.3, -227.1], [-254.5, -227.1]]);
   ctx.fill();
 
   // Campus Village B (w25774742). Two OSM drives descend from 10th on either
