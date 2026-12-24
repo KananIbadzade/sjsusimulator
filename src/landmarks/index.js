@@ -84,6 +84,8 @@ import seventhWalk from './seventh_walk.js';
 import towerCrossing from './tower_crossing.js';
 import towerWalk from './tower_walk.js';
 import uchidaCourt from './uchida_court.js';
+import isbLawn from './isb_lawn.js';
+import garageWalk from './garage_walk.js';
 import ninthWalk from './ninth_walk.js';
 import northWalk from './north_walk.js';
 import boccardoCourt from './boccardo_court.js';
@@ -207,6 +209,8 @@ export function buildLandmarks(records, heightAt, grid) {
       ['tower-crossing', towerCrossing],
       ['tower-walk', towerWalk],
       ['uchida-court', uchidaCourt],
+      ['isb-lawn', isbLawn],
+      ['garage-walk', garageWalk],
       ['theater-courtyard', theaterCourtyard],
       ['north-walk', northWalk],
       ['boccardo-court', boccardoCourt],

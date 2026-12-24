@@ -107,11 +107,6 @@ function paintSjsuPlazas(ctx, field, s, inlays) {
   poly(rect(-226.0, 232.6, ux, uz, vx, vz, -5.2, 1.4, -10.2, 10.2));
   ctx.fill();
 
-  // 2. ISB & Duncan Hall light-concrete forecourt plaza (Photo #5)
-  ctx.fillStyle = '#ddd7ca';
-  poly(rect(-226.0, 232.6, ux, uz, vx, vz, 95, 132, 8, 46));
-  ctx.fill();
-
   // 3. 7th Street Paseo & Fountain plaza concrete slab grid + tan decomposed-granite palm borders
   ctx.fillStyle = '#dcd7cc';
   poly(rect(39.0, 74.3, ux, uz, vx, vz, -14, 15, -13, 13));

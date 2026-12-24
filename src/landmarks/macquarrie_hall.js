@@ -78,7 +78,8 @@ export default function macquarrieHall({ THREE, building, palette, paint, mergeG
     glass: '#293c49',             // deep dark architectural vision glass (emissive glow=1 at night)
     glassDim: '#1e2c36',          // dark stairwell & secondary doorway glass
     mullion: '#bcc4c8',           // crisp anodized silver-aluminum window mullions & sills
-    canopyGreen: '#2f4a42',       // small dark green canopy on the south side
+    canopyGreen: '#2c5a3e',       // rim and ribs of the container on the south side
+    container: '#37704c',
     underWall: '#6f5f56',         // shaded recess under the east ends
     hoodTop: '#7f8d85',           // airy sage-celadon cantilevered brise-soleil hood top (mh_2012.jpg)
     hoodFace: '#66746c',          // sage-celadon front louvered valance skirt
@@ -95,7 +96,6 @@ export default function macquarrieHall({ THREE, building, palette, paint, mergeG
     stairWall: '#61584f',         // shaded side cheek walls inside the narrow open stairwell canyon
     stairSlab: '#a9a194',         // shadowed exposed concrete stairwell landings inside slot
     rail: '#3b3734',              // dark steel stairwell guardrails & raised nameplate letters
-    hedge: '#466a38',             // low clipped campus boxwood hedge along WSW lawn edge (mh_2012.jpg)
     roofDeck: '#9f9d97',          // gravel/membrane flat roof surface
     mechUnit: '#b5b8b7',          // rooftop chiller/air-handler housings
     plinth: palette.base || '#c2bbb0',
@@ -184,9 +184,9 @@ export default function macquarrieHall({ THREE, building, palette, paint, mergeG
   }
 
   // =========================================================================
-  // 3. PROJECTING 1-STORY ENTRANCE CANOPIES + LOW CLIPPED CAMPUS HEDGES
+  // 3. PROJECTING 1-STORY ENTRANCE CANOPIES
   // =========================================================================
-  // Both roofs are sloped metal. Square red posts on the pier lines go through them. The hedge stands in front of the west one (2012).
+  // Both roofs are sloped metal. Square red posts on the pier lines go through them.
   const posts = [];
   const pierZ = i => wingZ0 + i * bayW;
   for (const [s, zA, zB, xOut, yIn, yOut, xPost, i0, yPost] of [[-1, -10.45, 19.35, 20.45, 4.73, 3.22, 19.45, 2, 4.62], [1, -18.60, 11.55, 19.25, 4.55, 4.12, 18.60, 1, 5.25]]) {
@@ -198,8 +198,6 @@ export default function macquarrieHall({ THREE, building, palette, paint, mergeG
       posts.push([s * xPost, pierZ(i)]);
     }
   }
-  addBox(-21.75, -21.00, -0.30, 1.10, -9.8, 9.0, C.hedge);
-  addBox(-21.75, -21.00, -0.30, 1.05, 12.6, 19.0, C.hedge);
 
   // =========================================================================
   // 4. LONG GLAZED FACADES (WSW & ENE): PILASTERS, WINDOWS, MULLIONS & SUN-HOODS
@@ -402,12 +400,11 @@ export default function macquarrieHall({ THREE, building, palette, paint, mergeG
   addBlock(sx[1], halfW, fl1Top, roofY, wingZ1, sseEndZ);
   addConcreteScore(sx[1], halfW, fl1Top, roofY - 0.2, sseEndZ, 1, 7);
   addBox(sx[1], halfW - 0.45, plinthTop, fl1Top, wingZ1, wingZ1 + 0.25, C.underWall);
-  // Dark green canopy over a steel cage at the second slot
-  const cage = [1.75, 6.35, sseEndZ, 29.55];
-  addBox(cage[0] - 0.1, cage[1] + 0.1, 3.08, 3.24, sseEndZ, cage[3] + 0.1, C.canopyGreen);
-  for (const y of [0.05, 1.5, 2.95]) addBox(cage[0], cage[1], y, y + 0.08, cage[3] - 0.08, cage[3], C.rail);
-  for (let i = 0; i <= 16; i++) addBox(cage[0] + i * 0.2825, cage[0] + 0.08 + i * 0.2825, -0.30, 3.10, cage[3] - 0.07, cage[3] - 0.01, C.rail);
-  for (const x of [cage[0], cage[1] - 0.06]) for (let i = 0; i < 9; i++) addBox(x, x + 0.06, -0.30, 3.10, sseEndZ + 0.05 + i * 0.28, sseEndZ + 0.13 + i * 0.28, C.rail);
+  // A green steel container with ribs at the second slot (street level picture of 2024)
+  const cage = [1.75, 6.35, sseEndZ + 0.1, 29.55];
+  addBox(cage[0], cage[1], 0.05, 1.95, cage[2], cage[3] - 0.06, C.container);
+  addBox(cage[0] - 0.05, cage[1] + 0.05, 1.95, 2.07, cage[2], cage[3], C.canopyGreen);
+  for (let i = 0; i <= 8; i++) addBox(cage[0] + i * 0.565, cage[0] + 0.08 + i * 0.565, 0.05, 1.95, cage[3] - 0.07, cage[3], C.canopyGreen);
 
   // =========================================================================
   // 6. MIDDLE BLOCK ON THE ROOF, WITH THE OPEN WELL BEHIND THE TOWER
