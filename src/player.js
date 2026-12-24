@@ -11,9 +11,9 @@ export const STRIDE = 1.55;
 export const stepLength = speed => (speed < 4.6 ? 0.25 + speed * 0.283 : 1.55 + (speed - 4.6) * 0.175); // metres on foot: faster means longer steps, so the feet do not slide
 const FLIP = { up: 7.6, time: 0.72 }; // the second jump in the air: m/s, and seconds for the forward flip
 export const MODES = {
-  foot:    { label: 'On Foot',   walk: 2.0,  boost: 5.0,  accel: 44, turn: 12, jump: 6.2, dist: 4.5, fovBoost: 4, lean: 0.13 },
-  bike:    { label: 'Bicycle',   walk: 6.0,  boost: 8.0,  accel: 16, turn: 6.5, jump: 4.8, dist: 5.8, fovBoost: 9, lean: 0.24 },
-  scooter: { label: 'E-Scooter', walk: 7.5,  boost: 11.0, accel: 22, turn: 8.5, jump: 5.2, dist: 5.4, fovBoost: 8, lean: 0.20 },
+  foot:    { label: 'On Foot',   walk: 3.0,  boost: 6.5,  accel: 44, turn: 12, jump: 6.2, dist: 4.5, fovBoost: 4, lean: 0.13 },
+  bike:    { label: 'Bicycle',   walk: 7.5,  boost: 9.5,  accel: 16, turn: 6.5, jump: 4.8, dist: 5.8, fovBoost: 9, lean: 0.24 },
+  scooter: { label: 'E-Scooter', walk: 9.0,  boost: 12.5, accel: 22, turn: 8.5, jump: 5.2, dist: 5.4, fovBoost: 8, lean: 0.20 },
   fly:     { label: 'Superman',  walk: 22,   boost: 70,   accel: 90, turn: 8,   jump: 0,   dist: 7.2, fovBoost: 12, lean: 0.35 },
   sit:     { label: 'Sitting',   walk: 0,    boost: 0,    accel: 34, turn: 12,  jump: 0,   dist: 4.2, fovBoost: 0, lean: 0 },
   swim:    { label: 'Swimming',  walk: 2.6,  boost: 4.4,  accel: 9,  turn: 6,   jump: 0,   dist: 4.8, fovBoost: 2, lean: 0 }, // starts and ends by itself; y is the water surface
