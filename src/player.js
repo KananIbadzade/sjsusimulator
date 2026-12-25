@@ -32,6 +32,7 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
     mode: 'foot', yaw: 0, camYaw: 0, camPitch: -0.18, sensitivity: 1,
     vx: 0, vz: 0, vy: 0, ground: true, phase: 0, lean: 0, camDist: 4.5, boost: false,
     flip: 0, flipped: false, // 0 to 1 through a flip; one flip until the feet touch the ground
+    act: null, // a gesture like a throw: { name, t, time, yaw, still }
     seat: null, // while sitting or lying: the place from seats.js, or { grass: true, ... } on a lawn
   };
   const keys = new Set();
@@ -61,6 +62,8 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
     if (st.seat) rise();
     change(next);
   }
+  // Something the character does while it stands (it ends with a step), or while it walks too.
+  const gesture = (name, time, yaw, still = true) => { st.act = { name, t: 0, time, yaw, still }; };
   function change(next) {
     if (st.mode === 'fly' || next === 'fly') st.vx = st.vz = st.vy = 0;
     st.mode = next;
@@ -307,6 +310,11 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
       st.yaw += yawDelta * Math.min(1, dt * cfg.turn);
     }
     if (flying) st.yaw = st.camYaw;
+    const { act } = st;
+    if (act) {
+      if (st.mode !== 'foot' || !st.ground || (act.still && moving) || (act.t += dt) >= act.time) st.act = null;
+      else if (!moving) st.yaw += Math.atan2(Math.sin(act.yaw - st.yaw), Math.cos(act.yaw - st.yaw)) * Math.min(1, dt * 12);
+    }
     if (!flying && !sitting && !climb) {
       collide();
       if (pools) water(x0, z0, dt);
@@ -354,7 +362,7 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
     const hRx = Math.cos(st.yaw), hRz = -Math.sin(st.yaw);
     const vFwd = st.vx * hFx + st.vz * hFz;
     const vRight = st.vx * hRx + st.vz * hRz;
-    avatar.animate({ mode: st.mode, speed, boost: st.boost, ground: st.ground, phase: st.phase, dt, time: animTime, walkSpeed: cfg.walk, yawDelta, vFwd, vRight, seat: sitting ? st.seat.y - st.seat.floor : 0, turn: yawDelta, vy: st.vy, flip: st.flip });
+    avatar.animate({ mode: st.mode, speed, boost: st.boost, ground: st.ground, phase: st.phase, dt, time: animTime, walkSpeed: cfg.walk, yawDelta, vFwd, vRight, seat: sitting ? st.seat.y - st.seat.floor : 0, turn: yawDelta, vy: st.vy, flip: st.flip, gesture: st.act?.name, progress: st.act ? st.act.t / st.act.time : 0 });
     if (st.mode === 'bike') for (const w of bike.wheels) w.rotation.x -= moved / bike.wheelR;
     else if (st.mode === 'scooter') for (const w of scooter.wheels) w.rotation.x -= moved / scooter.wheelR;
 
@@ -385,7 +393,7 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
 
   return {
     rig, pos, state: st, update, setMode, setOutfit, getMode: () => st.mode,
-    clearInput, stick, jump, ride, turn, toggleSit,
+    clearInput, stick, jump, ride, turn, toggleSit, gesture,
     go(x, z, y) { if (st.seat) setMode('foot'); climb = null; if (st.mode === 'swim') change('foot'); eye = EYE; glide.set(0, 0, 0); pos.set(x, heightAt(x, z, y), z); st.vx = st.vz = st.vy = 0; st.ground = true; },
     look(yaw, pitch = st.camPitch) { tip = null; st.camYaw = yaw; st.camPitch = pitch; },
   };
