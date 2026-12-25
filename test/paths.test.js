@@ -15,7 +15,7 @@ test('no ground shows through a road, walk or step strip, sampled every 0.25 m o
   const { group } = buildPathGeometry({ data, field, heightAt, buildings, ground: { plazas: [], blocked: () => false }, floorAt, skipIds });
   const places = new Map();
   let samples = 0;
-  for (const mesh of group.children) {
+  for (const mesh of group.children.filter(o => o.isMesh)) {
     const a = mesh.geometry.attributes.position.array;
     for (let k = 0; k < a.length; k += 9) {
       const ux = a[k + 3] - a[k], uy = a[k + 4] - a[k + 1], uz = a[k + 5] - a[k + 2], vx = a[k + 6] - a[k], vy = a[k + 7] - a[k + 1], vz = a[k + 8] - a[k + 2];

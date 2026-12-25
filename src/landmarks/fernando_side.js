@@ -50,8 +50,8 @@ export default function fernandoSide(ctx) {
 
   // 1. The walk behind the gate, light concrete with a dark strip, and the ground before the Career Center.
   strips.forEach(([a, b, c, d], i) => {
-    quad([a, b, c, d], C.floor, 0.082, 2.6);
-    if (i) { quad([a, mix(a, b, 0.42), mix(d, c, 0.42), d], C.dark, 0.098, 2.6); line(mix(a, b, 0.72), mix(d, c, 0.72), 0.035, C.joint, 0.113); }
+    quad(i ? [mix(a, b, 0.41), b, c, mix(d, c, 0.41)] : [a, b, c, d], C.floor, 0.082, 1.5); // not under the dark strip: it would show through
+    if (i) { quad([a, mix(a, b, 0.42), mix(d, c, 0.42), d], C.dark, 0.098, 0.8); line(mix(a, b, 0.72), mix(d, c, 0.72), 0.035, C.joint, 0.113); }
     const n = Math.max(2, Math.round((c[1] - b[1]) / 3)); for (let j = 1; j <= n; j++) line(mix(mix(a, d, j / n), mix(b, c, j / n), i ? 0.43 : 0.02), mix(mix(a, d, j / n), mix(b, c, j / n), 0.98), 0.035, C.joint, 0.113);
   });
   quad(DOOR_PAD, C.floor, 0.09, 2.4); quad(BED, C.bark, 0.09, 2.2);

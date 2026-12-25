@@ -1,7 +1,8 @@
 // ground.js: paint land cover into one canvas texture that the terrain shader samples in world space.
 //
-// Order: lawns first, faint grass variation, then paving and water, then roads and paths on top so the
-// variation does not speckle a walk. Foot ways with no OSM width are stroked at least 3.2 m, with a darker edge.
+// Order: lawns first, faint grass variation, then water, foot walks, paving, roads and steps on top so the
+// variation does not speckle a walk. Foot ways are painted half a pixel narrower on each side than walks.js lays them, so
+// that the soft edge of the paint stays under the floor.
 // A coarse mask (1 px per metre) records where trees must not grow: pitches, paving, water, every road and path, and
 // the hard plaza paving painted by paintSjsuPlazas (its lawn patches and planting beds stay open). trees.js asks it
 // through blocked(x, z).
@@ -11,9 +12,9 @@ import * as THREE from 'three';
 import { palette } from './look.js';
 import { toPts, rng } from './geom.js';
 import { PAVING } from './places.js';
+import { walkWidth, withExtra } from './walks.js';
 
 const NO_TREES = new Set(['pitch', 'paving', 'water']);
-const PATH_MIN = 3.2; // metres. Most OSM foot ways have no width and arrive as 2.4, which vanishes at this map scale.
 // paintSjsuPlazas colours that are mulch or planting, not paving: trees may stand there.
 const PLANTING = new Set(['#c2a47c', '#a99679', '#b4a183', '#c8b392']);
 // Campus-grid axes matching streets.json & landmarks (ux, uz = ENE; vx, vz = SSE).
@@ -65,22 +66,20 @@ function strokeOne(ctx, field, s, pts, width) {
 
 function paintWays(ctx, data, field, s, mask, streets) {
   ctx.lineCap = ctx.lineJoin = 'round';
-  for (const k of ['road', 'path', 'steps']) {
-    for (const p of data.paths) if (p.k === k) {
+  for (const k of ['path', 'road', 'steps']) {
+    for (const p of withExtra(data.paths)) if (p.k === k) {
       const pts = toPts(p.p);
       if (pts.length < 2) continue;
       if (mask) { ctx.strokeStyle = '#fff'; strokeOne(ctx, field, s, pts, p.w + 2); continue; }
       for (const run of streets ? streets.outside(pts) : [pts]) if (k === 'path') {
-        const w = Math.max(p.w, PATH_MIN);
-        ctx.strokeStyle = palette.pathEdge;
-        strokeOne(ctx, field, s, run, w + 0.85);
         ctx.strokeStyle = palette.path;
-        strokeOne(ctx, field, s, run, w);
+        strokeOne(ctx, field, s, run, Math.max(1, walkWidth(p) - 1 / s));
       } else {
         ctx.strokeStyle = palette[k];
         strokeOne(ctx, field, s, run, p.w);
       }
     }
+    if (k === 'path' && !mask) paintAreas(ctx, { areas: data.areas.filter(a => !a.lot) }, field, s, ['paving'], false); // one floor: walks end at it
   }
 }
 
@@ -142,20 +141,6 @@ function paintSjsuPlazas(ctx, field, s, inlays) {
       inset(rect(cx + v7x * off, cz + v7z * off, u7x, u7z, v7x, v7z, -1.5, 1.5, -1.4, 1.4));
     }
   }
-
-  // 4. Concrete walkway linking Sweeney Hall West tunnel (-4.5, 159.8) directly to MacQuarrie Hall plaza (-35, 178)
-  ctx.lineCap = ctx.lineJoin = 'round';
-  ctx.strokeStyle = palette.pathEdge;
-  ctx.lineWidth = 5.4 * s;
-  ctx.beginPath(); ctx.moveTo(X(-3.0), Z(158.9)); ctx.lineTo(X(-35.5), Z(178.0)); ctx.stroke();
-  ctx.strokeStyle = palette.path;
-  ctx.lineWidth = 4.5 * s;
-  ctx.beginPath(); ctx.moveTo(X(-3.0), Z(158.9)); ctx.lineTo(X(-35.5), Z(178.0)); ctx.stroke();
-
-  // 5. YUH/SPXC alley
-  ctx.strokeStyle = palette.path;
-  ctx.lineWidth = 4.2 * s;
-  ctx.beginPath(); ctx.moveTo(X(-166.0), Z(167.0)); ctx.lineTo(X(-176.0), Z(149.0)); ctx.stroke();
 
   // 6. Science concrete court
   ctx.fillStyle = '#cfc9be';

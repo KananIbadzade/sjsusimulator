@@ -556,9 +556,7 @@ function barsOf(J, x) {
 
 // Slab joints: thin lines every 2.4 m across and along the paving. Built when the camera first comes near a cell.
 function jointCells(junctions, lift, { drape, inBuilding, colour }) {
-  const col = colour(palette.joint), group = new THREE.Group(), material = solidMaterial(), size = JOINTS.cell, cells = new Map();
-  group.name = 'street-joints';
-  const home = (p, job) => { const k = `${Math.floor(p[0] / size)},${Math.floor(p[1] / size)}`; if (!cells.has(k)) cells.set(k, { jobs: [], mesh: null, x: (Math.floor(p[0] / size) + 0.5) * size, z: (Math.floor(p[1] / size) + 0.5) * size }); cells.get(k).jobs.push(job); };
+  const col = colour(palette.joint), near = nearCells('street-joints', solidMaterial()), home = near.add;
   const line = (ch, a, b) => { // one joint from a to b, broken where a building stands
     const L = len(sub(b, a)); if (L < 0.3) return;
     const n = Math.ceil(L / 3), d = unit(sub(b, a)), w = [-d[1] * JOINT / 2, d[0] * JOINT / 2];
@@ -585,7 +583,15 @@ function jointCells(junctions, lift, { drape, inBuilding, colour }) {
       }
     });
   }
-  const list = [...cells.values()];
+  return near;
+}
+
+// Small things on the ground that one sees only from near. add(p, job) puts a job into the cell of point p; job(ch) writes flat
+// triangles into ch.P and ch.C when the camera first comes near.
+export function nearCells(name, material, { cell: size, range } = JOINTS) {
+  const group = new THREE.Group(), cells = new Map();
+  group.name = name;
+  const add = (p, job) => { const k = `${Math.floor(p[0] / size)},${Math.floor(p[1] / size)}`; if (!cells.has(k)) cells.set(k, { jobs: [], mesh: null, x: (Math.floor(p[0] / size) + 0.5) * size, z: (Math.floor(p[1] / size) + 0.5) * size }); cells.get(k).jobs.push(job); };
   const build = c => {
     const ch = { P: [], C: [] }; c.jobs.forEach(j => j(ch)); c.jobs = null;
     if (!ch.P.length) return;
@@ -593,14 +599,15 @@ function jointCells(junctions, lift, { drape, inBuilding, colour }) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(ch.P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(ch.C, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(ch.P.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.computeBoundingSphere();
     group.add(c.mesh = new THREE.Mesh(g, material));
+    c.mesh.renderOrder = -1; // first, so that the floor under it is not shaded twice
   };
   const update = cam => {
     let built = 0;
-    for (const c of list) {
-      const near = Math.abs(cam.x - c.x) < JOINTS.range && Math.abs(cam.z - c.z) < JOINTS.range && cam.y < 60;
+    for (const c of cells.values()) {
+      const near = Math.abs(cam.x - c.x) < range && Math.abs(cam.z - c.z) < range && cam.y < 60;
       if (near && c.jobs && built < 2) { build(c); built++; } // two cells a frame, so walking never stutters
       if (c.mesh) c.mesh.visible = near;
     }
   };
-  return { group, update };
+  return { group, add, update };
 }

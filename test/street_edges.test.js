@@ -16,7 +16,7 @@ const data = json('sjsu'), baked = json('streets'), field = makeHeightField(data
 const buildings = buildBuildings(data, heightAt, skipIds), { floorAt } = buildLandmarks(buildings.records, heightAt, buildings.grid);
 const inBuilding = (x, z) => buildings.grid.at(x, z).some(b => inside(b.rings, x, z)), byWall = (x, z) => [[0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8]].some(([a, b]) => inBuilding(x + a, z + b));
 const streets = planStreetEdges({ data, streets: baked }), { junctions } = streets, lines = junctions.flatMap(j => j.lines), crossings = junctions.flatMap(J => J.crossings.map(x => [J, x]));
-const build = edges => buildPathGeometry({ data, field, heightAt, buildings, ground: { plazas: [], blocked: () => false }, floorAt, skipIds, streets: edges }).group.children.map(m => [m.geometry.attributes.position.array, m.geometry.attributes.color.array]);
+const build = edges => buildPathGeometry({ data, field, heightAt, buildings, ground: { plazas: [], blocked: () => false }, floorAt, skipIds, streets: edges }).group.children.filter(o => o.isMesh).map(m => [m.geometry.attributes.position.array, m.geometry.attributes.color.array]);
 const after = build(streets);
 
 // 2 m buckets of the drawn triangles, and the highest one over a point with its colour name.
