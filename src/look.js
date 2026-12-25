@@ -96,6 +96,9 @@ const keys = [
   }, 1),
 ];
 
+// The day in order: the hour of each look. From 21 to 5.5 it is night.
+const DAY = [[5.5, keys[3]], [8, keys[0]], [14, keys[1]], [18, keys[2]], [21, keys[3]]];
+
 // 64 x 64 random bytes. Read softly it is value noise; its smaller levels fade to the mean, so a grain cannot shimmer far away.
 function grain() {
   const n = 64, a = new Uint8Array(n * n);
@@ -121,7 +124,7 @@ for (const k of ['Near', 'Far', 'Move']) Object.assign(U, { [`uShadow${k}`]: { v
 // Under the lamps of a big hall it is always the same light: everything lies in the shade of the roof, so the shade is bright here.
 const HALL = lighting({ ...palette, sunTint: [1.5, 1.44, 1.34], shadeMul: [1.08, 1.05, 1.0], bounce: [0.05, 0.045, 0.04] });
 let outside = 14, indoors = false;
-export const isNight = () => outside > 19.5; // the hour that the visitor chose, also under the lamps of the hall
+export const isNight = () => outside > 19.5 || outside < 6.5; // the hour outside, also under the lamps of the hall
 export function setIndoors(on) {
   if (on === indoors) return;
   indoors = on;
@@ -131,13 +134,19 @@ export function setHour(hour) {
   if (!Number.isFinite(hour)) return;
   outside = hour;
   if (indoors) { for (const key of Object.keys(HALL)) if (typeof HALL[key] === 'number') U[key].value = HALL[key]; else U[key].value.copy(HALL[key]); U.uSunDir.value.normalize(); return; }
-  const h = THREE.MathUtils.clamp(hour, TIMES[0].hour, TIMES.at(-1).hour);
-  const i = Math.max(1, TIMES.findIndex(key => key.hour >= h));
-  const t = (h - TIMES[i - 1].hour) / (TIMES[i].hour - TIMES[i - 1].hour);
+  const h = THREE.MathUtils.clamp(hour, DAY[0][0], DAY.at(-1)[0]);
+  const i = Math.max(1, DAY.findIndex(([at]) => at >= h));
+  const t = (h - DAY[i - 1][0]) / (DAY[i][0] - DAY[i - 1][0]);
   for (const key of Object.keys(keys[0])) {
-    const a = keys[i - 1][key], b = keys[i][key];
+    const a = DAY[i - 1][1][key], b = DAY[i][1][key];
     if (typeof a === 'number') U[key].value = a + (b - a) * t;
     else U[key].value.copy(a).lerp(b, t);
+  }
+  // At dawn and dusk the sun sinks to the horizon and the moon takes over while the light is weak: they do not melt into each other.
+  const sun = i === 1 ? t : i === DAY.length - 1 ? 1 - t : 1;
+  if (sun < 1) {
+    const up = DAY[i === 1 ? 1 : i - 1][1].uSunDir, { value } = U.uSunDir;
+    if (sun < 0.4) value.copy(keys[3].uSunDir); else { value.copy(up); value.y *= 0.1 + 0.9 * (sun - 0.4) / 0.6; }
   }
   U.uSunDir.value.normalize();
 }

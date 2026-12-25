@@ -12,13 +12,12 @@
 //   toolkit.info                          what was built: counts, triangles, draw calls, landmarks
 // Keep these out of the shipped build if you like, but keep them while you build: you cannot judge what you
 // cannot snapshot or measure.
-import { setHour } from './look.js';
 import * as THREE from 'three';
 import { inside, closest } from './geom.js';
 
 const AIM_NEAR = 10, AIM_FAR = 20;
 
-export function installDebug({ renderer, scene, buildings, frame, player, heightAt, info, minimap, play, quality, students, live, others, seats }) {
+export function installDebug({ renderer, scene, buildings, frame, player, heightAt, info, minimap, play, quality, students, live, others, seats, clock }) {
   const step = (n = 1) => { for (let i = 0; i < n; i++) frame(1 / 30); };
   let toast = null, toastTimer = 0;
   function showToast(text) {
@@ -138,7 +137,7 @@ export function installDebug({ renderer, scene, buildings, frame, player, height
   window.toolkit = {
     info, renderer, player, students, live, others, seats, heightAt, step, flag, freeCam: null,
     play: () => { play(); step(2); }, // skip the flyover and transition for deterministic gameplay captures
-    time: hour => { setHour(hour); step(); },
+    time: hour => { clock.fix(hour); step(); }, // holds one hour (8, 14, 18, 21); without a number it is the time in San José again
     quality: mode => { if (mode) quality?.setMode(mode); step(2); return quality?.state(); },
     go: (x, z, y) => { player.go(x, z, y); step(2); return [x, +player.pos.y.toFixed(2), z]; },
     look: (yaw, pitch) => { player.look(yaw, pitch); step(2); },

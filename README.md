@@ -18,7 +18,7 @@ Play it at [https://sjsu-simulator.pages.dev/](https://sjsu-simulator.pages.dev/
 - **Campus Travel & Navigation:** Walk, sprint, jump, ride campus bicycles and e-scooters (six campus share docks), check the rotating minimap, or open the full map (`M`): click a building or any open spot to go there, or search by name, code or nickname.
 - **Life on campus:** 96 students (40 on phones) walk, cycle, talk and sit all over the main campus. Greeters on 7th Street share facts about SJSU. Climb stairs, sit on benches, and swim in the pools of the recreation center.
 - **SJSU Culture & Info Bar:** Sliding top building notification bar with SJSU building codes, history, and campus notes, plus fearless campus squirrels, 7th Street Plaza clipboard petitioners, benches, lamps, and Spartan banners.
-- **Day-to-Night & Mobile Ready:** Morning, Afternoon, Golden Hour, and Night presets with soft shadows and lit lamps, character customizer, Low/Medium/High/Auto quality scaling, and multitouch controls for phones and tablets.
+- **Live San José Time & Mobile Ready:** The clock and the light follow the time and the sun in San José for everybody, from morning to golden hour to night, with soft shadows and lit lamps, character customizer, Low/Medium/High/Auto quality scaling, and multitouch controls for phones and tablets.
 
 ---
 

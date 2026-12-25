@@ -8,8 +8,9 @@
 .touch #sight { right: var(--right); }
 .touch #game-settings { top: var(--top); right: var(--right); height: 44px; padding: 0 12px; }
 .touch #online { top: calc(var(--top) + 148px); right: calc(var(--right) + 4px); font-size: 13px; }
+.touch #clock { top: var(--top); }
 .touch #place {
-  box-sizing: border-box; top: var(--top); left: var(--left); right: calc(var(--right) + 90px);
+  box-sizing: border-box; top: calc(var(--top) + 30px); left: var(--left); right: calc(var(--right) + 90px);
   transform: translateY(-12px); width: auto; padding: 8px; gap: 7px;
 }
 .touch #place.show { transform: none; }
@@ -31,14 +32,14 @@ body:not(.touch) #settings #gestures, body:not(.touch) #touch-actions { display:
 #act-play { position: absolute; right: 0; bottom: calc(100% + 8px); width: 144px; }
 #touch-actions #act-play { height: 64px; color: var(--ink); background: var(--gold); }
 .touch #act-note { top: auto; left: var(--left); bottom: calc(var(--bottom) + 84px); transform: none; }
-#touch-talk { position: fixed; left: var(--left); top: calc(var(--top) + 100px); display: flex; gap: 8px; }
+#touch-talk { position: fixed; left: var(--left); top: calc(var(--top) + 142px); display: flex; gap: 8px; }
 #touch-talk button { height: 40px; padding: 0 15px; border: 1px solid #ffffff99; border-radius: 14px; color: white; background: #082542db; font: 650 14px system-ui; }
 #touch-talk [hidden] { display: none; }
-.touch #chat { left: var(--left); bottom: auto; top: calc(var(--top) + 148px); width: min(330px, 72vw); }
+.touch #chat { left: var(--left); bottom: auto; top: calc(var(--top) + 190px); width: min(330px, 72vw); }
 .touch #chat.open { top: var(--top); width: calc(100vw - var(--left) - var(--right)); max-width: 420px; z-index: 6; background: #0b1b2ae0; }
 .touch #chat.open :is(#chat-list, #pair-list) { max-height: 24dvh; padding-right: 26px; }
 .touch #chat-tabs button { height: 36px; }
-.touch #invite { top: calc(var(--top) + 262px); }
+.touch #invite { top: calc(var(--top) + 304px); }
 .touch #chat-text, .touch #chat-form button { height: 44px; }
 #touch-map { grid-column: 2; }
 #sit { grid-column: 1; grid-row: 1; }
