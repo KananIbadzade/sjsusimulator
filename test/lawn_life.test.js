@@ -13,8 +13,8 @@ import { buildWorld, triangles } from './world.js';
 
 const world = buildWorld(), { heightAt, standing, ground, streets, trees, buildings, landmarks } = world, low = lowGeometryMask(landmarks.group, heightAt);
 
-test('68 students rest on open lawn: no walk, tree, bed, wall or route under them', () => {
-  assert.equal(LAWN.flatMap(lawnPlaces).length, 68);
+test('40 students rest on open lawn: no walk, tree, bed, wall or route under them', () => {
+  assert.equal(LAWN.flatMap(lawnPlaces).length, 40);
   assert.equal(LAWN.slice(0, FEW_LAWN).flatMap(lawnPlaces).length, 14);
   const near = new Grid(4);
   for (const T of planTracks()) for (const p of T.pts) near.add(p, p.x - 1.2, p.z - 1.2, p.x + 1.2, p.z + 1.2);
@@ -31,10 +31,15 @@ test('68 students rest on open lawn: no walk, tree, bed, wall or route under the
   }
 });
 
+test('whoever sits or lies on the grass does it on one of the three big lawns', () => {
+  const big = [[-203, 54, 27], [-145, -32, 20], [-281, 32, 26]]; // by the fountain, by the statue, before the library
+  for (const [kind, x, z] of LAWN) if (kind !== 'stand') assert.ok(big.some(([a, b, r]) => Math.hypot(x - a, z - b) < r), `${kind} at ${x}, ${z}`);
+});
+
 test('blankets lie on the lawn, all in one shape', () => {
   let n = 0;
   triangles(buildBlankets(heightAt), (...p) => { n++; for (let i = 0; i < 9; i += 3) { const over = p[i + 1] - heightAt(p[i], p[i + 2]); assert.ok(over > 0 && over < 0.6, `${over.toFixed(2)} m over the ground`); } });
-  assert.ok(n > 2000 && n < 20000, `${n} triangles`);
+  assert.ok(n > 1000 && n < 20000, `${n} triangles`);
 });
 
 test('on the ground nobody sinks in or floats, in any pose', () => {

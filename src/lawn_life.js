@@ -3,8 +3,8 @@
 // things on them are one shape for the whole campus.
 //
 // A group is [kind, x, z, people, turn]. Each place is open lawn: test/lawn_life.test.js checks trees, walks, routes and beds. The
-// first groups are the ones on phones. Kept free for later: the lawn west of MacQuarrie Hall, the one west of Tower Hall, and the
-// one before the library.
+// first groups are the ones on phones. Whoever sits or lies does it on one of the three big lawns: by the fountain and by the statue
+// next to Tower Hall, and before the library. Nobody rests on the small lawns between the buildings.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { paint, solidMaterial } from './look.js';
@@ -13,9 +13,7 @@ export const FEW_LAWN = 5;
 export const LAWN = [
   ['picnic', -140, -34, 4, 0.5], ['nap', -137.2, -21.6, 2, 1.9], ['picnic', -200, 46, 4, 0.2], ['view', -205, 68, 2, 3.6], ['laptop', -262, 18, 2, 2.4],
   ['picnic', -147, -25, 3, 1.1], ['laptop', -153, -42, 2, 0.3], ['guitar', -214, 50, 3, 2.2], ['picnic', -180, 42, 2, 1.4], ['nap', -222, 42, 2, 0.4],
-  ['picnic', -215.9, -18.4, 3, 2.7], ['picnic', -300, 45, 2, 0.9], ['view', -261.6, -31.4, 2, 4.2], ['picnic', -63.9, 116.1, 2, 1.7], ['guitar', -50, 125, 3, 0.6],
-  ['picnic', -130, 197.5, 4, 1.2], ['laptop', -88, 160, 2, 5.2], ['picnic', 283.7, 66.9, 2, 0.4], ['picnic', -95, -21, 2, 2.1], ['picnic', 219.6, -58.1, 2, 1.0],
-  ['picnic', -229, -122.6, 2, 2.6], ['picnic', 196.6, 162.4, 2, 0.1], ['view', -240, -60, 2, 1.8],
+  ['picnic', -300, 45, 2, 0.9],
   ['stand', -164.3, 28.7, 3, 0.4], ['stand', -122.6, 53, 3, 1.3], ['stand', 232.6, 61.9, 3, 2.0], ['stand', -160.9, 59.5, 3, 0.9],
 ];
 const CLOTH = [['#b8453c', '#efe6d6'], ['#2f6db0', '#e6ebee'], ['#d9a22f', '#f3ead2'], ['#3f8a70', '#e4eadb'], ['#7a4f8c', '#e9dfea'], ['#33485e', '#c7d0d6']];
