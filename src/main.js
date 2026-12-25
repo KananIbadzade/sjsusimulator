@@ -32,6 +32,8 @@ import { AVATAR_PRESETS } from './avatar.js';
 import { createStudents, CROWD } from './students.js';
 import { buildBlankets, onBlanket } from './lawn_life.js';
 import { createPoolLife } from './pool_life.js';
+import { createActivities } from './activities.js';
+import { createDog } from './dog.js';
 import { createMinimap } from './minimap.js';
 import { createLanding } from './landing.js';
 import { installDebug } from './debug.js';
@@ -176,7 +178,7 @@ export async function main() {
   };
   const floorAt = streets ? (x, z, y) => Math.max(landmarks.floorAt(x, z, y), heightAt(x, z) + streets.lift(x, z)) : landmarks.floorAt;
   const resolveCollision = (pos, r) => { landmarks.resolveCollision?.(pos, r); signs?.resolveCollision(pos, r); };
-  const crowd = seats ? createCrowd({ max: CROWD }) : null;
+  const crowd = seats ? createCrowd({ max: CROWD + 1 }) : null;
   const students = crowd ? createStudents({ crowd, seats, floor: (x, z) => Math.max(standing(x, z), heightAt(x, z) + streets.lift(x, z)) }) : null;
   const poolLife = pools && crowd ? createPoolLife({ pools, few: touch }) : null;
   if (poolLife) scene.add(poolLife.group);
@@ -190,8 +192,15 @@ export async function main() {
   };
   // Open lawn: nothing paved, no floor of a model over it, not inside a building.
   const onGrass = (x, z) => !ground.blocked(x, z) && !streets?.covers(x, z) && standing(x, z) - heightAt(x, z) < 0.02 && !buildings.grid.at(x, z).some(b => inside(b.collide || b.rings, x, z));
+  // Things to do with G, each with a person in the crowd after the students.
+  const toDo = crowd ? [
+    createDog({ heightAt, crowd, slot: CROWD, open: (x, z) => onGrass(x, z) && !trees.nearCount(x, z, 1.2) && !onBlanket(x, z) }),
+  ] : [];
+  for (const a of toDo) scene.add(a.group);
   const player = createPlayer({ camera, dom: canvas, heightAt, buildings, docks, seats, grass: onGrass, pools, onMode: syncModeUI, onSeat: showSeat, playing,
-    floorAt, ceilAt: landmarks.ceilAt, roofed: landmarks.roofed, resolveCollision: (pos, r) => { resolveCollision(pos, r); students?.resolveCollision(pos, r); poolLife?.resolveCollision(pos, r); } });
+    floorAt, ceilAt: landmarks.ceilAt, roofed: landmarks.roofed, resolveCollision: (pos, r) => { resolveCollision(pos, r); students?.resolveCollision(pos, r); poolLife?.resolveCollision(pos, r); for (const a of toDo) a.resolveCollision(pos, r); } });
+  const activities = createActivities({ player, hint: $('act-hint'), button: $('act'), playing });
+  toDo.forEach(activities.add);
   scene.add(player.rig);
   modeBtns.forEach(b => b.addEventListener('click', () => player.setMode(b.dataset.mode)));
   syncModeUI('foot');
@@ -222,7 +231,7 @@ export async function main() {
     onOpen: () => { resetTouch?.(); player.clearInput(); },
     onTravel: ({ x, y, z, yaw }) => { player.go(x, z, y); player.look(yaw, -0.18); player.state.yaw = yaw; banner.update(player.pos, performance.now(), true); },
   });
-  const resetTouch = touch ? installTouch(canvas, player, minimap, playing) : null;
+  const resetTouch = touch ? installTouch(canvas, player, minimap, playing, activities) : null;
   $('map-btn').addEventListener('click', () => minimap.setOpen(!minimap.isOpen()));
 
   // Birds only sing in open leafy/grassy areas (parks, lawns, tree groves), not tight between buildings.
@@ -275,13 +284,15 @@ export async function main() {
       poolLife.update(dt, now, camera.position, camera.getWorldDirection(facing), pos, playing() && pools.floorAt(pos.x, pos.z) !== null && pos.y < pools.level + 0.3);
       ambience.whistle(poolLife.whistle(now, pos));
     }
+    for (const a of toDo) a.update(dt, students.clock(), player, camera.position, camera.getWorldDirection(facing));
+    activities.update();
     crowd?.update(dt, camera.position, camera.getWorldDirection(facing)); nature?.update(dt, camera.position, quality.state().tier !== 'low' && camera.position.y < 60); sky.update(camera.position); trees.update(camera.position); paths?.update(camera.position); streets?.update(camera.position); grass?.update(camera.position);
     shadows.update(camera);
     renderer.render(scene, camera);
     scene.matrixWorldAutoUpdate = true;
   };
   for (const still of [buildings.group, landmarks.group, trees.group, docks.mesh, props?.group, signs?.group, blankets]) shadows.add(still);
-  for (const moving of [player.rig, crowd?.group, poolLife?.group, others.group, squirrels?.mesh, petitioners?.group]) shadows.add(moving, true);
+  for (const moving of [player.rig, crowd?.group, poolLife?.group, ...toDo.map(a => a.group), others.group, squirrels?.mesh, petitioners?.group]) shadows.add(moving, true);
   for (const still of [landmarks.group, paths?.group, props?.group]) roughen(still);
   const info = { name, buildings: buildings.stats, landmarks: landmarks.stats, trees: trees.stats, lamps: lamps.length, paths: paths?.stats, grass: grass?.stats };
   for (const g of [buildings.group, landmarks.group, paths?.group]) if (g) lean(g);
