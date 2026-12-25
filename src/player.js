@@ -4,6 +4,7 @@ import { solidMaterial } from './look.js';
 import { inside, closest } from './geom.js';
 import { createBicycleRig, createScooterRig } from './vehicles.js';
 import { createAvatar, gowned } from './avatar.js';
+import { createView, NEAR } from './view.js';
 
 const R = 0.38, EYE = 1.62;
 const SWIM = 1.3, FLOAT = 0.62; // deeper than SWIM a person swims; FLOAT: the view's height over the water then
@@ -275,11 +276,10 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
     const all = b.collide || b.rings, skip = st.seat?.around.find(q => q[0] === b)?.[1];
     return skip ? all.filter(r => !skip.includes(r)) : all;
   };
-  const solid = (x, y, z) => y < overWater(x, z, y) + 0.25 || roofed?.(x, y, z) || // the floor under the probe, not under the player
-    [...buildings.grid.at(x, z)].some(b => y < b.top + 0.7 && y > b.base - 3 && inside(walls(b), x, z));
+  const view = createView({ floor: overWater, roofed, grid: buildings.grid, rings: walls });
 
   const fwd = new THREE.Vector3(), right = new THREE.Vector3(), move = new THREE.Vector3();
-  const pivot = new THREE.Vector3(), dir = new THREE.Vector3(), probe = new THREE.Vector3();
+  const pivot = new THREE.Vector3(), dir = new THREE.Vector3();
 
   function update(dt) {
     dt = Math.min(dt, 0.05);
@@ -389,14 +389,10 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
     if (pools?.floorAt(pos.x, pos.z) != null) pivot.y = Math.max(pivot.y, pools.level + 0.55); // the view stays over the water
     dir.set(Math.sin(st.camYaw) * Math.cos(st.camPitch), -Math.sin(st.camPitch), Math.cos(st.camYaw) * Math.cos(st.camPitch));
     const wantDist = inStand ? 1.7 : cfg.dist * (st.boost && speed > 1 ? 1.1 : 1) + widening * 1.8;
-    let free = wantDist;
-    for (let t = 0.3; t <= wantDist; t += 0.25) {
-      probe.copy(pivot).addScaledVector(dir, t);
-      if (solid(probe.x, probe.y, probe.z)) { free = Math.max(0.3, t - 0.3); break; }
-    }
+    const free = view(pivot, dir, wantDist);
     st.camDist = free < st.camDist ? free : st.camDist + (free - st.camDist) * Math.min(1, dt * 3);
     camera.position.copy(pivot).addScaledVector(dir, st.camDist);
-    rig.visible = st.camDist > 1.2;
+    rig.visible = st.camDist > NEAR;
     camera.lookAt(pivot);
     const fov = (camera.aspect < 1 ? 75 : 55) + (speed > 2 ? cfg.fovBoost * Math.min(1, speed / cfg.boost) : 0);
     if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 6); camera.updateProjectionMatrix(); }

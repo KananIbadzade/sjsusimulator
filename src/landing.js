@@ -1,6 +1,7 @@
 // landing.js: where the player arrives after a click on the map: open ground, outside every building and collider, not in
 // a pool, under a ramp, on a roof or in a tree, with room for the camera behind.
 import { toPts, inside, closest, centroid, Grid } from './geom.js';
+import { createView } from './view.js';
 import { DOORS } from './sjsu_places.js';
 
 const CLEAR = 0.9;                  // metres to any wall or fence
@@ -46,16 +47,9 @@ export function createLanding({ data, field, buildings, floorAt, ceilAt, roofed,
     return pos.x === x && pos.z === z;
   }
 
-  // Free metres behind the player for a camera that looks along yaw (the same test as in player.js).
-  function room(x, y, z, yaw) {
-    const dx = Math.sin(yaw) * Math.cos(PITCH), dy = -Math.sin(PITCH), dz = Math.cos(yaw) * Math.cos(PITCH);
-    for (let t = 0.3; t <= VIEW; t += 0.25) {
-      const px = x + dx * t, py = y + 1.62 + dy * t, pz = z + dz * t;
-      if (py < floor(px, pz, py) + 0.25 || roofed?.(px, py, pz)
-        || buildings.grid.at(px, pz).some(b => py < b.top + 0.7 && py > b.base - 3 && inside(b.collide || b.rings, px, pz))) return t;
-    }
-    return VIEW;
-  }
+  // Free metres behind the player for a camera that looks along yaw.
+  const view = createView({ floor, roofed, grid: buildings.grid });
+  const room = (x, y, z, yaw) => view({ x, y: y + 1.62, z }, { x: Math.sin(yaw) * Math.cos(PITCH), y: -Math.sin(PITCH), z: Math.cos(yaw) * Math.cos(PITCH) }, VIEW);
   function stand(x, z, yaw) {
     if (!open(x, z)) return null;
     const y = floor(x, z);
