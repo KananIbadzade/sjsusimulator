@@ -30,7 +30,7 @@ function top(x, z, y) {
 const sides = s => [[s.x, s.z, s.yaw, s.floor], ...(s.seat.back ? [[s.x + Math.sin(s.yaw) * s.seat.back, s.z + Math.cos(s.yaw) * s.seat.back, s.yaw + Math.PI, s.seat.backFloor]] : [])];
 
 test('every place to sit lies on a drawn seat, with the drawn ground under the feet', () => {
-  assert.ok(list.length > 200 && world.props.benches.length === 24);
+  assert.ok(list.length > 200 && world.props.benches.length === 22);
   for (const s of spots) for (const [x, z, yaw, floor] of sides(s)) {
     const fx = -Math.sin(yaw), fz = -Math.cos(yaw), at = `${s.seat.group} at ${x.toFixed(2)}, ${z.toFixed(2)}`;
     const under = Math.max(...[-0.1, -0.05, 0, 0.05].map(k => top(x + fx * k, z + fz * k, s.y + 0.1))); // a slat, or the gap beside it

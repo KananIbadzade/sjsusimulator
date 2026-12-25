@@ -13,7 +13,6 @@ import { toPts, closest, Grid } from './geom.js';
 
 export const PATH_MIN = 3.2;  // metres. Most foot ways of the map have no width and arrive as 2.4, too narrow to read as a walk
 const EXTRA = [ // walks that the map does not have
-  { k: 'path', w: 4.5, p: [-3, 158.9, -35.5, 178] },   // Sweeney Hall tunnel to the MacQuarrie Hall plaza
   { k: 'path', w: 4.2, p: [-166, 167, -176, 149] },    // alley between Uchida Hall and the Spartan Complex
   { k: 'path', w: 7.4, p: [-293.8, 8, -314.7, 20.3] },  // between the library and the Science Building
   { k: 'path', w: 3.2, p: [-291.1, 12.6, -295.5, 15.3] }, // the bicycle racks beside it
