@@ -34,6 +34,7 @@ import { buildBlankets, onBlanket } from './lawn_life.js';
 import { createPoolLife } from './pool_life.js';
 import { createActivities } from './activities.js';
 import { createDog } from './dog.js';
+import { createPhotoSpot } from './photo_spot.js';
 import { createMinimap } from './minimap.js';
 import { createLanding } from './landing.js';
 import { installDebug } from './debug.js';
@@ -178,7 +179,7 @@ export async function main() {
   };
   const floorAt = streets ? (x, z, y) => Math.max(landmarks.floorAt(x, z, y), heightAt(x, z) + streets.lift(x, z)) : landmarks.floorAt;
   const resolveCollision = (pos, r) => { landmarks.resolveCollision?.(pos, r); signs?.resolveCollision(pos, r); };
-  const crowd = seats ? createCrowd({ max: CROWD + 1 }) : null;
+  const crowd = seats ? createCrowd({ max: CROWD + 2 }) : null;
   const students = crowd ? createStudents({ crowd, seats, floor: (x, z) => Math.max(standing(x, z), heightAt(x, z) + streets.lift(x, z)) }) : null;
   const poolLife = pools && crowd ? createPoolLife({ pools, few: touch }) : null;
   if (poolLife) scene.add(poolLife.group);
@@ -195,6 +196,7 @@ export async function main() {
   // Things to do with G, each with a person in the crowd after the students.
   const toDo = crowd ? [
     createDog({ heightAt, crowd, slot: CROWD, open: (x, z) => onGrass(x, z) && !trees.nearCount(x, z, 1.2) && !onBlanket(x, z) }),
+    createPhotoSpot({ standing, crowd, slot: CROWD + 1 }),
   ] : [];
   for (const a of toDo) scene.add(a.group);
   const player = createPlayer({ camera, dom: canvas, heightAt, buildings, docks, seats, grass: onGrass, pools, onMode: syncModeUI, onSeat: showSeat, playing,

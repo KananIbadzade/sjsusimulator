@@ -113,8 +113,8 @@ const shoe = (y0, k, W = 1) => [
 ];
 
 // ---- body
-// swim: swimwear. The top tone is a suit or a shirt without sleeves (or skin), the pants tone short trunks; no hood, bag or shoes.
-export function bodyParts(sex, swim = false) {
+// wear 'swim': swimwear. The top tone is a suit or a shirt without sleeves (or skin), the pants tone short trunks; no hood, bag or shoes.
+export function bodyParts(sex, wear = '') {
   const S = SKELETON[sex], male = sex === 'male';
   const T = male
     ? [[-0.045, 0.173, 0.120, 0.122, 2.6], [0.012, 0.175, 0.122, 0.122, 2.6], [0.024, 0.184, 0.131, 0.126, 2.6], [0.14, 0.172, 0.124, 0.114, 2.4], [0.27, 0.187, 0.128, 0.118, 2.4], [0.37, 0.205, 0.128, 0.120, 2.4], [0.425, 0.207, 0.112, 0.114, 2.4], [0.465, 0.176, 0.092, 0.102, 2.3], [0.495, 0.122, 0.074, 0.088, 2.1], [0.515, 0.074, 0.060, 0.070, 2]]
@@ -122,7 +122,8 @@ export function bodyParts(sex, swim = false) {
   const Y = T.at(-1)[0], hood = male ? 1 : 0.84, torso = [];
   const P = male ? [[-0.105, 0.050, 0.030, 0.080], [-0.062, 0.122, 0.074, 0.112, 2.4], [0.0, 0.157, 0.108, 0.114, 2.5]]
     : [[-0.115, 0.060, 0.030, 0.086], [-0.066, 0.132, 0.074, 0.120, 2.3], [-0.015, 0.172, 0.110, 0.128, 2.3], [0.05, 0.148, 0.102, 0.112, 2.3]];
-  if (swim) return swimParts(S, T, P, male);
+  if (wear === 'swim') return swimParts(S, T, P, male);
+  if (wear === 'gown') return gownParts(S, T, male);
   torso.push(['pants', loft(P, 14)], ['topDark', loft(T.slice(0, 2), 14)], ['top', loft(T.slice(2), 14)]);
   torso.push(['top', loft([T[2], [T[1][0] - 0.002, ...T[1].slice(1)]], 14)]);
   torso.push(['skin', loft([[Y - 0.03, 0.056 * hood, 0.054 * hood, 0.058 * hood], [Y + 0.03, 0.050 * hood, 0.050 * hood, 0.054 * hood], [S.neck + 0.075, 0.050 * hood, 0.046 * hood, 0.060 * hood]], 10)]);
@@ -166,6 +167,29 @@ function swimParts(S, T, P, male) {
   const hem = male ? -0.21 : -0.075, thigh = [['skin', tail([[-0.012, 0.076 * q, 0.090 * q], [-0.12, 0.074 * q, 0.084 * q], [-S.thigh, 0.052 * q, 0.056 * q]], 10)], ['pants', tail([[0.0, 0.083 * q, 0.098 * q], [hem, 0.085 * q, 0.094 * q]], 10)]];
   const shin = [['skin', loft([[0, 0.052 * q, 0.056 * q], [-0.13, 0.050 * q, 0.060 * q], [-knee + 0.07, 0.030 * q, 0.034 * q]], 10, { top: 'round' })], ...shoe(-knee, male ? 0.98 : 0.88, 1.05).slice(0, 2).map(([, g]) => ['skin', g])];
   return { torso, upper, lower, thigh, shin };
+}
+// A long gown with wide sleeves and a gold stole, for somebody who stands: the skirt hangs from the shoulders and hides the legs.
+function gownParts(S, T, male) {
+  const m = male ? 1 : 0.86, r = male ? 1 : 0.82, F = S.fore, U = S.upper, knee = S.hip - S.thigh, hem = 0.17 - S.hip;
+  const wide = T.filter(([y]) => y > 0.1).map(([y, a, b, c, n]) => [y, a * (y < 0.4 ? 1.05 : 1.02), b * 1.06, c * 1.06, n]);
+  const G = [[hem, 0.262 * m, 0.225 * m, 0.235 * m, 2.1], [-0.35, 0.236 * m, 0.196 * m, 0.202 * m, 2.1], [-0.08, 0.212 * m, 0.160 * m, 0.166 * m, 2.2], ...wide];
+  const torso = [['top', loft(G, 18, { bottom: 'flat' })], ['topDark', loft([[hem - 0.004, 0.264 * m, 0.227 * m, 0.237 * m, 2.1], [hem + 0.035, 0.262 * m, 0.225 * m, 0.235 * m, 2.1]], 18)],
+    ['skin', loft([[T.at(-1)[0] - 0.03, 0.054 * r, 0.054 * r, 0.058 * r], [S.neck + 0.075, 0.050 * r, 0.046 * r, 0.060 * r]], 10)]];
+  const Y = T.at(-1)[0], x = male ? 0.075 : 0.058;
+  mirror(k => torso.push(['trim', stroke(G, [[k * 0.052, Y - 0.035, 0.022], [k * x, Y - 0.12, 0.030], ...Array.from({ length: 18 }, (_, i) => [k * (x + i * 0.0007), Y - 0.14 - i * (Y - 0.02) / 17, 0.032 + i * 0.0002])], 0.010)]));
+  const upper = [['top', tail([[0.018 * r, 0.054 * r, 0.062 * r], [-0.022, 0.066 * r, 0.074 * r], [-0.09, 0.064 * r, 0.074 * r], [-U, 0.062 * r, 0.074 * r]], 9)]];
+  const lower = [['top', loft([[0, 0.062 * r, 0.074 * r], [-F * 0.86, 0.074 * r, 0.098 * r]], 10, { top: 'round', bottom: 'flat' })], ['topDark', loft([[-F * 0.80, 0.076 * r, 0.099 * r], [-F * 0.88, 0.077 * r, 0.102 * r]], 10)], ...hand(F, male ? 1.04 : 0.86)];
+  const q = male ? 0.9 : 0.8, thigh = [['pants', tail([[-0.012, 0.070 * q, 0.080 * q], [-S.thigh, 0.054 * q, 0.058 * q]], 8)]];
+  const shin = [['pants', loft([[0, 0.054 * q, 0.058 * q], [-knee + 0.07, 0.046 * q, 0.050 * q]], 8, { top: 'round' })], ...shoe(-knee, male ? 1.10 : 0.98, 1.12)];
+  return { torso, upper, lower, thigh, shin };
+}
+// The square cap of a graduate, in the space of the head, with a tassel on the left.
+export function capParts() {
+  const y = HEAD.crown + 0.052, s = 0.150, z = HEAD.cz + 0.004, board = (y0, y1, k) => loft([[y0, s * k, s * k, s * k, 40, 0], [y1, s * k, s * k, s * k, 40, 0]], 24, { top: 'flat', bottom: 'flat' });
+  const parts = [['topDark', loft([[HEAD.yMid + 0.050, HEAD.w * 1.27, HEAD.df * 1.22, HEAD.db * 1.27, 2.1, HEAD.cz], [y, HEAD.w * 1.02, HEAD.df * 1.02, HEAD.db * 1.05, 2.2, HEAD.cz]], 14)], ['top', board(y - 0.004, y + 0.010, 1).rotateY(Math.PI / 4)],
+    ['trim', ball(0.012, 0.007, 0.012, 0, y + 0.014, 0, 6, 3)], ['trim', tube([[0, y + 0.013, 0], [-0.10, y + 0.013, -0.06], [-0.152, y + 0.010, -0.075], [-0.160, y - 0.05, -0.078]], [0.0035, 0.0035, 0.0035, 0.0035], 4)], ['trim', tube([[-0.160, y - 0.05, -0.078], [-0.161, y - 0.125, -0.079]], [0.006, 0.011], 5)]];
+  for (const [, g] of parts) g.translate(0, 0, z);
+  return parts;
 }
 // the inner side of the hood: rows that go down, so that it faces the neck
 const loftDown = (rows, seg) => grid(rows.map(([y, a, b, c]) => Array.from({ length: seg }, (_, i) => ringPoint([y, a, b, c, 2, 0], i / seg * Math.PI * 2))));

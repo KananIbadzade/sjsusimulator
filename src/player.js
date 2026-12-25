@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { solidMaterial } from './look.js';
 import { inside, closest } from './geom.js';
 import { createBicycleRig, createScooterRig } from './vehicles.js';
-import { createAvatar } from './avatar.js';
+import { createAvatar, gowned } from './avatar.js';
 
 const R = 0.38, EYE = 1.62;
 const SWIM = 1.3, FLOAT = 0.62; // deeper than SWIM a person swims; FLOAT: the view's height over the water then
@@ -39,8 +39,9 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
 
   // Articulated stylized student character (shared solidMaterial)
   const mat = solidMaterial();
-  const avatar = createAvatar(mat);
-  const { setOutfit } = avatar;
+  const plain = createAvatar(mat);
+  let avatar = plain, robe = null, outfit = null;
+  function setOutfit(next) { outfit = next; plain.setOutfit(next); robe?.setOutfit(gowned(next)); }
   let animTime = 0;
 
   const bike = createBicycleRig(mat);
@@ -62,6 +63,13 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
     if (st.seat) rise();
     change(next);
   }
+  function wearGown(on) { // cap and gown, or the own clothes again; the gown is made when it is needed first
+    if (on && !robe) { robe = createAvatar(mat, 'gown'); if (outfit) robe.setOutfit(gowned(outfit)); tilt.add(robe.root); }
+    avatar = on ? robe : plain;
+    plain.root.visible = !on;
+    if (robe) robe.root.visible = on;
+  }
+  function wearCap(on) { for (const set of Object.values(robe?.parts.meshes || {})) set.cap.scale.setScalar(on ? 1 : 0); }
   // Something the character does while it stands (it ends with a step), or while it walks too.
   const gesture = (name, time, yaw, still = true) => { st.act = { name, t: 0, time, yaw, still }; };
   function change(next) {
@@ -393,7 +401,7 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
 
   return {
     rig, pos, state: st, update, setMode, setOutfit, getMode: () => st.mode,
-    clearInput, stick, jump, ride, turn, toggleSit, gesture,
+    clearInput, stick, jump, ride, turn, toggleSit, gesture, wearGown, wearCap, build: () => (outfit?.body === 'female' ? 'female' : 'male'),
     go(x, z, y) { if (st.seat) setMode('foot'); climb = null; if (st.mode === 'swim') change('foot'); eye = EYE; glide.set(0, 0, 0); pos.set(x, heightAt(x, z, y), z); st.vx = st.vz = st.vy = 0; st.ground = true; },
     look(yaw, pitch = st.camPitch) { tip = null; st.camYaw = yaw; st.camPitch = pitch; },
   };

@@ -1,4 +1,4 @@
-// What a visitor can do with G: the ball game with the dog, played without a browser.
+// What a visitor can do with G: the ball game with the dog and the photo at the arch, played without a browser.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -6,7 +6,8 @@ import { buildWorld } from './world.js';
 import { createPlayer } from '../src/player.js';
 import { createActivities } from '../src/activities.js';
 import { createDog, gameAt, landing, CYCLE, HOME } from '../src/dog.js';
-import { createAvatar, AVATAR_PRESETS } from '../src/avatar.js';
+import { createPhotoSpot, poseAt, capLift, BEAT, YOURS, GRADUATE } from '../src/photo_spot.js';
+import { createAvatar, gowned, AVATAR_PRESETS } from '../src/avatar.js';
 import { solidMaterial } from '../src/look.js';
 import { onBlanket } from '../src/lawn_life.js';
 import { Grid, inside } from '../src/geom.js';
@@ -26,6 +27,7 @@ function scene(make) {
   return s;
 }
 const dogScene = () => scene(crowd => createDog({ heightAt: () => 0, crowd, slot: 0, open: () => true }));
+const photoScene = () => scene(crowd => createPhotoSpot({ standing: () => 0, crowd, slot: 0 }));
 
 test('the ball and the dog stay on open lawn, whatever the round', () => {
   const { ground, streets, trees, buildings } = buildWorld();
@@ -72,14 +74,38 @@ test('without being asked again the dog goes home after a while', () => {
   s.run(14 + CYCLE * 2); assert.equal(s.it.round, null);
 });
 
-test('every gesture keeps the feet on the ground', () => {
-  for (const body of ['male', 'female']) {
-    const a = createAvatar(solidMaterial()), box = new THREE.Box3(); a.setOutfit(AVATAR_PRESETS[body]);
-    for (const gesture of ['throw', 'pet']) for (let p = 0; p <= 1; p += 0.1) {
+test('the cap goes up once per round of poses and comes back to the head', () => {
+  const names = new Set(); let top = 0, last = null;
+  for (let t = 0; t < BEAT * 4; t += DT / 2) {
+    const p = poseAt(t), lift = capLift(p); names.add(p.name);
+    if (lift === null) assert.ok(last === null || last < 0.1, 'back on the head'); else { assert.ok(last !== null || lift < 0.1); top = Math.max(top, lift); if (p.flash) assert.ok(lift > 1.5, 'the picture shows the cap in the air'); }
+    last = lift;
+  }
+  assert.equal(names.size, 4); assert.ok(top > 1.8);
+});
+
+test('a visitor poses in cap and gown until G, a step, a jump or the map', () => {
+  const s = photoScene(), { player } = s, gown = () => player.rig.children[0].children.filter(o => o.visible).length === 1 && player.rig.children[0].children[0].visible === false;
+  const join = () => { player.go(YOURS.x - 2, YOURS.z + 2); s.run(0.2); assert.equal(s.text(), 'G  Pose in cap and gown'); G(); s.run(0.5); assert.ok(s.it.joined && gown()); };
+  join(); s.run(BEAT * 5); assert.ok(s.it.joined, 'as long as the visitor likes'); assert.ok(far(player.pos, YOURS) < 0.01 && far(YOURS, GRADUATE) > 0.9);
+  assert.equal(s.text(), 'G  Stop posing');
+  for (const [what, end] of Object.entries({ G, step: () => { player.stick.y = 1; }, jump: () => player.jump(), map: () => player.go(0, 0), bike: () => player.setMode('bike') })) {
+    if (!s.it.joined) join();
+    end(); s.run(0.3); player.clearInput();
+    assert.ok(!s.it.joined && !gown() && !player.state.act, what);
+    s.run(1); player.setMode('foot');
+  }
+});
+
+test('the gown hides the legs, has no backpack, and every gesture keeps the feet on the ground', () => {
+  for (const wear of ['', 'gown']) for (const body of ['male', 'female']) {
+    const a = createAvatar(solidMaterial(), wear), box = new THREE.Box3(); a.setOutfit(wear ? gowned(AVATAR_PRESETS[body]) : AVATAR_PRESETS[body]);
+    assert.equal(!!a.parts.meshes[body].cap, wear === 'gown'); assert.equal(!!a.parts.meshes[body].torso.userData.ranges.backpack, wear === '');
+    for (const gesture of ['throw', 'pet', 'camera', 'hips', 'proud', 'cheer', 'toss']) for (let p = 0; p <= 1; p += 0.1) {
       for (let i = 0; i < 20; i++) a.animate({ mode: 'foot', speed: 0, ground: true, phase: 0, dt: DT, time: 3, walkSpeed: 3, gesture, progress: p });
       a.root.updateMatrixWorld(true);
       box.makeEmpty(); for (const m of a.parts.meshes[body].shin) box.expandByObject(m, true);
-      assert.ok(Math.abs(box.min.y) < 0.05, `${body} ${gesture} ${p}: ${box.min.y}`);
+      assert.ok(Math.abs(box.min.y) < 0.05, `${wear} ${body} ${gesture} ${p}: ${box.min.y}`);
     }
   }
 });

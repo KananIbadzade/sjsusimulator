@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { paint } from './look.js';
 import { mix, mul } from './avatar_shapes.js';
-import { SKELETON, bodyParts, headParts, hairParts } from './avatar_design.js';
+import { SKELETON, bodyParts, headParts, hairParts, capParts } from './avatar_design.js';
 
 const { clamp } = THREE.MathUtils;
 
@@ -66,6 +66,11 @@ const GESTURES = {
     [0.76, 1.0, -0.1, 0.1, 0, -0.2, 0.2, 0.3, 0, 0.20, 0.35, 0, 0.12], [1, 0.1, 0.1, 0.3, 0, 0.1, 0.1, 0.2, 0, 0, 0, 0, 0]],
   pet: [[0, 0.1, 0.1, 0.3, 0, 0.1, 0.1, 0.2, 0, 0, 0, 0, 0], [0.3, 1.15, 0, 0.2, 0, -0.35, 0.05, 0.5, 0, 0.75, 0.1, 0, 0.62], [0.45, 1.35, 0.05, 0.1, 0, -0.35, 0.05, 0.5, 0, 0.75, 0.1, 0, 0.62],
     [0.6, 1.1, 0, 0.25, 0, -0.35, 0.05, 0.5, 0, 0.75, 0.1, 0, 0.62], [0.75, 1.35, 0.05, 0.1, 0, -0.35, 0.05, 0.5, 0, 0.75, 0.1, 0, 0.62], [1, 0.1, 0.1, 0.3, 0, 0.1, 0.1, 0.2, 0, 0, 0, 0, 0]],
+  camera: [[0, 1.20, -0.02, 1.95, 0.42, 1.20, -0.02, 1.95, 0.42, 0.06, 0, 0.06, 0.10]],
+  hips: [[0, -0.15, 0.80, 0.35, 1.75, 0.10, 0.14, 0.2, 0, 0, -0.18, 0, 0.03]],
+  proud: [[0, 2.75, 0.22, 0.25, 0, -0.15, 0.80, 0.35, 1.75, -0.04, 0.12, -0.08, 0]],
+  cheer: [[0, 2.75, 0.45, 0.2, 0, 2.75, 0.45, 0.2, 0, -0.06, 0, -0.14, 0]],
+  toss: [[0, 1.9, 0.25, 1.75, 0.5, 1.9, 0.25, 1.75, 0.5, 0, 0, 0, 0.1], [0.14, 1.9, 0.25, 1.75, 0.5, 1.9, 0.25, 1.75, 0.5, 0, 0, 0.05, 0.1], [0.2, 2.95, 0.2, 0.1, 0, 2.95, 0.2, 0.1, 0, -0.06, 0, -0.3, 0], [0.44, 2.9, 0.25, 0.15, 0, 2.9, 0.25, 0.15, 0, -0.06, 0, -0.3, 0], [0.6, 1.9, 0.25, 1.75, 0.5, 1.9, 0.25, 1.75, 0.5, 0, 0, 0, 0.05], [0.8, 0.1, 0.12, 0.2, 0, 0.1, 0.12, 0.2, 0, 0, 0, 0, 0]],
 };
 function gestureAt(name, t) {
   const keys = GESTURES[name], n = keys.findIndex(k => k[0] >= t), b = keys[n < 0 ? keys.length - 1 : n], a = keys[Math.max(0, n < 0 ? keys.length - 1 : n - 1)];
@@ -84,7 +89,16 @@ const LEAN = Object.fromEntries(Object.entries(SKELETON).map(([build, S]) => { /
 export const freshBlend = () => ({ flyFwd: 0, flyRight: 0, run: 0, swim: 0, turn: 0, air: 0, land: 0, vy: 0, fell: false, watch: 0, seen: 0, act: 0, keys: null });
 const pace = speed => clamp((speed - 2.5) / 8.5, 0, 1); // 0 a walk, 0.4 a jog, 1 a sprint
 
-export function createAvatar(mat, swim = false) {
+// A graduate wears a black gown and cap over the same skin and hair.
+export const gowned = outfit => ({ ...outfit, top: '#24262e', pants: '#24262e' });
+export function createCap(mat) {
+  const cap = buildPainted(capParts(), mat);
+  recolor(cap, tonesOf(gowned(AVATAR_PRESETS.male)));
+  return cap;
+}
+
+// wear: '' for hoodie and backpack, 'swim' or 'gown'
+export function createAvatar(mat, wear = '') {
   const joint = parent => { const g = new THREE.Group(); parent.add(g); return g; };
   const root = new THREE.Group(), body = joint(root), headPivot = joint(body); // the hips and the top of the neck
   const arms = [-1, 1].map(side => { const shoulder = joint(body); return { side, shoulder, elbow: joint(shoulder) }; });
@@ -92,7 +106,7 @@ export function createAvatar(mat, swim = false) {
 
   const meshes = {}, hairMeshes = {};
   for (const build of ['male', 'female']) {
-    const b = bodyParts(build, swim), { head, eyes, eyeY } = headParts(build);
+    const b = bodyParts(build, wear), { head, eyes, eyeY } = headParts(build);
     const one = (specs, parent) => { const m = buildPainted(specs, mat); parent.add(m); return m; };
     const pair = (specs, parents) => { // left and right share the geometry
       const l = one(specs, parents[0]), r = new THREE.Mesh(l.geometry, mat);
@@ -106,6 +120,7 @@ export function createAvatar(mat, swim = false) {
       thigh: pair(b.thigh, legs.map(l => l.hip)), shin: pair(b.shin, legs.map(l => l.knee)),
     };
     meshes[build].eyes.position.y = eyeY;
+    if (wear === 'gown') meshes[build].cap = one(capParts(), headPivot);
   }
   for (const style of ['short', 'fade', 'ponytail', 'long']) headPivot.add(hairMeshes[style] = buildPainted(hairParts(style), mat));
 

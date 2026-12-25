@@ -21,6 +21,7 @@
 //   talk    0 to 1, gestures while standing
 //   watch   where to look, as an angle from yaw (left is positive), or null: the eyes wander
 //   gesture, progress  while standing or walking: a name from avatar.js, like 'throw', and 0 to 1 through it
+//   bare    without the cap of the gown
 //   flip    0 to 1, through a forward flip in the air (0 if left out)
 import * as THREE from 'three';
 import { solidMaterial } from './look.js';
@@ -50,13 +51,13 @@ function outfitMaterial() {
   return m;
 }
 
-// swim: everybody wears swimwear (avatar_design.js)
-export function createCrowd({ max = 60, swim = false, far = FAR } = {}) {
+// wear: what everybody wears: '' hoodies, 'swim' or 'gown' (avatar_design.js)
+export function createCrowd({ max = 60, wear: clothes = '', far = FAR } = {}) {
   const group = new THREE.Group(), material = outfitMaterial();
   group.name = 'crowd';
 
   // The model: the same groups as the player's rig.
-  const avatar = createAvatar(material, swim), bike = createBicycleRig(material), scooter = createScooterRig(material);
+  const avatar = createAvatar(material, clothes), bike = createBicycleRig(material), scooter = createScooterRig(material);
   const { body, headPivot, hairMeshes, arms, legs, meshes } = avatar.parts;
   const tilt = new THREE.Group(), rig = new THREE.Group();
   tilt.add(avatar.root);
@@ -111,7 +112,7 @@ export function createCrowd({ max = 60, swim = false, far = FAR } = {}) {
   const people = Array.from({ length: max }, (_, i) => ({
     shown: false, fresh: true, outfit: null, colors: new Float32Array(13), build: 'male', hair: 'short',
     blend: freshBlend(), phase: 0, roll: 0, lean: 0, time: i * 7.3,
-    x: 0, y: 0, z: 0, yaw: 0, px: 0, py: 0, pz: 0, pyaw: 0, vy: 0, turn: 0, flip: 0, mode: 'foot', speed: 0, boost: false, ground: true, vFwd: 0, vRight: 0, seat: 0.46, talk: 0, pose: '', watch: null, gesture: '', progress: 0,
+    x: 0, y: 0, z: 0, yaw: 0, px: 0, py: 0, pz: 0, pyaw: 0, vy: 0, turn: 0, flip: 0, mode: 'foot', speed: 0, boost: false, ground: true, vFwd: 0, vRight: 0, seat: 0.46, talk: 0, pose: '', watch: null, gesture: '', progress: 0, bare: false,
     parts: [], matrices: new Float32Array(16 * 14), kept: false, // the last pose, for frames that show it again
   }));
 
@@ -124,9 +125,9 @@ export function createCrowd({ max = 60, swim = false, far = FAR } = {}) {
   }
   function set(i, person) {
     const p = people[i];
-    const { x, y, z, yaw = 0, mode = 'foot', speed = 0, boost = false, ground = true, vFwd = 0, vRight = 0, seat = 0.46, talk = 0, flip = 0, pose = '', watch = null, gesture = '', progress = 0 } = person;
+    const { x, y, z, yaw = 0, mode = 'foot', speed = 0, boost = false, ground = true, vFwd = 0, vRight = 0, seat = 0.46, talk = 0, flip = 0, pose = '', watch = null, gesture = '', progress = 0, bare = false } = person;
     p.x = x; p.y = y; p.z = z; p.yaw = yaw; p.mode = MODES[mode] ? mode : 'foot'; p.speed = speed; p.boost = boost; p.ground = ground;
-    p.vFwd = vFwd; p.vRight = vRight; p.seat = seat; p.talk = talk; p.flip = flip; p.watch = watch; p.gesture = gesture; p.progress = progress;
+    p.vFwd = vFwd; p.vRight = vRight; p.seat = seat; p.talk = talk; p.flip = flip; p.watch = watch; p.gesture = gesture; p.progress = progress; p.bare = bare;
     if (pose !== p.pose || p.mode !== p.was || person.outfit !== p.outfit || !p.shown) p.kept = false;
     p.pose = pose; p.was = p.mode;
     if (person.outfit !== p.outfit || !p.outfit) dress(p, person.outfit || AVATAR_PRESETS.male);
@@ -190,6 +191,7 @@ export function createCrowd({ max = 60, swim = false, far = FAR } = {}) {
       put(wears.head, headPivot, c);
       put(wears.eyes, at(own.eyes, headPivot), c);
       put(draw.hair[p.hair], headPivot, c);
+      if (own.cap && !p.bare) put(wears.cap, headPivot, c);
       for (const a of arms) { put(wears.upper, a.shoulder, c); put(wears.lower, a.elbow, c); }
       for (const l of legs) { put(wears.thigh, l.hip, c); put(wears.shin, l.knee, c); }
       if (ride) {

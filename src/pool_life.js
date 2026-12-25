@@ -35,7 +35,7 @@ export function shuttle(length, speed, rest, t) {
 }
 
 export function createPoolLife({ pools, few = false }) {
-  const { deck, level } = pools, crowd = createCrowd({ max: 12, swim: true, far: NEAR }), group = new THREE.Group(), people = [];
+  const { deck, level } = pools, crowd = createCrowd({ max: 12, wear: 'swim', far: NEAR }), group = new THREE.Group(), people = [];
   group.name = 'pool-life';
   const W = (u, v) => { const [x, z] = pools.place(u, v); return { x, z }; };
   const facing = (du, dv) => { const a = W(0, 0), b = W(du, dv); return Math.atan2(-(b.x - a.x), -(b.z - a.z)); };
