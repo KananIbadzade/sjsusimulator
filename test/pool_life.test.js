@@ -65,7 +65,7 @@ test('both lifeguards turn the head to a visitor in the water, and only then', (
   assert.ok(life.guards.every(g => { at(10); return g.person.watch === null; }));
   at(10, true);
   for (const { person: g } of life.guards) { const a = g.yaw + g.watch, d = Math.hypot(away.x - g.x, away.z - g.z); assert.ok(Math.hypot(g.x - Math.sin(a) * d - away.x, g.z - Math.cos(a) * d - away.z) < 0.01); }
-  const avatar = createAvatar(solidMaterial(), true), pose = watch => { for (let i = 0; i < 60; i++) avatar.animate({ mode: 'foot', speed: 0, ground: true, phase: 0, dt: 1 / 30, time: 2, walkSpeed: 3, watch }); return avatar.parts.headPivot.rotation.y; };
+  const avatar = createAvatar(solidMaterial(), 'swim'), pose = watch => { for (let i = 0; i < 60; i++) avatar.animate({ mode: 'foot', speed: 0, ground: true, phase: 0, dt: 1 / 30, time: 2, walkSpeed: 3, watch }); return avatar.parts.headPivot.rotation.y; };
   assert.ok(Math.abs(pose(0.9) - 0.9) < 0.05 && Math.abs(pose(3) - 1.25) < 0.05 && Math.abs(pose(null)) < 0.6, 'as far as a neck turns');
 });
 
@@ -78,9 +78,9 @@ test('a whistle now and then, louder near the lifeguard, and nothing far from th
 });
 
 test('swimwear: no backpack, strap or shoe, and few triangles for chairs and ball', () => {
-  const count = swim => Object.values(createAvatar(solidMaterial(), swim).parts.meshes.male).flat().reduce((n, m) => n + m.geometry.attributes.position.count, 0);
-  assert.ok(count(true) < count(false) * 0.9, `${count(true)} and ${count(false)}`);
-  assert.ok(!createAvatar(solidMaterial(), true).parts.meshes.male.torso.userData.ranges.backpack);
+  const count = wear => Object.values(createAvatar(solidMaterial(), wear).parts.meshes.male).flat().reduce((n, m) => n + m.geometry.attributes.position.count, 0);
+  assert.ok(count('swim') < count('') * 0.9, `${count('swim')} and ${count('')}`);
+  assert.ok(!createAvatar(solidMaterial(), 'swim').parts.meshes.male.torso.userData.ranges.backpack);
   let n = 0; for (const o of life.group.children.filter(c => c.isMesh)) triangles(o, () => n++);
   assert.ok(n < 3000, `${n} triangles`);
   assert.equal(GUARD_CHAIRS.length, 3);
