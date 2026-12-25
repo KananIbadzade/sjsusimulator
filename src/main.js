@@ -34,6 +34,7 @@ import { buildBlankets, onBlanket } from './lawn_life.js';
 import { createPoolLife } from './pool_life.js';
 import { createActivities } from './activities.js';
 import { createDog } from './dog.js';
+import { createVolleyball } from './volleyball.js';
 import { createSoccer } from './soccer.js';
 import { createPhotoSpot } from './photo_spot.js';
 import { createMinimap } from './minimap.js';
@@ -199,6 +200,7 @@ export async function main() {
     createDog({ heightAt, crowd, slot: CROWD, open: (x, z) => onGrass(x, z) && !trees.nearCount(x, z, 1.2) && !onBlanket(x, z) }),
     createPhotoSpot({ standing, crowd, slot: CROWD + 1 }),
     createSoccer({ heightAt }),
+    createVolleyball({ heightAt }),
   ] : [];
   for (const a of toDo) scene.add(a.group);
   const player = createPlayer({ camera, dom: canvas, heightAt, buildings, docks, seats, grass: onGrass, pools, onMode: syncModeUI, onSeat: showSeat, playing,

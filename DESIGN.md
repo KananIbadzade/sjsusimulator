@@ -135,6 +135,8 @@ The world uses clean, stylized low-poly geometry with flat colors, soft vertical
     activities.js    — things to do with G: the hint, the key and the button on the phone
     dog.js           — a student plays with a dog on the lawn by the library; a visitor can throw the ball or pet the dog
     soccer.js        — two students pass long balls on the lawn; a visitor can join and pass too
+    volleyball.js    — two against two on the lawn west of Tower Hall; a visitor can take the place of one student
+    volley_match.js  — the rules and the players of that game, as numbers only
     ball.js          — how a ball flies, bounces and rolls, for the games
     photo_spot.js    — graduation photos at the arch of Tower Hall; a visitor can pose in cap and gown
     nature.js        — bees at the flower beds and falling leaves, near the camera
