@@ -338,5 +338,7 @@ export function buildPathGeometry({ data, field, heightAt, buildings, ground, fl
     for (const m of meshes) m.visible = m.geometry.boundingSphere.center.distanceTo(cam) - m.geometry.boundingSphere.radius < range;
     slabs.update(cam);
   };
-  return { group, update, stats };
+  // How far a walk lies over the ground here: whoever stands on it stands on its slabs, not in them.
+  const lift = (x, z) => (plan.paved(x, z) ? WALK.top : 0);
+  return { group, update, stats, lift };
 }

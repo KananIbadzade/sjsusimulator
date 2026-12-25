@@ -133,7 +133,7 @@ export default function sanCarlosWalk(ctx) {
   }
   kit.wall(78.3, 106, 79.6, 80.4, -2, ground(92, 80) + 0.9);
   for (const [u, color] of [[80.2, '#3a3f46'], [88.6, '#a33b34'], [89.8, '#2f6fa3'], [101.8, '#3a3f46']]) { // bikes, leaning on the hoops
-    const y = ground(u, 80), bar = (v0, y0, v1, y1) => { const L = Math.hypot(v1 - v0, y1 - y0); solid(new THREE.BoxGeometry(0.035, 0.035, L).rotateX(-Math.atan2(y1 - y0, v1 - v0)).translate(u - 0.1, y + (y0 + y1) / 2, (v0 + v1) / 2), color); };
+    const y = ground(u, 80) + 0.06, bar = (v0, y0, v1, y1) => { const L = Math.hypot(v1 - v0, y1 - y0); solid(new THREE.BoxGeometry(0.035, 0.035, L).rotateX(-Math.atan2(y1 - y0, v1 - v0)).translate(u - 0.1, y + (y0 + y1) / 2, (v0 + v1) / 2), color); };
     for (const v of [79.45, 80.5]) solid(new THREE.TorusGeometry(0.32, 0.024, 3, 11).rotateY(Math.PI / 2).translate(u - 0.1, y + 0.34, v), C.tire);
     bar(79.45, 0.34, 79.85, 0.36); bar(79.45, 0.34, 79.72, 0.8); bar(79.85, 0.36, 79.7, 0.9); bar(79.85, 0.36, 80.35, 0.82); bar(79.74, 0.78, 80.35, 0.84); bar(80.33, 0.95, 80.5, 0.34);
     box(u - 0.1, 79.69, 0.12, 0.24, y + 0.89, y + 0.94, C.tire); box(u - 0.1, 80.33, 0.5, 0.03, y + 0.95, y + 0.98, C.tire);
