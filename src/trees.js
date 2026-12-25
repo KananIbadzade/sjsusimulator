@@ -361,5 +361,15 @@ export function buildTrees(data, heightAt, buildings, ground, streets = null) {
     }
     return n;
   };
-  return { group, update, setQuality, nearCount, stats: { trees: pts.filter(p => !p[5]?.gone).length, street, drawCalls: entries.length, triangles } };
+  // Any tree within r metres, as [x, z], or null: for a bird that sings or a leaf that falls.
+  const oneNear = (x, z, r) => {
+    let found = null, n = 0;
+    const cx = Math.floor(x / GCELL), cz = Math.floor(z / GCELL);
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
+      const bucket = treeGrid.get(`${cx + dx},${cz + dz}`) || [];
+      for (let i = 0; i < bucket.length; i += 2) if (Math.hypot(bucket[i] - x, bucket[i + 1] - z) < r && Math.random() * ++n < 1) found = [bucket[i], bucket[i + 1]];
+    }
+    return found;
+  };
+  return { group, update, setQuality, nearCount, oneNear, stats: { trees: pts.filter(p => !p[5]?.gone).length, street, drawCalls: entries.length, triangles } };
 }

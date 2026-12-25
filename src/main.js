@@ -40,6 +40,7 @@ import { inside } from './geom.js';
 import { dropOldWays } from './places.js';
 import { createPlaceBanner } from './place_banner.js';
 import { createAmbience } from './ambience.js';
+import { createNature, toFlowers } from './nature.js';
 import { createUI, playing } from './ui.js';
 import { installTouch } from './mobile.js';
 import { createQuality } from './quality.js';
@@ -200,6 +201,8 @@ export async function main() {
   // top sliding building info & campus history notification bar (<= 4 Hz)
   const banner = createPlaceBanner({ data, buildings, el: $('place') });
   const ambience = createAmbience();
+  const nature = name === 'sjsu' ? createNature({ heightAt, trees, few: touch }) : null;
+  if (nature) scene.add(nature.group);
   const shadows = createShadows({ renderer, scene, heightAt });
   const quality = createQuality({ renderer, camera, trees, shadows, touch, recovering });
   // everybody else who has the site open now; without a server the game goes on alone
@@ -232,6 +235,11 @@ export async function main() {
     return closeBuildings < 2 && (!ground.blocked(x, z) || nearTrees >= 6);
   };
 
+  const awayFromStreets = (x, z) => { // 0 beside a street to 1 far from one
+    const i = [12, 24, 40].findIndex(r => [0, 1, 2, 3, 4, 5].some(k => streets?.covers(x + Math.sin(k * 1.047) * r, z + Math.cos(k * 1.047) * r)));
+    return i < 0 ? 1 : i * 0.35;
+  };
+
   const facing = new THREE.Vector3();
   let getFreeCam = () => null;
   const frame = dt => {
@@ -244,7 +252,7 @@ export async function main() {
       squirrels?.update(dt, player);
       greeter = petitioners?.update(dt, player.pos);
       banner.update(player.pos, performance.now());
-      ambience.update(player, squirrels, isGreenZone(player.pos.x, player.pos.z));
+      { const { x, z } = player.pos; ambience.update(player, squirrels, { green: isGreenZone(x, z), quiet: awayFromStreets(x, z), tree: () => trees.oneNear(x, z, 34), bees: toFlowers(x, z) }); }
       minimap.update(player.pos, player.state.camYaw, others.places);
     }
     talk?.update(dt, minimap.isOpen() ? null : greeter);
@@ -259,7 +267,7 @@ export async function main() {
         ground, seat: seat ? seat.y - seat.floor : 0 });
       others.update(dt, player.pos, quality.state().tier === 'low' ? 20 : 40);
     }
-    crowd?.update(dt, camera.position, camera.getWorldDirection(facing)); sky.update(camera.position); trees.update(camera.position); paths?.update(camera.position); streets?.update(camera.position); grass?.update(camera.position);
+    crowd?.update(dt, camera.position, camera.getWorldDirection(facing)); nature?.update(dt, camera.position, quality.state().tier !== 'low' && camera.position.y < 60); sky.update(camera.position); trees.update(camera.position); paths?.update(camera.position); streets?.update(camera.position); grass?.update(camera.position);
     shadows.update(camera);
     renderer.render(scene, camera);
     scene.matrixWorldAutoUpdate = true;

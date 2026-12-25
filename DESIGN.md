@@ -131,6 +131,7 @@ The world uses clean, stylized low-poly geometry with flat colors, soft vertical
     paths_geom.js    — crisp walks, roads and plaza edges as real geometry over the painted ground
     walks.js         — the foot walks as one joined concrete floor, with slabs and joints near the camera
     lawn_life.js     — students on the lawns: picnics, naps, a guitar, and the blankets under them
+    nature.js        — bees at the flower beds and falling leaves, near the camera
     street_edges.js  — campus streets at their measured width: curbs, sidewalks, crosswalks
     street_markings.js — lane lines, stop lines, bike lanes, arrows and red curbs on those streets
     street_signs.js  — static signals, signs and flexible posts (instanced)

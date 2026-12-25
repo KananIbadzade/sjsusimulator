@@ -14,7 +14,7 @@ const CHORDS = [
 export function createAmbience() {
   const Ctx = window.AudioContext || window.webkitAudioContext;
   let ctx, sfxBus, musicBus, windGain, windFilter, waterGain, waterFilter;
-  let bikeRollGain, scooterOsc, scooterSub, scooterGain;
+  let beeGain, bikeRollGain, scooterOsc, scooterSub, scooterGain;
   let started = false, sfxOn = true, musicOn = true;
   let lastHalf = 0, lastMode = 'foot', bikeTickAt = 0, chirpAt = 0, dripAt = 0, squirrelAt = 0, chordAt = 0, chordIdx = 0;
 
@@ -47,6 +47,13 @@ export function createAmbience() {
       fSrc.connect(waterFilter).connect(waterGain).connect(sfxBus);
       fSrc.start();
 
+      // Bees at the flower beds: a low hum that trembles
+      const hum = ctx.createOscillator(), tremble = ctx.createOscillator(), depth = ctx.createGain(), soft = ctx.createBiquadFilter();
+      hum.type = 'sawtooth'; hum.frequency.value = 212; tremble.frequency.value = 7; depth.gain.value = 9; soft.type = 'lowpass'; soft.frequency.value = 760;
+      beeGain = ctx.createGain(); beeGain.gain.value = 0;
+      tremble.connect(depth).connect(hum.frequency); hum.connect(soft).connect(beeGain).connect(sfxBus);
+      hum.start(); tremble.start();
+
       // Continuous bicycle tire roll layer
       const bSrc = ctx.createBufferSource(); bSrc.buffer = noise; bSrc.loop = true;
       const bFilt = ctx.createBiquadFilter(); bFilt.type = 'bandpass'; bFilt.frequency.value = 260; bFilt.Q.value = 1.4;
@@ -63,7 +70,7 @@ export function createAmbience() {
       sFilt.connect(scooterGain).connect(sfxBus);
       scooterOsc.start(); scooterSub.start();
 
-      chirpAt = ctx.currentTime + 8;
+      chirpAt = ctx.currentTime + 3;
       chordAt = ctx.currentTime + 0.8;
     }
     if (ctx.state === 'suspended') ctx.resume();
@@ -94,42 +101,31 @@ export function createAmbience() {
     o.start(t); o.stop(t + 0.019);
   }
 
-  function birdCall(t) {
-    const kind = Math.floor(Math.random() * 3);
-    if (kind === 0) {
-      // Sparrow double-chirp
-      for (let k = 0; k < 2; k++) {
-        const st = t + k * 0.14, o = ctx.createOscillator(), g = ctx.createGain();
-        o.type = 'sine';
-        const f0 = 2200 + Math.random() * 700;
-        o.frequency.setValueAtTime(f0, st);
-        o.frequency.exponentialRampToValueAtTime(f0 * 1.38, st + 0.065);
-        g.gain.setValueAtTime(0.009, st);
-        g.gain.exponentialRampToValueAtTime(0.0004, st + 0.11);
-        o.connect(g).connect(sfxBus); o.start(st); o.stop(st + 0.12);
-      }
-    } else if (kind === 1) {
-      // Mockingbird short trill
-      for (let k = 0; k < 3; k++) {
-        const st = t + k * 0.09, o = ctx.createOscillator(), g = ctx.createGain();
-        o.type = 'sine';
-        o.frequency.setValueAtTime(1900 + k * 340, st);
-        o.frequency.exponentialRampToValueAtTime(2500 - k * 160, st + 0.06);
-        g.gain.setValueAtTime(0.0075, st);
-        g.gain.exponentialRampToValueAtTime(0.0004, st + 0.075);
-        o.connect(g).connect(sfxBus); o.start(st); o.stop(st + 0.08);
-      }
-    } else {
-      // Soft mourning dove coo
-      const o = ctx.createOscillator(), g = ctx.createGain();
+  // One bird: a few notes of a sine, each [start s, from Hz, to Hz, length s]. It sings from a tree, so it has a direction and a distance.
+  const BIRDS = [
+    r => { const f = 2200 + r * 700; return [[0, f, f * 1.38, 0.1], [0.14, f, f * 1.38, 0.1]]; },                                  // sparrow, two chirps
+    () => [0, 1, 2].map(k => [k * 0.09, 1900 + k * 340, 2500 - k * 160, 0.075]),                                                    // mockingbird, a short trill
+    () => [[0, 520, 610, 0.18], [0.18, 600, 480, 0.28], [0.62, 500, 480, 0.24], [0.98, 500, 470, 0.24]],                            // mourning dove
+    r => Array.from({ length: 5 + Math.floor(r * 4) }, (_, k) => [k * 0.075, 4300 - k * 260, 3700 - k * 240, 0.055]),               // finch, falling
+    r => [0, 1, 2, 3].map(k => [k * 0.27, (k % 2 ? 2350 : 1950) + r * 300, (k % 2 ? 1900 : 2500) + r * 300, 0.2]),                  // robin, up and down
+    r => [0, 1].map(k => [k * 0.34, 3300 + r * 400, 5200, 0.05]).concat([[0.72, 4700, 2900, 0.3]]),                                 // hummingbird chips and a slide
+  ];
+  function birdCall(t, loud, pan) {
+    const out = ctx.createGain(), side = ctx.createStereoPanner?.();
+    out.gain.value = loud;
+    if (side) { side.pan.value = pan; out.connect(side).connect(sfxBus); } else out.connect(sfxBus);
+    let end = t;
+    for (const [at, from, to, length] of BIRDS[Math.floor(Math.random() * BIRDS.length)](Math.random())) {
+      const st = t + at, o = ctx.createOscillator(), g = ctx.createGain();
       o.type = 'sine';
-      o.frequency.setValueAtTime(520, t);
-      o.frequency.exponentialRampToValueAtTime(610, t + 0.16);
-      o.frequency.exponentialRampToValueAtTime(480, t + 0.42);
-      g.gain.setValueAtTime(0.0008, t);
-      g.gain.linearRampToValueAtTime(0.009, t + 0.1);
-      g.gain.exponentialRampToValueAtTime(0.0004, t + 0.45);
-      o.connect(g).connect(sfxBus); o.start(t); o.stop(t + 0.46);
+      o.frequency.setValueAtTime(from, st);
+      o.frequency.exponentialRampToValueAtTime(to, st + length * 0.85);
+      g.gain.setValueAtTime(0.0004, st);
+      g.gain.linearRampToValueAtTime(0.011, st + length * 0.2);
+      g.gain.exponentialRampToValueAtTime(0.0004, st + length);
+      o.connect(g).connect(out); o.start(st); o.stop(st + length + 0.01);
+      o.onended = () => { if (st + length >= end) out.disconnect(); };
+      end = Math.max(end, st + length);
     }
   }
 
@@ -183,7 +179,8 @@ export function createAmbience() {
     }
   }
 
-  function update(player, squirrels, inGreen = false) {
+  // green: open leafy ground here. quiet: 0 on a street to 1 far from one. tree(): the place of a tree nearby, or null. bees: metres to the next flower bed.
+  function update(player, squirrels, { green = false, quiet = 1, tree = () => null, bees = 99 } = {}) {
     if (!started || !ctx) return;
     const t = ctx.currentTime;
     const st = player.state;
@@ -246,11 +243,16 @@ export function createAmbience() {
       }
     }
 
-    // 6. Occasional birds (every ~10–15 s) only when surrounded by trees/grass/parks, not between buildings
-    if (!flying && inGreen && t > chirpAt) {
-      birdCall(t);
-      chirpAt = t + 10 + Math.random() * 6;
+    // 6. Birds in the trees around: every few seconds under trees and on lawns, now and then elsewhere, quieter near a street
+    if (!flying && t > chirpAt) {
+      const from = tree();
+      if (from) {
+        const dx = from[0] - x, dz = from[1] - z, d = Math.hypot(dx, dz) || 1, across = (dx * Math.cos(st.camYaw) - dz * Math.sin(st.camYaw)) / d;
+        birdCall(t, (0.4 + 0.6 * quiet) * (green ? 1 : 0.6) * Math.min(1, 9 / (d + 3)), across * 0.8);
+      }
+      chirpAt = t + (green ? 1.2 + Math.random() * 3.6 : 5 + Math.random() * 7);
     }
+    beeGain.gain.setTargetAtTime(flying ? 0 : 0.0055 * Math.max(0, 1 - bees / 5) ** 1.5, t, 0.3);
     if (musicOn && t > chordAt) {
       playChord(t);
       chordAt = t + 4.8;

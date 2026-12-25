@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { LAWN, FEW_LAWN, lawnPlaces, buildBlankets } from '../src/lawn_life.js';
+import { FLOWERS, toFlowers } from '../src/nature.js';
 import { planTracks } from '../src/students.js';
 import { createPlayer } from '../src/player.js';
 import { createAvatar } from '../src/avatar.js';
@@ -62,4 +63,8 @@ test('a visitor sits down on the grass, lies down, stands up again, and not on p
   p.stick.y = 0; run(1); p.toggleSit(); p.toggleSit(); p.setMode('bike'); assert.deepEqual([p.getMode(), p.state.seat], ['bike', null]);
   p.setMode('foot'); p.toggleSit(); p.toggleSit(); p.go(60, 0); assert.deepEqual([p.getMode(), p.state.seat], ['foot', null], 'a trip by map ends the rest');
   run(2); p.toggleSit(); p.setMode('lie'); assert.equal(p.getMode(), 'foot', 'nobody sits on paving');
+});
+
+test('the bees have flowers: every bed is on campus and outside the buildings', () => {
+  for (const [x, z] of FLOWERS) { assert.equal(toFlowers(x, z), 0); assert.ok(!buildings.grid.at(x, z).some(b => inside(b.collide || b.rings, x, z)), `${x}, ${z}`); }
 });
