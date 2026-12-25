@@ -36,7 +36,9 @@ body:not(.touch) #settings #gestures, body:not(.touch) #touch-actions { display:
 #touch-talk [hidden] { display: none; }
 .touch #chat { left: var(--left); bottom: auto; top: calc(var(--top) + 148px); width: min(330px, 72vw); }
 .touch #chat.open { top: var(--top); width: calc(100vw - var(--left) - var(--right)); max-width: 420px; z-index: 6; background: #0b1b2ae0; }
-.touch #chat.open #chat-list { max-height: 24dvh; padding-right: 26px; }
+.touch #chat.open :is(#chat-list, #pair-list) { max-height: 24dvh; padding-right: 26px; }
+.touch #chat-tabs button { height: 36px; }
+.touch #invite { top: calc(var(--top) + 262px); }
 .touch #chat-text, .touch #chat-form button { height: 44px; }
 #touch-map { grid-column: 2; }
 #sit { grid-column: 1; grid-row: 1; }

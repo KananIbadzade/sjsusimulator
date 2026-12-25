@@ -48,6 +48,7 @@ import { createPlaceBanner } from './place_banner.js';
 import { createAmbience } from './ambience.js';
 import { createNature, toFlowers } from './nature.js';
 import { createChat } from './chat.js';
+import { createMeet } from './meet.js';
 import { createMoves } from './moves.js';
 import { createUI, playing } from './ui.js';
 import { installTouch } from './mobile.js';
@@ -229,8 +230,9 @@ export async function main() {
   const live = createLive({ url: name === 'sjsu' ? liveAddress(location) : null, outfit: AVATAR_PRESETS.male });
   const others = createOthers({ live, camera, buildings, seats, host: $('names'), max: touch ? 20 : 40 });
   scene.add(others.group);
-  const chat = createChat({ live, others, player, playing, el: { panel: $('chat'), list: $('chat-list'), note: $('chat-note'), form: $('chat-form'), field: $('chat-text'), close: $('chat-close'), button: $('chat-btn') } });
+  const chat = createChat({ live, others, player, playing, el: { panel: $('chat'), list: $('chat-list'), pairList: $('pair-list'), tabRow: $('chat-tabs'), tabs: { all: $('tab-all'), one: $('tab-one') }, leave: $('tab-leave'), note: $('chat-note'), form: $('chat-form'), field: $('chat-text'), close: $('chat-close'), button: $('chat-btn') } });
   const moves = createMoves({ player, live, playing, wheel: $('wheel'), hint: $('wave-hint') });
+  const meet = createMeet({ live, others, chat, moves, activities, player, playing, dom: canvas, el: { menu: $('person-menu'), invite: $('invite'), button: $('touch-meet') } });
   $('chat-btn').onclick = $('touch-chat').onclick = chat.toggle;
   $('moves-btn').onclick = $('touch-moves').onclick = moves.toggle;
   const ui = createUI(camera, player, name === 'sjsu', quality, ambience, live, others, chat);
@@ -268,7 +270,7 @@ export async function main() {
   let getFreeCam = () => null;
   const frame = dt => {
     U.uTime.value += dt;
-    ui.update(dt); chat.update(dt); moves.update(dt);
+    ui.update(dt); chat.update(dt); moves.update(dt); meet.update(dt);
     if (petitioners) petitioners.group.visible = playing();
     let greeter = null;
     if (playing()) {

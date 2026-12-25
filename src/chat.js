@@ -1,5 +1,5 @@
 // chat.js: the chat of everybody who is online. T opens the panel, Escape closes it. The server decides what may be said (server/).
-// Messages are only on this page: nothing is stored, and who comes later does not see them. Text is always shown as text, never as HTML.
+// A private talk (meet.js) is a second tab, for two people only. Messages are only on this page: nothing is stored, and who comes later does not see them. Text is always shown as text, never as HTML.
 import { MAX_TEXT, WHY, cleanText } from './live_format.js';
 
 const KEEP = 60, PEEK_MS = 8000; // lines in the panel; how long a new line is seen while the panel is closed
@@ -13,8 +13,8 @@ export function refusal(why, seconds) {
 }
 
 export function createChat({ live, others, player, playing, el }) {
-  const { panel, list, note, form, field, button } = el, muted = new Set(), mutedNames = new Set();
-  let open = false, peek = 0, timer = 0, waiting = '';
+  const { panel, note, form, field, button, tabs } = el, lists = { all: el.list, one: el.pairList }, muted = new Set(), mutedNames = new Set();
+  let open = false, peek = 0, timer = 0, waiting = '', tab = 'all', mate = 0, mateName = ''; // tab: what one sees and writes to
   let known = true;
   try { known = localStorage.getItem(KNOWN) === '1'; } catch { /* Then the reminder comes each time. */ }
 
@@ -23,11 +23,11 @@ export function createChat({ live, others, player, playing, el }) {
   function say(text, bad = false) { note.textContent = text; note.classList.toggle('bad', bad); }
   function rest() { // the line under the messages when nothing went wrong
     clearInterval(timer);
-    say(live.state !== 'online' ? 'You are alone at the moment. The chat works when you are online.' : !live.chat ? refusal(WHY.off) : known ? '' : 'Be kind. Do not share private data.');
+    say(live.state !== 'online' ? 'You are alone at the moment. The chat works when you are online.' : !live.chat ? refusal(WHY.off) : tab === 'one' ? `Only you and ${mateName} see this.` : known ? '' : 'Be kind. Do not share private data.');
     field.disabled = !ready();
   }
-  function line(...parts) {
-    const row = document.createElement('p'), down = list.scrollHeight - list.scrollTop - list.clientHeight < 30;
+  function line(where, ...parts) {
+    const list = lists[where], row = document.createElement('p'), down = list.scrollHeight - list.scrollTop - list.clientHeight < 30;
     row.append(...parts);
     list.append(row);
     while (list.children.length > KEEP) list.firstChild.remove();
@@ -36,34 +36,58 @@ export function createChat({ live, others, player, playing, el }) {
   }
   const make = (tag, className, text) => { const e = document.createElement(tag); e.className = className; e.textContent = text; if (tag === 'button') e.type = 'button'; return e; };
 
+  function unmute(id, name) { muted.delete(id); mutedNames.delete(name); }
   function mute(id, name) {
     muted.add(id); mutedNames.add(name);
     others.hush(id);
-    for (const row of [...list.children]) if (+row.dataset.id === id) row.remove();
-    const undo = make('button', 'mute', 'Undo'), row = line(`You do not hear ${name} any more. `, undo);
+    for (const row of [...lists.all.children]) if (+row.dataset.id === id) row.remove();
+    const undo = make('button', 'mute', 'Undo'), row = line('all', `You do not hear ${name} any more. `, undo);
     row.className = 'news';
-    undo.onclick = () => { muted.delete(id); mutedNames.delete(name); row.remove(); };
+    undo.onclick = () => { unmute(id, name); row.remove(); };
   }
-  function heard({ id, name, text }) {
-    if (!others.show.chat || isMuted(id, name)) return;
+  function heard({ id, name, text }, where = 'all') {
+    if (!others.show.chat || isMuted(id, name) || (where === 'one' && !mate)) return;
     const own = id === live.id, who = make('b', own ? 'own' : '', name), words = make('span', '', text);
     who.dir = words.dir = 'auto';
-    const row = line(who, ' ', words);
+    const row = line(where, who, ' ', words);
     row.dataset.id = id;
     if (own) {
       if (cleanText(field.value) === waiting) field.value = '';
       waiting = '';
       if (!known) { known = true; try { localStorage.setItem(KNOWN, '1'); } catch { /* Only for this visit. */ } }
       rest();
-    } else {
+    } else if (where === 'all') {
       const b = make('button', 'mute', 'Mute');
       b.setAttribute('aria-label', `Mute ${name}`);
       b.onclick = () => mute(id, name);
       row.append(' ', b);
       others.say(id, text);
     }
+    if (!open && where === 'one') choose('one');
+    if (tab !== where) tabs[where].classList.add('new');
     peek = PEEK_MS;
     draw();
+  }
+  // One line of news from the page itself, in the tab that is open.
+  function tell(text) { line(tab, text).className = 'news'; peek = PEEK_MS; draw(); }
+  function choose(next) {
+    tab = next === 'one' && mate ? 'one' : 'all';
+    for (const k of ['all', 'one']) { lists[k].hidden = k !== tab; tabs[k].setAttribute('aria-pressed', String(k === tab)); }
+    tabs[tab].classList.remove('new');
+    panel.classList.toggle('private', tab === 'one');
+    field.placeholder = tab === 'one' ? `Say something to ${mateName}` : 'Say something to everybody';
+    lists[tab].scrollTop = lists[tab].scrollHeight;
+    rest();
+  }
+  // A private talk begins, or ends with id 0.
+  function pair(id, name = '') {
+    const was = mateName;
+    mate = id; mateName = name;
+    el.tabRow.hidden = !mate;
+    lists.one.replaceChildren(); // nobody else at this computer reads it later
+    tabs.one.textContent = name;
+    choose(mate ? 'one' : 'all');
+    if (mate) show(true); else tell(`The private talk with ${was} is over.`);
   }
   function refused({ why, seconds }) {
     waiting = '';
@@ -87,7 +111,7 @@ export function createChat({ live, others, player, playing, el }) {
     if (document.pointerLockElement) document.exitPointerLock();
     player.clearInput(); // a key that is still down would go on walking
     if (note.classList.contains('bad') === false) rest();
-    list.scrollTop = list.scrollHeight;
+    lists[tab].scrollTop = lists[tab].scrollHeight;
     field.focus({ preventScroll: true });
   }
   form.onsubmit = e => {
@@ -95,7 +119,7 @@ export function createChat({ live, others, player, playing, el }) {
     const text = cleanText(field.value);
     if (!text || !ready()) return;
     waiting = text;
-    live.say(text);
+    if (tab === 'one') live.whisper(text); else live.say(text);
   };
   field.maxLength = MAX_TEXT;
   field.addEventListener('keydown', e => { // no key typed here may reach the game
@@ -107,12 +131,15 @@ export function createChat({ live, others, player, playing, el }) {
     if (e.code === 'KeyT') { e.preventDefault(); show(true); } else if (e.code === 'Escape' && open) show(false);
   });
   el.close.onclick = () => show(false);
+  el.leave.onclick = () => live.leaveTalk();
+  for (const k of ['all', 'one']) tabs[k].onclick = () => { choose(k); field.focus({ preventScroll: true }); };
   live.listen((what, data) => {
     if (what === 'said') heard(data);
+    else if (what === 'words') heard(data, 'one');
     else if (what === 'refused') refused(data);
     else if (what === 'state') { waiting = ''; rest(); }
   });
   rest(); draw();
 
-  return { toggle: () => show(!open), draw() { if (!others.show.chat) open = false; draw(); }, update(dt) { if (peek > 0 && (peek -= dt * 1000) <= 0) draw(); }, get open() { return open; } };
+  return { mute, unmute, isMuted, tell, pair, get mate() { return mate; }, toggle: () => show(!open), draw() { if (!others.show.chat) open = false; draw(); }, update(dt) { if (peek > 0 && (peek -= dt * 1000) <= 0) draw(); }, get open() { return open; } };
 }

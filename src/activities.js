@@ -31,5 +31,5 @@ export function createActivities({ player, dom, hint, note, button, playButton, 
   const mouse = down => e => { if (e.button === 0 && !document.body.classList.contains('touch')) hold(down); };
   dom.addEventListener('mousedown', mouse(true));
   addEventListener('mouseup', mouse(false));
-  return { add: a => list.push(a), update, press, hold };
+  return { add: a => list.push(a), update, press, hold, get game() { return !!now?.o.note; } };
 }
