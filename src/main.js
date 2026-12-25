@@ -166,7 +166,7 @@ export async function main() {
   const modeBtns = [...document.querySelectorAll('#mode-bar button[data-mode]')];
   const syncModeUI = mode => {
     modeBtns.forEach(b => b.classList.toggle('active', b.dataset.mode === (mode === 'swim' ? 'foot' : mode)));
-    const riding = mode !== 'foot' && mode !== 'sit' && mode !== 'swim';
+    const riding = !['foot', 'sit', 'lie', 'swim'].includes(mode);
     $('ride').hidden = mode === 'swim';
     $('ride').textContent = riding ? 'Walk' : 'Ride';
     $('switch-ride').hidden = !riding;
@@ -178,13 +178,15 @@ export async function main() {
   const students = crowd ? createStudents({ crowd, seats, floor: (x, z) => Math.max(standing(x, z), heightAt(x, z) + streets.lift(x, z)) }) : null;
   const blankets = crowd ? buildBlankets(heightAt) : null;
   if (crowd) scene.add(crowd.group, blankets);
-  const showSeat = near => { // near: 'near' a free place, 'sit' while sitting, null otherwise
-    const text = near === 'sit' ? 'Stand up' : 'Sit down';
+  const showSeat = near => { // near: 'near' a free place, 'grass' while resting on a lawn, 'down' sitting there, 'sit' on a bench, 'lie', null otherwise
+    const text = near === 'sit' || near === 'lie' ? 'Stand up' : near === 'down' ? 'Lie down' : near === 'grass' ? 'Sit on the grass' : 'Sit down';
     $('sit').hidden = $('seat-hint').hidden = !near;
     $('sit').textContent = text.split(' ')[0];
     $('seat-hint').textContent = `C  ${text}`;
   };
-  const player = createPlayer({ camera, dom: canvas, heightAt, buildings, docks, seats, pools, onMode: syncModeUI, onSeat: showSeat, playing,
+  // Open lawn: nothing paved, no floor of a model over it, not inside a building.
+  const onGrass = (x, z) => !ground.blocked(x, z) && !streets?.covers(x, z) && standing(x, z) - heightAt(x, z) < 0.02 && !buildings.grid.at(x, z).some(b => inside(b.collide || b.rings, x, z));
+  const player = createPlayer({ camera, dom: canvas, heightAt, buildings, docks, seats, grass: onGrass, pools, onMode: syncModeUI, onSeat: showSeat, playing,
     floorAt, ceilAt: landmarks.ceilAt, roofed: landmarks.roofed, resolveCollision: (pos, r) => { resolveCollision(pos, r); students?.resolveCollision(pos, r); } });
   scene.add(player.rig);
   modeBtns.forEach(b => b.addEventListener('click', () => player.setMode(b.dataset.mode)));
@@ -253,7 +255,8 @@ export async function main() {
     others.group.visible = document.body.dataset.screen === 'play'; // also behind the settings
     if (others.group.visible) {
       const { yaw, mode, boost, ground, seat } = player.state, { x, y, z } = player.pos;
-      live.report({ x, y, z, yaw, mode, boost, ground, seat: seat ? seat.y - seat.floor : 0 });
+      live.report({ x, y, z, yaw, mode: mode === 'lie' ? 'sit' : mode, boost, // the messages do not know lying yet: others see it as sitting
+        ground, seat: seat ? seat.y - seat.floor : 0 });
       others.update(dt, player.pos, quality.state().tier === 'low' ? 20 : 40);
     }
     crowd?.update(dt, camera.position, camera.getWorldDirection(facing)); sky.update(camera.position); trees.update(camera.position); paths?.update(camera.position); streets?.update(camera.position); grass?.update(camera.position);
