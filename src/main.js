@@ -121,9 +121,8 @@ export async function main() {
   if (!canvas.getContext('webgl2')) throw new Error('WebGL 2 is unavailable. Enable hardware acceleration or try a recent browser.');
   const name = parseDataName(location.search);
   bar(0.02, `Loading ${name}`);
-  const data = await load(name);
+  const [data, tagged, marks, walkFloor] = await Promise.all((name === 'sjsu' ? [name, 'streets', 'street_marks', 'walk_floor'] : [name]).map(load));
   dropOldWays(data);
-  const [tagged, marks] = name === 'sjsu' ? await Promise.all([load('streets'), load('street_marks')]) : [];
   const streets = tagged ? planStreetEdges({ data, streets: tagged }) : null, markings = streets && planMarkings(streets, marks, tagged);
   const credits = data.credits || [];
   $('credits').textContent = [...(credits.some(c => c.includes('OpenStreetMap')) ? [] : ['© OpenStreetMap contributors']), ...credits].join(' · ');
@@ -146,7 +145,7 @@ export async function main() {
   scene.add(terrain, buildings.group, landmarks.group);
   // crisp walk, road, curb and plaza-edge strips over the painted ground, drawn near the camera only
   const paths = name === 'sjsu' ? buildPathGeometry({ data, field, heightAt, buildings, ground, floorAt: landmarks.floorAt,
-    skipIds: new Set(Object.keys(LANDMARKS)), range: touch ? 220 : 360, streets, markings }) : null;
+    skipIds: new Set(Object.keys(LANDMARKS)), range: touch ? 220 : 360, streets, markings, walkFloor }) : null;
   if (paths) scene.add(paths.group, streets.joints);
   // grass tufts on the lawns near the camera (smaller radius on phones)
   const grass = name === 'sjsu' ? buildGrass({ data, heightAt, buildings, ground: { ...ground, blocked: (x, z) => ground.blocked(x, z) || streets.covers(x, z) || onBlanket(x, z) }, landmarks, radius: touch ? 18 : 36 }) : null;

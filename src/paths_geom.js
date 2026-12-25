@@ -17,8 +17,8 @@
 // painted canvas looks the same.
 import * as THREE from 'three';
 import { palette, solidMaterial } from './look.js';
-import { toPts, inside, closest, area, Grid } from './geom.js';
-import { quick, planWalks, paveWalks, slabJobs, walkWidth, withExtra, WALK } from './walks.js';
+import { toPts, inside, insideOf, closest, area, Grid } from './geom.js';
+import { quick, planWalks, planFloor, layFloor, slabJobs, walkWidth, withExtra, WALK } from './walks.js';
 import { PITS } from './places.js';
 import { nearCells } from './street_edges.js';
 
@@ -30,31 +30,32 @@ const CURB = { minWidth: 7, top: 0.25, height: 0.15, probe: 0.6 };
 const BAND = { inside: 0.5, outside: 0.3, probe: 0.9, minArea: 40, step: 1 };
 const APRON = { width: 0.9, lift: 0.05, probe: 0.4, minArea: 300 };
 
-export function buildPathGeometry({ data, field, heightAt, buildings, ground, floorAt, skipIds = new Set(), range = 360, streets = null, markings = null }) {
+export function buildPathGeometry({ data, field, heightAt, buildings, ground, floorAt, skipIds = new Set(), range = 360, streets = null, markings = null, walkFloor = null }) { // walkFloor: data/walk_floor.json; without it the plan is made here
   const [bx0, bz0, bx1, bz1] = BOX;
   const inBox = (x, z) => x > bx0 && x < bx1 && z > bz0 && z < bz1;
-  const inBuilding = (x, z) => buildings.grid.at(x, z).some(({ box: b, rings }) => x >= b[0] && x <= b[2] && z >= b[1] && z <= b[3] && inside(rings, x, z));
+  const outlines = new Map(), within = rings => { let f = outlines.get(rings); if (!f) outlines.set(rings, f = insideOf(rings)); return f; };
+  const inBuilding = (x, z) => buildings.grid.at(x, z).some(({ box: b, rings }) => x >= b[0] && x <= b[2] && z >= b[1] && z <= b[3] && within(rings)(x, z));
   const raised = (x, z) => !!floorAt && floorAt(x, z) > heightAt(x, z) + 0.02;
 
   // Hard plazas from ground.js, in paint order: the last polygon that contains a point decides (a lawn patch painted
   // over a plaza opens it again).
-  const plazas = ground.plazas || [], plazaGrid = new Grid(32);
+  const plazas = ground.plazas || [], plazaGrid = new Grid(32), inPlaza = plazas.map(p => insideOf([p.ring]));
   plazas.forEach((p, i) => {
     const xs = p.ring.map(q => q[0]), zs = p.ring.map(q => q[1]);
     plazaGrid.add(i, Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs));
   });
   const plazaAt = (x, z) => {
     let last = -1;
-    for (const i of plazaGrid.at(x, z)) if (i > last && inside([plazas[i].ring], x, z)) last = i;
+    for (const i of plazaGrid.at(x, z)) if (i > last && inPlaza[i](x, z)) last = i;
     return plazas[last];
   };
   const hardPlaza = (x, z) => !!plazaAt(x, z)?.hard;
   const skip = (x, z) => !inBox(x, z) || inBuilding(x, z) || hardPlaza(x, z) || !!streets?.covers(x, z) || raised(x, z);
   // A walk also ends at a paved area of the map: that is one floor of its own. Roads and steps go through.
   const paved = data.areas.filter(a => a.k === 'paving' && !a.lot).map(a => a.rings.map(toPts)), pavedGrid = new Grid(16);
-  for (const r of paved) { const xs = r[0].map(p => p[0]), zs = r[0].map(p => p[1]); pavedGrid.add(r, Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)); }
-  const onPaving = (x, z) => pavedGrid.at(x, z).some(r => inside(r, x, z));
-  const wall = quick(inBuilding), floor = quick((x, z) => raised(x, z) || PITS.some(p => inside([p.ring], x, z)));
+  for (const r of paved) { const xs = r[0].map(p => p[0]), zs = r[0].map(p => p[1]); pavedGrid.add(insideOf(r), Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)); }
+  const onPaving = (x, z) => pavedGrid.at(x, z).some(on => on(x, z));
+  const wall = quick(inBuilding), pits = PITS.map(p => insideOf([p.ring])), floor = quick((x, z) => raised(x, z) || pits.some(on => on(x, z)));
   const skipWalk = (x, z) => !inBox(x, z) || wall(x, z) || hardPlaza(x, z) || onPaving(x, z) || !!streets?.covers(x, z) || floor(x, z);
 
   // Every road and path segment near the box, to find where a curb meets another way.
@@ -233,7 +234,8 @@ export function buildPathGeometry({ data, field, heightAt, buildings, ground, fl
 
   const plan = planWalks(walks, skipWalk), gray = colour(palette.path), dark = gray.map(v => v * 0.6);
   const lay = ([x, z], lift) => [x, heightAt(x, z) + lift, z];
-  paveWalks(plan, { x0: field.x0, z0: field.z0, sx, sz }, poly => {
+  const lattice = { x0: field.x0, z0: field.z0, sx, sz }, paving = walkFloor || planFloor(plan, lattice);
+  layFloor(paving, lattice, poly => {
     const ch = chunkAt(...poly[0]), up = poly.map(p => lay(p, WALK.lift));
     for (let i = 1; i + 1 < up.length; i++) { tri(ch, up[0], up[i], up[i + 1], gray, UP); triangles++; }
   }, (a, b, [nx, nz]) => {
@@ -340,5 +342,5 @@ export function buildPathGeometry({ data, field, heightAt, buildings, ground, fl
   };
   // How far a walk lies over the ground here: whoever stands on it stands on its slabs, not in them.
   const lift = (x, z) => (plan.paved(x, z) ? WALK.top : 0);
-  return { group, update, stats, lift };
+  return { group, update, stats, lift, paving };
 }
