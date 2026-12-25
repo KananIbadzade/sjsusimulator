@@ -129,6 +129,18 @@ export function createAmbience() {
     }
   }
 
+  // A lifeguard's whistle: two short notes that tremble. loud: 0 to 1
+  function whistle(loud) {
+    if (!started || !ctx || loud < 0.02) return;
+    for (const [at, length] of [[0, 0.16], [0.24, 0.42]]) {
+      const st = ctx.currentTime + at, o = ctx.createOscillator(), pea = ctx.createOscillator(), depth = ctx.createGain(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = 2850; pea.frequency.value = 38; depth.gain.value = 170;
+      g.gain.setValueAtTime(0.0004, st); g.gain.linearRampToValueAtTime(0.013 * loud, st + 0.02); g.gain.setValueAtTime(0.013 * loud, st + length - 0.05); g.gain.exponentialRampToValueAtTime(0.0004, st + length);
+      pea.connect(depth).connect(o.frequency); o.connect(g).connect(sfxBus);
+      for (const q of [o, pea]) { q.start(st); q.stop(st + length + 0.02); }
+    }
+  }
+
   function waterDrip(t, prox) {
     const o = ctx.createOscillator(), g = ctx.createGain();
     o.type = 'sine';
@@ -261,5 +273,5 @@ export function createAmbience() {
 
   addEventListener('pointerdown', start);
   addEventListener('keydown', start);
-  return { update, setOptions };
+  return { update, setOptions, whistle };
 }

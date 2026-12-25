@@ -684,15 +684,12 @@ export default function buildSRAC({ THREE, building, heightAt, paint, mergeGeome
   shift(pool0, 1.5, 0, -1.6);
   // Lane ropes, gold at both ends
   for (let l = 1; l <= 8; l++) rope(1, 66.5 + l * 23.8 / 9, -22.4, 27.6, [C.goldAccent, ...blueWhite(6), C.goldAccent]);
-  // Rolled blue lane-line storage reels & lifeguard chairs along the east competition pool deck
+  // Rolled blue lane-line storage reels along the east competition pool deck
   for (const rv of [-12.0, -4.0, 6.0, 14.0]) {
     push(new THREE.CylinderGeometry(0.45, 0.45, 1.9, 8).rotateX(Math.PI / 2).translate(91.8, deckY + 0.52, rv), C.spartanBlue);
     span(91.3, 92.3, rv - 1.05, rv + 1.05, deckY, deckY + 0.14, C.aluFrame);
   }
-  for (const [lu, lv] of [[62.4, -4.0], [62.4, 14.0], [91.4, 22.0]]) {
-    span(lu - 0.45, lu + 0.45, lv - 0.45, lv + 0.45, deckY + 0.05, deckY + 1.55, C.aluFrame);
-    span(lu - 0.42, lu + 0.42, lv - 0.42, lv + 0.42, deckY + 1.55, deckY + 1.85, C.coping);
-  }
+  // The lifeguard chairs are in pool_life.js, with the lifeguards.
 
   // 7e. Poolside Umbrellas, Loungers & Courtyard Lights (Images 2 & 4)
   const umbrellaCoords = [
@@ -712,7 +709,8 @@ export default function buildSRAC({ THREE, building, heightAt, paint, mergeGeome
   for (const [lu, lv, lrot] of loungerCoords) {
     const seat = new THREE.BoxGeometry(0.75, 0.16, 1.85).translate(0, deckY + 0.34, 0);
     const back = new THREE.BoxGeometry(0.75, 0.55, 0.14).rotateX(-0.55).translate(0, deckY + 0.61, -0.78);
-    for (const part of [seat, back]) {
+    const feet = [-0.75, 0.75].map(b => new THREE.BoxGeometry(0.66, 0.28, 0.06).translate(0, deckY + 0.13, b));
+    for (const part of [seat, back, ...feet]) {
       part.rotateY(lrot); part.translate(lu, 0, lv);
       push(part, C.coping);
     }
@@ -913,7 +911,7 @@ export default function buildSRAC({ THREE, building, heightAt, paint, mergeGeome
   const { mesh: water, ripple, splash } = poolWater(surface, [78, waterY, 5]);
   mesh.add(water);
   const pools = mesh.userData.pools = {
-    level: y0 + waterY, ripple, splash,
+    level: y0 + waterY, deck: deckWorldY, place: toWorld, ripple, splash,
     floorAt(wx, wz) { // height of the pool floor, or null outside the water
       const [u, v] = toUV([wx, wz]), pool = poolAt(u, v);
       return pool ? y0 + waterY - depthIn(pool, u, v) : null;
