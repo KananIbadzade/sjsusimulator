@@ -47,6 +47,7 @@
   #hint { left: 12px; bottom: 12px; opacity: .88; }
   #seat-hint, #act-hint, #act-note { left: 50%; bottom: 76px; transform: translateX(-50%); padding: 8px 14px; border-left: 4px solid #e5a823; color: #142233; font-weight: 600; white-space: pre; }
   #act-hint { bottom: 122px; }
+  #wave-hint { left: 50%; bottom: 168px; transform: translateX(-50%); padding: 8px 14px; border-left: 4px solid #35a862; color: #142233; font-weight: 600; white-space: pre; }
   #act-note { top: 104px; bottom: auto; border-left-color: #0055a2; }
   #act-note:not([hidden]) ~ #act-hint { bottom: 76px; }
   #act-note:not([hidden]) ~ #seat-hint { display: none; }
@@ -142,6 +143,8 @@
     <dt>Join in: games, the dog, a photo</dt><dd>G</dd>
     <dt>Pass / long ball, in soccer</dt><dd>Click / hold the click</dd>
     <dt>Hard hit at the net, in volleyball</dt><dd>Space</dd>
+    <dt>Chat</dt><dd>T, Esc to close</dd>
+    <dt>Wave, dance and other moves</dt><dd>B, then a number</dd>
     <dt>Map</dt><dd>M</dd>
   </dl>
   <dl id="gestures">
@@ -151,6 +154,7 @@
     <dt>Ride</dt><dd>Tap Ride, then choose a vehicle</dd>
     <dt>Sit</dt><dd>Tap Sit near a bench or on the grass, then Lie</dd>
     <dt>Join in</dt><dd>Tap the new button near a game, the dog or the photographer</dd>
+    <dt>Chat, wave</dt><dd>Buttons at the top left</dd>
     <dt>Shuttle</dt><dd>Open Map and tap a stop</dd>
   </dl>
   <h3>Credits</h3>
@@ -159,6 +163,17 @@
 </dialog>
 <div id="game">
 <div id="names" aria-hidden="true"></div>
+<section id="chat" aria-label="Chat" hidden>
+  <button id="chat-close" type="button" aria-label="Close the chat">×</button>
+  <div id="chat-list" role="log" aria-live="polite"></div>
+  <p id="chat-note" role="status"></p>
+  <form id="chat-form">
+    <input id="chat-text" type="text" autocomplete="off" enterkeyhint="send" placeholder="Say something to everybody" aria-label="Your message">
+    <button>Send</button>
+  </form>
+</section>
+<div id="wheel" role="group" aria-label="Moves" hidden></div>
+<div id="touch-talk"><button id="touch-chat">Chat</button><button id="touch-moves">Wave</button></div>
 <div id="bubble" role="status" hidden></div>
 <div id="stick" hidden aria-hidden="true"><span></span></div>
 <div id="touch-actions">
@@ -180,10 +195,13 @@
   <button data-mode="scooter">3 Scooter</button>
   <button data-mode="fly">4 Superman</button>
   <button id="map-btn">M Map</button>
+  <button id="chat-btn">T Chat</button>
+  <button id="moves-btn">B Moves</button>
 </div>
 <div id="act-note" class="hud" aria-live="polite" hidden></div>
 <div id="act-hint" class="hud" hidden></div>
 <div id="seat-hint" class="hud" hidden></div>
+<div id="wave-hint" class="hud" hidden>B  Wave</div>
 <div id="hint" class="hud">Click to look · WASD move · Shift fast · 4 Superman · Q or F copies 10 m · Z then Q/F copies 20 m</div>
 <div id="minimap-wrap" title="Click or press M for Full Campus Map"><canvas id="minimap" width="156" height="156"></canvas></div>
 <dialog id="map-modal" aria-labelledby="map-heading" tabindex="-1">

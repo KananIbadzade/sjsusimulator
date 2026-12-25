@@ -138,6 +138,8 @@ The world uses clean, stylized low-poly geometry with flat colors, soft vertical
     volleyball.js    — two against two on the lawn west of Tower Hall; a visitor can take the place of one student
     volley_match.js  — the rules and the players of that game, as numbers only
     ball.js          — how a ball flies, bounces and rolls, for the games
+    chat.js          — the chat panel: messages, mute, and why the server refused something
+    moves.js         — the wheel with waves and other moves, and the hint near other visitors
     photo_spot.js    — graduation photos at the arch of Tower Hall; a visitor can pose in cap and gown
     nature.js        — bees at the flower beds and falling leaves, near the camera
     street_edges.js  — campus streets at their measured width: curbs, sidewalks, crosswalks
