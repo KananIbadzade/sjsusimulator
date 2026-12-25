@@ -20,7 +20,7 @@ const G = (target = { tagName: 'CANVAS' }) => press({ code: 'KeyG', target });
 function scene(make) {
   const crowd = { people: [], set(i, p) { this.people[i] = { ...p }; }, hide(i) { this.people[i] = null; } }, hint = {}, button = {};
   const player = createPlayer({ camera: new THREE.PerspectiveCamera(), dom: { addEventListener() {} }, heightAt: () => 0, buildings: { grid: new Grid(16), records: [] }, playing: () => true });
-  const it = make(crowd), activities = createActivities({ player, hint, button, playing: () => true }), look = new THREE.Vector3(0, 0, -1);
+  const it = make(crowd), activities = createActivities({ player, dom: { addEventListener() {} }, hint, button, note: {}, playButton: {}, playing: () => true }), look = new THREE.Vector3(0, 0, -1);
   activities.add(it);
   const s = { it, player, crowd, hint, button, now: CYCLE * 1000, text: () => (hint.hidden === false ? hint.textContent : null) };
   s.run = (seconds, each = () => {}) => { for (let t = 0; t < seconds; t += DT) { s.now += DT; player.update(DT); it.update(DT, s.now, player, player.pos, look); activities.update(); each(); } };
