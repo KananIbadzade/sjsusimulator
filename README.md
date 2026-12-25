@@ -32,8 +32,9 @@ Play it at [https://sjsu-simulator.pages.dev/](https://sjsu-simulator.pages.dev/
 | Forward flip | `Space` again in the air | Tap **Jump** again in the air |
 | Sit / Stand, near a bench | `C` | Tap **Sit** |
 | Sit, lie down, stand up, on the grass | `C`, `C`, `C` | Stand still, tap **Sit**, **Lie**, **Stand** |
-| Join in, near the soccer players, the dog or the graduation photos | `G` | Tap the button that appears |
+| Join in, near the soccer or volleyball players, the dog or the graduation photos | `G` | Tap the button that appears |
 | Pass / long ball, in soccer | Click / hold the click | Tap **Pass** / hold it |
+| Hard hit at the net, in volleyball | `Space` at the right moment | **Jump** |
 | Walk / Bike / Scooter / Superman | `1` / `2` / `3` / `4`, or `E` near docks | Tap **Ride** / vehicle switcher |
 | Full Map & Search | `M` or click minimap, then click a place or type its name | Tap **Map**, then tap a place |
 

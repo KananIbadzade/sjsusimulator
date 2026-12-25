@@ -32,6 +32,8 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
     mode: 'foot', yaw: 0, camYaw: 0, camPitch: -0.18, sensitivity: 1,
     vx: 0, vz: 0, vy: 0, ground: true, phase: 0, lean: 0, camDist: 4.5, boost: false,
     flip: 0, flipped: false, // 0 to 1 through a flip; one flip until the feet touch the ground
+    wide: 0, // 1 for a view from further back and higher, for a game
+    face: null, // where to look while standing, in a game
     act: null, // a gesture like a throw: { name, t, time, yaw, still }
     seat: null, // while sitting or lying: the place from seats.js, or { grass: true, ... } on a lawn
   };
@@ -84,6 +86,7 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
   // ---- sitting. The view glides from the old place to the new one; the way back is always free, because the player came from there.
   const glide = new THREE.Vector3();
   let eye = EYE, wayBack = null, moving = false, waitForStop = false, hint = null, idle = 0;
+  let widening = 0;
   let tip = null; // while the view goes up to the sky or back by itself: where to; turning the view by hand ends it
   function place(x, y, z) {
     glide.set(pos.x + glide.x - x, pos.y + glide.y - y, pos.z + glide.z - z);
@@ -312,15 +315,16 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
     pos.z += st.vz * dt;
     const speed = Math.hypot(st.vx, st.vz, flying ? st.vy : 0);
     let yawDelta = 0;
-    if (speed > 0.35 && !flying) {
+    if (speed > 0.35 && !flying && !(st.face !== null && !st.ground)) {
       const want = Math.atan2(-st.vx, -st.vz);
       yawDelta = Math.atan2(Math.sin(want - st.yaw), Math.cos(want - st.yaw));
       st.yaw += yawDelta * Math.min(1, dt * cfg.turn);
     }
     if (flying) st.yaw = st.camYaw;
     const { act } = st;
+    if (st.face !== null && !act && (!st.ground || (!moving && speed < 1.5))) st.yaw += Math.atan2(Math.sin(st.face - st.yaw), Math.cos(st.face - st.yaw)) * Math.min(1, dt * 10);
     if (act) {
-      if (st.mode !== 'foot' || !st.ground || (act.still && moving) || (act.t += dt) >= act.time) st.act = null;
+      if (st.mode !== 'foot' || (act.still && (moving || !st.ground)) || (act.t += dt) >= act.time) st.act = null;
       else if (!moving) st.yaw += Math.atan2(Math.sin(act.yaw - st.yaw), Math.cos(act.yaw - st.yaw)) * Math.min(1, dt * 12);
     }
     if (!flying && !sitting && !climb) {
@@ -377,10 +381,11 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
     // third-person camera with ray pull-in and dynamic speed FOV
     eye += ((swimming ? FLOAT : lying ? 0.42 : EYE - (sitting ? st.seat.grass ? 0.86 : 0.42 : 0)) - eye) * Math.min(1, dt * (lying ? 4 : 8));
     if (tip !== null) { st.camPitch += (tip - st.camPitch) * Math.min(1, dt * 3); if (Math.abs(tip - st.camPitch) < 0.01) tip = null; }
-    pivot.set(pos.x, pos.y + eye + (st.mode === 'bike' ? 0.25 : 0), pos.z).add(glide);
+    widening += (st.wide - widening) * Math.min(1, dt * 3);
+    pivot.set(pos.x, pos.y + eye + widening * 0.5 + (st.mode === 'bike' ? 0.25 : 0), pos.z).add(glide);
     if (pools?.floorAt(pos.x, pos.z) != null) pivot.y = Math.max(pivot.y, pools.level + 0.55); // the view stays over the water
     dir.set(Math.sin(st.camYaw) * Math.cos(st.camPitch), -Math.sin(st.camPitch), Math.cos(st.camYaw) * Math.cos(st.camPitch));
-    const wantDist = cfg.dist * (st.boost && speed > 1 ? 1.1 : 1);
+    const wantDist = cfg.dist * (st.boost && speed > 1 ? 1.1 : 1) + widening * 1.8;
     let free = wantDist;
     for (let t = 0.3; t <= wantDist; t += 0.25) {
       probe.copy(pivot).addScaledVector(dir, t);
