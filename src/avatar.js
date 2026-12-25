@@ -60,12 +60,16 @@ function glance(t, every) { // -1 to 1: looks somewhere else every few seconds, 
 }
 
 // Gestures of somebody who stands or walks, from the start (0) to the end (1). A key: when; the right arm, then the left one
-// (forward, outward, bend of the elbow, forearm inward); the body forward, the body to the left, the head down, the knees bent.
+// (forward, outward, bend of the elbow, forearm inward); the body forward, the body to the left, the head down, the knees bent;
+// and, where a leg does something, the right hip forward and its knee.
 const GESTURES = {
   throw: [[0, 0.1, 0.1, 0.3, 0, 0.1, 0.1, 0.2, 0, 0, 0, 0, 0], [0.35, 2.85, 0.35, 1.7, 0, 1.0, 0.1, 0.3, 0, -0.10, -0.45, 0, 0.12], [0.6, 2.3, 0.1, 0.2, 0, 0.1, 0.2, 0.4, 0, 0.16, 0.30, 0, 0.16],
     [0.76, 1.0, -0.1, 0.1, 0, -0.2, 0.2, 0.3, 0, 0.20, 0.35, 0, 0.12], [1, 0.1, 0.1, 0.3, 0, 0.1, 0.1, 0.2, 0, 0, 0, 0, 0]],
   pet: [[0, 0.1, 0.1, 0.3, 0, 0.1, 0.1, 0.2, 0, 0, 0, 0, 0], [0.3, 1.15, 0, 0.2, 0, -0.35, 0.05, 0.5, 0, 0.75, 0.1, 0, 0.62], [0.45, 1.35, 0.05, 0.1, 0, -0.35, 0.05, 0.5, 0, 0.75, 0.1, 0, 0.62],
     [0.6, 1.1, 0, 0.25, 0, -0.35, 0.05, 0.5, 0, 0.75, 0.1, 0, 0.62], [0.75, 1.35, 0.05, 0.1, 0, -0.35, 0.05, 0.5, 0, 0.75, 0.1, 0, 0.62], [1, 0.1, 0.1, 0.3, 0, 0.1, 0.1, 0.2, 0, 0, 0, 0, 0]],
+  kick: [[0, 0.1, 0.2, 0.3, 0, 0.1, 0.2, 0.3, 0, 0, 0, 0, 0, 0, 0], [0.3, 0.7, 0.35, 0.5, 0, -0.7, 0.75, 0.4, 0, 0.10, -0.25, 0.1, 0.12, -0.85, -1.15], [0.5, -0.3, 0.45, 0.4, 0, 0.6, 0.6, 0.5, 0, 0.12, 0.10, 0.1, 0.12, 0.45, -0.25],
+    [0.68, -0.6, 0.4, 0.4, 0, 0.9, 0.5, 0.5, 0, -0.08, 0.30, 0, 0.05, 1.15, -0.10], [1, 0.1, 0.1, 0.3, 0, 0.1, 0.1, 0.2, 0, 0, 0, 0, 0, 0, 0]],
+  stop: [[0, 0.1, 0.2, 0.3, 0, 0.1, 0.2, 0.3, 0, 0, 0, 0, 0, 0, 0], [0.4, 0.2, 0.5, 0.4, 0, 0.3, 0.55, 0.4, 0, 0.08, 0.15, 0.25, 0.12, 0.65, -0.45], [1, 0.1, 0.1, 0.3, 0, 0.1, 0.1, 0.2, 0, 0, 0, 0, 0, 0, 0]],
   camera: [[0, 1.20, -0.02, 1.95, 0.42, 1.20, -0.02, 1.95, 0.42, 0.06, 0, 0.06, 0.10]],
   hips: [[0, -0.15, 0.80, 0.35, 1.75, 0.10, 0.14, 0.2, 0, 0, -0.18, 0, 0.03]],
   proud: [[0, 2.75, 0.22, 0.25, 0, -0.15, 0.80, 0.35, 1.75, -0.04, 0.12, -0.08, 0]],
@@ -75,7 +79,7 @@ const GESTURES = {
 function gestureAt(name, t) {
   const keys = GESTURES[name], n = keys.findIndex(k => k[0] >= t), b = keys[n < 0 ? keys.length - 1 : n], a = keys[Math.max(0, n < 0 ? keys.length - 1 : n - 1)];
   const f = b[0] > a[0] ? (t - a[0]) / (b[0] - a[0]) : 0, s = f * f * (3 - 2 * f);
-  return a.slice(1).map((v, i) => v + (b[i + 1] - v) * s);
+  return Array.from({ length: 14 }, (_, i) => { const v = a[i + 1] ?? 0; return v + ((b[i + 1] ?? 0) - v) * s; });
 }
 
 const SADDLE = [0.981, 0.255], BAR = [0.985, -0.40];      // of the bicycle (vehicles.js): [y, z] of the hips and of the hands
@@ -97,7 +101,7 @@ export function createCap(mat) {
   return cap;
 }
 
-// wear: '' for hoodie and backpack, 'swim' or 'gown'
+// wear: '' for hoodie and backpack, 'sport' for no backpack, 'swim' or 'gown'
 export function createAvatar(mat, wear = '') {
   const joint = parent => { const g = new THREE.Group(); parent.add(g); return g; };
   const root = new THREE.Group(), body = joint(root), headPivot = joint(body); // the hips and the top of the neck
@@ -244,7 +248,7 @@ export function createAvatar(mat, wear = '') {
       }
       if (gesture) { const to = gestureAt(gesture, progress); blend.keys = act < 0.2 || !blend.keys ? to : blend.keys.map((v, i) => lerp(v, to[i], 16)); }
       if (act > 0.01 && blend.keys) {
-        const [, , , , , , , , lean, twist, nod, squat] = blend.keys, to = (r, k, v) => { r[k] += (v - r[k]) * act; };
+        const [, , , , , , , , lean, twist, nod, squat, hip, knee] = blend.keys, to = (r, k, v) => { r[k] += (v - r[k]) * act; };
         [1, 0].forEach((i, n) => {
           const [forward, out, bend, inward] = blend.keys.slice(n * 4), { side, shoulder, elbow } = arms[i];
           to(shoulder.rotation, 'x', forward + lean); to(shoulder.rotation, 'z', side * out); to(elbow.rotation, 'x', bend); to(elbow.rotation, 'z', -side * inward);
@@ -252,6 +256,7 @@ export function createAvatar(mat, wear = '') {
         body.rotation.x -= lean * act; body.rotation.y += twist * act;
         headPivot.rotation.x += (lean * 0.55 - nod) * act; headPivot.rotation.y -= twist * 0.8 * act;
         for (const l of legs) { l.hip.rotation.x += (lean + squat * 0.85) * act; l.hip.rotation.y -= twist * act; l.knee.rotation.x -= squat * 1.45 * act; }
+        legs[1].hip.rotation.x += hip * act; legs[1].knee.rotation.x += knee * act;
         body.position.y = Math.min(S.hip, Math.max(legDown(legs[0]), legDown(legs[1])));
       }
       if (land > 0.01) { // the knees take the weight; at a run they only give a little

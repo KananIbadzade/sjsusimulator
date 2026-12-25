@@ -113,7 +113,7 @@ const shoe = (y0, k, W = 1) => [
 ];
 
 // ---- body
-// wear 'swim': swimwear. The top tone is a suit or a shirt without sleeves (or skin), the pants tone short trunks; no hood, bag or shoes.
+// wear 'sport': no bag. 'swim': swimwear. The top tone is a suit or a shirt without sleeves (or skin), the pants tone short trunks; no hood, bag or shoes.
 export function bodyParts(sex, wear = '') {
   const S = SKELETON[sex], male = sex === 'male';
   const T = male
@@ -135,8 +135,8 @@ export function bodyParts(sex, wear = '') {
   torso.push(['trim', stroke(T.slice(2), [-0.8, -0.4, 0, 0.4, 0.8].map(u => [u * (male ? 0.09 : 0.066), by - (male ? 0 : 0.012), 0.012]), 0.0035)]);
   const pw = male ? 0.098 : 0.072, py = male ? 0.045 : 0.098, ph = male ? 0.105 : 0.075;
   torso.push(['topDark', decal(T.slice(2), [[-pw, py], [-pw, py + ph * 0.42], [-pw * 0.66, py + ph], [-pw * 0.3, py + ph], [0, py + ph], [pw * 0.3, py + ph], [pw * 0.66, py + ph], [pw, py + ph * 0.42], [pw, py], [pw * 0.5, py], [0, py], [-pw * 0.5, py]], 0.0045)]);
-  mirror(k => torso.push(['strap', strap(T.slice(2), k, male ? 0.112 : 0.088, male ? 0.20 : 0.185, 0.016)]));
-  torso.push(...pack(T, male ? 0.085 : 0.115, male ? 0.135 : 0.115, male ? 0.35 : 0.29, 0.125));
+  if (wear !== 'sport') mirror(k => torso.push(['strap', strap(T.slice(2), k, male ? 0.112 : 0.088, male ? 0.20 : 0.185, 0.016)]));
+  if (wear !== 'sport') torso.push(...pack(T, male ? 0.085 : 0.115, male ? 0.135 : 0.115, male ? 0.35 : 0.29, 0.125));
   const r = male ? 1 : 0.78, U = S.upper, F = S.fore;
   const upper = [['top', tail([[0.016 * r, 0.050 * r, 0.058 * r], [-0.022, 0.060 * r, 0.067 * r], [-0.09, 0.056 * r, 0.062 * r], [-U, 0.047 * r, 0.050 * r]], 9)]];
   const cuff = male ? 0.80 : 0.34;

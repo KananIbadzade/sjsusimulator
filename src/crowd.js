@@ -51,7 +51,7 @@ function outfitMaterial() {
   return m;
 }
 
-// wear: what everybody wears: '' hoodies, 'swim' or 'gown' (avatar_design.js)
+// wear: what everybody wears: '' hoodies, 'sport', 'swim' or 'gown' (avatar_design.js)
 export function createCrowd({ max = 60, wear: clothes = '', far = FAR } = {}) {
   const group = new THREE.Group(), material = outfitMaterial();
   group.name = 'crowd';
