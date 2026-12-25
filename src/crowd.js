@@ -19,6 +19,7 @@
 //   outfit  { body, hairStyle, skin, hair, top, pants, backpack } as in the character editor; to change it, pass a new object
 //   seat    height of the seat over y, for 'sit' (0.46 if left out)
 //   talk    0 to 1, gestures while standing
+//   watch   where to look, as an angle from yaw (left is positive), or null: the eyes wander
 //   flip    0 to 1, through a forward flip in the air (0 if left out)
 import * as THREE from 'three';
 import { solidMaterial } from './look.js';
@@ -26,7 +27,7 @@ import { createAvatar, freshBlend, AVATAR_PRESETS, TONES, tonesOf } from './avat
 import { createBicycleRig, createScooterRig } from './vehicles.js';
 import { MODES, STRIDE, stepLength } from './player.js';
 
-const FAR = 200;          // nobody is drawn further away (m)
+const FAR = 200;          // unless `far` says otherwise, nobody is drawn further away (m)
 const PEDAL = 4.2;        // metres per turn of the pedals
 const SLOT = Object.fromEntries(TONES.map((k, i) => [k, i + 1])); // 0 keeps the painted color
 const WEAR = ['aWearA', 'aWearB', 'aWearC', 'aWearD', 'aWearE'];
@@ -48,12 +49,13 @@ function outfitMaterial() {
   return m;
 }
 
-export function createCrowd({ max = 60 } = {}) {
+// swim: everybody wears swimwear (avatar_design.js)
+export function createCrowd({ max = 60, swim = false, far = FAR } = {}) {
   const group = new THREE.Group(), material = outfitMaterial();
   group.name = 'crowd';
 
   // The model: the same groups as the player's rig.
-  const avatar = createAvatar(material), bike = createBicycleRig(material), scooter = createScooterRig(material);
+  const avatar = createAvatar(material, swim), bike = createBicycleRig(material), scooter = createScooterRig(material);
   const { body, headPivot, hairMeshes, arms, legs, meshes } = avatar.parts;
   const tilt = new THREE.Group(), rig = new THREE.Group();
   tilt.add(avatar.root);
@@ -108,7 +110,7 @@ export function createCrowd({ max = 60 } = {}) {
   const people = Array.from({ length: max }, (_, i) => ({
     shown: false, fresh: true, outfit: null, colors: new Float32Array(13), build: 'male', hair: 'short',
     blend: freshBlend(), phase: 0, roll: 0, lean: 0, time: i * 7.3,
-    x: 0, y: 0, z: 0, yaw: 0, px: 0, py: 0, pz: 0, pyaw: 0, vy: 0, turn: 0, flip: 0, mode: 'foot', speed: 0, boost: false, ground: true, vFwd: 0, vRight: 0, seat: 0.46, talk: 0, pose: '',
+    x: 0, y: 0, z: 0, yaw: 0, px: 0, py: 0, pz: 0, pyaw: 0, vy: 0, turn: 0, flip: 0, mode: 'foot', speed: 0, boost: false, ground: true, vFwd: 0, vRight: 0, seat: 0.46, talk: 0, pose: '', watch: null,
     parts: [], matrices: new Float32Array(16 * 14), kept: false, // the last pose, for frames that show it again
   }));
 
@@ -121,9 +123,9 @@ export function createCrowd({ max = 60 } = {}) {
   }
   function set(i, person) {
     const p = people[i];
-    const { x, y, z, yaw = 0, mode = 'foot', speed = 0, boost = false, ground = true, vFwd = 0, vRight = 0, seat = 0.46, talk = 0, flip = 0, pose = '' } = person;
+    const { x, y, z, yaw = 0, mode = 'foot', speed = 0, boost = false, ground = true, vFwd = 0, vRight = 0, seat = 0.46, talk = 0, flip = 0, pose = '', watch = null } = person;
     p.x = x; p.y = y; p.z = z; p.yaw = yaw; p.mode = MODES[mode] ? mode : 'foot'; p.speed = speed; p.boost = boost; p.ground = ground;
-    p.vFwd = vFwd; p.vRight = vRight; p.seat = seat; p.talk = talk; p.flip = flip;
+    p.vFwd = vFwd; p.vRight = vRight; p.seat = seat; p.talk = talk; p.flip = flip; p.watch = watch;
     if (pose !== p.pose || p.mode !== p.was || person.outfit !== p.outfit || !p.shown) p.kept = false;
     p.pose = pose; p.was = p.mode;
     if (person.outfit !== p.outfit || !p.outfit) dress(p, person.outfit || AVATAR_PRESETS.male);
@@ -157,7 +159,7 @@ export function createCrowd({ max = 60 } = {}) {
       const rests = p.speed === 0 && p.x === p.px && p.z === p.pz && p.y === p.py && p.yaw === p.pyaw;
       advance(p, dt);
       const far2 = (p.x - cameraPosition.x) ** 2 + (p.z - cameraPosition.z) ** 2;
-      if (far2 > FAR * FAR) { p.kept = false; continue; }
+      if (far2 > far * far) { p.kept = false; continue; }
       // More than 60 degrees beside the middle of the view, and too far away for a shadow that reaches into it.
       if (look && far2 > 25 * 25) {
         const dx = p.x - cameraPosition.x, dy = p.y - cameraPosition.y, dz = p.z - cameraPosition.z;
@@ -172,7 +174,7 @@ export function createCrowd({ max = 60 } = {}) {
       avatar.setBuild(p.build);
       avatar.animate({
         mode: p.mode, speed: p.speed, boost: p.boost, ground: p.ground, phase: p.phase, dt, time: p.time, vFwd: p.vFwd, vRight: p.vRight,
-        walkSpeed: p.mode === 'foot' && !p.boost ? THREE.MathUtils.clamp(p.speed, 2, MODES.foot.walk) : MODES[p.mode].walk, seat: p.seat, talk: p.talk, turn: p.turn, vy: p.vy, flip: p.flip, pose: p.pose,
+        walkSpeed: p.mode === 'foot' && !p.boost ? THREE.MathUtils.clamp(p.speed, 2, MODES.foot.walk) : MODES[p.mode].walk, seat: p.seat, talk: p.talk, turn: p.turn, vy: p.vy, flip: p.flip, pose: p.pose, watch: p.watch,
       }, p.blend);
       rig.position.set(p.x, p.y, p.z);
       rig.rotation.y = p.yaw;
