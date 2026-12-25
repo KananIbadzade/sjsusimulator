@@ -1,13 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { VERSION, SEND_MS, CLOSE, packState, packLook } from '../../src/live_format.js';
+import { VERSION, SEND_MS, CLOSE, WHY, packState, packLook } from '../../src/live_format.js';
 import { allowed, enter } from '../src/gate.js';
 import { Room, MAX_PEOPLE } from '../src/room.js';
 import { AVATAR_PRESETS } from '../../src/avatar.js';
 
 // A stand-in for what Cloudflare gives the room: connections with an attachment, and one alarm.
 function makeRoom(t, env = {}) {
-  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1e12 });
+  try { t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1e12 }); } catch { /* A second room in one test. */ }
   const sockets = [], alarm = { at: null };
   const ctx = {
     getWebSockets: () => sockets.filter(s => s.open), acceptWebSocket: s => sockets.push(s),
@@ -183,4 +183,37 @@ test('the room has a top number of people, and one address cannot join too often
   h.wait(61000);
   await come();
   assert.equal(answers.length, 3);
+});
+
+test('chat: everybody on the campus hears it at once, whoever chooses a name does not', t => {
+  const h = makeRoom(t), a = h.hello('Ana'), b = h.hello('Ben', 2000), c = h.connect();
+  c.say(['h', VERSION, 'Cem', look, null]);
+  assert.equal(a.last('w')[4], 1);
+  h.wait(4000);
+  a.say(['x', '  Hello\n<b>you</b> ']);
+  for (const s of [a, b]) assert.deepEqual(s.last('x'), ['x', 1, 'Ana', 'Hello <b>you</b>']);
+  assert.equal(c.last('x'), null);
+  c.say(['x', 'Hello']); assert.equal(a.got.filter(m => m.startsWith('["x"')).length, 1);
+  a.say(['x', 'Too soon']);
+  assert.deepEqual(a.last('n'), ['n', WHY.early, 6]); assert.equal(b.last('n'), null); assert.equal(b.last('x')[3], 'Hello <b>you</b>');
+  h.wait(7000); a.say(['x', 'hello <b>YOU</b>']); assert.equal(a.last('n')[1], WHY.same);
+  assert.ok(!JSON.stringify(h.sockets.map(s => s.kept)).includes('Hello'), 'no text is kept');
+});
+test('chat: a pause outlives hibernation, and the switch turns the chat off', t => {
+  const h = makeRoom(t), a = h.hello('Ana'), b = h.hello('Ben');
+  h.wait(4000);
+  for (let i = 0; i < 3; i++) { a.say(['x', 'see www.example.org']); h.wait(1000); }
+  assert.equal(a.last('n')[1], WHY.contact);
+  h.room.people.get(a).talk.pause = Date.now() + 200000; h.room.keep(a, h.room.people.get(a));
+  h.sleep(); a.say(['x', 'Hello again']);
+  assert.deepEqual(a.last('n'), ['n', WHY.paused, 200]); assert.equal(b.last('x'), null);
+  const off = makeRoom(t, { CHAT: 'off' }), c = off.hello('Cem');
+  assert.equal(c.last('w')[4], 0); off.wait(9000); c.say(['x', 'Hello']); assert.deepEqual([c.last('n'), c.last('x')], [['n', WHY.off, 0], null]);
+});
+test('a wave goes to people nearby, once a second; nonsense ends the connection', t => {
+  const h = makeRoom(t), a = h.hello('Ana'), b = h.hello('Ben', 50), c = h.hello('Cem', 900);
+  h.wait(2000); a.say(['m', 2]); a.say(['m', 1]);
+  assert.deepEqual([b.last('m'), c.last('m'), a.last('m')], [['m', 1, 2], null, null]);
+  h.wait(1000); a.say(['m', 1]); assert.deepEqual(b.last('m'), ['m', 1, 1]);
+  for (const bad of [['m', 6], ['m', -1], ['m', 'x'], ['x', 5], ['x'], ['x', 'a', 'b']]) { const s = h.hello('Dan'); s.say(bad); assert.equal(s.code, CLOSE.bad, JSON.stringify(bad)); }
 });

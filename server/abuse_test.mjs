@@ -74,6 +74,19 @@ try {
     assert.deepEqual([kind, /^User \d+$/.test(name), refused], ['w', true, 1]);
     s.close();
   });
+  await check('a flood of chat messages: one goes through, and the others hear only that one', async () => {
+    const s = raw(), heard = [];
+    ana.listen((what, m) => { if (what === 'said') heard.push(m.text); });
+    await s.ready;
+    s.send(hello);
+    await sleep(3300);
+    for (let i = 0; i < 15; i++) s.send(JSON.stringify(['x', `Hello number ${i}`]));
+    s.send(JSON.stringify(['x', 'see www.example.org']));
+    assert.ok(await until(() => heard.length));
+    await sleep(500);
+    assert.deepEqual(heard, ['Hello number 0']);
+    s.close();
+  });
   await check('the normal visitor stayed online and is alone again', async () => {
     assert.ok(await until(() => ana.people.size === 0));
     assert.equal(ana.state, 'online');
@@ -120,7 +133,7 @@ try {
     for (const s of open) s.close();
   });
   ana.close(); ben.close();
-  assert.ok(!/Ana|Ben|127\.0\.0\.1:\d{5}/.test(server.log()), 'names or addresses in the log');
+  assert.ok(!/Ana|Ben|Hello number|127\.0\.0\.1:\d{5}/.test(server.log()), 'names or addresses in the log');
   console.log('ok   no names and no addresses in the server log');
 } catch (e) {
   failed = true;

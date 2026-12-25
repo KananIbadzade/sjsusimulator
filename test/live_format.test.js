@@ -44,3 +44,9 @@ test('names: any language, 2 to 15 characters, tidied', () => {
     assert.notEqual(cleanName(bad).problem, '', JSON.stringify(bad));
   }
 });
+
+test('lying on the grass and the cap and gown go through', () => {
+  const me = { x: 1, y: 2, z: 3, yaw: 0, mode: 'lie', boost: false, ground: true, gown: false }, back = unpackState(packState(me));
+  assert.deepEqual([back.mode, back.gown, back.ground], ['lie', false, true]);
+  const robed = unpackState(packState({ ...me, mode: 'foot', gown: true })); assert.deepEqual([robed.gown, robed.ground, robed.boost], [true, true, false]);
+});

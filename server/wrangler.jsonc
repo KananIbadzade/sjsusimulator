@@ -7,6 +7,8 @@
   "workers_dev": false,
   "preview_urls": false,
   "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }] },
+  // The switch of the chat: "on" or "off". After a change: npm run deploy.
+  "vars": { "CHAT": "on" },
   "exports": { "Room": { "type": "durable-object", "storage": "sqlite" } },
   // No logs: they would hold visitors' addresses.
   "observability": { "enabled": false },

@@ -16,14 +16,14 @@ for (const [latin, twins] of Object.entries({
   l: 'ӏłʟꓡ', m: 'мᴍꓟ', n: 'пηɴꓠ', o: 'оοøσᴏꓳ', p: 'рρᴘꓑ', q: 'ԛ', r: 'гʀꓣ', s: 'ѕꜱꓢß', t: 'тτŧᴛꓔ', u: 'υцᴜʊꓴ', v: 'ѵνᴠꓦ', w: 'ԝωᴡꓪ',
   x: 'хχꓫ', y: 'уγʏꓬ', z: 'ᴢꓜ',
 })) for (const t of twins) TWINS.set(t, latin);
-const plain = s => [...s.normalize('NFKD').toLowerCase().replace(/\p{M}/gu, '')].map(c => TWINS.get(c) || c).join('');
+export const plain = s => [...s.normalize('NFKD').toLowerCase().replace(/\p{M}/gu, '')].map(c => TWINS.get(c) || c).join('');
 
 const DIGITS = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 6: 'g', 7: 't', 8: 'b', 9: 'g' };
 const unleet = (s, one) => s.replace(/\d/g, d => (d === '1' ? one : DIGITS[d] || d));
 
 // Repeated letters: a word is kept as its letters without repeats, and how often each one stands there. A name may repeat a letter
 // more often than the word, never less, so that a short name is not taken for a word with a double letter.
-const letters = s => s.replace(/(.)\1+/g, '$1');
+export const letters = s => s.replace(/(.)\1+/g, '$1');
 const runs = s => s.match(/(.)\1*/g).map(r => r.length);
 const words = new Map();
 for (const [list, least] of [[english, 1], [spanish, 2]]) for (const [phrase, sure] of Object.entries(list)) {
@@ -31,15 +31,15 @@ for (const [list, least] of [[english, 1], [spanish, 2]]) for (const [phrase, su
   if (sure < least || w.length < 3) continue; // English also with rating 1, "maybe": some of the worst are there
   words.set(letters(w), [...(words.get(letters(w)) || []), runs(w)]);
 }
-const isWord = s => {
+export const isWord = s => {
   const found = words.get(letters(s));
   return !!found && found.some(word => { const r = runs(s); return word.every((n, i) => r[i] >= n); });
 };
-const matcher = new RegExpMatcher({ ...englishDataset.build(), ...englishRecommendedTransformers });
+export const matcher = new RegExpMatcher({ ...englishDataset.build(), ...englishRecommendedTransformers });
 const normal = new Set(NORMAL.trim().split(/\s+/));
 
 // The spellings that a word can stand for: digits as letters, and without a frame as in xXnameXx99.
-function spellings(w) {
+export function spellings(w) {
   const bare = w.replace(/^\d+|\d+$/g, ''), late = bare.replace(/^x+/, '');
   return new Set([w, bare, late, late.replace(/x+$/, '')].flatMap(s => [unleet(s, 'i'), unleet(s, 'l')]).filter(Boolean));
 }
