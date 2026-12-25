@@ -142,7 +142,7 @@ export function createAvatar(mat) {
     return S.thigh * Math.cos(a) + (S.hip - S.thigh) * Math.cos(b) + Math.max(0.08 * Math.sin(b), -0.09 * Math.sin(b));
   };
 
-  function animate({ mode, speed, boost, ground, phase, dt, time, walkSpeed, vFwd = 0, vRight = 0, seat = 0.46, talk = 0, turn = 0, vy = 0, flip = 0 }, blend = own) {
+  function animate({ mode, speed, boost, ground, phase, dt, time, walkSpeed, vFwd = 0, vRight = 0, seat = 0.46, talk = 0, turn = 0, vy = 0, flip = 0, pose = '' }, blend = own) {
     const lerp = (a, b, k) => a + (b - a) * Math.min(1, dt * k);
     const moving = speed > 0.35;
     const flyFwd = blend.flyFwd = lerp(blend.flyFwd, mode === 'fly' ? clamp(vFwd / 12, -1, 1) : 0, 8);
@@ -158,14 +158,14 @@ export function createAvatar(mat) {
     root.position.set(0, 0, 0);
     body.position.set(0, S.hip, 0);
     body.rotation.set(0, 0, 0);
-    for (const l of legs) l.hip.rotation.z = 0;
+    for (const l of legs) l.hip.rotation.set(0, 0, 0, 'XYZ');
 
     // Breathing, blinking and looking around never stop
-    const still = mode === 'sit' ? 1 : mode === 'foot' && ground ? 1 - Math.min(1, speed / 1.2) : 0;
+    const still = mode === 'sit' ? 1 : mode === 'lie' ? 0.3 : mode === 'foot' && ground ? 1 - Math.min(1, speed / 1.2) : 0;
     const breath = Math.sin(time * 1.7), chest = breath * 0.010;
     now.torso.scale.set(1 + chest * 0.7, 1 + chest * 0.25, 1 + chest * 1.5);
     for (const a of arms) a.shoulder.position.y = S.shoulder[1] + breath * 0.0035;
-    now.eyes.scale.y = 1 - blink(time) * 0.87;
+    now.eyes.scale.y = pose === 'sleep' ? 0.13 : 1 - blink(time) * 0.87;
     headPivot.rotation.set(glance(time + 50, 5.1) * 0.10 * still, glance(time, 3.7) * 0.55 * still, 0);
 
     if (mode === 'foot') {
@@ -265,6 +265,52 @@ export function createAvatar(mat) {
         footTo(legs[i], crank - 0.02 + Math.sin(a) * 0.15, 0.02 - Math.cos(a) * 0.15);
         handTo(arms[i], ...BAR);
         arms[i].shoulder.rotation.z = arms[i].side * clamp((0.25 - S.shoulder[0]) / 0.5, 0, 0.14);
+      }
+    } else if (mode === 'sit' && seat < 0.15) {
+      // On the ground. cross: legs crossed; back: leaning on the hands with long legs; otherwise the knees up and the arms round them.
+      const crossed = pose === 'cross' || pose === 'laptop' || pose === 'guitar';
+      body.position.y = seat + S.thighR * 0.95;
+      body.rotation.x = pose === 'back' ? 0.42 : pose === 'laptop' ? -0.16 : crossed ? -0.06 : -0.12;
+      headPivot.rotation.x -= body.rotation.x * 0.6 + (pose === 'laptop' ? 0.28 : 0);
+      for (let i = 0; i < 2; i++) {
+        const l = legs[i], a = arms[i];
+        if (crossed) { // the thighs go out to the sides, and the shins come back to the middle, one before the other
+          l.hip.rotation.set(1.42 - body.rotation.x, -l.side * 1.42, l.side * 0.86, 'XZY');
+          l.knee.rotation.x = i ? -2.25 : -2.08;
+          a.shoulder.rotation.set(0.62, 0, a.side * 0.26); a.elbow.rotation.x = 0.42;
+        } else if (pose === 'back') {
+          footTo(l, 0.05 + i * 0.06, -(S.hip - 0.03));
+          a.shoulder.rotation.set(-0.98, 0, a.side * 0.30); a.elbow.rotation.x = 0.06;
+        } else {
+          footTo(l, 0.01, -0.47 - i * 0.05);
+          handTo(a, body.position.y + 0.27, -0.36);
+          a.shoulder.rotation.z = -a.side * 0.22;
+        }
+        if (pose === 'laptop') { handTo(a, 0.25, -0.33); a.shoulder.rotation.z = -a.side * 0.08; a.elbow.rotation.x += Math.sin(time * 9 + i * 2) * 0.03; }
+      }
+      if (pose === 'guitar') { // one hand on the neck, the other one strums
+        arms[0].shoulder.rotation.set(0.72, 0, arms[0].side * 0.62); arms[0].elbow.rotation.x = 1.30 + Math.sin(time * 1.1) * 0.10;
+        arms[1].shoulder.rotation.set(0.34, 0, arms[1].side * 0.20); arms[1].elbow.rotation.x = 1.18 + Math.sin(time * 7.5) * 0.16;
+      } else if (talk && pose !== 'laptop') {
+        const one = Math.max(0, Math.sin(time * 1.3)) * talk;
+        arms[1].shoulder.rotation.x += (pose === 'back' ? 1.6 : 0.3) * one; arms[1].elbow.rotation.x += one * 0.9;
+        headPivot.rotation.x += Math.sin(time * 2.1) * 0.05;
+      }
+    } else if (mode === 'lie') {
+      // On the back with one hand under the head and one knee up, or on the front with the head up, over a book.
+      const front = pose === 'front';
+      body.position.y = front ? 0.15 : 0.13;
+      body.rotation.x = front ? -1.36 : 1.52;
+      headPivot.rotation.x += front ? 0.85 : -0.22;
+      for (let i = 0; i < 2; i++) {
+        const l = legs[i], a = arms[i];
+        if (front) {
+          l.hip.rotation.x = -0.10; l.knee.rotation.x = i ? -1.15 - Math.sin(time * 1.6) * 0.22 : -0.10;
+          a.shoulder.rotation.set(1.62, 0, a.side * 0.22); a.elbow.rotation.x = 0.95;
+        } else {
+          l.hip.rotation.set(i ? 0.82 : 0.02, 0, l.side * 0.06); l.knee.rotation.x = i ? -1.42 : -0.05;
+          if (i) { a.shoulder.rotation.set(0.36, 0, -a.side * 0.12); a.elbow.rotation.x = 1.25; } else { a.shoulder.rotation.set(2.55, 0, a.side * 0.75); a.elbow.rotation.x = 1.95; }
+        }
       }
     } else if (mode === 'sit') {
       // On a seat of the given height: hips on it, thighs down to the knees, shins upright, soles on the ground, hands on the lap.

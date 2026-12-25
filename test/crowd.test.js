@@ -24,7 +24,7 @@ test('96 people in every pose, build and hairstyle take at most 22 draw calls', 
 });
 
 test('each pose puts every body part where the avatar has it', () => {
-  const poses = { foot: { speed: 4.6 }, stand: { mode: 'foot' }, talk: { mode: 'foot', talk: 1 }, run: { mode: 'foot', speed: 9.5, boost: true }, jump: { mode: 'foot', ground: false }, fly: { speed: 20, vFwd: 18, vRight: 5 }, sit: { seat: 0.5 }, bike: { speed: 6 }, scooter: { speed: 6 }, tread: { mode: 'swim' }, crawl: { mode: 'swim', speed: 2.6 } };
+  const poses = { foot: { speed: 4.6 }, stand: { mode: 'foot' }, talk: { mode: 'foot', talk: 1 }, run: { mode: 'foot', speed: 9.5, boost: true }, jump: { mode: 'foot', ground: false }, fly: { speed: 20, vFwd: 18, vRight: 5 }, sit: { seat: 0.5 }, ...Object.fromEntries(['cross', 'back', 'laptop', 'guitar', 'knees'].map(pose => [pose, { mode: 'sit', seat: 0, pose, talk: 1 }])), lie: { mode: 'lie' }, front: { mode: 'lie', pose: 'front' }, bike: { speed: 6 }, scooter: { speed: 6 }, tread: { mode: 'swim' }, crawl: { mode: 'swim', speed: 2.6 } };
   for (const build of ['male', 'female']) for (const [mode, more] of Object.entries(poses)) {
     const crowd = createCrowd({ max: 1 }), avatar = createAvatar(solidMaterial()), input = { mode, boost: false, ground: true, speed: 0, ...more }, outfit = AVATAR_PRESETS[build];
     avatar.setOutfit(outfit);
@@ -84,4 +84,23 @@ test('colors go to the graphics card only when they change', () => {
   crowd.set(1, { ...base, outfit: { ...AVATAR_PRESETS.male, top: '#307860' } });
   crowd.update(1 / 60, eye);
   assert.ok(sent() > first);
+});
+
+test('somebody who rests far away keeps the pose for some frames, and moves at once when the place changes', () => {
+  const crowd = createCrowd({ max: 1 }), at = () => { mesh(crowd, 'male torso').getMatrixAt(0, m); return [...m.elements]; }, far = new THREE.Vector3(100, 0, 0), rest = { ...base, mode: 'sit', seat: 0, pose: 'cross' };
+  crowd.set(0, rest); crowd.update(1 / 60, far); crowd.set(0, rest); crowd.update(1 / 60, far);
+  const seen = new Set();
+  for (let i = 0; i < 48; i++) { crowd.set(0, rest); crowd.update(1 / 60, far); seen.add(at().join()); }
+  assert.ok(seen.size > 1 && seen.size < 8, `${seen.size} poses in 48 frames`);
+  crowd.set(0, { ...rest, x: base.x + 1 }); crowd.update(1 / 60, far);
+  assert.ok(Math.abs(at()[12] - base.x - 1) < 0.2, 'one metre further');
+});
+
+test('far people outside the view are left out, near ones stay for their shadow', () => {
+  const crowd = createCrowd({ max: 3 }), north = new THREE.Vector3(0, 0, -1);
+  [[0, -50], [0, 50], [0, 10]].forEach(([x, z], i) => crowd.set(i, { ...base, x, y: 0, z }));
+  crowd.update(1 / 60, eye, north);
+  assert.equal(mesh(crowd, 'male head').count, 2, 'one in front, one close behind');
+  crowd.update(1 / 60, eye);
+  assert.equal(mesh(crowd, 'male head').count, 3);
 });

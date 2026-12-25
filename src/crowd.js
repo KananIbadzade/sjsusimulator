@@ -7,12 +7,13 @@
 //   const crowd = createCrowd({ max: 60 });  scene.add(crowd.group);
 //   crowd.set(i, person);                    // whenever something about person i changes; the values are copied
 //   crowd.hide(i);
-//   crowd.update(dt, camera.position);       // once per frame
+//   crowd.update(dt, camera.position, look); // once per frame; look: where the camera looks, to leave out people far outside the view
 //
 // person: { x, y, z, yaw, mode, speed, boost, ground, vFwd, vRight, outfit, seat, talk }
 //   y       the ground under the feet, also while sitting; the water surface for 'swim'
 //   yaw     0 looks north, like player.state.yaw
-//   mode    'foot', 'bike', 'scooter', 'fly', 'sit' or 'swim'
+//   mode    'foot', 'bike', 'scooter', 'fly', 'sit', 'lie' or 'swim'
+//   pose    how somebody sits on the ground (a seat under 0.15) or lies: 'cross', 'back', 'laptop', 'guitar', 'front', 'sleep' (avatar.js)
 //   speed   metres per second; steps, pedals and wheels follow the real way between two updates
 //   vFwd, vRight  speed along and across the view, for 'fly'
 //   outfit  { body, hairStyle, skin, hair, top, pants, backpack } as in the character editor; to change it, pass a new object
@@ -88,10 +89,16 @@ export function createCrowd({ max = 60 } = {}) {
   const joints = [body, headPivot, ...arms.flatMap(a => [a.shoulder, a.elbow]), ...legs.flatMap(l => [l.hip, l.knee])];
   for (const o of [avatar.root, ...joints]) for (const c of [...o.children]) if (!joints.includes(c)) o.remove(c);
   const at = (mesh, joint) => { mesh.updateMatrix(); mesh.matrixWorld.multiplyMatrices(joint.matrixWorld, mesh.matrix); return mesh; };
+  let taker = null, frame = 0; // whose pose is being taken
   const put = (part, source, colors) => {
+    source.matrixWorld.toArray(taker.matrices, taker.parts.length * 16);
+    taker.parts.push(part);
+    show(part, taker.matrices, (taker.parts.length - 1) * 16, colors);
+  };
+  const show = (part, matrices, from, colors) => {
     const { mesh, wear } = part;
     const i = mesh.count++;
-    source.matrixWorld.toArray(mesh.instanceMatrix.array, i * 16);
+    const to = mesh.instanceMatrix.array; for (let k = 0; k < 16; k++) to[i * 16 + k] = matrices[from + k];
     for (let k = 0; k < 13; k++) {
       const a = wear[k / 3 | 0].array, j = i * 3 + k % 3;
       if (a[j] !== colors[k]) { a[j] = colors[k]; part.repaint = true; } // colors rarely change: no upload in most frames
@@ -101,7 +108,8 @@ export function createCrowd({ max = 60 } = {}) {
   const people = Array.from({ length: max }, (_, i) => ({
     shown: false, fresh: true, outfit: null, colors: new Float32Array(13), build: 'male', hair: 'short',
     blend: freshBlend(), phase: 0, roll: 0, lean: 0, time: i * 7.3,
-    x: 0, y: 0, z: 0, yaw: 0, px: 0, py: 0, pz: 0, pyaw: 0, vy: 0, turn: 0, flip: 0, mode: 'foot', speed: 0, boost: false, ground: true, vFwd: 0, vRight: 0, seat: 0.46, talk: 0,
+    x: 0, y: 0, z: 0, yaw: 0, px: 0, py: 0, pz: 0, pyaw: 0, vy: 0, turn: 0, flip: 0, mode: 'foot', speed: 0, boost: false, ground: true, vFwd: 0, vRight: 0, seat: 0.46, talk: 0, pose: '',
+    parts: [], matrices: new Float32Array(16 * 14), kept: false, // the last pose, for frames that show it again
   }));
 
   function dress(p, outfit) {
@@ -113,9 +121,11 @@ export function createCrowd({ max = 60 } = {}) {
   }
   function set(i, person) {
     const p = people[i];
-    const { x, y, z, yaw = 0, mode = 'foot', speed = 0, boost = false, ground = true, vFwd = 0, vRight = 0, seat = 0.46, talk = 0, flip = 0 } = person;
+    const { x, y, z, yaw = 0, mode = 'foot', speed = 0, boost = false, ground = true, vFwd = 0, vRight = 0, seat = 0.46, talk = 0, flip = 0, pose = '' } = person;
     p.x = x; p.y = y; p.z = z; p.yaw = yaw; p.mode = MODES[mode] ? mode : 'foot'; p.speed = speed; p.boost = boost; p.ground = ground;
     p.vFwd = vFwd; p.vRight = vRight; p.seat = seat; p.talk = talk; p.flip = flip;
+    if (pose !== p.pose || p.mode !== p.was || person.outfit !== p.outfit || !p.shown) p.kept = false;
+    p.pose = pose; p.was = p.mode;
     if (person.outfit !== p.outfit || !p.outfit) dress(p, person.outfit || AVATAR_PRESETS.male);
     if (!p.shown) { p.shown = true; p.fresh = true; }
   }
@@ -139,16 +149,30 @@ export function createCrowd({ max = 60 } = {}) {
     p.turn = cfg.turn ? rate / cfg.turn : 0;
   }
 
-  function update(dt, cameraPosition) {
+  function update(dt, cameraPosition, look = null) {
     for (const { mesh } of all) mesh.count = 0;
-    for (const p of people) {
+    frame++;
+    for (const [i, p] of people.entries()) {
       if (!p.shown) continue;
+      const rests = p.speed === 0 && p.x === p.px && p.z === p.pz && p.y === p.py && p.yaw === p.pyaw;
       advance(p, dt);
-      if ((p.x - cameraPosition.x) ** 2 + (p.z - cameraPosition.z) ** 2 > FAR * FAR) continue;
+      const far2 = (p.x - cameraPosition.x) ** 2 + (p.z - cameraPosition.z) ** 2;
+      if (far2 > FAR * FAR) { p.kept = false; continue; }
+      // More than 60 degrees beside the middle of the view, and too far away for a shadow that reaches into it.
+      if (look && far2 > 25 * 25) {
+        const dx = p.x - cameraPosition.x, dy = p.y - cameraPosition.y, dz = p.z - cameraPosition.z;
+        if (dx * look.x + dy * look.y + dz * look.z < 0.45 * Math.hypot(dx, dy, dz)) { p.kept = false; continue; }
+      }
+      // Whoever rests only breathes and looks around: from far away an older pose does, and it costs almost nothing.
+      if (rests && p.kept && (frame + i) % (far2 < 20 * 20 ? 1 : far2 < 60 * 60 ? 4 : 12)) {
+        p.parts.forEach((part, k) => show(part, p.matrices, k * 16, p.colors));
+        continue;
+      }
+      taker = p; p.parts.length = 0; p.kept = true;
       avatar.setBuild(p.build);
       avatar.animate({
         mode: p.mode, speed: p.speed, boost: p.boost, ground: p.ground, phase: p.phase, dt, time: p.time, vFwd: p.vFwd, vRight: p.vRight,
-        walkSpeed: p.mode === 'foot' && !p.boost ? THREE.MathUtils.clamp(p.speed, 2, MODES.foot.walk) : MODES[p.mode].walk, seat: p.seat, talk: p.talk, turn: p.turn, vy: p.vy, flip: p.flip,
+        walkSpeed: p.mode === 'foot' && !p.boost ? THREE.MathUtils.clamp(p.speed, 2, MODES.foot.walk) : MODES[p.mode].walk, seat: p.seat, talk: p.talk, turn: p.turn, vy: p.vy, flip: p.flip, pose: p.pose,
       }, p.blend);
       rig.position.set(p.x, p.y, p.z);
       rig.rotation.y = p.yaw;
