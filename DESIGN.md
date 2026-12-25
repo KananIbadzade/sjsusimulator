@@ -134,6 +134,8 @@ The world uses clean, stylized low-poly geometry with flat colors, soft vertical
     pool_life.js     — swimmers, a ball game, loungers and two lifeguards at the pools
     activities.js    — things to do with G: the hint, the key and the button on the phone
     dog.js           — a student plays with a dog on the lawn by the library; a visitor can throw the ball or pet the dog
+    soccer.js        — two students pass long balls on the lawn; a visitor can join and pass too
+    ball.js          — how a ball flies, bounces and rolls, for the games
     photo_spot.js    — graduation photos at the arch of Tower Hall; a visitor can pose in cap and gown
     nature.js        — bees at the flower beds and falling leaves, near the camera
     street_edges.js  — campus streets at their measured width: curbs, sidewalks, crosswalks

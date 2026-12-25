@@ -34,6 +34,7 @@ import { buildBlankets, onBlanket } from './lawn_life.js';
 import { createPoolLife } from './pool_life.js';
 import { createActivities } from './activities.js';
 import { createDog } from './dog.js';
+import { createSoccer } from './soccer.js';
 import { createPhotoSpot } from './photo_spot.js';
 import { createMinimap } from './minimap.js';
 import { createLanding } from './landing.js';
@@ -193,15 +194,16 @@ export async function main() {
   };
   // Open lawn: nothing paved, no floor of a model over it, not inside a building.
   const onGrass = (x, z) => !ground.blocked(x, z) && !streets?.covers(x, z) && standing(x, z) - heightAt(x, z) < 0.02 && !buildings.grid.at(x, z).some(b => inside(b.collide || b.rings, x, z));
-  // Things to do with G, each with a person in the crowd after the students.
+  // Things to do with G, some with a person in the crowd after the students.
   const toDo = crowd ? [
     createDog({ heightAt, crowd, slot: CROWD, open: (x, z) => onGrass(x, z) && !trees.nearCount(x, z, 1.2) && !onBlanket(x, z) }),
     createPhotoSpot({ standing, crowd, slot: CROWD + 1 }),
+    createSoccer({ heightAt }),
   ] : [];
   for (const a of toDo) scene.add(a.group);
   const player = createPlayer({ camera, dom: canvas, heightAt, buildings, docks, seats, grass: onGrass, pools, onMode: syncModeUI, onSeat: showSeat, playing,
     floorAt, ceilAt: landmarks.ceilAt, roofed: landmarks.roofed, resolveCollision: (pos, r) => { resolveCollision(pos, r); students?.resolveCollision(pos, r); poolLife?.resolveCollision(pos, r); for (const a of toDo) a.resolveCollision(pos, r); } });
-  const activities = createActivities({ player, hint: $('act-hint'), button: $('act'), playing });
+  const activities = createActivities({ player, dom: canvas, hint: $('act-hint'), note: $('act-note'), button: $('act'), playButton: $('act-play'), playing });
   toDo.forEach(activities.add);
   scene.add(player.rig);
   modeBtns.forEach(b => b.addEventListener('click', () => player.setMode(b.dataset.mode)));

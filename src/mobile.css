@@ -28,6 +28,9 @@ body:not(.touch) #settings #gestures, body:not(.touch) #touch-actions { display:
   height: 52px; border-radius: 18px; font: 650 14px system-ui; padding: 0;
 }
 #touch-actions button:active { transform: scale(.94); }
+#act-play { position: absolute; right: 0; bottom: calc(100% + 8px); width: 144px; }
+#touch-actions #act-play { height: 64px; color: var(--ink); background: var(--gold); }
+.touch #act-note { top: auto; left: var(--left); bottom: calc(var(--bottom) + 84px); transform: none; }
 #touch-map { grid-column: 2; }
 #sit { grid-column: 1; grid-row: 1; }
 #switch-ride:not([hidden]) { grid-row: 1; }
