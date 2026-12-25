@@ -50,6 +50,7 @@ import { createNature, toFlowers } from './nature.js';
 import { createChat } from './chat.js';
 import { createMeet } from './meet.js';
 import { createMoves } from './moves.js';
+import { createClock } from './san_jose.js';
 import { createUI, playing } from './ui.js';
 import { installTouch } from './mobile.js';
 import { createQuality } from './quality.js';
@@ -236,6 +237,7 @@ export async function main() {
   const meet = createMeet({ live, others, chat, moves, activities, player, playing, dom: canvas, el: { menu: $('person-menu'), invite: $('invite'), button: $('touch-meet') } });
   $('chat-btn').onclick = $('touch-chat').onclick = chat.toggle;
   $('moves-btn').onclick = $('touch-moves').onclick = moves.toggle;
+  const clock = createClock({ el: $('clock') });
   const ui = createUI(camera, player, name === 'sjsu', quality, ambience, live, others, chat);
 
   // pre-painted minimap + the big map (M): search and click to travel
@@ -270,6 +272,7 @@ export async function main() {
   const facing = new THREE.Vector3();
   let getFreeCam = () => null;
   const frame = dt => {
+    clock.update();
     const night = isNight(); // the games, the picnics and most students are there by day only
     blankets?.userData.setNight(night);
     U.uTime.value += dt;
@@ -315,7 +318,7 @@ export async function main() {
   for (const g of [buildings.group, landmarks.group, paths?.group]) if (g) lean(g);
   if (!recovering) lookFromAbove({ renderer, scene, objects: [terrain, buildings.group, landmarks.group, trees.group], lamps, size: touch ? 1024 : 2048 });
   frame(0);
-  getFreeCam = installDebug({ renderer, scene, buildings, frame, player, heightAt, info, minimap, play: ui.play, quality, students, live, others, seats }) || getFreeCam;
+  getFreeCam = installDebug({ renderer, scene, buildings, frame, player, heightAt, info, minimap, play: ui.play, quality, students, live, others, seats, clock }) || getFreeCam;
 
   let last = performance.now();
   renderer.setAnimationLoop(t => {

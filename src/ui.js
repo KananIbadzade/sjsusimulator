@@ -1,5 +1,4 @@
 import { createCustomizer } from './customizer.js';
-import { TIMES, setHour } from './look.js';
 import { QUALITY_MODES } from './quality.js';
 
 // Camera tracks are anchored to the SJSU bake. Drift across the facade, then
@@ -17,10 +16,9 @@ const settings = $('settings');
 export const playing = () => state.screen === 'play' && !settings.open;
 
 function setupSettings(player, quality, ambience, others, chat) {
-  const slider = $('sensitivity'), hours = $('hours'), qualities = $('qualities'), audio = $('audio');
+  const slider = $('sensitivity'), qualities = $('qualities'), audio = $('audio');
   let saved;
   try { saved = JSON.parse(localStorage.getItem('sjsu.settings')); } catch { /* Use defaults. */ }
-  let hour = TIMES.some(t => t.hour === saved?.hour) ? saved.hour : 14;
   let qual = QUALITY_MODES.some(q => q.id === saved?.quality) ? saved.quality : quality.state().mode;
   let sfx = saved?.sfx !== false, music = saved?.music !== false;
   others.show.names = saved?.names !== false;
@@ -41,7 +39,6 @@ function setupSettings(player, quality, ambience, others, chat) {
   function apply(save) {
     player.state.sensitivity = slider.valueAsNumber;
     $('speed').value = `${slider.value}×`;
-    setHour(hour);
     quality.setMode(qual);
     ambience?.setOptions({ sfx, music });
     sfxBtn.textContent = `Sound: ${sfx ? 'On' : 'Off'}`;
@@ -51,23 +48,15 @@ function setupSettings(player, quality, ambience, others, chat) {
     for (const [key, btn] of toggles) btn.setAttribute('aria-pressed', String(others.show[key]));
     others.refresh(); chat.draw();
     $('touch-chat').hidden = !others.show.chat;
-    for (const btn of hours.children) btn.setAttribute('aria-pressed', String(+btn.value === hour));
     for (const btn of qualities.children) btn.setAttribute('aria-pressed', String(btn.value === qual));
     if (save) {
       try {
-        localStorage.setItem('sjsu.settings', JSON.stringify({ hour, quality: qual, sensitivity: player.state.sensitivity, sfx, music, ...others.show }));
+        localStorage.setItem('sjsu.settings', JSON.stringify({ quality: qual, sensitivity: player.state.sensitivity, sfx, music, ...others.show }));
       } catch { /* Settings still work without persistent storage. */ }
     }
   }
   sfxBtn.onclick = () => { sfx = !sfx; apply(true); };
   musicBtn.onclick = () => { music = !music; apply(true); };
-  for (const time of TIMES) {
-    const button = document.createElement('button');
-    button.textContent = time.label;
-    button.value = time.hour;
-    button.onclick = () => { hour = time.hour; apply(true); };
-    hours.append(button);
-  }
   for (const q of QUALITY_MODES) {
     const button = document.createElement('button');
     button.textContent = q.label;
