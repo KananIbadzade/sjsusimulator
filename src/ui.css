@@ -101,3 +101,39 @@ body:not([data-screen="edit"]) #editor { display: none; }
 #speed { float: right; font-weight: 650; }
 #settings dl { display: grid; grid-template-columns: auto 1fr; gap: 8px; }
 #settings dd { margin: 0; text-align: right; color: #435c73; }
+#chat {
+  position: fixed; left: 12px; bottom: 132px; width: min(330px, calc(100vw - 24px)); box-sizing: border-box; padding: 10px 12px; border-radius: 12px; color: #f7f9fb;
+  background: #0b1b2ab8; backdrop-filter: blur(14px); font: 500 14px/1.4 system-ui, sans-serif; display: flex; flex-direction: column; gap: 6px;
+}
+#chat[hidden], #chat:not(.open) :is(#chat-form, #chat-note, #chat-close, .mute) { display: none; }
+#chat:not(.open) { pointer-events: none; background: #0b1b2a80; }
+#chat:not(.open) #chat-list { max-height: 88px; overflow: hidden; }
+#chat-list { overflow-y: auto; overscroll-behavior: contain; max-height: min(38vh, 300px); min-height: 22px; }
+#chat-list p { margin: 0 0 5px; overflow-wrap: anywhere; }
+#chat-list b { color: #9fd0ff; }
+#chat-list b.own { color: #ffd069; }
+#chat-list .news { color: #b9c6d2; }
+#chat .mute { border: 0; border-radius: 5px; padding: 1px 7px; background: #ffffff24; color: #dfe8f0; font: 600 11px/1.5 system-ui, sans-serif; cursor: pointer; opacity: 0; }
+#chat p:is(:hover, :focus-within) .mute, #chat .news .mute, .touch #chat .mute { opacity: 1; }
+#chat-note { margin: 0; font-size: 12px; color: #c5d2de; }
+#chat-note:empty { display: none; }
+#chat-note.bad { color: #ffb3a6; font-weight: 600; }
+#chat-form { display: flex; gap: 6px; }
+#chat-text { flex: 1; min-width: 0; box-sizing: border-box; height: 38px; padding: 0 10px; border: 1px solid #ffffff55; border-radius: 8px; background: #ffffff1c; color: white; font: 500 16px system-ui, sans-serif; }
+#chat-text::placeholder { color: #c5d2decc; font-size: 14px; }
+#chat-text:focus { outline: 2px solid var(--gold); }
+#chat-form button { border: 0; border-radius: 8px; padding: 0 14px; background: var(--gold); color: var(--ink); font: 650 14px system-ui; cursor: pointer; }
+#chat-close { position: absolute; top: 4px; right: 6px; z-index: 1; width: 28px; height: 28px; border: 0; border-radius: 6px; background: #0b1b2a99; color: white; font-size: 20px; line-height: 1; cursor: pointer; }
+.speech {
+  position: fixed; top: 0; left: 0; pointer-events: none; box-sizing: border-box; width: max-content; max-width: min(230px, 60vw); padding: 6px 10px; border-radius: 11px; background: var(--paper); color: var(--ink);
+  box-shadow: 0 3px 12px #06244740; font: 550 13px/1.35 system-ui, sans-serif; overflow-wrap: anywhere; text-align: center;
+}
+.speech[hidden] { display: none; }
+#wheel { position: fixed; left: 50%; top: 50%; width: 0; height: 0; z-index: 5; }
+#wheel[hidden] { display: none; }
+#wheel::before { content: ''; position: absolute; width: 330px; height: 310px; transform: translate(-50%, -50%); border-radius: 50%; background: #0b1b2a8c; backdrop-filter: blur(10px); }
+#wheel button { position: absolute; width: 96px; padding: 0; white-space: nowrap; height: 72px; border: 0; border-radius: 16px; background: #ffffff20; color: white; cursor: pointer; font: 600 12px system-ui, sans-serif; }
+#wheel button:is(:hover, :focus-visible) { background: var(--gold); color: var(--ink); }
+#wheel span { display: block; font-size: 27px; line-height: 1.25; }
+#wheel small { font-size: 12px; }
+body:not(.touch) #touch-talk { display: none; }

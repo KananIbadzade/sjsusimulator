@@ -16,7 +16,7 @@ const state = document.body.dataset;
 const settings = $('settings');
 export const playing = () => state.screen === 'play' && !settings.open;
 
-function setupSettings(player, quality, ambience, others) {
+function setupSettings(player, quality, ambience, others, chat) {
   const slider = $('sensitivity'), hours = $('hours'), qualities = $('qualities'), audio = $('audio');
   let saved;
   try { saved = JSON.parse(localStorage.getItem('sjsu.settings')); } catch { /* Use defaults. */ }
@@ -25,11 +25,12 @@ function setupSettings(player, quality, ambience, others) {
   let sfx = saved?.sfx !== false, music = saved?.music !== false;
   others.show.names = saved?.names !== false;
   others.show.people = saved?.people !== false;
+  others.show.chat = saved?.chat !== false;
   if (Number.isFinite(saved?.sensitivity)) slider.value = saved.sensitivity;
 
   const sfxBtn = document.createElement('button'), musicBtn = document.createElement('button');
   audio.append(sfxBtn, musicBtn);
-  const toggles = [['names', 'Show names'], ['people', 'Show other players']].map(([key, text]) => {
+  const toggles = [['names', 'Show names'], ['people', 'Show other players'], ['chat', 'Chat']].map(([key, text]) => {
     const button = document.createElement('button');
     button.textContent = text;
     button.onclick = () => { others.show[key] = !others.show[key]; apply(true); };
@@ -48,7 +49,8 @@ function setupSettings(player, quality, ambience, others) {
     musicBtn.textContent = `Music: ${music ? 'On' : 'Off'}`;
     musicBtn.setAttribute('aria-pressed', String(music));
     for (const [key, btn] of toggles) btn.setAttribute('aria-pressed', String(others.show[key]));
-    others.refresh();
+    others.refresh(); chat.draw();
+    $('touch-chat').hidden = !others.show.chat;
     for (const btn of hours.children) btn.setAttribute('aria-pressed', String(+btn.value === hour));
     for (const btn of qualities.children) btn.setAttribute('aria-pressed', String(btn.value === qual));
     if (save) {
@@ -77,12 +79,12 @@ function setupSettings(player, quality, ambience, others) {
   apply(false);
 }
 
-export function createUI(camera, player, campus, quality, ambience, live, others) {
+export function createUI(camera, player, campus, quality, ambience, live, others, chat) {
   const curtain = $('curtain'), sight = $('sight');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let elapsed = 0, transition = 0;
   state.screen = campus ? 'title' : 'play';
-  setupSettings(player, quality, ambience, others);
+  setupSettings(player, quality, ambience, others, chat);
   const showOnline = () => { const on = live.state === 'online'; $('online').textContent = on ? `${live.online} online` : 'Solo'; $('online').classList.toggle('on', on); };
   live.listen(showOnline);
   showOnline();

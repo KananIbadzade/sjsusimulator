@@ -3,13 +3,19 @@
 import * as THREE from 'three';
 import { createCrowd } from './crowd.js';
 import { inside } from './geom.js';
+import { gowned } from './avatar.js';
+import { poseAt } from './photo_spot.js';
+import { WAVES } from './moves.js';
+import { DELAY } from './live_motion.js';
 
 const NAMES = 12, NAME_FULL = 18, NAME_END = 60; // the nearest names; clear up to 18 m, gone at 60 m
-const TOP = { foot: 2, bike: 2.15, scooter: 2.15, fly: 2.1, sit: 1.6, swim: 0.75 }; // the name's height over y
+const TOP = { foot: 2, bike: 2.15, scooter: 2.15, fly: 2.1, sit: 1.6, swim: 0.75, lie: 0.8 }; // the name's height over y
+const SPEAK = 30, BUBBLES = 6, GOWNS = 6;         // metres to whom one sees speak; speech bubbles and gowns at one time
 const SORT = 0.25;                                // seconds between two looks at who is nearest
 
 export function createOthers({ live, camera, buildings, seats, host, max }) {
-  const crowd = createCrowd({ max }), show = { people: true, names: true };
+  const crowd = createCrowd({ max }), robes = createCrowd({ max: GOWNS, wear: 'gown', far: 120 }), group = new THREE.Group(), show = { people: true, names: true, chat: true };
+  group.add(crowd.group, robes.group);
   const slots = new Map(), free = Array.from({ length: max }, (_, i) => max - 1 - i); // id -> number in the crowd
   const places = [];     // [x, z] of everybody, for the maps
   const tags = Array.from({ length: NAMES }, () => {
@@ -20,6 +26,10 @@ export function createOthers({ live, camera, buildings, seats, host, max }) {
     host.append(el);
     return { el, p: null, behind: false, text: '' };
   });
+  const bubbles = Array.from({ length: BUBBLES }, () => { const el = document.createElement('div'); el.className = 'speech'; el.dir = 'auto'; el.hidden = true; host.append(el); return el; });
+  const words = new Map(); // id -> { text, until }: what somebody says now, in seconds of `time`
+  let time = 0;
+  live.listen((what, m) => { const p = what === 'move' && live.people.get(m.id); if (p && WAVES[m.move]) p.move = { ...WAVES[m.move], t: -DELAY / 1000 }; });
   const sitting = new Map(); // id -> the spot in seats.js
   const v = new THREE.Vector3();
   let wait = 0, turn = 0;
@@ -90,22 +100,59 @@ export function createOthers({ live, camera, buildings, seats, host, max }) {
     }
   }
 
+  // What people near the visitor say, over their heads.
+  function drawBubbles(pos) {
+    let n = 0;
+    for (const [id, w] of words) {
+      const p = live.people.get(id);
+      if (time > w.until || !p) { words.delete(id); continue; }
+      if (n === BUBBLES || !show.chat || !slots.has(id) || Math.hypot(p.person.x - pos.x, p.person.z - pos.z) > SPEAK) continue;
+      const tag = tags.find(t => t.p === p), { x, y, z, mode } = p.person;
+      v.set(x, y + TOP[mode], z).project(camera);
+      if (v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.1 || tag?.behind) continue;
+      const el = bubbles[n++];
+      if (el.textContent !== w.text) el.textContent = w.text;
+      el.hidden = false;
+      el.style.transform = `translate(${((v.x + 1) / 2 * innerWidth).toFixed(1)}px, ${((1 - v.y) / 2 * innerHeight - (show.names ? 26 : 4)).toFixed(1)}px) translate(-50%, -100%)`;
+    }
+    for (; n < BUBBLES; n++) bubbles[n].hidden = true;
+  }
+
+  // The moves of a person and the gown, on top of what the messages say. Returns true if it is drawn in the gown.
+  let robed = 0;
+  function dress(p, dt) {
+    const { person, move } = p;
+    person.gesture = ''; person.progress = 0;
+    if (move && (move.t += dt) > move.time) p.move = null;
+    else if (move && move.t > 0) { person.gesture = move.name; person.progress = move.t / move.time; }
+    if (!person.gown || robed === GOWNS) return false;
+    if (p.own !== person.outfit) { p.own = person.outfit; p.robe = gowned(person.outfit); }
+    const pose = poseAt(Date.now() / 1000), posing = !person.gesture && !person.speed;
+    robes.set(robed++, { ...person, outfit: p.robe, ...(posing && { gesture: pose.name, progress: pose.progress }) });
+    return true;
+  }
+
   // Once per frame, after the camera has moved. most: how many characters this device can draw.
   function update(dt, pos, most = max) {
     live.update();
+    time += dt; robed = 0;
     if ((wait -= dt) <= 0) { wait = SORT; sort(pos, Math.min(max, most)); }
     for (const [id, i] of slots) {
       const p = live.people.get(id);
-      if (p) crowd.set(i, p.person); else { crowd.hide(i); free.push(i); slots.delete(id); leaveSeat(id); }
+      if (p && dress(p, dt)) crowd.hide(i);
+      else if (p) crowd.set(i, p.person); else { crowd.hide(i); free.push(i); slots.delete(id); leaveSeat(id); }
     }
     for (const t of tags) if (t.p && live.people.get(t.p.id) !== t.p) t.p = null;
-    crowd.update(dt, camera.position);
+    for (let i = robed; i < GOWNS; i++) robes.hide(i);
+    crowd.update(dt, camera.position); robes.update(dt, camera.position);
     drawTags();
+    drawBubbles(pos);
     places.length = 0;
     if (!show.people) return;
     for (const p of live.people.values()) if (p.person.mode) places.push([p.person.x, p.person.z]);
     places.push(...live.dots.values());
   }
 
-  return { group: crowd.group, show, places, update, refresh() { wait = 0; } };
+  return { group, show, places, update, refresh() { wait = 0; },
+    say(id, text) { words.set(id, { text, until: time + Math.min(12, 4 + text.length * 0.06) }); }, hush: id => words.delete(id) };
 }

@@ -47,6 +47,8 @@ import { dropOldWays } from './places.js';
 import { createPlaceBanner } from './place_banner.js';
 import { createAmbience } from './ambience.js';
 import { createNature, toFlowers } from './nature.js';
+import { createChat } from './chat.js';
+import { createMoves } from './moves.js';
 import { createUI, playing } from './ui.js';
 import { installTouch } from './mobile.js';
 import { createQuality } from './quality.js';
@@ -227,7 +229,11 @@ export async function main() {
   const live = createLive({ url: name === 'sjsu' ? liveAddress(location) : null, outfit: AVATAR_PRESETS.male });
   const others = createOthers({ live, camera, buildings, seats, host: $('names'), max: touch ? 20 : 40 });
   scene.add(others.group);
-  const ui = createUI(camera, player, name === 'sjsu', quality, ambience, live, others);
+  const chat = createChat({ live, others, player, playing, el: { panel: $('chat'), list: $('chat-list'), note: $('chat-note'), form: $('chat-form'), field: $('chat-text'), close: $('chat-close'), button: $('chat-btn') } });
+  const moves = createMoves({ player, live, playing, wheel: $('wheel'), hint: $('wave-hint') });
+  $('chat-btn').onclick = $('touch-chat').onclick = chat.toggle;
+  $('moves-btn').onclick = $('touch-moves').onclick = moves.toggle;
+  const ui = createUI(camera, player, name === 'sjsu', quality, ambience, live, others, chat);
 
   // pre-painted minimap + the big map (M): search and click to travel
   const landing = createLanding({ data, field, buildings, floorAt, ceilAt: landmarks.ceilAt, roofed: landmarks.roofed, resolveCollision, trees, streets, pools });
@@ -262,7 +268,7 @@ export async function main() {
   let getFreeCam = () => null;
   const frame = dt => {
     U.uTime.value += dt;
-    ui.update(dt);
+    ui.update(dt); chat.update(dt); moves.update(dt);
     if (petitioners) petitioners.group.visible = playing();
     let greeter = null;
     if (playing()) {
@@ -280,9 +286,8 @@ export async function main() {
     if (fc) { camera.position.set(...fc.pos); camera.lookAt(...fc.at); }
     others.group.visible = document.body.dataset.screen === 'play'; // also behind the settings
     if (others.group.visible) {
-      const { yaw, mode, boost, ground, seat } = player.state, { x, y, z } = player.pos;
-      live.report({ x, y, z, yaw, mode: mode === 'lie' ? 'sit' : mode, boost, // the messages do not know lying yet: others see it as sitting
-        ground, seat: seat ? seat.y - seat.floor : 0 });
+      const { yaw, mode, boost, ground, seat, gown } = player.state, { x, y, z } = player.pos;
+      live.report({ x, y, z, yaw, mode, boost, ground, gown, seat: seat ? seat.y - seat.floor : 0 });
       others.update(dt, player.pos, quality.state().tier === 'low' ? 20 : 40);
     }
     if (poolLife) {

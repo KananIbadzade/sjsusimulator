@@ -2,12 +2,14 @@
 //
 //   const live = createLive({ url: liveAddress(location), name, outfit });
 //   live.start();             // others see nobody until the first report()
-//   live.report(me);        // every frame: { x, y, z, yaw, mode, boost, ground, seat }; it sends only what is new, at most 5 times a second
+//   live.report(me);        // every frame: { x, y, z, yaw, mode, boost, ground, seat, gown }; it sends only what is new, at most 5 times a second
 //   live.update();          // every frame: moves the people below
 //   live.people             // Map: id -> { id, name, person }, person as crowd.js wants it
 //   live.dots               // Map: id -> [x, z] of everybody further away, for the maps; refreshed every few seconds
 //   live.state, live.online, live.name, live.refused
-//   live.listen(what => ...)  // after a change; what: 'state', 'name' (the server's answer about the name) or 'count'
+//   live.listen((what, data) => ...)  // after a change; what: 'state', 'name' (the server's answer about the name), 'count',
+//                           // 'said' { id, name, text }, 'refused' { why, seconds } or 'move' { id, move }
+//   live.say(text)   live.move(number)   live.chat: is the chat switched on?
 //   live.identify({ name, outfit })   live.close()
 import { VERSION, SEND_MS, PING_MS, PING, PONG, CLOSE, packState, packLook, unpackState, unpackLook } from './live_format.js';
 import { createTrack, DELAY } from './live_motion.js';
@@ -28,14 +30,15 @@ export function liveAddress({ hostname, host, search }) {
 export function createLive({ url, name = '', outfit, Socket = globalThis.WebSocket, page = globalThis.document,
   now = () => performance.now(), random = Math.random }) {
   const people = new Map(), dots = new Map(), listeners = [];
-  const live = { state: 'solo', online: 1, name, refused: false, people, dots, start, close, report, update, identify, listen: f => listeners.push(f) };
+  const live = { state: 'solo', online: 1, name, refused: false, chat: false, people, dots, start, close, report, say: text => talk(['x', text]), move: n => talk(['m', n]), update, identify, listen: f => listeners.push(f) };
   let socket = null, wanted = false, welcome = 0, tries = 0;
   let retryTimer, pingTimer, answerTimer, hiddenTimer;
   let look = packLook(outfit), wish = name; // the name to ask for; '' lets the server choose: "User 1" and so on
   let asked = '';                           // name and look of the last question to the server
   let mine = null, sent = '', sentAt = -Infinity, behind = null;
 
-  const tell = what => listeners.forEach(f => f(what));
+  const tell = (what, data) => listeners.forEach(f => f(what, data));
+  const talk = message => { if (live.state === 'online') send(JSON.stringify(message)); };
   function change(state) { live.state = state; tell('state'); }
   function stopRetry() { clearTimeout(retryTimer); retryTimer = null; }
   function send(message) { if (socket?.readyState === 1) socket.send(message); }
@@ -107,6 +110,7 @@ export function createLive({ url, name = '', outfit, Socket = globalThis.WebSock
       if (asked !== JSON.stringify([wish, look])) { live.state = 'online'; return ask(); } // something changed while we waited
       live.name = wish = m[1]; // after a break ask for the same name again
       asked = JSON.stringify([wish, look]);
+      live.chat = !!m[3];
       live.refused = !!m[2];  // then show REFUSED from live_format.js
       welcome ||= now();
       live.state = 'online';
@@ -118,6 +122,9 @@ export function createLive({ url, name = '', outfit, Socket = globalThis.WebSock
       for (let i = 0; i < m[1].length; i += 3) if (m[1][i] !== live.id && !people.has(m[1][i])) dots.set(m[1][i], [m[1][i + 1], m[1][i + 2]]);
       tell('count');
     } else if (kind === 't') nearby(...m);
+    else if (kind === 'x') tell('said', { id: m[0], name: m[1], text: m[2] });
+    else if (kind === 'n') tell('refused', { why: m[0], seconds: m[1] });
+    else if (kind === 'm') tell('move', { id: m[0], move: m[1] });
   }
 
   function nearby(time, news, moves, gone) {
