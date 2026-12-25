@@ -64,7 +64,7 @@ The project building metadata table incorporates all official SJSU Location Key 
 ### Visual Interpretation for SJSU
 The world uses clean, stylized low-poly geometry with flat colors, soft vertical gradients, two-tone sunlight with hue-keeping shade, and smooth aerial horizon fog. No photo textures, no PBR/normal maps, and no imported third-party 3D models.
 
-- **Mood & Light:** Bright, natural Silicon Valley afternoon daylight — clear California blue sky, crisp warm sunlight, cool natural open shade (shade keeps the surface hue, never flat grey or purple), and soft haze in the distance. Full time-of-day keyframes (morning, noon, afternoon, golden hour, dusk, deep-blue night with warm lit windows) with **clear daytime (~14:00)** as the default.
+- **Mood & Light:** Bright, natural Silicon Valley daylight — clear California blue sky, crisp warm sunlight, cool natural open shade (shade keeps the surface hue, never flat grey or purple), and soft haze in the distance. The clock and the light follow the real time in San José (`America/Los_Angeles`), from morning through golden hour to night with warm lit windows.
 - **Architectural Palette (Derived from SJSU Campus):**
 
 | Surface / Role | Primary Hex | Secondary / Shade / Trim | Where Used |
@@ -92,7 +92,7 @@ The world uses clean, stylized low-poly geometry with flat colors, soft vertical
   - Short campus note, fun fact, or history (e.g., 1857 West Coast founding, joint city-university library, Silicon Valley talent pipeline, or commuter garage lore).
   - Checked on a lightweight uniform spatial grid (at most 4 checks/sec, zero per-frame allocation).
 - **Minimap & Full Map:** Pre-painted campus canvas minimap showing player heading and nearby landmarks, plus a toggleable full map (`M`) with fast-travel points (e.g., Main Campus ↔ South Campus Shuttle).
-- **No Building Interiors (v1):** All exploration stays outdoors for crisp performance and full campus coverage.
+- **Interiors:** Most halls stay closed. The Event Center arena and the campus parking garages can be walked.
 
 ### SJSU Signature Mechanics (Campus Culture)
 1. **Fearless Campus Squirrels:** Noticeably bold, oversized squirrels roam near Student Union, Tower Lawn, and the Paseo. When the player walks close (especially on foot), nearby squirrels turn, scamper closer, and stare the player down for lunch.
@@ -110,7 +110,7 @@ The world uses clean, stylized low-poly geometry with flat colors, soft vertical
 
 ## 5. System Design & Infrastructure
 
-### Architecture (v1 — 100% Static, Zero Database)
+### Architecture
 
 ```text
 [Offline Bake Pipeline (Python)]
@@ -160,9 +160,8 @@ The world uses clean, stylized low-poly geometry with flat colors, soft vertical
     debug.js         — dev-only window.toolkit handles (stripped from production build)
 ```
 
-### Do We Need a Database?
-- **Phase 1–7 (Single-Player Launch): No database required.** All campus geometry, elevation, building notes, and lore ship as static gzipped files (~2–4 MB total). Character customization and settings save locally in `localStorage`.
-- **Optional Future Phase (Multiplayer / Leaderboards / Live Visitors):** If we later add real-time students walking around together or a petitioner-dodge leaderboard, we add **Cloudflare Workers + Durable Objects** (for real-time WebSocket rooms) and **Cloudflare D1 / KV** (lightweight edge storage). No heavy backend server or Supabase is needed unless user accounts are added.
+### Live visitors
+Campus geometry, elevation, building notes, and lore ship as static gzipped files. Character customization and settings save locally in `localStorage`. Live presence and chat use a Cloudflare Worker and one Durable Object. The room stores nothing. There are no accounts. See [server/README.md](server/README.md).
 
 ### Hosting, Domain & Analytics Dashboard
 - **Host:** **Cloudflare Pages** (Free tier).
@@ -184,15 +183,13 @@ The world uses clean, stylized low-poly geometry with flat colors, soft vertical
 
 ## 6. Git, Branching & Release Workflow
 
-- **Repository:** `KananIbadzade/sjsusimulator` (private during development).
+- **Repository:** `KananIbadzade/sjsusimulator` (public).
 - **Branches:**
-  - `main` — default protected integration branch. Receives reviewed releases from `initial_version` (and hotfixes via PR).
-  - `prod` — protected production branch deployed to Cloudflare Pages. Updated only via PR from `main`.
-  - `initial_version` — primary development integration branch where all initial-version features are assembled and verified before promoting to `main` and `prod`.
-  - `kibadzade/<feature>` — short-lived feature branches branched from `initial_version` (e.g., `kibadzade/sjsu-map-data`, `kibadzade/building-banner`, `kibadzade/bike-scooter`) and merged back via small, focused PRs.
-- **Branch Protection Rules:** No direct pushes, no force pushes, and no branch deletions on `main` or `prod`; all changes enter through pull requests.
+  - `main` — default protected branch. The live site is built from this branch.
+  - `kibadzade/<feature>` — short-lived feature branches from `main`, merged back through small pull requests.
+- **Branch Protection Rules:** No direct pushes, no force pushes, and no branch deletions on `main`. All changes enter through pull requests.
 - **Commit discipline:** Small, focused commits—one logical change per commit.
-- **Ignored local files:** `.agents/`, `AGENTS.md`, `.snaps/`, `labs/`, `scratch/`, `dist/`, `data/osm.json` stay out of Git.
+- **Ignored local files:** `.agents/`, `AGENTS.md`, `.snaps/`, `labs/`, `scratch/`, `dist/`, `data/osm.json`, `data-images/`, `improvements/`, and local videos stay out of Git.
 - **Verification before every merge:** Before/after `toolkit.snap()` screenshots, `toolkit.bench()` frame-time check, `0` console errors, and `glError === 0`.
 
 ---
@@ -202,7 +199,7 @@ The world uses clean, stylized low-poly geometry with flat colors, soft vertical
 ### Milestone 0 — Project Foundation & GitHub Setup
 - [x] Reorganize workspace & initialize local Git repository (`main`)
 - [x] Finalize `DESIGN.md` (bounds, landmarks, palette, mechanics, architecture)
-- [x] Connect GitHub repository (`KananIbadzade/sjsusimulator`, private), push `main` / `prod` / `initial_version`, and activate branch rulesets
+- [x] Connect GitHub repository (`KananIbadzade/sjsusimulator`) and activate branch rulesets
 
 ### Milestone 1 — Playable Real SJSU Campus (Phase 1 MVP)
 - [x] Update `tools/fetch_campus.py` to support an explicit `--origin` separate from bbox center (so `(0, 0, 0)` sits at 7th St Plaza while covering South Campus)
@@ -244,7 +241,7 @@ The world uses clean, stylized low-poly geometry with flat colors, soft vertical
 - [x] Light windows and lamps at night and review eight landmarks across all four presets (32 views)
 - [x] Build a four-stop flyover, loading progress and error states; `toolkit.play()` skips the title transition
 - [x] Preview both sides of the avatar and save skin, hair, top, and backpack colors locally
-- [x] Share one Settings panel between the title and gameplay, with saved time of day, look sensitivity, and a controls guide
+- [x] Share one Settings panel between the title and gameplay, with saved look sensitivity and a controls guide. The light follows San José time.
 - [x] Cap touch rendering at 2 M pixels, halve the ground texture dimensions, adapt the HUD/map to safe areas and recover from graphics context loss
 - [x] Add phone/tablet touch controls (floating left thumbstick, right drag-look, Jump/Ride/Map buttons)
 - [x] Verify simultaneous move/look, cancellation, jumping, vehicle switching, shuttle travel and 75° portrait FOV in Chrome emulation (390 × 844, DPR 2)
@@ -255,7 +252,8 @@ The world uses clean, stylized low-poly geometry with flat colors, soft vertical
 - [x] Implement Low / Medium / High / Auto quality presets, frame-time Auto resolution scaler, and two-tier distance tree LOD (`src/quality.js`, `src/trees.js`, PR #25)
 - [x] Create production build script (`tools/build.mjs`: `esbuild` minify + content-hash, vendored `three@0.170.0`, stripped `debug.js`, leak guard, Cloudflare `_headers`, PR #26)
 - [x] Run automated headless boot check (`tools/boot_check.mjs`: desktop `2433×1520` & mobile `780×1688`, `0` console errors, `0` external CDN requests, `window.toolkit === undefined`, PR #26)
-- [ ] Connect `prod` branch to **Cloudflare Pages**, enable **Cloudflare Analytics**, verify live site on desktop and a physical phone (then optionally submit to `stanfordsimulator.com/world` with user approval)
+- [x] Deploy the site to **Cloudflare Pages** at [https://sjsu-simulator.pages.dev/](https://sjsu-simulator.pages.dev/)
+- [ ] Verify on a physical phone, then optionally submit to `stanfordsimulator.com/world` with user approval
 
 ---
 
@@ -294,8 +292,8 @@ After V1 ships, accuracy and visual craft improve in four targeted waves—run l
   - [x] 3 m LiDAR ground heights for the main campus and one block around it (Ground 1)
   - [x] Campus streets at their measured width, with curbs, sidewalks and crosswalks (Ground 2, PR #90)
   - [ ] Detailed plaza paving, court lines, and campus-wide per-building style table
-- **M11 — Optional Social / Live Features (P2):**
-  - [ ] Live multiplayer students & petitioner-dodge leaderboard via Cloudflare Workers + Durable Objects + D1/KV
+- **M11 — Live visitors:**
+  - [x] Shared campus, names, chat, and moves through a Cloudflare Worker and Durable Object. The room stores nothing.
   - [ ] Custom domain cutover and submission to `https://stanfordsimulator.com/world`
 
 ---

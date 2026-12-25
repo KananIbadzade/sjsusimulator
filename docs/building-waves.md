@@ -3,14 +3,12 @@
 Plan for the 61 codes on the main-campus building list: 11 waves of five (55 buildings), plus six codes on hold.
 Each wave goes through the same steps: build, review the five together, then one pull request per building.
 
-**Status (22 Dec 2026):** Waves 1 and 2 are built and merged into `initial_version`, one pull request per building (#73 to
-#77 and #79 to #83). Ground 1 is in `initial_version`. Wave 3 is merged, one pull request per building
-(#84 to #88). Ground 2 is merged (#90). Wave 4 is merged, one pull request per building (#92 to #96). Ground 3 is merged
-(#97 to #99). Wave 5 is merged, one pull request per building (#100 to #104). Ground 4 is merged (#106). Wave 6 is
-merged, one pull request per building (#107 to #111). Ground 5 is merged (#113). Wave 7 is merged, one pull request per
-building (#115 to #119). Wave 8 is merged (#140 to #144). From Wave 9 on, pull requests go into `main`: Wave 9 is merged
-(#149 to #151, #157, #158), and so are Wave 10 (#174 to #178) and Wave 11 (#179 to #183). All 55 planned buildings are built.
-Six are on hold; one of them, M-F, is built since.
+**Status:** All 11 waves are built. Pull requests now go into `main`. Waves 1 and 2 first landed on `initial_version`
+(#73 to #77 and #79 to #83). Ground 1 landed there too. Wave 3 is merged (#84 to #88). Ground 2 is merged (#90).
+Wave 4 is merged (#92 to #96). Ground 3 is merged (#97 to #99). Wave 5 is merged (#100 to #104). Ground 4 is merged
+(#106). Wave 6 is merged (#107 to #111). Ground 5 is merged (#113). Wave 7 is merged (#115 to #119). Wave 8 is merged
+(#140 to #144). Wave 9 is merged (#149 to #151, #157, #158). Wave 10 is merged (#174 to #178). Wave 11 is merged
+(#179 to #183). All 55 planned buildings are built. Six codes were on hold; M-F is built since.
 
 ## Order of work
 

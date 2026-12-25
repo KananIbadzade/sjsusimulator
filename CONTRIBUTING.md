@@ -1,6 +1,6 @@
 # Contributing
 
-`main` is the public branch. `initial_version` is where finished work is collected. `prod` is old and will be retired. Do not push straight to `main`, `initial_version`, or `prod`. Those branches only accept pull requests, and every pull request needs the repository owner's approval before it can merge.
+`main` is the public branch. Open every change as a pull request into `main`. Do not push straight to `main`. Each pull request needs the repository owner's approval before it can merge.
 
 ## Open a change
 
@@ -27,6 +27,6 @@
 
 ## What stays out
 
-Reference photos stay out of the game and out of the pull request. Do not commit `data-images/`, `.env` files, or local notes. Keep the OpenStreetMap credit on the page.
+Do not commit reference photos, local notes, videos, `.env` files, `data-images/`, `improvements/`, or `.snaps/`. Keep the OpenStreetMap credit on the page.
 
 This project is unofficial. Do not add the university seal or official logos.
