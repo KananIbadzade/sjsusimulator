@@ -80,11 +80,12 @@ export function createVolleyball({ heightAt, random = Math.random }) {
     else if (name) { if (state.act?.name !== name) player.gesture(name, 0.6, netYaw(), false); state.act.t = Math.min(state.act.t, 0.12); }
   }
 
-  function update(dt, now, player, camera, view) {
-    here = far(camera, COURT) < SEE;
-    group.visible = here;
+  function update(dt, now, player, camera, view, night = false) {
+    group.visible = far(camera, COURT) < SEE;
+    here = group.visible && !night; // at night only the net and the lines are there
+    ball.visible = ring.visible = crowd.group.visible = here;
     if (own && !here) leave(player);
-    if (!here) return;
+    if (!here) return void (back &&= !night);
     if (own) play(dt, player);
     if (!own) byClock(now);
     const b = match.ball, w = world(b.u, b.v);
@@ -123,14 +124,14 @@ export function createVolleyball({ heightAt, random = Math.random }) {
   }
   function press(player) { if (own) leave(player); else if (offer(player)) join(player); }
   function resolveCollision(pos, r) {
-    if (!here || pos.y - y0 > NET || !near(pos, 6)) return;
+    if (!group.visible || pos.y - y0 > NET || !near(pos, 6)) return;
     const p = local(pos), was = { ...p };
     if (own && visitor && Math.hypot(p.u - visitor.u, p.v - visitor.v) < 3) { // a player stays in the own half
       const s = match.side(match.me);
       p.u = Math.min(WIDE + 1.2, Math.max(-WIDE - 1.2, p.u)); p.v = s * Math.min(LONG + 1.8, Math.max(r + 0.1, p.v * s));
     } else if (Math.abs(p.u) < WIDE + 0.6 && Math.abs(p.v) < r + 0.05) p.v = (p.v < 0 ? -1 : 1) * (r + 0.05); // nobody walks through the net
     if (p.u !== was.u || p.v !== was.v) { const q = world(p.u, p.v); pos.x = q.x; pos.z = q.z; }
-    people.forEach(s => { const dx = pos.x - s.x, dz = pos.z - s.z, d = Math.hypot(dx, dz), need = 0.25 + r; if (d < need && d > 0) { pos.x = s.x + dx / d * need; pos.z = s.z + dz / d * need; } });
+    if (here) people.forEach(s => { const dx = pos.x - s.x, dz = pos.z - s.z, d = Math.hypot(dx, dz), need = 0.25 + r; if (d < need && d > 0) { pos.x = s.x + dx / d * need; pos.z = s.z + dz / d * need; } });
   }
   return { group, people, update, offer, press, resolveCollision, get match() { return own ? match : null; }, get shown() { return match; } };
 }

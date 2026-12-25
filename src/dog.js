@@ -124,8 +124,8 @@ export function createDog({ heightAt, crowd, slot, open }) {
   }
 
   // now: seconds, the same for everybody
-  function update(dt, now, player, camera) {
-    here = Math.hypot(camera.x - HOME.x, camera.z - HOME.z) < SEE;
+  function update(dt, now, player, camera, look, night = false) {
+    here = !night && Math.hypot(camera.x - HOME.x, camera.z - HOME.z) < SEE; // both go home at night
     group.visible = here;
     if (!here) { crowd.hide(slot); mine = null; return; }
     time += dt; game = gameAt(now);

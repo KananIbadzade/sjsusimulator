@@ -29,13 +29,15 @@ export function lawnPlaces([kind, x, z, n, turn]) {
   if (kind === 'view') return [beside(-0.42, { mode: 'sit', pose: 'back' }), beside(0.42, { mode: 'lie', pose: 'back' })].slice(0, n);
   return [beside(-0.45, { mode: 'sit', pose: 'laptop' }), beside(0.45, { mode: 'sit', pose: 'cross', talks: true })].slice(0, n); // laptop
 }
+export const staysLate = ([kind]) => kind === 'view'; // at night only the two who look at the sky are there
 export const onBlanket = (x, z) => LAWN.some(([kind, a, b]) => kind !== 'stand' && Math.hypot(x - a, z - b) < 1.75);
 
 export function buildBlankets(heightAt) {
-  const parts = [], box = (w, h, d) => new THREE.BoxGeometry(w, h, d), tube = (r1, r0, h, n = 10) => new THREE.CylinderGeometry(r1, r0, h, n);
+  const day = [], late = [], box = (w, h, d) => new THREE.BoxGeometry(w, h, d), tube = (r1, r0, h, n = 10) => new THREE.CylinderGeometry(r1, r0, h, n);
   LAWN.forEach((g, k) => {
     const [kind, x, z, , turn] = g;
     if (kind === 'stand') return;
+    const parts = staysLate(g) ? late : day;
     const c = Math.cos(turn), s = Math.sin(turn), at = (a, b) => [x + a * c + b * s, z - a * s + b * c]; // a to the right, b to the back
     const [dark, light] = CLOTH[k % CLOTH.length], N = 8, half = 1.12, squares = [[], []];
     for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
@@ -59,7 +61,8 @@ export function buildBlankets(heightAt) {
     if (kind === 'nap') { put(box(0.2, 0.012, 0.26).rotateZ(0.16), 0.36, 1.0, 0.02, '#f1ece0', Math.PI); put(box(0.2, 0.012, 0.26).rotateZ(-0.16), 0.55, 1.0, 0.02, '#f1ece0', Math.PI); }
     if (kind === 'view') { put(tube(0.036, 0.028, 0.12, 8), -0.02, -0.5, 0.06, '#f4f2ea'); put(tube(0.036, 0.028, 0.12, 8), 0.08, -0.42, 0.06, '#c79a62'); }
   });
-  const mesh = new THREE.Mesh(mergeGeometries(parts), solidMaterial());
-  mesh.name = 'blankets';
-  return mesh;
+  const material = solidMaterial(), group = new THREE.Group(), [byDay] = [day, late].map(parts => { const m = new THREE.Mesh(mergeGeometries(parts), material); group.add(m); return m; });
+  group.name = 'blankets';
+  group.userData.setNight = night => { byDay.visible = !night; };
+  return group;
 }

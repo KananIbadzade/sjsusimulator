@@ -24,12 +24,12 @@ export function createNature({ heightAt, trees, few = false }) {
   const bees = make(bee, BEES), leaves = make(paint(leaf, '#b98a3a'), LEAVES), o = new THREE.Object3D();
   const falling = Array.from({ length: LEAVES }, (_, i) => ({ t: -i * (LEAF.fall + LEAF.lie) / LEAVES, x: 0, z: 0, top: 0, floor: 0, spin: i * 2.4, on: false }));
 
-  function update(dt, camera, shown) {
+  function update(dt, camera, shown, night = false) { // at night the bees sleep
     group.visible = shown;
     if (!shown) return;
     const now = U.uTime.value, { x, z } = camera;
     bees.count = 0;
-    for (const [fx, fz, r] of FLOWERS) {
+    if (!night) for (const [fx, fz, r] of FLOWERS) {
       if (Math.hypot(fx - x, fz - z) > SEE) continue;
       const floor = heightAt(fx, fz);
       for (let k = 0; k < 6 && bees.count < BEES; k++) { // each flies slow loops of its own, and stops at a flower now and then

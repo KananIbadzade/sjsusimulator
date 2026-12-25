@@ -96,10 +96,10 @@ export function createPoolLife({ pools, few = false }) {
   const middle = W(60, 15);
   let here = false, blown = null, wave = 0;
 
-  // now: seconds, the same for everybody. visitor: the position of the player. inWater: is the player in a pool?
-  function update(dt, now, camera, look, visitor, inWater) {
-    here = Math.hypot(camera.x - middle.x, camera.z - middle.z) < NEAR;
-    group.visible = here;
+  // now: seconds, the same for everybody. night: nobody is there, only the chairs. visitor: the position of the player. inWater: is the player in a pool?
+  function update(dt, now, camera, look, visitor, inWater, night = false) {
+    group.visible = Math.hypot(camera.x - middle.x, camera.z - middle.z) < NEAR;
+    here = ball.visible = crowd.group.visible = group.visible && !night;
     if (!here) return;
     people.forEach((p, i) => {
       p.move(p.person, now);

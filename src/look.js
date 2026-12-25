@@ -121,6 +121,7 @@ for (const k of ['Near', 'Far', 'Move']) Object.assign(U, { [`uShadow${k}`]: { v
 // Under the lamps of a big hall it is always the same light: everything lies in the shade of the roof, so the shade is bright here.
 const HALL = lighting({ ...palette, sunTint: [1.5, 1.44, 1.34], shadeMul: [1.08, 1.05, 1.0], bounce: [0.05, 0.045, 0.04] });
 let outside = 14, indoors = false;
+export const isNight = () => outside > 19.5; // the hour that the visitor chose, also under the lamps of the hall
 export function setIndoors(on) {
   if (on === indoors) return;
   indoors = on;

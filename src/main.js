@@ -41,7 +41,7 @@ import { createMinimap } from './minimap.js';
 import { createLanding } from './landing.js';
 import { installDebug } from './debug.js';
 import { LANDMARKS, buildLandmarks } from './landmarks/index.js';
-import { U, solidMaterial, roughen, setIndoors } from './look.js';
+import { U, solidMaterial, roughen, setIndoors, isNight } from './look.js';
 import { inside } from './geom.js';
 import { dropOldWays } from './places.js';
 import { createPlaceBanner } from './place_banner.js';
@@ -186,7 +186,7 @@ export async function main() {
   const floorAt = streets ? (x, z, y) => Math.max(landmarks.floorAt(x, z, y), laid(x, z)) : landmarks.floorAt;
   const resolveCollision = (pos, r) => { landmarks.resolveCollision?.(pos, r); signs?.resolveCollision(pos, r); };
   const crowd = seats ? createCrowd({ max: CROWD + 2 }) : null;
-  const students = crowd ? createStudents({ crowd, seats, floor: (x, z) => Math.max(standing(x, z), laid(x, z)) }) : null;
+  const students = crowd ? createStudents({ crowd, seats, floor: (x, z) => Math.max(standing(x, z), laid(x, z)), lamps }) : null;
   const poolLife = pools && crowd ? createPoolLife({ pools, few: touch }) : null;
   if (poolLife) scene.add(poolLife.group);
   const blankets = crowd ? buildBlankets(heightAt) : null;
@@ -270,6 +270,8 @@ export async function main() {
   const facing = new THREE.Vector3();
   let getFreeCam = () => null;
   const frame = dt => {
+    const night = isNight(); // the games, the picnics and most students are there by day only
+    blankets?.userData.setNight(night);
     U.uTime.value += dt;
     ui.update(dt); chat.update(dt); moves.update(dt); meet.update(dt);
     if (petitioners) petitioners.group.visible = playing();
@@ -279,12 +281,12 @@ export async function main() {
       squirrels?.update(dt, player);
       greeter = petitioners?.update(dt, player.pos);
       banner.update(player.pos, performance.now());
-      { const { x, z } = player.pos; ambience.update(player, squirrels, { green: isGreenZone(x, z), quiet: awayFromStreets(x, z), tree: () => trees.oneNear(x, z, 34), bees: toFlowers(x, z) }); }
+      { const { x, z } = player.pos; ambience.update(player, squirrels, { green: isGreenZone(x, z), quiet: awayFromStreets(x, z), tree: () => (night ? null : trees.oneNear(x, z, 34)), bees: night ? 99 : toFlowers(x, z) }); }
       minimap.update(player.pos, player.state.camYaw, others.places);
     }
     talk?.update(dt, minimap.isOpen() ? null : greeter);
     halos.update();
-    students?.update(dt, students.clock(), player.pos, touch || quality.state().tier === 'low');
+    students?.update(dt, students.clock(), player.pos, touch || quality.state().tier === 'low', night);
     const fc = getFreeCam();
     if (fc) { camera.position.set(...fc.pos); camera.lookAt(...fc.at); }
     others.group.visible = document.body.dataset.screen === 'play'; // also behind the settings
@@ -295,12 +297,12 @@ export async function main() {
     }
     if (poolLife) {
       const { pos } = player, now = students.clock();
-      poolLife.update(dt, now, camera.position, camera.getWorldDirection(facing), pos, playing() && pools.floorAt(pos.x, pos.z) !== null && pos.y < pools.level + 0.3);
+      poolLife.update(dt, now, camera.position, camera.getWorldDirection(facing), pos, playing() && pools.floorAt(pos.x, pos.z) !== null && pos.y < pools.level + 0.3, night);
       ambience.whistle(poolLife.whistle(now, pos));
     }
-    for (const a of toDo) a.update(dt, students.clock(), player, camera.position, camera.getWorldDirection(facing));
+    for (const a of toDo) a.update(dt, students.clock(), player, camera.position, camera.getWorldDirection(facing), night);
     activities.update();
-    crowd?.update(dt, camera.position, camera.getWorldDirection(facing)); nature?.update(dt, camera.position, quality.state().tier !== 'low' && camera.position.y < 60); sky.update(camera.position); trees.update(camera.position); paths?.update(camera.position); streets?.update(camera.position); grass?.update(camera.position);
+    crowd?.update(dt, camera.position, camera.getWorldDirection(facing)); nature?.update(dt, camera.position, quality.state().tier !== 'low' && camera.position.y < 60, night); sky.update(camera.position); trees.update(camera.position); paths?.update(camera.position); streets?.update(camera.position); grass?.update(camera.position);
     if (arena) setIndoors(arena.indoors(camera.position));
     shadows.update(camera);
     renderer.render(scene, camera);

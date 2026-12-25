@@ -64,9 +64,9 @@ export function createPhotoSpot({ standing, crowd, slot }) {
   function leave(player) { joined = false; player.wearGown(false); player.state.act = null; }
 
   // now: seconds, the same for everybody
-  function update(dt, now, player, view, look) {
-    here = Math.hypot(view.x - middle.x, view.z - middle.z) < SEE;
-    if (joined && (!player.state.act || Math.hypot(player.pos.x - yours.x, player.pos.z - yours.z) > 0.5)) leave(player); // a step, a jump, a ride or the map ends it
+  function update(dt, now, player, view, look, night = false) {
+    here = !night && Math.hypot(view.x - middle.x, view.z - middle.z) < SEE;
+    if (joined && (night || !player.state.act || Math.hypot(player.pos.x - yours.x, player.pos.z - yours.z) > 0.5)) leave(player); // a step, a jump, a ride, the map or the night ends it
     group.visible = here;
     if (!here) { crowd.hide(slot); return; }
     pose = poseAt(now);

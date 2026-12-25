@@ -165,12 +165,13 @@ export function createSoccer({ heightAt, random = Math.random }) {
   }
 
   // now: seconds, the same for everybody
-  function update(dt, now, player, camera, look) {
+  function update(dt, now, player, camera, look, night = false) {
     time = now;
-    here = far(camera, FIELD) < SEE;
-    group.visible = here;
+    group.visible = far(camera, FIELD) < SEE;
+    here = group.visible && !night; // at night only the lines are there
+    ballMesh.visible = ring.visible = crowd.group.visible = here;
     if (match && !here) leave();
-    if (!here) return;
+    if (!here) return void (back &&= !night);
     if (match) play(dt, player);
     const b = match ? match.ball : byClock(dt, now);
     ballMesh.visible = !back; // after a visitor left, the two run back first

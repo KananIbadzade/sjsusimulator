@@ -7,12 +7,16 @@
 // anything: the student stops, steps aside if there is room, and catches up with the clock later.
 import { AVATAR_PRESETS } from './avatar.js';
 import { WALKS, RIDES, STROLLS } from './student_routes.js';
-import { LAWN, FEW_LAWN, lawnPlaces } from './lawn_life.js';
+import { LAWN, FEW_LAWN, lawnPlaces, staysLate } from './lawn_life.js';
 
 export const PERIOD = 1200;
 const STEP = 0.5;                       // metres between two points of a track
 const FEW = { walks: 18, rides: 4, strolls: 6, groups: 2, sitters: 12, lawn: FEW_LAWN }; // on phones and at Low quality: 60 people instead of 162
 export const CROWD = 162;
+// How many stay at night, of [the short list, all others]: walks, rides, strolls, then talking groups and tables or benches as a
+// whole. The best lit ones stay. On the lawns only the two who look at the sky do.
+const LATE = { walk: [7, 12], ride: [1, 3], stroll: [2, 4], group: [1, 3], seats: [2, 4] };
+const table = k => (k < 6 ? Math.floor(k / 3) : k >> 1); // SITTERS in company: two tables of three, then pairs
 export const GROUPS = [
   { x: 14, z: -6, n: 3, turn: 0.4 }, { x: -208, z: 26.3, n: 3, turn: 1.2 }, { x: 258.6, z: -42.3, n: 2, turn: 0.8 }, { x: -95, z: 182, n: 4, turn: 0.3 },
   { x: 222.5, z: 50.2, n: 2, turn: 2 }, { x: 190, z: -120, n: 2, turn: 1.1 }, { x: 25.4, z: -161.2, n: 2, turn: 0.2 }, { x: -285, z: -12, n: 2, turn: 2.6 },
@@ -118,13 +122,31 @@ export function company(people) {
   return friends;
 }
 
-// crowd: crowd.js, from its person number "first" on. seats: seats.js. floor(x, z): the height where people stand.
-export function createStudents({ crowd, first = 0, seats, floor }) {
+// How well a place is lit: 1 under a lamp, 0 from 20 m on.
+export const lightAt = (lamps, x, z) => lamps.reduce((best, [a, , b]) => Math.max(best, 1 - Math.hypot(a - x, b - z) / 20), 0);
+
+// Marks who is still there at night. Nobody gets another way, so whoever stays never meets more people than by day.
+function stayLate(people, lamps) {
+  const units = new Map();
+  for (const p of people) {
+    if (p.group?.late) p.late = true;
+    if (!p.unit) continue;
+    const key = p.unit.join(), T = p.T, places = T ? T.pts.filter((_, i) => i % 12 === 0) : [p];
+    if (!units.has(key)) units.set(key, { kind: p.unit[0], few: p.few, light: places.reduce((s, q) => s + lightAt(lamps, q.x, q.z), 0) / places.length, people: [] });
+    units.get(key).people.push(p);
+  }
+  for (const [kind, most] of Object.entries(LATE)) for (const few of [true, false])
+    [...units.values()].filter(u => u.kind === kind && u.few === few).sort((a, b) => b.light - a.light).slice(0, most[few ? 0 : 1]).forEach(u => { for (const p of u.people) p.late = true; });
+}
+
+// crowd: crowd.js, from its person number "first" on. seats: seats.js. floor(x, z): the height where people stand. lamps: lamps.js.
+export function createStudents({ crowd, first = 0, seats, floor, lamps = [] }) {
   const people = [], tracks = planTracks();
-  tracks.forEach((T, i) => { const ride = T.mode === 'bike', few = ride ? i - WALKS.length < FEW.rides : T.loop ? i - WALKS.length - RIDES.length < FEW.strolls : i < FEW.walks; people.push({ T, few, lag: 0, wait: 0, side: 0, go: 1, r: ride ? 0.5 : 0.28, at: {} }); });
-  GROUPS.forEach((g, k) => groupPlaces(g).forEach((p, i) => people.push({ stand: p, group: g, turn: i, few: k < FEW.groups, r: 0.28, x: p.x, z: p.z })));
-  takeSeats(seats, floor).forEach((s, k) => { if (s) people.push({ seat: s, few: k < FEW.sitters, r: 0, x: s.x, z: s.z }); });
-  LAWN.forEach((g, k) => { const group = { n: g[3] }; lawnPlaces(g).forEach((p, i) => people.push({ rest: p, group, turn: i, few: k < FEW.lawn, r: p.mode === 'lie' ? 0.45 : 0.34, x: p.x, z: p.z })); });
+  tracks.forEach((T, i) => { const ride = T.mode === 'bike', few = ride ? i - WALKS.length < FEW.rides : T.loop ? i - WALKS.length - RIDES.length < FEW.strolls : i < FEW.walks; people.push({ T, few, unit: [ride ? 'ride' : T.loop ? 'stroll' : 'walk', i], lag: 0, wait: 0, side: 0, go: 1, r: ride ? 0.5 : 0.28, at: {} }); });
+  GROUPS.forEach((g, k) => groupPlaces(g).forEach((p, i) => people.push({ stand: p, unit: ['group', k], group: g, turn: i, few: k < FEW.groups, r: 0.28, x: p.x, z: p.z })));
+  takeSeats(seats, floor).forEach((s, k) => { if (s) people.push({ seat: s, unit: ['seats', table(k)], few: k < FEW.sitters, r: 0, x: s.x, z: s.z }); });
+  LAWN.forEach((g, k) => { const group = { n: g[3], late: staysLate(g) }; lawnPlaces(g).forEach((p, i) => people.push({ rest: p, group, turn: i, few: k < FEW.lawn, r: p.mode === 'lie' ? 0.45 : 0.34, x: p.x, z: p.z })); });
+  stayLate(people, lamps);
   const friends = company(people);
   people.forEach((p, i) => { // of 64 outfits each takes the one least like those of its company, and never one that somebody has
     const others = people.slice(0, i).map(o => [o.person.outfit, friends[i].includes(o)]);
@@ -171,11 +193,11 @@ export function createStudents({ crowd, first = 0, seats, floor }) {
     Object.assign(person, { x: p.x, y: p.y, z: p.z, yaw: at.yaw, mode: T.mode, speed: p.go < 0.08 ? 0 : T.speed * p.go });
   }
 
-  // now: seconds, the same for everybody. few: the short list. player: position, or null.
-  function update(dt, now, player, few) {
+  // now: seconds, the same for everybody. few: the short list. night: only those who stay late. player: position, or null.
+  function update(dt, now, player, few, night = false) {
     people.forEach((p, i) => {
       const { person } = p;
-      p.shown = !few || p.few;
+      p.shown = (!few || p.few) && (!night || !!p.late);
       if (p.seat) { // a seat in use by a student cannot be taken, and a student does not take one from the player
         const { spot } = p.seat;
         if (p.shown && !spot.by) spot.by = p; else if (!p.shown && spot.by === p) spot.by = null;
