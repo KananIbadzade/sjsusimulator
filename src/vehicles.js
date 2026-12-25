@@ -16,27 +16,45 @@ const cyl = (rt, rb, h, seg, hex, x = 0, y = 0, z = 0, rx = 0, rz = 0) => {
   if (rx) g.rotateX(rx); if (rz) g.rotateZ(rz);
   return paint(g.translate(x, y, z), hex);
 };
+// A round bar from one point to another, [x, y, z] each.
+const bar = (a, b, r, hex, seg = 6) => {
+  const p = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(p), g = norm(new THREE.CylinderGeometry(r, r, d.length(), seg));
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()));
+  return paint(g.translate(p.x + d.x / 2, p.y + d.y / 2, p.z + d.z / 2), hex);
+};
 const wheelGeo = (r, tube) => mergeGeometries([
   paint(norm(new THREE.TorusGeometry(r, tube, 6, 14)).rotateY(Math.PI / 2), TIRE),
   paint(norm(new THREE.CylinderGeometry(r * 0.65, r * 0.65, tube * 0.9, 8)).rotateZ(Math.PI / 2), METAL),
 ]);
+// A tire, a thin rim, a hub and spokes that one can look through.
+const spokedWheel = (r, tube) => mergeGeometries([
+  paint(norm(new THREE.TorusGeometry(r, tube, 6, 22)).rotateY(Math.PI / 2), TIRE),
+  paint(norm(new THREE.TorusGeometry(r - tube, 0.012, 4, 22)).rotateY(Math.PI / 2), METAL),
+  cyl(0.032, 0.032, 0.09, 8, METAL, 0, 0, 0, 0, Math.PI / 2),
+  ...[0, 1, 2, 3, 4].map(i => { const a = i * Math.PI / 5, y = Math.cos(a) * (r - tube), z = Math.sin(a) * (r - tube); return bar([0, -y, -z], [0, y, z], 0.005, METAL, 4); }),
+]);
 
 export function createBicycleRig(material) {
+  const REAR = 0.52, FRONT = -0.54, AXLE = 0.365, crank = [0, 0.35, 0.02], seat = [0, 0.80, 0.23], head = [0, 0.82, -0.39], neck = [0, 0.70, -0.42];
   const frame = mergeGeometries([
-    cyl(0.032, 0.032, 0.95, 6, BLUE, 0, 0.56, 0.0, 1.38),   // top tube
-    cyl(0.032, 0.032, 0.92, 6, BLUE, 0, 0.44, -0.06, 0.98), // down tube
-    cyl(0.030, 0.030, 0.62, 6, BLUE, 0, 0.56, 0.24, -0.22), // seat tube
-    cyl(0.030, 0.030, 0.72, 6, BLUE, 0, 0.62, -0.45, 0.28), // fork + stem
+    bar(seat, head, 0.028, BLUE), bar(crank, neck, 0.032, BLUE), bar(crank, [0, 0.87, 0.255], 0.028, BLUE), // top, down and seat tube
+    bar(neck, [0, 0.985, -0.35], 0.030, BLUE), bar([0, 0.985, -0.35], [0, 0.98, -0.42], 0.022, DARK),      // head and stem
+    ...[-1, 1].flatMap(s => [
+      bar([s * 0.03, 0.35, 0.05], [s * 0.065, AXLE, REAR], 0.016, BLUE), bar([s * 0.02, 0.77, 0.22], [s * 0.065, AXLE, REAR], 0.014, BLUE), // to the rear axle
+      bar([s * 0.03, 0.72, -0.42], [s * 0.065, 0.66, -0.43], 0.018, BLUE), bar([s * 0.065, 0.67, -0.43], [s * 0.065, AXLE, FRONT], 0.018, BLUE), // the fork
+    ]),
+    cyl(0.085, 0.085, 0.012, 12, METAL, 0.05, crank[1], crank[2], 0, Math.PI / 2),                       // chain wheel, and the chain
+    bar([0.05, crank[1] + 0.08, 0.02], [0.05, AXLE + 0.03, REAR], 0.006, DARK, 4), bar([0.05, crank[1] - 0.08, 0.02], [0.05, AXLE - 0.03, REAR], 0.006, DARK, 4),
     cyl(0.024, 0.024, 0.58, 6, DARK, 0, 0.98, -0.42, 0, Math.PI / 2), // handlebars
     box(0.18, 0.07, 0.26, SEAT, 0, 0.88, 0.30),             // saddle
-    box(0.28, 0.16, 0.22, GOLD, 0, 0.84, -0.56),            // front basket
+    box(0.28, 0.16, 0.22, GOLD, 0, 0.86, -0.57),            // front basket
   ]);
-  const wGeo = wheelGeo(0.32, 0.045);
-  const frontWheel = new THREE.Mesh(wGeo, material); frontWheel.position.set(0, 0.34, -0.54);
-  const rearWheel = new THREE.Mesh(wGeo, material); rearWheel.position.set(0, 0.34, 0.52);
+  const wGeo = spokedWheel(0.325, 0.04);
+  const frontWheel = new THREE.Mesh(wGeo, material); frontWheel.position.set(0, AXLE, FRONT);
+  const rearWheel = new THREE.Mesh(wGeo, material); rearWheel.position.set(0, AXLE, REAR);
   const group = new THREE.Group();
   group.add(new THREE.Mesh(frame, material), frontWheel, rearWheel);
-  return { group, wheels: [frontWheel, rearWheel], wheelR: 0.34 };
+  return { group, wheels: [frontWheel, rearWheel], wheelR: AXLE };
 }
 
 export function createScooterRig(material) {
@@ -66,22 +84,12 @@ export const DOCKS = [
 ];
 
 export function buildCampusDocks({ heightAt, material }) {
-  const bikeStub = () => mergeGeometries([
-    cyl(0.03, 0.03, 0.85, 6, BLUE, 0, 0.55, 0, 1.35),
-    cyl(0.025, 0.025, 0.52, 6, DARK, 0, 0.94, -0.4, 0, Math.PI / 2),
-    box(0.24, 0.14, 0.2, GOLD, 0, 0.82, -0.52),
-    paint(norm(new THREE.TorusGeometry(0.3, 0.04, 5, 10)).rotateY(Math.PI / 2).translate(0, 0.32, -0.48), TIRE),
-    paint(norm(new THREE.TorusGeometry(0.3, 0.04, 5, 10)).rotateY(Math.PI / 2).translate(0, 0.32, 0.48), TIRE),
-  ]);
-  const scootStub = () => mergeGeometries([
-    box(0.2, 0.05, 0.82, DARK, 0, 0.13, 0),
-    box(0.22, 0.02, 0.68, GOLD, 0, 0.13, 0),
-    cyl(0.025, 0.03, 0.92, 6, BLUE, 0, 0.58, -0.34, 0.15),
-    cyl(0.02, 0.02, 0.44, 6, DARK, 0, 1.03, -0.40, 0, Math.PI / 2),
-  ]);
+  // The same bicycle and scooter that people ride, standing still.
+  const parked = ({ group }) => mergeGeometries(group.children.map(o => o.geometry.clone().translate(...o.position)));
+  const bike = parked(createBicycleRig(material)), scooter = parked(createScooterRig(material));
   const rack = [box(3.4, 0.08, 1.5, METAL, 0, 0.04, 0), box(3.2, 0.05, 0.08, BLUE, 0, 0.1, -0.58)];
-  for (let i = 0; i < 2; i++) rack.push(bikeStub().translate(-1.05 + i * 0.72, 0.05, 0));
-  for (let i = 0; i < 2; i++) rack.push(scootStub().translate(0.45 + i * 0.65, 0.05, 0.05));
+  for (let i = 0; i < 2; i++) rack.push(bike.clone().translate(-1.05 + i * 0.72, 0.05, 0));
+  for (let i = 0; i < 2; i++) rack.push(scooter.clone().translate(0.45 + i * 0.65, 0.05, 0.05));
   const mesh = new THREE.InstancedMesh(mergeGeometries(rack), material, DOCKS.length);
   const matrix = new THREE.Matrix4();
   DOCKS.forEach(({ x, z, yaw }, i) => {
