@@ -6,14 +6,23 @@
 //                     ["i", name, look]                    my name or outfit changed
 //                     ["x", text]                          I say this to everybody
 //                     ["m", move]                          I wave, clap ... : a number from 0 to MOVES - 1
+//                     ["a", id]                            I ask this person near me for a private talk
+//                     ["r", id, yes]                       my answer to somebody who asked: 1 or 0
+//                     ["y", text]                          I say this in the private talk
+//                     ["e"]                                I end the private talk
 //                     "p"                                  still here
-//   server to page    ["w", id, name, refused, chat]       welcome, and again after "i"; refused: 1 if the wish was not allowed and name is a default one; chat: 0 if it is off
+//   server to page    ["w", id, name, refused, chat]       welcome, and again after "i"; refused: 1 if the wish was not allowed and name is a default one; chat: 0 if it is off, 2 if there are private talks too
 //                     ["t", time, news, moves, gone]       people near you; news: [id, name, look, age, ...state],
 //                                                          moves: [id, age, ...state], gone: ids, or 0 = forget all others first
 //                     ["c", online, dots]                  everybody, slowly; dots: id, x, z, id, x, z ... in metres
 //                     ["x", id, name, text]                somebody says this; also your own words come back
 //                     ["n", why, seconds]                  what you said goes to nobody: WHY, and how long to wait
 //                     ["m", id, move]                      somebody near you waves, claps ...
+//                     ["a", id, name]                      somebody asks you for a private talk
+//                     ["r", id, reason]                    no talk with this person: NO
+//                     ["b", id, name]                      a private talk with this person begins
+//                     ["y", id, name, text]                words in it, also your own
+//                     ["e", id]                            it is over
 //                     "q"                                  answer to "p"
 // state: x, y, z in cm, yaw in degrees, mode, flags (1 boost, 2 on the ground, 4 in cap and gown), and only while sitting: height of the seat in cm. While swimming y is the water
 // look:  body, hairStyle, then five colors as numbers.   age: how old the state is, in ms.
@@ -25,6 +34,9 @@ export const MAX_MESSAGE = 512;
 export const MOVES = 6;
 export const MAX_TEXT = 200;     // characters in one chat message
 export const WHY = { early: 1, same: 2, contact: 3, words: 4, paused: 5, busy: 6, off: 7 };
+export const ASK_MS = 20000;      // no answer for so long means no
+export const ASK_NEAR = 20;       // metres: only somebody near can be asked
+export const NO = { declined: 0, busy: 1, away: 2, later: 3 }; // later: this person said no a short time ago, or you asked too often
 export const CLOSE = { full: 4001, version: 4002, tooFast: 4003, bad: 4004, silent: 4005, tooMany: 4006 };
 
 const MODES = ['foot', 'bike', 'scooter', 'fly', 'sit', 'swim', 'lie'];
@@ -70,6 +82,11 @@ export function readMessage(text) {
   if (kind === 'i') return rest.length === 2 && typeof rest[0] === 'string' && goodLook(rest[1]) ? { kind, name: rest[0], look: rest[1] } : null;
   if (kind === 'x') return rest.length === 1 && typeof rest[0] === 'string' ? { kind, text: rest[0] } : null;
   if (kind === 'm') return rest.length === 1 && within(rest[0], [0, MOVES - 1]) ? { kind, move: rest[0] } : null;
+  const isId = v => within(v, [1, Number.MAX_SAFE_INTEGER]);
+  if (kind === 'y') return rest.length === 1 && typeof rest[0] === 'string' ? { kind, text: rest[0] } : null;
+  if (kind === 'a') return rest.length === 1 && isId(rest[0]) ? { kind, id: rest[0] } : null;
+  if (kind === 'r') return rest.length === 2 && isId(rest[0]) && within(rest[1], [0, 1]) ? { kind, id: rest[0], yes: rest[1] === 1 } : null;
+  if (kind === 'e') return rest.length ? null : { kind };
   if (kind !== 'h') return null;
   const [version, name, look, state] = rest;
   if (version !== VERSION) return { kind, version }; // another version may look different: do not judge the rest

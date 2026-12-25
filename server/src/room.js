@@ -5,6 +5,7 @@
 // object can hibernate (Cloudflare unloads it and keeps the connections); it then finds everybody again in the attachments.
 import { VERSION, SEND_MS, PING, PONG, CLOSE, WHY, readMessage, cleanText } from '../../src/live_format.js';
 import { giveName, orStars } from './names.js';
+import { createPairs, newPair } from './pairs.js';
 import { judge, newTalk, newRoomTalk } from './talk.js';
 
 export const MAX_PEOPLE = 100;
@@ -22,7 +23,11 @@ export class Room {
     this.joins = +env.JOINS_PER_MINUTE || JOINS;
     this.chat = env.CHAT !== 'off';
     this.talk = newRoomTalk();
-    this.people = new Map(); // connection -> { id, seen, name, look, state, talk } and, only in memory, what is in fresh()
+    this.people = new Map(); // connection -> { id, seen, name, look, state, talk, pair } and, only in memory, what is in fresh()
+    this.pairs = createPairs({
+      find: id => { for (const e of this.people) if (e[1].id === id && e[1].name) return e; return null; },
+      tell: (ws, message) => this.send(ws, JSON.stringify(message)), keep: (ws, p) => this.keep(ws, p),
+    });
     this.timer = null;
     this.news = false;       // somebody came, left or moved since the last slow message
     this.lastSlow = 0;
@@ -36,7 +41,7 @@ export class Room {
 
   // known: id -> version of the name and look that this visitor has; null: unknown, so the next message starts from nothing.
   fresh(kept) { return { ...kept, known: null, version: 1, moved: 0, offset: null, text: '', tokens: BURST, last: 0, words: '', waved: 0 }; }
-  keep(ws, { id, seen, name, look, state, talk }) { ws.serializeAttachment({ id, seen, name, look, state, talk }); }
+  keep(ws, { id, seen, name, look, state, talk, pair }) { ws.serializeAttachment({ id, seen, name, look, state, talk, pair }); }
 
   // ---- coming and going
   async fetch(request) {
@@ -55,7 +60,7 @@ export class Room {
   }
 
   join(ws, now) {
-    const p = this.fresh({ id: this.nextId++, seen: now, name: '', look: null, state: null, talk: newTalk(now) });
+    const p = this.fresh({ id: this.nextId++, seen: now, name: '', look: null, state: null, talk: newTalk(now), pair: newPair(now) });
     this.people.set(ws, p);
     this.keep(ws, p);
   }
@@ -72,7 +77,9 @@ export class Room {
   }
 
   leave(ws) {
+    const p = this.people.get(ws);
     if (!this.people.delete(ws)) return;
+    this.pairs.end(ws, p, true);
     this.news = true;
     if (this.people.size) return this.wake();
     clearTimeout(this.timer);
@@ -112,7 +119,10 @@ export class Room {
     const m = readMessage(text);
     if (!m || (m.kind === 'h') !== !p.name) return this.kick(ws, CLOSE.bad); // hello first, and only once
     if (m.kind === 'h' && m.version !== VERSION) return this.kick(ws, CLOSE.version);
-    if (m.kind === 'x') return this.say(ws, p, m.text, now);
+    if (m.kind === 'x' || m.kind === 'y') return this.say(ws, p, m.text, now, m.kind === 'y');
+    if (m.kind === 'a') return this.chat ? this.pairs.ask(ws, p, m.id, now) : undefined;
+    if (m.kind === 'r') return this.pairs.answer(ws, p, m.id, m.yes && this.chat, now);
+    if (m.kind === 'e') return this.pairs.end(ws, p);
     if (m.kind === 'm') return this.move(p, m.move, now);
     if (m.state) {
       if (!p.state) this.lastSlow = 0; // somebody new on the campus: tell everybody the new count at the next beat
@@ -125,19 +135,22 @@ export class Room {
       p.look = m.look;
       p.version++;
       this.keep(ws, p);
-      this.send(ws, JSON.stringify(['w', p.id, p.name, given.refused ? 1 : 0, this.chat ? 1 : 0]));
+      this.send(ws, JSON.stringify(['w', p.id, p.name, given.refused ? 1 : 0, this.chat ? 2 : 0]));
     }
     this.news = true;
     this.wake();
   }
-  // Words go to everybody who is on the campus, and are forgotten at once. Only the last ones of each person stay in memory, to refuse a repeat.
-  say(ws, p, raw, now) {
+  // Words go to everybody who is on the campus, or only to the other one of a private talk, and are forgotten at once. Only the last ones of each person stay in memory, to refuse a repeat.
+  say(ws, p, raw, now, privately) {
     const text = cleanText(raw);
     if (!text || !p.state) return;
+    const mate = privately && this.pairs.mate(p);
+    if (privately && !mate) return this.pairs.end(ws, p);
     const no = this.chat ? judge(p.talk, text, p.words, now, this.talk) : [WHY.off, 0];
     this.keep(ws, p);
     if (no) return this.send(ws, JSON.stringify(['n', ...no]));
     p.words = text;
+    if (mate) { for (const to of [ws, mate[0]]) this.send(to, JSON.stringify(['y', p.id, p.name, text])); return; }
     const message = JSON.stringify(['x', p.id, p.name, text]);
     for (const [other, q] of [...this.people]) if (q.name && q.state) this.send(other, message);
   }

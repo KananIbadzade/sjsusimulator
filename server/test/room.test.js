@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { VERSION, SEND_MS, CLOSE, WHY, packState, packLook } from '../../src/live_format.js';
+import { VERSION, SEND_MS, CLOSE, WHY, NO, ASK_MS, packState, packLook } from '../../src/live_format.js';
 import { allowed, enter } from '../src/gate.js';
 import { Room, MAX_PEOPLE } from '../src/room.js';
 import { AVATAR_PRESETS } from '../../src/avatar.js';
@@ -188,7 +188,7 @@ test('the room has a top number of people, and one address cannot join too often
 test('chat: everybody on the campus hears it at once, whoever chooses a name does not', t => {
   const h = makeRoom(t), a = h.hello('Ana'), b = h.hello('Ben', 2000), c = h.connect();
   c.say(['h', VERSION, 'Cem', look, null]);
-  assert.equal(a.last('w')[4], 1);
+  assert.equal(a.last('w')[4], 2);
   h.wait(4000);
   a.say(['x', '  Hello\n<b>you</b> ']);
   for (const s of [a, b]) assert.deepEqual(s.last('x'), ['x', 1, 'Ana', 'Hello <b>you</b>']);
@@ -216,4 +216,47 @@ test('a wave goes to people nearby, once a second; nonsense ends the connection'
   assert.deepEqual([b.last('m'), c.last('m'), a.last('m')], [['m', 1, 2], null, null]);
   h.wait(1000); a.say(['m', 1]); assert.deepEqual(b.last('m'), ['m', 1, 1]);
   for (const bad of [['m', 6], ['m', -1], ['m', 'x'], ['x', 5], ['x'], ['x', 'a', 'b']]) { const s = h.hello('Dan'); s.say(bad); assert.equal(s.code, CLOSE.bad, JSON.stringify(bad)); }
+});
+
+test('private talk: ask, yes, words for two only, end', t => {
+  const h = makeRoom(t), a = h.hello('Ana'), b = h.hello('Ben', 5), c = h.hello('Cem', 8), count = (s, k) => s.got.filter(m => m.startsWith(`["${k}"`)).length;
+  h.wait(4000);
+  a.say(['a', 2]); assert.deepEqual(b.last('a'), ['a', 1, 'Ana']);
+  c.say(['a', 2]); assert.deepEqual(c.last('r'), ['r', 2, NO.busy]);
+  c.say(['r', 1, 1]); assert.equal(c.last('b'), null, 'nobody can answer for somebody else');
+  b.say(['r', 1, 1]); assert.deepEqual([a.last('b'), b.last('b')], [['b', 2, 'Ben'], ['b', 1, 'Ana']]);
+  a.say(['y', 'Hello Ben']); assert.deepEqual([a.last('y'), b.last('y')], [['y', 1, 'Ana', 'Hello Ben'], ['y', 1, 'Ana', 'Hello Ben']]);
+  a.say(['y', 'and more']); assert.equal(a.last('n')[1], WHY.early, 'the same limits');
+  h.sleep(); // hibernation keeps the pair, but no words
+  assert.ok(!JSON.stringify(h.sockets.map(s => s.kept)).includes('Hello'));
+  b.say(['y', 'see www.example.org']); assert.equal(b.last('n')[1], WHY.contact);
+  h.wait(9000); b.say(['y', 'Hi Ana']); assert.equal(a.last('y')[3], 'Hi Ana');
+  assert.deepEqual([count(c, 'y'), count(c, 'x'), count(c, 'b')], [0, 0, 0]);
+  c.say(['a', 1]); assert.deepEqual(c.last('r'), ['r', 1, NO.busy]);
+  c.say(['y', 'let me in']); assert.equal(count(a, 'y') + count(b, 'y'), 4);
+  b.say(['e']); assert.deepEqual([a.last('e'), b.last('e')], [['e', 2], ['e', 1]]);
+  h.wait(9000); a.say(['y', 'Still there?']); assert.equal(b.last('y')[3], 'Hi Ana');
+});
+test('private talk: no, no answer, too far, and not again for five minutes', t => {
+  const h = makeRoom(t), a = h.hello('Ana'), b = h.hello('Ben', 5), c = h.hello('Cem', 60);
+  a.say(['a', 2]); assert.deepEqual(a.last('r'), ['r', 2, NO.later], 'not in the first seconds');
+  h.wait(4000);
+  a.say(['a', 3]); assert.deepEqual(a.last('r'), ['r', 3, NO.away]);
+  for (const id of [1, 99]) { a.say(['a', id]); assert.deepEqual(a.last('r'), ['r', id, NO.away]); }
+  a.say(['a', 2]); b.say(['r', 1, 0]); assert.deepEqual(a.last('r'), ['r', 2, NO.declined]);
+  const asked = () => b.got.filter(m => m.startsWith('["a"')).length;
+  h.wait(60000); a.say(['a', 2]); assert.deepEqual([a.last('r')[2], asked()], [NO.later, 1]);
+  h.wait(270000); a.say(['a', 2]); assert.equal(asked(), 2);
+  h.wait(ASK_MS + 100); b.say(['r', 1, 1]); assert.deepEqual([b.last('b'), b.last('r')], [null, ['r', 1, NO.away]], 'too late');
+  h.wait(6000); a.say(['a', 2]); assert.equal(asked(), 2, 'no answer is a no');
+  b.say(['a', 1]); assert.deepEqual(a.last('a'), ['a', 2, 'Ben'], 'but Ben may ask');
+});
+test('private talk: whoever leaves ends it, also a question; the switch stops it', t => {
+  const h = makeRoom(t), a = h.hello('Ana'), b = h.hello('Ben', 5);
+  h.wait(4000); a.say(['a', 2]); b.say(['r', 1, 1]); h.sleep();
+  h.room.webSocketClose(b, 1001); assert.deepEqual(a.last('e'), ['e', 2]); a.say(['y', 'Ben?']); assert.equal(a.last('y'), null);
+  const c = h.hello('Cem', 3); h.wait(6000); a.say(['a', 3]); h.room.webSocketClose(a, 1001); assert.deepEqual(c.last('e'), ['e', 1]);
+  c.say(['r', 1, 1]); assert.equal(c.last('b'), null);
+  const off = makeRoom(t, { CHAT: 'off' }), d = off.hello('Dan'), e = off.hello('Eli'); off.wait(4000); d.say(['a', 2]); assert.equal(e.last('a'), null);
+  for (const bad of [['a'], ['a', 'x'], ['a', 0], ['r', 1], ['r', 1, 2], ['e', 1], ['y', 3]]) { const s = h.hello('Fay'); s.say(bad); assert.equal(s.code, CLOSE.bad, JSON.stringify(bad)); }
 });
