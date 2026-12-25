@@ -52,7 +52,7 @@ export function lowGeometryMask(group, heightAt) {
     if (!o.isMesh || o.isInstancedMesh) return;
     const pos = o.geometry.attributes.position, idx = o.geometry.index, n = idx ? idx.count : pos.count;
     for (let t = 0; t + 2 < n; t += 3) {
-      for (let k = 0; k < 3; k++) v[k].fromBufferAttribute(pos, idx ? idx.getX(t + k) : t + k).applyMatrix4(o.matrixWorld);
+      for (let k = 0; k < 3; k++) v[k].fromArray(pos.array, (idx ? idx.array[t + k] : t + k) * 3).applyMatrix4(o.matrixWorld);
       const [a, b, c] = v, cx = (a.x + b.x + c.x) / 3, cz = (a.z + b.z + c.z) / 3;
       if (Math.max(a.x, b.x, c.x) < x0 || Math.min(a.x, b.x, c.x) > x1 || Math.max(a.z, b.z, c.z) < z0 || Math.min(a.z, b.z, c.z) > z1) continue;
       if (Math.min(a.y, b.y, c.y) > heightAt(cx, cz) + 1.2) continue;

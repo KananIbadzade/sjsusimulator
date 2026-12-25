@@ -176,10 +176,13 @@ export function buildTrees(data, heightAt, buildings, ground, streets = null) {
   const free = (x, z) => !ground.blocked(x, z) && ![[0, 0], [2.2, 0], [-2.2, 0], [0, 2.2], [0, -2.2]].some(([a, b]) => inBuilding(x + a, z + b));
   // A palm row is laid out by its spacing, so a trunk can land on a walk that crosses the row: it goes to the edge of the walk.
   const hard = (x, z) => ground.plazas?.findLast(p => inside([p.ring], x, z))?.hard;
-  const walks = data.treeSpecs?.length ? data.paths.filter(p => p.k === 'path').map(p => ({ pts: toPts(p.p), clear: Math.max(p.w, 3.2) / 2 + 0.8 })) : [];
+  const walks = data.treeSpecs?.length ? data.paths.filter(p => p.k === 'path').map(p => {
+    const pts = toPts(p.p), clear = Math.max(p.w, 3.2) / 2 + 0.8, box = [0, 1].flatMap(k => [Math.min(...pts.map(q => q[k])) - clear, Math.max(...pts.map(q => q[k])) + clear]);
+    return { pts, clear, box };
+  }) : [];
   const offWalk = ([x, z, ...palm]) => {
     let to = [x, z];
-    for (let turn = 0; turn < 3; turn++) for (const { pts, clear } of walks) for (let i = 0; i + 1 < pts.length; i++) {
+    for (let turn = 0; turn < 3; turn++) for (const { pts, clear, box } of walks) if (to[0] >= box[0] && to[0] <= box[1] && to[1] >= box[2] && to[1] <= box[3]) for (let i = 0; i + 1 < pts.length; i++) {
       const [px, pz, d2] = closest(...to, ...pts[i], ...pts[i + 1]), d = Math.sqrt(d2);
       if (d < clear && !hard(...to)) to = d > 0.01 ? [px + (to[0] - px) / d * clear, pz + (to[1] - pz) / d * clear] : to;
     }

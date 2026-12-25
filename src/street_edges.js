@@ -17,7 +17,7 @@
 // surface above heightAt, for the player.
 import * as THREE from 'three';
 import { palette, solidMaterial } from './look.js';
-import { toPts, inside, closest, Grid } from './geom.js';
+import { toPts, inside, insideOf, closest, Grid } from './geom.js';
 
 const CURB = { height: 0.15, top: 0.25, lip: 0.01 };
 const ROAD = 0.02, BAR = 0.04, TOL = 0.012; // above heightAt; the road follows the ground to TOL, so bars stay on top
@@ -535,7 +535,7 @@ function barsOf(J, x) {
   const { u, right: r } = x, d = sub(x.b, x.a), out = [], o = x.leg.axis(x.s).p, sides = x.leg.sides.map(q => q.curb(x.s));
   const t0 = dot(sub(x.a, o), r), t1 = dot(sub(x.b, o), r), lo = Math.min(t0, t1), hi = Math.max(t0, t1), reach = len(d) / 2 + 4, m = mix2(x.a, x.b, 0.5);
   const near = J.lines.flatMap(c => c.line.slice(1).map((s, i) => [...c.line[i].p, ...s.p])).filter(s => closest(...m, ...s)[2] < reach * reach);
-  const clear = p => J.road.some(q => inside([q], ...p)) && near.every(s => closest(...p, ...s)[2] > CROSS.inset ** 2);
+  const clear = p => (J.onRoad ||= J.road.map(q => insideOf([q]))).some(on => on(...p)) && near.every(s => closest(...p, ...s)[2] > CROSS.inset ** 2);
   const mid = (sides[1] - sides[0]) / 2; // spaced from the middle of the road, so both ends match
   // Bars stop 1 m past the straight curb line: on the curve the two crosswalks of a corner would touch.
   const past = x.lined ? -0.3 : CROSS.past, from = Math.max(lo, -sides[0] - past), to = Math.min(hi, sides[1] + past);

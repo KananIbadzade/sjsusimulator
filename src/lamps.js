@@ -17,7 +17,7 @@ export function lampsIn(group, heightAt) {
     const glow = geometry?.attributes.aGlow, at = geometry?.attributes.position;
     if (!isMesh || isInstancedMesh || !glow || !geometry.attributes.color) return; // water has no colour of its own
     for (let i = 0; i < glow.count; i++) {
-      if (glow.getX(i) < 0.3) continue;
+      if (glow.array[i] < 0.3) continue;
       p.fromBufferAttribute(at, i).applyMatrix4(matrixWorld);
       const key = [p.x, p.y, p.z].map(v => Math.floor(v / CELL)).join();
       if (!cells.has(key)) cells.set(key, []);

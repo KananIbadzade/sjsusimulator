@@ -12,10 +12,11 @@ const drop = attribute => attribute.onUpload(function () { this.array = null; })
 
 // One vec3 and, if given, one number beside it, in steps of four so that every vertex starts at a full word.
 function pack([Type, full], three, one) {
-  const { count } = three, out = new Type(count * 4);
+  const { count, array, itemSize } = three, out = new Type(count * 4);
+  if (three.normalized || itemSize < 3 || three.isInterleavedBufferAttribute) throw new Error('lean: plain numbers only');
   for (let i = 0; i < count; i++) {
-    for (let k = 0; k < 3; k++) out[i * 4 + k] = Math.round(three.getComponent(i, k) * full);
-    if (one) out[i * 4 + 3] = Math.round(one.getX(i) * full);
+    for (let k = 0; k < 3; k++) out[i * 4 + k] = Math.round(array[i * itemSize + k] * full);
+    if (one) out[i * 4 + 3] = Math.round(one.array[i] * full);
   }
   return new THREE.InterleavedBuffer(out, 4);
 }
