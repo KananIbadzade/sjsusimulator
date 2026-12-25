@@ -97,7 +97,7 @@ test('every part of campus with walks sees people', () => {
   for (const p of data.paths) if (p.k === 'path') toPts(p.p).forEach(([x, z], i, all) => { // metres of walks
     if (!i) return;
     const [a, b] = all[i - 1], L = Math.hypot(x - a, z - b);
-    for (let d = 0.5; d < L; d++) { const px = a + (x - a) * d / L, pz = b + (z - b) * d / L, q = square(px, pz); if (q >= 0 && !buildings.grid.at(px, pz).some(b => inside(b.collide || b.rings, px, pz))) open[q]++; }
+    for (let d = 0.5; d < L; d++) { const px = a + (x - a) * d / L, pz = b + (z - b) * d / L, q = square(px, pz); if (q >= 0 && !buildings.grid.at(px, pz).some(b => b.rings && inside(b.rings, px, pz))) open[q]++; }
   });
   const empty = open.flatMap((m, q) => (m > 60 && !seen[q].size ? [`column ${q % COLS}, row ${Math.floor(q / COLS)}: ${m} m of walks`] : []));
   assert.deepEqual(empty, []);

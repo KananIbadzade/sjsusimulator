@@ -31,13 +31,14 @@
 // - Both plaza stairs (North stair -> NW terrace/rotunda -> Upper North stair, and South grand stair) and the full
 //   connected upper concourse landing + South terrace + SW Box Office deck are walkable with guardrails and solid drum walls.
 import { addBlockText, pushOutAABB } from './garage_kit.js';
+import { buildInside, voids, LOBBY, BAYS, OPEN_BAYS } from './event_center_inside.js';
 
-// The map has a second outline inside this building. Nothing is drawn for it, but it blocks people. Its south side goes back to
-// the wall under the overhang, 74.6 m along the south-south-east axis of the campus.
-export function arenaOutline({ THREE, building }) {
+// The map has a second outline inside this building. Nothing is drawn for it, and it blocks nobody: the walls are here and in
+// event_center_inside.js.
+export function arenaOutline({ THREE }) {
   const none = new THREE.Group();
   none.userData.open = true;
-  none.userData.collide = [building.rings[0].map(([x, z]) => { const over = Math.max(0, 0.5128 * x + 0.8585 * z - 74.6); return [x - 0.5128 * over, z - 0.8585 * over]; })];
+  none.userData.collide = [];
   return none;
 }
 
@@ -87,6 +88,7 @@ export default function buildEventCenter({ THREE, building, heightAt, paint, mer
     concreteDark: '#b2a690',   // recessed soffits, reveals & shaded concrete trims
     trussBack: '#6c665c',      // deep shaded travertine concrete core behind giant X-truss (pops in daylight)
     terracotta: '#aa5d44',     // terracotta lower walls, curved rotunda drum & grand stairs
+    brick: '#8a4a3c',          // pavers of the upper level before the arena doors
     terracottaDark: '#8c4833', // darker stair risers, plinths & shadowed brickwork
     plaster: '#ad4f2d',        // smooth red paint along Paseo de San Carlos
     stairTread: '#bc6d54',     // sunlit warm rose-terracotta grand stair treads
@@ -117,10 +119,20 @@ export default function buildEventCenter({ THREE, building, heightAt, paint, mer
   const parts = [];
   const push = (g, col, glow = 0) => parts.push(paint(g, col, glow));
 
-  // Axis-aligned box in local (u, v, y) using exact min/max bounds.
+  // Axis-aligned box in local (u, v, y) using exact min/max bounds. The rooms inside (event_center_inside.js) are cut out of it: what
+  // is left of a box stands around the hole, so the walls of a room are the inner faces of the building.
+  const holes = voids(6.66).map(([a, b, c, d, y0, y1]) => [a, b, c, d, yL(y0), yL(y1)]);
   const span = (u0, u1, v0, v1, yb, yt, col, glow = 0) => {
     const du = u1 - u0, dv = v1 - v0, dy = yt - yb;
     if (du <= 0.001 || dv <= 0.001 || dy <= 0.001) return;
+    const e = 0.001, h = holes.find(([a, b, c, d, y0, y1]) => u0 < b - e && u1 > a + e && v0 < d - e && v1 > c + e && yb < y1 - e && yt > y0 + e);
+    if (h) {
+      const [a, b, c, d, y0, y1] = h, um = Math.max(u0, a), uM = Math.min(u1, b), vm = Math.max(v0, c), vM = Math.min(v1, d);
+      span(u0, um, v0, v1, yb, yt, col, glow); span(uM, u1, v0, v1, yb, yt, col, glow);
+      span(um, uM, v0, vm, yb, yt, col, glow); span(um, uM, vM, v1, yb, yt, col, glow);
+      span(um, uM, vm, vM, yb, y0, col, glow); span(um, uM, vm, vM, y1, yt, col, glow);
+      return;
+    }
     push(new THREE.BoxGeometry(du, dy, dv).translate((u0 + u1) / 2, (yb + yt) / 2, (v0 + v1) / 2), col, glow);
   };
 
@@ -413,7 +425,8 @@ export default function buildEventCenter({ THREE, building, heightAt, paint, mer
     span(-47.24, -42.16, 2.40, 2.50, ly - 0.05, ly + 0.05, C.concreteLight);
   }
   // Ground-level recessed glass entry doors below medallion tower
-  span(-48.06, -47.92, -3.4, 1.6, yL(0.10), yL(2.95), C.glass, 0.9);
+  span(-48.06, -47.99, -3.4, LOBBY.door[0], yL(0.10), yL(2.95), C.glass, 0.9); // the middle one stands open
+  span(-48.06, -47.99, LOBBY.door[1], 1.6, yL(0.10), yL(2.95), C.glass, 0.9);
   span(-48.10, -47.94, -3.5, 1.7, yL(2.95), yL(3.16), C.mullion);
   for (const mv of [-1.75, -0.10]) {
     span(-48.10, -47.94, mv - 0.06, mv + 0.06, yL(0.10), yL(2.95), C.mullion);
@@ -577,7 +590,7 @@ export default function buildEventCenter({ THREE, building, heightAt, paint, mer
   // Continuous Upper Concourse Corridor behind Central Spine & in front of Arena (u in [-34.2, -27.5], v in [-30.2, +16.4])
   span(-34.2, -27.5, -30.2, 16.4, yFloorSink, yL(2.65), C.terracotta);
   span(-34.2, -27.5, -30.2, 16.4, yL(2.65), yUDeck - 0.04, C.concrete);
-  span(-34.2, -27.8, -29.5, 16.4, yUDeck - 0.04, yUDeck, C.deckPale);
+  span(-34.2, -27.8, -29.5, 16.4, yUDeck - 0.04, yUDeck, C.brick); // red pavers before the doors
   // North concourse outer parapet along v = -30.2..-29.5 (u = -33.2..-15.0)
   span(-33.2, -15.0, -30.2, -29.5, yUDeck, yL(7.72), C.concrete);
   span(-33.2, -15.0, -30.26, -29.44, yL(7.72), yL(7.88), C.concreteLight);
@@ -637,13 +650,34 @@ export default function buildEventCenter({ THREE, building, heightAt, paint, mer
     [-15.0, 24.4],
     [-26.8, 13.8],
   ];
-  prismUV(arenaCoreWestUV, yFloorSink, yL(2.65), C.terracotta);
-  prismUV(arenaCoreWestUV, yL(2.65), yL(11.35), C.concrete);
+  // Its lower part is solid, with the two passages to the arena floor in it. On the upper level it is a foyer.
+  span(-26.8, -15.0, -16.8, 13.8, yFloorSink, yL(2.65), C.terracotta);
+  span(-26.8, -15.0, -16.8, 13.8, yL(2.65), yUDeck - 0.36, C.concrete);
+  for (const [a, b, t] of [[0, 1, -16.8], [2, 3, 13.8]]) {
+    const p = arenaCoreWestUV[a], q = arenaCoreWestUV[b], ring = [p, q, a ? [-26.8, t] : [-15.1, t]];
+    if (a) ring.splice(0, 3, [-15.0, t], q, p); // counter-clockwise like the other corner
+    prismUV(ring, yFloorSink, yL(2.65), C.terracotta);
+    prismUV(ring, yL(2.65), yUDeck - 0.36, C.concrete);
+    const [m, n] = a ? [q, p] : [p, q], L = Math.hypot(n[0] - m[0], n[1] - m[1]), wall = new THREE.BoxGeometry(L, yL(11.35) - yUDeck, 0.3);
+    wall.rotateY(-Math.atan2(n[1] - m[1], n[0] - m[0])).translate((m[0] + n[0]) / 2, (yUDeck + yL(11.35)) / 2, (m[1] + n[1]) / 2);
+    push(wall, C.concrete);
+  }
+  span(-27.9, -26.6, -16.8, 13.8, yUDeck - 0.36, yUDeck, C.deckPale);
 
-  // Recessed blue-grey glazed arena entry bays on West front (u = -26.8, v = -16.2..+13.4, y = yUDeck..10.95)
-  span(-26.92, -26.76, -16.0, 13.2, yUDeck + 0.05, yL(10.85), C.glassBlue, 0.85);
-  span(-26.98, -26.80, -16.2, 13.4, yL(9.50), yL(9.66), C.concreteDark);
-  span(-26.98, -26.80, -16.2, 13.4, yL(10.82), yL(11.02), C.concreteDark);
+  // West front: a white double door with dark panes in each bay, three slanted blades over it, and concrete up to the canopy
+  span(-26.92, -26.6, -16.8, 13.8, yL(10.6), yL(11.35), C.concrete);
+  for (let k = 0; k <= BAYS.length; k++) span(-26.92, -26.6, k ? BAYS[k - 1] + 1.3 : -16.8, k < BAYS.length ? BAYS[k] - 1.3 : 13.8, yUDeck, yL(10.6), C.concrete);
+  BAYS.forEach((v, k) => {
+    const top = yUDeck + 2.45, open = OPEN_BAYS.includes(k);
+    span(-26.92, -26.6, v - 1.3, v + 1.3, yL(10.2), yL(10.6), C.concrete);
+    for (let i = 0; i < 3; i++) profileV([[-27.45, top + 0.3 + i * 0.55], [-26.65, top + 0.52 + i * 0.55], [-26.65, top + 0.6 + i * 0.55], [-27.45, top + 0.4 + i * 0.55]], v - 1.3, v + 1.3, C.concreteLight);
+    span(-26.8, -26.7, v - 1.3, v + 1.3, top + 0.06, yL(10.2), open ? C.concreteDark : C.metalDark);
+    span(-26.94, -26.6, v - 1.3, v + 1.3, top - 0.04, top + 0.06, C.mullion);
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { // each leaf: a frame and three panes
+      const leaf = (a, b, y0, y1, col, out, glow) => (open ? span(-27.95 + 1.15 * (1 - b), -27.95 + 1.15 * (1 - a), v + s * 1.24 - 0.03 - out, v + s * 1.24 + 0.03 + out, y0, y1, col, glow) : span(-26.84 - out, -26.76 + out, v + Math.min(s * a, s * b) * 1.25, v + Math.max(s * a, s * b) * 1.25, y0, y1, col, glow));
+      if (i === 3) leaf(0.02, 0.98, yUDeck + 0.03, top - 0.05, C.mullion, 0, 0); else leaf(0.16, 0.86, yUDeck + 0.18 + i * 0.75, yUDeck + 0.8 + i * 0.75, C.metalDark, 0.012, 0.6);
+    }
+  });
   // Rhythmic angled concrete buttress piers supporting the overhanging trapezoidal canopy edge
   for (let pv = -16.2; pv <= 13.4; pv += 3.7) {
     profileV([
@@ -713,12 +747,13 @@ export default function buildEventCenter({ THREE, building, heightAt, paint, mer
     if (su < 62) span(su + 0.75, su + 7.75, BACK, BACK + 0.06, yL(0.35), yL(2.75), C.plaster);
     span(su - 0.03, su + 0.03, EDGE, EDGE + 0.02, yL(4.4), yL(10.3), C.concreteDark);
   }
-  profileU([ // the solid under the sloped roof
+  for (const [a, b] of [[-10.5, -10], [66.6, 67.1]]) profileU([ // the gables under the sloped roof; between them it is open
     [21.8, yL(9.40)],
     [EDGE, yL(9.40)],
     [EDGE, yL(10.60)],
     [21.8, yL(18.75)],
-  ], -10.5, 67.1, C.concrete);
+  ], a, b, C.concrete);
+  span(-10, 66.6, 31.4, EDGE, yL(9.4), yL(10.6), C.concrete);
   // Bright Spanish terracotta sloped roof from the arena roof (18.85 m) to its edge (10.7 m)
   profileU([
     [21.65, yL(18.88)],
@@ -749,11 +784,11 @@ export default function buildEventCenter({ THREE, building, heightAt, paint, mer
   // --- Dark Weathered-Terracotta Sloped NORTH Wing (u in [-11.0, +67.1], v in [-36.6, -23.5]) ---
   span(-11.0, 67.1, -36.6, -23.5, yFloorSink, yL(2.40), C.terracottaDark);
   span(-11.0, 67.1, -36.6, -23.5, yL(2.40), yL(9.50), C.concrete);
-  profileU([
+  for (const [a, b] of [[-11, -10.5], [66.6, 67.1]]) profileU([
     [-36.6, yL(9.45)],
     [-23.5, yL(9.45)],
     [-23.5, yL(18.80)],
-  ], -11.0, 67.1, C.concrete);
+  ], a, b, C.concrete);
   // Dark weathered terracotta sloped North roof sweeping from arena roof (18.85 m) down to eave (9.50 m)!
   profileU([
     [-36.85, yL(9.52)],
@@ -1163,10 +1198,43 @@ export default function buildEventCenter({ THREE, building, heightAt, paint, mer
     }
   };
 
+  // =========================================================================
+  // 9. THE ROOMS INSIDE. In them other walls and floors count than outside.
+  // =========================================================================
+  // The floor inside lies just over the highest ground under the building, so that no lawn shows.
+  let ground = 0;
+  for (let u = -48; u <= 66; u += 3) for (let v = -36; v <= 31; v += 3) ground = Math.max(ground, sampleRel(u, v) - yPlazaRef + 0.08);
+  const rooms = buildInside({ THREE, paint, material, mergeGeometries }, { toUV, toWorld, Y: h => y0 + yL(h), up: 6.66, floor: ground }), kit = { userData: {} };
+  rooms.install(kit);
+  mesh.updateMatrix();
+  mesh.matrix.clone().invert().decompose(rooms.inside.position, rooms.inside.quaternion, rooms.inside.scale); // they are built in world metres
+  mesh.add(rooms.inside);
+  const [ha, hb, hc, hd] = LOBBY.hall, inBay = v => OPEN_BAYS.some(k => Math.abs(v - BAYS[k]) < 1.3);
+  // Is somebody at (u, v) with feet at y (over the base) in a room, or in an open door?
+  function within(u, v, y) {
+    if (y < yL(LOBBY.high) - 0.6 && ((u > -49.2 && u < ha + 0.1 && v > (u < -47.7 ? LOBBY.door[0] : -3.4) && v < (u < -47.7 ? LOBBY.door[1] : 1.6)) || (u >= ha && u <= hb && v > hc && v < hd) || (u > hb - 0.1 && u < -14 && LOBBY.ways.some(([a, b]) => v > a && v < b)))) return true;
+    if (y > yUDeck - 1 && y < yL(11.2) && ((u > -28.3 && u <= -26.5 && inBay(v)) || (u > -26.7 && u <= -14 && u + v > -43.4 && u - v > -40.1 && v < 25 && v > -29))) return true;
+    if (y < yL(-1) || y > yL(18)) return false;
+    return (u > -14.3 && u < 63.3 && v > -23.7 && v < 22) || (u > -10.6 && u < 66.7 && v > -36.2 && v < (y > yL(4.2) ? 31.5 : 27.1));
+  }
+  const local = (x, z) => (inWorldBounds(x, z) ? toUV([x, z]) : null);
+  mesh.userData.indoors = ({ x, y, z }) => { const p = local(x, z); return !!p && p[0] > (y - y0 < 4 ? -40 : -21) && within(p[0], p[1], Math.max(0, y - y0 - 0.6)); }; // for the light: well inside the doors
+  mesh.userData.sits = rooms.sits;
   mesh.userData.collide = [];
-  mesh.userData.floorAt = floorAt;
-  mesh.userData.ceilAt = ceilAt;
-  mesh.userData.roofed = roofed;
-  mesh.userData.resolveCollision = resolveCollision;
+  mesh.userData.floorAt = (x, z, y) => Math.max(floorAt(x, z, y), kit.userData.floorAt(x, z, y));
+  mesh.userData.ceilAt = (x, z, y) => {
+    const p = local(x, z), room = p && within(p[0], p[1], (y ?? y0) - y0);
+    return room ? kit.userData.ceilAt(x, z, y) : ceilAt(x, z, y);
+  };
+  mesh.userData.roofed = (x, y, z) => {
+    const p = local(x, z);
+    if (!p || !within(p[0], p[1], y - y0)) return roofed(x, y, z);
+    return (p[0] > -14.3 && y > rooms.roofAt(p[1]) - 0.4) || kit.userData.roofed(x, y, z);
+  };
+  mesh.userData.resolveCollision = (pos, r) => {
+    const p = local(pos.x, pos.z);
+    if (!p || !within(p[0], p[1], pos.y - y0)) return resolveCollision(pos, r);
+    kit.userData.resolveCollision(pos, r);
+  };
   return mesh;
 }
