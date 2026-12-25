@@ -42,7 +42,7 @@ export function createTrack() {
     out.x = mix(a.x, to.x, k); out.y = mix(a.y, to.y, k); out.z = mix(a.z, to.z, k);
     out.yaw = turn(a.yaw, to.yaw, k);
     out.flip = t > flipAt && t < flipAt + FLIP_MS && !a.ground ? (t - flipAt) / FLIP_MS : 0;
-    out.mode = a.mode; out.boost = a.boost; out.ground = a.ground; out.seat = a.seat;
+    out.mode = a.mode; out.boost = a.boost; out.ground = a.ground; out.seat = a.seat; out.gown = a.gown;
     const vx = (to.x - a.x) * perSecond, vy = (to.y - a.y) * perSecond, vz = (to.z - a.z) * perSecond;
     out.speed = Math.hypot(vx, vz, a.mode === 'fly' ? vy : 0);
     out.vFwd = -vx * Math.sin(out.yaw) - vz * Math.cos(out.yaw);

@@ -8,6 +8,8 @@ import { createActivities } from '../src/activities.js';
 import { createDog, gameAt, landing, CYCLE, HOME } from '../src/dog.js';
 import { createPhotoSpot, poseAt, capLift, BEAT, YOURS, GRADUATE } from '../src/photo_spot.js';
 import { createAvatar, gowned, AVATAR_PRESETS } from '../src/avatar.js';
+import { WAVES } from '../src/moves.js';
+import { MOVES } from '../src/live_format.js';
 import { solidMaterial } from '../src/look.js';
 import { onBlanket } from '../src/lawn_life.js';
 import { Grid, inside } from '../src/geom.js';
@@ -98,10 +100,11 @@ test('a visitor poses in cap and gown until G, a step, a jump or the map', () =>
 });
 
 test('the gown hides the legs, has no backpack, and every gesture keeps the feet on the ground', () => {
+  assert.equal(WAVES.length, MOVES);
   for (const wear of ['', 'gown']) for (const body of ['male', 'female']) {
     const a = createAvatar(solidMaterial(), wear), box = new THREE.Box3(); a.setOutfit(wear ? gowned(AVATAR_PRESETS[body]) : AVATAR_PRESETS[body]);
     assert.equal(!!a.parts.meshes[body].cap, wear === 'gown'); assert.equal(!!a.parts.meshes[body].torso.userData.ranges.backpack, wear === '');
-    for (const gesture of ['throw', 'pet', 'camera', 'hips', 'proud', 'cheer', 'toss']) for (let p = 0; p <= 1; p += 0.1) {
+    for (const gesture of ['throw', 'pet', 'camera', 'hips', 'proud', 'cheer', 'toss', 'kick', 'stop', 'bump', 'lift', 'spike', ...WAVES.map(w => w.name)]) for (let p = 0; p <= 1; p += 0.1) {
       for (let i = 0; i < 20; i++) a.animate({ mode: 'foot', speed: 0, ground: true, phase: 0, dt: DT, time: 3, walkSpeed: 3, gesture, progress: p });
       a.root.updateMatrixWorld(true);
       box.makeEmpty(); for (const m of a.parts.meshes[body].shin) box.expandByObject(m, true);

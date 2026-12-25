@@ -180,3 +180,16 @@ test('a dead connection is noticed, a hidden tab leaves, close is final', t => {
   live.close(); wait(1e6);
   assert.deepEqual([live.state, sockets.length, sockets[3].closed], ['solo', 4, 1000]);
 });
+
+test('chat and moves: words, refusals and waves are told; nothing is sent while solo', t => {
+  const { live, sockets } = setup(t), heard = [];
+  live.listen((what, data) => { if (data) heard.push([what, data]); });
+  live.report(person); live.start(); live.say('too early'); live.move(1);
+  const s = sockets[0]; s.readyState = 1; s.onopen(); s.get(['w', 7, 'User 4', 0, 1]);
+  assert.equal(live.chat, true); assert.ok(!s.sent.some(m => m.includes('too early')));
+  live.say('Hello "you"'); live.move(2);
+  assert.deepEqual(s.sent.slice(-2).map(m => JSON.parse(m)), [['x', 'Hello "you"'], ['m', 2]]);
+  s.get(['x', 9, 'Ana', '<i>hi</i>']); s.get(['n', 1, 6]); s.get(['m', 9, 0]);
+  assert.deepEqual(heard, [['said', { id: 9, name: 'Ana', text: '<i>hi</i>' }], ['refused', { why: 1, seconds: 6 }], ['move', { id: 9, move: 0 }]]);
+  live.close();
+});

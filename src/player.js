@@ -34,6 +34,7 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
     flip: 0, flipped: false, // 0 to 1 through a flip; one flip until the feet touch the ground
     wide: 0, // 1 for a view from further back and higher, for a game
     face: null, // where to look while standing, in a game
+    gown: false, // in cap and gown
     act: null, // a gesture like a throw: { name, t, time, yaw, still }
     seat: null, // while sitting or lying: the place from seats.js, or { grass: true, ... } on a lawn
   };
@@ -68,6 +69,7 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
   function wearGown(on) { // cap and gown, or the own clothes again; the gown is made when it is needed first
     if (on && !robe) { robe = createAvatar(mat, 'gown'); if (outfit) robe.setOutfit(gowned(outfit)); tilt.add(robe.root); }
     avatar = on ? robe : plain;
+    st.gown = !!on;
     plain.root.visible = !on;
     if (robe) robe.root.visible = on;
   }
