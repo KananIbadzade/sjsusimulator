@@ -20,6 +20,7 @@
 //   seat    height of the seat over y, for 'sit' (0.46 if left out)
 //   talk    0 to 1, gestures while standing
 //   watch   where to look, as an angle from yaw (left is positive), or null: the eyes wander
+//   gesture, progress  while standing or walking: a name from avatar.js, like 'throw', and 0 to 1 through it
 //   flip    0 to 1, through a forward flip in the air (0 if left out)
 import * as THREE from 'three';
 import { solidMaterial } from './look.js';
@@ -110,7 +111,7 @@ export function createCrowd({ max = 60, swim = false, far = FAR } = {}) {
   const people = Array.from({ length: max }, (_, i) => ({
     shown: false, fresh: true, outfit: null, colors: new Float32Array(13), build: 'male', hair: 'short',
     blend: freshBlend(), phase: 0, roll: 0, lean: 0, time: i * 7.3,
-    x: 0, y: 0, z: 0, yaw: 0, px: 0, py: 0, pz: 0, pyaw: 0, vy: 0, turn: 0, flip: 0, mode: 'foot', speed: 0, boost: false, ground: true, vFwd: 0, vRight: 0, seat: 0.46, talk: 0, pose: '', watch: null,
+    x: 0, y: 0, z: 0, yaw: 0, px: 0, py: 0, pz: 0, pyaw: 0, vy: 0, turn: 0, flip: 0, mode: 'foot', speed: 0, boost: false, ground: true, vFwd: 0, vRight: 0, seat: 0.46, talk: 0, pose: '', watch: null, gesture: '', progress: 0,
     parts: [], matrices: new Float32Array(16 * 14), kept: false, // the last pose, for frames that show it again
   }));
 
@@ -123,9 +124,9 @@ export function createCrowd({ max = 60, swim = false, far = FAR } = {}) {
   }
   function set(i, person) {
     const p = people[i];
-    const { x, y, z, yaw = 0, mode = 'foot', speed = 0, boost = false, ground = true, vFwd = 0, vRight = 0, seat = 0.46, talk = 0, flip = 0, pose = '', watch = null } = person;
+    const { x, y, z, yaw = 0, mode = 'foot', speed = 0, boost = false, ground = true, vFwd = 0, vRight = 0, seat = 0.46, talk = 0, flip = 0, pose = '', watch = null, gesture = '', progress = 0 } = person;
     p.x = x; p.y = y; p.z = z; p.yaw = yaw; p.mode = MODES[mode] ? mode : 'foot'; p.speed = speed; p.boost = boost; p.ground = ground;
-    p.vFwd = vFwd; p.vRight = vRight; p.seat = seat; p.talk = talk; p.flip = flip; p.watch = watch;
+    p.vFwd = vFwd; p.vRight = vRight; p.seat = seat; p.talk = talk; p.flip = flip; p.watch = watch; p.gesture = gesture; p.progress = progress;
     if (pose !== p.pose || p.mode !== p.was || person.outfit !== p.outfit || !p.shown) p.kept = false;
     p.pose = pose; p.was = p.mode;
     if (person.outfit !== p.outfit || !p.outfit) dress(p, person.outfit || AVATAR_PRESETS.male);
@@ -166,7 +167,7 @@ export function createCrowd({ max = 60, swim = false, far = FAR } = {}) {
         if (dx * look.x + dy * look.y + dz * look.z < 0.45 * Math.hypot(dx, dy, dz)) { p.kept = false; continue; }
       }
       // Whoever rests only breathes and looks around: from far away an older pose does, and it costs almost nothing.
-      if (rests && p.kept && (frame + i) % (far2 < 20 * 20 ? 1 : far2 < 60 * 60 ? 4 : 12)) {
+      if (rests && p.kept && !p.gesture && (frame + i) % (far2 < 20 * 20 ? 1 : far2 < 60 * 60 ? 4 : 12)) {
         p.parts.forEach((part, k) => show(part, p.matrices, k * 16, p.colors));
         continue;
       }
@@ -174,7 +175,7 @@ export function createCrowd({ max = 60, swim = false, far = FAR } = {}) {
       avatar.setBuild(p.build);
       avatar.animate({
         mode: p.mode, speed: p.speed, boost: p.boost, ground: p.ground, phase: p.phase, dt, time: p.time, vFwd: p.vFwd, vRight: p.vRight,
-        walkSpeed: p.mode === 'foot' && !p.boost ? THREE.MathUtils.clamp(p.speed, 2, MODES.foot.walk) : MODES[p.mode].walk, seat: p.seat, talk: p.talk, turn: p.turn, vy: p.vy, flip: p.flip, pose: p.pose, watch: p.watch,
+        walkSpeed: p.mode === 'foot' && !p.boost ? THREE.MathUtils.clamp(p.speed, 2, MODES.foot.walk) : MODES[p.mode].walk, seat: p.seat, talk: p.talk, turn: p.turn, vy: p.vy, flip: p.flip, pose: p.pose, watch: p.watch, gesture: p.gesture, progress: p.progress,
       }, p.blend);
       rig.position.set(p.x, p.y, p.z);
       rig.rotation.y = p.yaw;

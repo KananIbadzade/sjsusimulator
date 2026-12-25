@@ -1,5 +1,5 @@
 // Assign each finger once, so crossing the midpoint never swaps look and move.
-export function installTouch(canvas, player, map, playing) {
+export function installTouch(canvas, player, map, playing, activities) {
   const $ = id => document.getElementById(id);
   const ring = $('stick'), knob = ring.firstElementChild, stick = player.stick;
   let left = null, right = null, originX, originY, lastX, lastY;
@@ -76,6 +76,7 @@ export function installTouch(canvas, player, map, playing) {
   bind('jump', player.jump);
   bind('ride', player.ride);
   bind('sit', player.toggleSit);
+  bind('act', activities.press);
   bind('switch-ride', () => player.setMode(player.getMode() === 'bike' ? 'scooter' : 'bike'));
   // Open after the tap has finished, or its click can land on a shuttle stop.
   $('touch-map').onclick = () => { if (active()) map.setOpen(true); };

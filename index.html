@@ -45,7 +45,8 @@
   #place .title { font-weight: 700; font-size: 14px; color: #142233; line-height: 1.25; }
   #place .note { font-size: 12px; color: #3a4a5c; line-height: 1.3; margin-top: 2px; }
   #hint { left: 12px; bottom: 12px; opacity: .88; }
-  #seat-hint { left: 50%; bottom: 76px; transform: translateX(-50%); padding: 8px 14px; border-left: 4px solid #e5a823; color: #142233; font-weight: 600; white-space: pre; }
+  #seat-hint, #act-hint { left: 50%; bottom: 76px; transform: translateX(-50%); padding: 8px 14px; border-left: 4px solid #e5a823; color: #142233; font-weight: 600; white-space: pre; }
+  #act-hint { bottom: 122px; }
   #dodges { left: 12px; bottom: 90px; border-left: 4px solid #e5a823; color: #142233; font-weight: 600; }
   #mode-bar { left: 12px; bottom: 48px; display: flex; gap: 6px; padding: 5px; pointer-events: auto; }
   #mode-bar button { border: 0; border-radius: 5px; padding: 5px 10px; font: 600 12px/1 system-ui, sans-serif; background: rgb(20 34 51 / .08); color: #142233; cursor: pointer; }
@@ -135,6 +136,7 @@
     <dt>Ride / dismount</dt><dd>E</dd>
     <dt>Sit / stand, near a bench</dt><dd>C</dd>
     <dt>Sit, lie down, stand, on the grass</dt><dd>C, C, C</dd>
+    <dt>Play with the dog, by the library</dt><dd>G</dd>
     <dt>Map</dt><dd>M</dd>
   </dl>
   <dl id="gestures">
@@ -143,6 +145,7 @@
     <dt>Look</dt><dd>Drag on the right</dd>
     <dt>Ride</dt><dd>Tap Ride, then choose a vehicle</dd>
     <dt>Sit</dt><dd>Tap Sit near a bench or on the grass, then Lie</dd>
+    <dt>Join in</dt><dd>Tap the new button near the dog</dd>
     <dt>Shuttle</dt><dd>Open Map and tap a stop</dd>
   </dl>
   <h3>Credits</h3>
@@ -155,6 +158,7 @@
 <div id="stick" hidden aria-hidden="true"><span></span></div>
 <div id="touch-actions">
   <button id="switch-ride" hidden>Bike</button>
+  <button id="act" hidden></button>
   <button id="sit" hidden>Sit</button>
   <button id="touch-map">Map</button>
   <button id="ride">Ride</button>
@@ -171,6 +175,7 @@
   <button data-mode="fly">4 Superman</button>
   <button id="map-btn">M Map</button>
 </div>
+<div id="act-hint" class="hud" hidden></div>
 <div id="seat-hint" class="hud" hidden></div>
 <div id="hint" class="hud">Click to look · WASD move · Shift fast · 4 Superman · Q or F copies 10 m · Z then Q/F copies 20 m</div>
 <div id="minimap-wrap" title="Click or press M for Full Campus Map"><canvas id="minimap" width="156" height="156"></canvas></div>

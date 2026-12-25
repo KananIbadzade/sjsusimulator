@@ -59,6 +59,20 @@ function glance(t, every) { // -1 to 1: looks somewhere else every few seconds, 
   return chance(n - 1) + (chance(n) - chance(n - 1)) * f * f * (3 - 2 * f);
 }
 
+// Gestures of somebody who stands or walks, from the start (0) to the end (1). A key: when; the right arm, then the left one
+// (forward, outward, bend of the elbow, forearm inward); the body forward, the body to the left, the head down, the knees bent.
+const GESTURES = {
+  throw: [[0, 0.1, 0.1, 0.3, 0, 0.1, 0.1, 0.2, 0, 0, 0, 0, 0], [0.35, 2.85, 0.35, 1.7, 0, 1.0, 0.1, 0.3, 0, -0.10, -0.45, 0, 0.12], [0.6, 2.3, 0.1, 0.2, 0, 0.1, 0.2, 0.4, 0, 0.16, 0.30, 0, 0.16],
+    [0.76, 1.0, -0.1, 0.1, 0, -0.2, 0.2, 0.3, 0, 0.20, 0.35, 0, 0.12], [1, 0.1, 0.1, 0.3, 0, 0.1, 0.1, 0.2, 0, 0, 0, 0, 0]],
+  pet: [[0, 0.1, 0.1, 0.3, 0, 0.1, 0.1, 0.2, 0, 0, 0, 0, 0], [0.3, 1.15, 0, 0.2, 0, -0.35, 0.05, 0.5, 0, 0.75, 0.1, 0, 0.62], [0.45, 1.35, 0.05, 0.1, 0, -0.35, 0.05, 0.5, 0, 0.75, 0.1, 0, 0.62],
+    [0.6, 1.1, 0, 0.25, 0, -0.35, 0.05, 0.5, 0, 0.75, 0.1, 0, 0.62], [0.75, 1.35, 0.05, 0.1, 0, -0.35, 0.05, 0.5, 0, 0.75, 0.1, 0, 0.62], [1, 0.1, 0.1, 0.3, 0, 0.1, 0.1, 0.2, 0, 0, 0, 0, 0]],
+};
+function gestureAt(name, t) {
+  const keys = GESTURES[name], n = keys.findIndex(k => k[0] >= t), b = keys[n < 0 ? keys.length - 1 : n], a = keys[Math.max(0, n < 0 ? keys.length - 1 : n - 1)];
+  const f = b[0] > a[0] ? (t - a[0]) / (b[0] - a[0]) : 0, s = f * f * (3 - 2 * f);
+  return a.slice(1).map((v, i) => v + (b[i + 1] - v) * s);
+}
+
 const SADDLE = [0.981, 0.255], BAR = [0.985, -0.40];      // of the bicycle (vehicles.js): [y, z] of the hips and of the hands
 const LEAN = Object.fromEntries(Object.entries(SKELETON).map(([build, S]) => { // as far forward as the arms need to reach the bar
   let a = 0.10;
@@ -67,7 +81,7 @@ const LEAN = Object.fromEntries(Object.entries(SKELETON).map(([build, S]) => { /
 }));
 
 // What a pose keeps from frame to frame. Everybody needs one: the player here, each person of a crowd in crowd.js.
-export const freshBlend = () => ({ flyFwd: 0, flyRight: 0, run: 0, swim: 0, turn: 0, air: 0, land: 0, vy: 0, fell: false, watch: 0, seen: 0 });
+export const freshBlend = () => ({ flyFwd: 0, flyRight: 0, run: 0, swim: 0, turn: 0, air: 0, land: 0, vy: 0, fell: false, watch: 0, seen: 0, act: 0, keys: null });
 const pace = speed => clamp((speed - 2.5) / 8.5, 0, 1); // 0 a walk, 0.4 a jog, 1 a sprint
 
 export function createAvatar(mat, swim = false) {
@@ -142,7 +156,7 @@ export function createAvatar(mat, swim = false) {
     return S.thigh * Math.cos(a) + (S.hip - S.thigh) * Math.cos(b) + Math.max(0.08 * Math.sin(b), -0.09 * Math.sin(b));
   };
 
-  function animate({ mode, speed, boost, ground, phase, dt, time, walkSpeed, vFwd = 0, vRight = 0, seat = 0.46, talk = 0, turn = 0, vy = 0, flip = 0, pose = '', watch = null }, blend = own) {
+  function animate({ mode, speed, boost, ground, phase, dt, time, walkSpeed, vFwd = 0, vRight = 0, seat = 0.46, talk = 0, turn = 0, vy = 0, flip = 0, pose = '', watch = null, gesture = '', progress = 0 }, blend = own) {
     const lerp = (a, b, k) => a + (b - a) * Math.min(1, dt * k);
     const moving = speed > 0.35;
     const flyFwd = blend.flyFwd = lerp(blend.flyFwd, mode === 'fly' ? clamp(vFwd / 12, -1, 1) : 0, 8);
@@ -159,9 +173,11 @@ export function createAvatar(mat, swim = false) {
     body.position.set(0, S.hip, 0);
     body.rotation.set(0, 0, 0);
     for (const l of legs) l.hip.rotation.set(0, 0, 0, 'XYZ');
+    for (const a of arms) a.elbow.rotation.z = 0;
+    const act = blend.act = lerp(blend.act, mode === 'foot' && gesture ? 1 : 0, 9);
 
     // Breathing, blinking and looking around never stop
-    const still = mode === 'sit' ? 1 : mode === 'lie' ? 0.3 : mode === 'foot' && ground ? 1 - Math.min(1, speed / 1.2) : 0;
+    const still = mode === 'sit' ? 1 : mode === 'lie' ? 0.3 : mode === 'foot' && ground ? (1 - Math.min(1, speed / 1.2)) * (1 - act) : 0;
     const breath = Math.sin(time * 1.7), chest = breath * 0.010;
     now.torso.scale.set(1 + chest * 0.7, 1 + chest * 0.25, 1 + chest * 1.5);
     for (const a of arms) a.shoulder.position.y = S.shoulder[1] + breath * 0.0035;
@@ -210,6 +226,18 @@ export function createAvatar(mat, swim = false) {
         arms[0].elbow.rotation.x += two * 0.95;
         headPivot.rotation.x = Math.sin(time * 2.1) * 0.06;
         headPivot.rotation.y = Math.sin(time * 0.7) * 0.22;
+      }
+      if (gesture) { const to = gestureAt(gesture, progress); blend.keys = act < 0.2 || !blend.keys ? to : blend.keys.map((v, i) => lerp(v, to[i], 16)); }
+      if (act > 0.01 && blend.keys) {
+        const [, , , , , , , , lean, twist, nod, squat] = blend.keys, to = (r, k, v) => { r[k] += (v - r[k]) * act; };
+        [1, 0].forEach((i, n) => {
+          const [forward, out, bend, inward] = blend.keys.slice(n * 4), { side, shoulder, elbow } = arms[i];
+          to(shoulder.rotation, 'x', forward + lean); to(shoulder.rotation, 'z', side * out); to(elbow.rotation, 'x', bend); to(elbow.rotation, 'z', -side * inward);
+        });
+        body.rotation.x -= lean * act; body.rotation.y += twist * act;
+        headPivot.rotation.x += (lean * 0.55 - nod) * act; headPivot.rotation.y -= twist * 0.8 * act;
+        for (const l of legs) { l.hip.rotation.x += (lean + squat * 0.85) * act; l.hip.rotation.y -= twist * act; l.knee.rotation.x -= squat * 1.45 * act; }
+        body.position.y = Math.min(S.hip, Math.max(legDown(legs[0]), legDown(legs[1])));
       }
       if (land > 0.01) { // the knees take the weight; at a run they only give a little
         const bend = land * (1 - 0.5 * run);
