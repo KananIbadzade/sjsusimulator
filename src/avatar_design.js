@@ -113,7 +113,8 @@ const shoe = (y0, k, W = 1) => [
 ];
 
 // ---- body
-export function bodyParts(sex) {
+// swim: swimwear. The top tone is a suit or a shirt without sleeves (or skin), the pants tone short trunks; no hood, bag or shoes.
+export function bodyParts(sex, swim = false) {
   const S = SKELETON[sex], male = sex === 'male';
   const T = male
     ? [[-0.045, 0.173, 0.120, 0.122, 2.6], [0.012, 0.175, 0.122, 0.122, 2.6], [0.024, 0.184, 0.131, 0.126, 2.6], [0.14, 0.172, 0.124, 0.114, 2.4], [0.27, 0.187, 0.128, 0.118, 2.4], [0.37, 0.205, 0.128, 0.120, 2.4], [0.425, 0.207, 0.112, 0.114, 2.4], [0.465, 0.176, 0.092, 0.102, 2.3], [0.495, 0.122, 0.074, 0.088, 2.1], [0.515, 0.074, 0.060, 0.070, 2]]
@@ -121,6 +122,7 @@ export function bodyParts(sex) {
   const Y = T.at(-1)[0], hood = male ? 1 : 0.84, torso = [];
   const P = male ? [[-0.105, 0.050, 0.030, 0.080], [-0.062, 0.122, 0.074, 0.112, 2.4], [0.0, 0.157, 0.108, 0.114, 2.5]]
     : [[-0.115, 0.060, 0.030, 0.086], [-0.066, 0.132, 0.074, 0.120, 2.3], [-0.015, 0.172, 0.110, 0.128, 2.3], [0.05, 0.148, 0.102, 0.112, 2.3]];
+  if (swim) return swimParts(S, T, P, male);
   torso.push(['pants', loft(P, 14)], ['topDark', loft(T.slice(0, 2), 14)], ['top', loft(T.slice(2), 14)]);
   torso.push(['top', loft([T[2], [T[1][0] - 0.002, ...T[1].slice(1)]], 14)]);
   torso.push(['skin', loft([[Y - 0.03, 0.056 * hood, 0.054 * hood, 0.058 * hood], [Y + 0.03, 0.050 * hood, 0.050 * hood, 0.054 * hood], [S.neck + 0.075, 0.050 * hood, 0.046 * hood, 0.060 * hood]], 10)]);
@@ -152,6 +154,17 @@ export function bodyParts(sex) {
     ...(male ? [] : [['skin', loft([[-hem, 0.034, 0.036], [-knee + 0.07, 0.031, 0.035]], 8)]]),
     ...shoe(-knee, male ? 1.10 : 0.98, 1.12),
   ];
+  return { torso, upper, lower, thigh, shin };
+}
+function swimParts(S, T, P, male) {
+  const r = male ? 0.94 : 0.74, F = S.fore, U = S.upper, knee = S.hip - S.thigh, q = male ? 0.92 : 0.86, cut = T.length - (male ? 4 : 5), slim = ([y, a, b, c, n]) => [y, a * 0.965, b * 0.95, c * 0.95, n];
+  const torso = [['pants', loft(P, 14)], ['pants', loft(T.slice(0, 3), 14)], ['top', loft(T.slice(2, cut + 1).map(slim), 14)], ['skin', loft(T.slice(cut).map(slim), 14)],
+    ['skin', loft([[T.at(-1)[0] - 0.03, 0.052 * r, 0.052 * r, 0.056 * r], [S.neck + 0.075, 0.050 * r, 0.046 * r, 0.058 * r]], 10)]];
+  mirror(k => torso.push(['top', strap(T.slice(2).map(slim), k, male ? 0.112 : 0.088, male ? 0.20 : 0.185, 0.026)]));
+  const upper = [['skin', tail([[0.016 * r, 0.048 * r, 0.054 * r], [-0.022, 0.056 * r, 0.062 * r], [-0.09, 0.050 * r, 0.056 * r], [-U, 0.040 * r, 0.043 * r]], 9)]];
+  const lower = [['skin', loft([[0, 0.040 * r, 0.043 * r], [-F * 0.4, 0.040 * r, 0.043 * r], [-F, 0.028 * r, 0.033 * r]], 9, { top: 'round' })], ...hand(F, male ? 1.04 : 0.86)];
+  const hem = male ? -0.21 : -0.075, thigh = [['skin', tail([[-0.012, 0.076 * q, 0.090 * q], [-0.12, 0.074 * q, 0.084 * q], [-S.thigh, 0.052 * q, 0.056 * q]], 10)], ['pants', tail([[0.0, 0.083 * q, 0.098 * q], [hem, 0.085 * q, 0.094 * q]], 10)]];
+  const shin = [['skin', loft([[0, 0.052 * q, 0.056 * q], [-0.13, 0.050 * q, 0.060 * q], [-knee + 0.07, 0.030 * q, 0.034 * q]], 10, { top: 'round' })], ...shoe(-knee, male ? 0.98 : 0.88, 1.05).slice(0, 2).map(([, g]) => ['skin', g])];
   return { torso, upper, lower, thigh, shin };
 }
 // the inner side of the hood: rows that go down, so that it faces the neck

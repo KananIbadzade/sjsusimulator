@@ -67,10 +67,10 @@ const LEAN = Object.fromEntries(Object.entries(SKELETON).map(([build, S]) => { /
 }));
 
 // What a pose keeps from frame to frame. Everybody needs one: the player here, each person of a crowd in crowd.js.
-export const freshBlend = () => ({ flyFwd: 0, flyRight: 0, run: 0, swim: 0, turn: 0, air: 0, land: 0, vy: 0, fell: false });
+export const freshBlend = () => ({ flyFwd: 0, flyRight: 0, run: 0, swim: 0, turn: 0, air: 0, land: 0, vy: 0, fell: false, watch: 0, seen: 0 });
 const pace = speed => clamp((speed - 2.5) / 8.5, 0, 1); // 0 a walk, 0.4 a jog, 1 a sprint
 
-export function createAvatar(mat) {
+export function createAvatar(mat, swim = false) {
   const joint = parent => { const g = new THREE.Group(); parent.add(g); return g; };
   const root = new THREE.Group(), body = joint(root), headPivot = joint(body); // the hips and the top of the neck
   const arms = [-1, 1].map(side => { const shoulder = joint(body); return { side, shoulder, elbow: joint(shoulder) }; });
@@ -78,7 +78,7 @@ export function createAvatar(mat) {
 
   const meshes = {}, hairMeshes = {};
   for (const build of ['male', 'female']) {
-    const b = bodyParts(build), { head, eyes, eyeY } = headParts(build);
+    const b = bodyParts(build, swim), { head, eyes, eyeY } = headParts(build);
     const one = (specs, parent) => { const m = buildPainted(specs, mat); parent.add(m); return m; };
     const pair = (specs, parents) => { // left and right share the geometry
       const l = one(specs, parents[0]), r = new THREE.Mesh(l.geometry, mat);
@@ -142,7 +142,7 @@ export function createAvatar(mat) {
     return S.thigh * Math.cos(a) + (S.hip - S.thigh) * Math.cos(b) + Math.max(0.08 * Math.sin(b), -0.09 * Math.sin(b));
   };
 
-  function animate({ mode, speed, boost, ground, phase, dt, time, walkSpeed, vFwd = 0, vRight = 0, seat = 0.46, talk = 0, turn = 0, vy = 0, flip = 0, pose = '' }, blend = own) {
+  function animate({ mode, speed, boost, ground, phase, dt, time, walkSpeed, vFwd = 0, vRight = 0, seat = 0.46, talk = 0, turn = 0, vy = 0, flip = 0, pose = '', watch = null }, blend = own) {
     const lerp = (a, b, k) => a + (b - a) * Math.min(1, dt * k);
     const moving = speed > 0.35;
     const flyFwd = blend.flyFwd = lerp(blend.flyFwd, mode === 'fly' ? clamp(vFwd / 12, -1, 1) : 0, 8);
@@ -299,8 +299,9 @@ export function createAvatar(mat) {
     } else if (mode === 'lie') {
       // On the back with one hand under the head and one knee up, or on the front with the head up, over a book.
       const front = pose === 'front';
-      body.position.y = front ? 0.15 : 0.13;
-      body.rotation.x = front ? -1.36 : 1.52;
+      const lounge = pose === 'lounge'; // on the slanted back of a lounger
+      body.position.y = front ? 0.15 : lounge ? 0.09 : 0.13;
+      body.rotation.x = front ? -1.36 : lounge ? 0.78 : 1.52;
       headPivot.rotation.x += front ? 0.85 : -0.22;
       for (let i = 0; i < 2; i++) {
         const l = legs[i], a = arms[i];
@@ -308,7 +309,7 @@ export function createAvatar(mat) {
           l.hip.rotation.x = -0.10; l.knee.rotation.x = i ? -1.15 - Math.sin(time * 1.6) * 0.22 : -0.10;
           a.shoulder.rotation.set(1.62, 0, a.side * 0.22); a.elbow.rotation.x = 0.95;
         } else {
-          l.hip.rotation.set(i ? 0.82 : 0.02, 0, l.side * 0.06); l.knee.rotation.x = i ? -1.42 : -0.05;
+          l.hip.rotation.set((i ? 0.82 : 0.02) + (lounge ? 0.74 : 0), 0, l.side * 0.06); l.knee.rotation.x = i ? -1.42 : -0.05;
           if (i) { a.shoulder.rotation.set(0.36, 0, -a.side * 0.12); a.elbow.rotation.x = 1.25; } else { a.shoulder.rotation.set(2.55, 0, a.side * 0.75); a.elbow.rotation.x = 1.95; }
         }
       }
@@ -338,6 +339,7 @@ export function createAvatar(mat) {
         legs[i].hip.rotation.x = part(0.55 + tread * 0.35, kick * 0.24);
         legs[i].hip.rotation.z = side * part(0.18, 0);
         legs[i].knee.rotation.x = part(-0.95 + tread * 0.35, -0.14 + kick * 0.12);
+        if (talk && !moving) { arms[i].shoulder.rotation.set(2.75, 0, side * 0.12); arms[i].elbow.rotation.x = 0.35; } // both hands up for a ball
       }
     } else {
       // E-scooter: grounded on deck, staggered stance, gripping upright handlebars
@@ -351,6 +353,10 @@ export function createAvatar(mat) {
         arms[i].shoulder.rotation.z = 0;
       }
     }
+
+    const eyes = blend.watch = lerp(blend.watch, watch === null ? 0 : 1, 5); // somebody or something to look at
+    if (watch !== null) blend.seen = clamp(watch, -1.25, 1.25);
+    if (eyes > 0.01) headPivot.rotation.y += (blend.seen - headPivot.rotation.y) * eyes;
 
     const fastFx = (mode === 'fly' && speed > 18) || (mode === 'foot' && run > 0.45 && moving);
     streaks.visible = fastFx;
