@@ -122,10 +122,11 @@ export const SEATS = {
 };
 
 // list: one entry per bench. spots: one place per person, { x, y, z, floor, yaw, seat, by }; "by" is who sits there, or null.
-export function createSeats({ benches = [], heightAt }) {
+// more: single places that a building brings itself, { x, y, z, floor, yaw }: the stands of the arena.
+export function createSeats({ benches = [], heightAt, more = [] }) {
   const list = [], spots = [], grid = new Grid(4);
-  const add = (group, [x, z, y, floor, yaw, width, back, backFloor]) => {
-    const seat = { group, x, y, z, floor, yaw, width, back, backFloor }, n = Math.max(1, Math.floor(width / SPACE + 0.01));
+  const add = (group, [x, z, y, floor, yaw, width, back, backFloor], steep = false) => { // steep: in a stand, where the rows behind climb
+    const seat = { group, x, y, z, floor, yaw, width, back, backFloor, steep }, n = Math.max(1, Math.floor(width / SPACE + 0.01));
     list.push(seat);
     for (let i = 0; i < n; i++) {
       const s = (i - (n - 1) / 2) * SPACE * Math.min(2, Math.max(1, width / SPACE / n));
@@ -139,6 +140,8 @@ export function createSeats({ benches = [], heightAt }) {
     const x = bx + Math.sin(turn) * BENCH.hips, z = bz + Math.cos(turn) * BENCH.hips;
     add('Campus walks', [x, z, heightAt(bx, bz) + BENCH.top, heightAt(x + Math.sin(turn) * 0.33, z + Math.cos(turn) * 0.33), turn + Math.PI, BENCH.width]);
   }
+
+  for (const { x, y, z, floor, yaw } of more) add('Event Center', [x, z, y, floor, yaw, 0.5], true);
 
   // The nearest free place within reach, as { spot, x, y, z, floor, yaw } on the side of the bench where (x, z) is.
   function nearest(x, y, z, reach = 1.6) {

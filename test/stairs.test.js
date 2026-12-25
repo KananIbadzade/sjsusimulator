@@ -165,7 +165,7 @@ const WALLS = [
   ['Paseo de San Carlos, fence of the yard', CARLOS, [118, 84], [118, 80], 0.3],
   ['Paseo de San Carlos, bike racks', CARLOS, [90, 82], [90, 78.5], 0.3],
   ['Event Center, pylon', EC, [-78, -7.3], [-68, -7.3], 0],
-  ['Event Center, closed doors on the upper deck', EC, [-30.7, 0], [-24, 0], 6.7],
+  ['Event Center, closed doors on the upper deck', EC, [-30.7, -14.35], [-24, -14.35], 6.7],
   ['Event Center, railing over the Sport Club roof', EC, [-31, 5], [-38, 5], 6.7],
   ['Event Center, railing of the north terrace', EC, [-55, -26], [-55, -33], 4.6],
   ['Event Center, railing of the south terrace', EC, [-40, 30], [-40, 36], 6.7],

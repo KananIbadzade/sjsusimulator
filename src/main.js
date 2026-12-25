@@ -41,7 +41,7 @@ import { createMinimap } from './minimap.js';
 import { createLanding } from './landing.js';
 import { installDebug } from './debug.js';
 import { LANDMARKS, buildLandmarks } from './landmarks/index.js';
-import { U, solidMaterial, roughen } from './look.js';
+import { U, solidMaterial, roughen, setIndoors } from './look.js';
 import { inside } from './geom.js';
 import { dropOldWays } from './places.js';
 import { createPlaceBanner } from './place_banner.js';
@@ -162,7 +162,8 @@ export async function main() {
   scene.add(docks.mesh);
   const standing = (x, z) => Math.max(heightAt(x, z), landmarks.floorAt?.(x, z, heightAt(x, z) + 0.5) ?? -Infinity); // on a terrace, not under it
   const props = name === 'sjsu' ? buildStreetProps(standing, ground, buildings) : null;
-  const seats = props ? createSeats({ benches: props.benches, heightAt: standing }) : null;
+  const arena = landmarks.group.getObjectByName('landmark:w25774723')?.userData; // the Event Center: one can go in
+  const seats = props ? createSeats({ benches: props.benches, heightAt: standing, more: arena?.sits }) : null;
   const lamps = [...props?.lamps ?? [], ...lampsIn(landmarks.group, standing)], halos = buildHalos(lamps);
   scene.add(halos.mesh);
   if (props) scene.add(props.group);
@@ -301,6 +302,7 @@ export async function main() {
     for (const a of toDo) a.update(dt, students.clock(), player, camera.position, camera.getWorldDirection(facing));
     activities.update();
     crowd?.update(dt, camera.position, camera.getWorldDirection(facing)); nature?.update(dt, camera.position, quality.state().tier !== 'low' && camera.position.y < 60); sky.update(camera.position); trees.update(camera.position); paths?.update(camera.position); streets?.update(camera.position); grass?.update(camera.position);
+    if (arena) setIndoors(arena.indoors(camera.position));
     shadows.update(camera);
     renderer.render(scene, camera);
     scene.matrixWorldAutoUpdate = true;
