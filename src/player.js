@@ -286,7 +286,8 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
     moving = Math.hypot(stick.x, stick.y) > 0.2 || MOVE_KEYS.some(k => keys.has(k));
     if (!moving) waitForStop = false; // a key still held from walking up to the bench does not stand up again
     if (st.seat && moving && !waitForStop) setMode('foot');
-    const cfg = MODES[st.mode], sitting = st.seat !== null, lying = st.mode === 'lie';
+    const cfg = MODES[st.mode], sitting = st.seat !== null, inStand = !!st.seat?.spot.seat?.steep, // in a stand the view comes from higher and closer, over the backs of the seats
+      lying = st.mode === 'lie';
     const flying = st.mode === 'fly';
     if (flying) {
       const cp = Math.cos(st.camPitch);
@@ -381,13 +382,13 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
     else if (st.mode === 'scooter') for (const w of scooter.wheels) w.rotation.x -= moved / scooter.wheelR;
 
     // third-person camera with ray pull-in and dynamic speed FOV
-    eye += ((swimming ? FLOAT : lying ? 0.42 : EYE - (sitting ? st.seat.grass ? 0.86 : 0.42 : 0)) - eye) * Math.min(1, dt * (lying ? 4 : 8));
+    eye += ((swimming ? FLOAT : lying ? 0.42 : EYE - (sitting ? st.seat.grass ? 0.86 : inStand ? -0.28 : 0.42 : 0)) - eye) * Math.min(1, dt * (lying ? 4 : 8));
     if (tip !== null) { st.camPitch += (tip - st.camPitch) * Math.min(1, dt * 3); if (Math.abs(tip - st.camPitch) < 0.01) tip = null; }
     widening += (st.wide - widening) * Math.min(1, dt * 3);
     pivot.set(pos.x, pos.y + eye + widening * 0.5 + (st.mode === 'bike' ? 0.25 : 0), pos.z).add(glide);
     if (pools?.floorAt(pos.x, pos.z) != null) pivot.y = Math.max(pivot.y, pools.level + 0.55); // the view stays over the water
     dir.set(Math.sin(st.camYaw) * Math.cos(st.camPitch), -Math.sin(st.camPitch), Math.cos(st.camYaw) * Math.cos(st.camPitch));
-    const wantDist = cfg.dist * (st.boost && speed > 1 ? 1.1 : 1) + widening * 1.8;
+    const wantDist = inStand ? 1.7 : cfg.dist * (st.boost && speed > 1 ? 1.1 : 1) + widening * 1.8;
     let free = wantDist;
     for (let t = 0.3; t <= wantDist; t += 0.25) {
       probe.copy(pivot).addScaledVector(dir, t);

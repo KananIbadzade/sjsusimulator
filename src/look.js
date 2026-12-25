@@ -118,8 +118,18 @@ U.uGrain = { value: grain() };
 U.uDetail = { value: 1 }; // 0 on Low and on phones: no fine surfaces, no reflections in glass
 U.uShadow = { value: 0 }; // 0 = no shadow maps; shadows.js fills the rest
 for (const k of ['Near', 'Far', 'Move']) Object.assign(U, { [`uShadow${k}`]: { value: NO_MAP }, [`uShadow${k}M`]: { value: new THREE.Matrix4() }, [`uShadow${k}T`]: { value: 0 } });
+// Under the lamps of a big hall it is always the same light: everything lies in the shade of the roof, so the shade is bright here.
+const HALL = lighting({ ...palette, sunTint: [1.5, 1.44, 1.34], shadeMul: [1.08, 1.05, 1.0], bounce: [0.05, 0.045, 0.04] });
+let outside = 14, indoors = false;
+export function setIndoors(on) {
+  if (on === indoors) return;
+  indoors = on;
+  setHour(outside);
+}
 export function setHour(hour) {
   if (!Number.isFinite(hour)) return;
+  outside = hour;
+  if (indoors) { for (const key of Object.keys(HALL)) if (typeof HALL[key] === 'number') U[key].value = HALL[key]; else U[key].value.copy(HALL[key]); U.uSunDir.value.normalize(); return; }
   const h = THREE.MathUtils.clamp(hour, TIMES[0].hour, TIMES.at(-1).hour);
   const i = Math.max(1, TIMES.findIndex(key => key.hour >= h));
   const t = (h - TIMES[i - 1].hour) / (TIMES[i].hour - TIMES[i - 1].hour);
