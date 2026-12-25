@@ -16,6 +16,7 @@ export const MODES = {
   scooter: { label: 'E-Scooter', walk: 9.0,  boost: 12.5, accel: 22, turn: 8.5, jump: 5.2, dist: 5.4, fovBoost: 8, lean: 0.20 },
   fly:     { label: 'Superman',  walk: 22,   boost: 70,   accel: 90, turn: 8,   jump: 0,   dist: 7.2, fovBoost: 12, lean: 0.35 },
   sit:     { label: 'Sitting',   walk: 0,    boost: 0,    accel: 34, turn: 12,  jump: 0,   dist: 4.2, fovBoost: 0, lean: 0 },
+  lie:     { label: 'Lying down', walk: 0,   boost: 0,    accel: 34, turn: 12,  jump: 0,   dist: 4.2, fovBoost: 0, lean: 0 }, // on the grass, after sitting there
   swim:    { label: 'Swimming',  walk: 2.6,  boost: 4.4,  accel: 9,  turn: 6,   jump: 0,   dist: 4.8, fovBoost: 2, lean: 0 }, // starts and ends by itself; y is the water surface
 };
 const RIDES = ['bike', 'scooter'];
@@ -52,7 +53,7 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
   rig.add(tilt);
 
   function setMode(next) {
-    if (!MODES[next] || next === st.mode || next === 'swim') return;
+    if (!MODES[next] || next === st.mode || next === 'swim' || next === 'lie') return; // only students lie down
     if (next !== 'fly' && (st.mode === 'swim' || climb || (RIDES.includes(next) && wet()))) return; // in the water: swim, or fly away
     climb = null;
     if (next === 'sit') return sit();
