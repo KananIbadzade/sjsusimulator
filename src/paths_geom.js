@@ -3,8 +3,8 @@
 // The ground canvas holds about 2 px per metre on desktop and less than 1 on phones, so a walk edge painted there is a
 // soft blur. Here every OSM road, foot path and step run on the main campus becomes a thin strip that follows
 // heightAt a few centimetres above the lawn:
-// - foot paths: a light core and darker borders, as painted. The core sits higher than the borders, so where two paths
-//   overlap the core always wins and two colours never fight for the same depth;
+// - foot paths: one joined concrete floor with round corners where walks meet, and slabs and joints near the camera
+//   (walks.js);
 // - roads: asphalt, plus 15 cm concrete curbs on streets 7 m or wider, left out where another road or a foot path
 //   meets the curb (driveways, crossings);
 // - OSM paving areas and the hard plazas painted by ground.js: a band in their own colour along every edge that meets
@@ -18,21 +18,22 @@
 import * as THREE from 'three';
 import { palette, solidMaterial } from './look.js';
 import { toPts, inside, closest, area, Grid } from './geom.js';
+import { quick, planWalks, paveWalks, slabJobs, walkWidth, withExtra, WALK } from './walks.js';
+import { PITS } from './places.js';
+import { nearCells } from './street_edges.js';
 
 const BOX = [-560, -440, 560, 560];  // main campus and the streets around it (local metres: x0, z0, x1, z1)
 const CHUNK = 200, STEP = 2.5;        // chunk size and the longest strip step along a path (m)
-const PATH_MIN = 3.2;                 // the same minimum foot way width ground.js paints
-const EDGE = 0.425;                   // ground.js paints a darker border this wide on each side of a foot way
 const BLUR = 0.25;                    // reach past a painted edge, to cover its blurred half texel on desktop
-const LIFT = { road: 0.02, edge: 0.04, core: 0.065, steps: 0.07, band: 0.045 }; // above heightAt (m)
+const LIFT = { road: 0.02, steps: 0.07, band: 0.045 }; // above heightAt (m)
 const CURB = { minWidth: 7, top: 0.25, height: 0.15, probe: 0.6 };
-const BAND = { inside: 0.5, outside: 0.3, probe: 0.9, minArea: 40 };
+const BAND = { inside: 0.5, outside: 0.3, probe: 0.9, minArea: 40, step: 1 };
 const APRON = { width: 0.9, lift: 0.05, probe: 0.4, minArea: 300 };
 
 export function buildPathGeometry({ data, field, heightAt, buildings, ground, floorAt, skipIds = new Set(), range = 360, streets = null, markings = null }) {
   const [bx0, bz0, bx1, bz1] = BOX;
   const inBox = (x, z) => x > bx0 && x < bx1 && z > bz0 && z < bz1;
-  const inBuilding = (x, z) => buildings.grid.at(x, z).some(b => inside(b.rings, x, z));
+  const inBuilding = (x, z) => buildings.grid.at(x, z).some(({ box: b, rings }) => x >= b[0] && x <= b[2] && z >= b[1] && z <= b[3] && inside(rings, x, z));
   const raised = (x, z) => !!floorAt && floorAt(x, z) > heightAt(x, z) + 0.02;
 
   // Hard plazas from ground.js, in paint order: the last polygon that contains a point decides (a lawn patch painted
@@ -42,22 +43,29 @@ export function buildPathGeometry({ data, field, heightAt, buildings, ground, fl
     const xs = p.ring.map(q => q[0]), zs = p.ring.map(q => q[1]);
     plazaGrid.add(i, Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs));
   });
-  const hardPlaza = (x, z) => {
+  const plazaAt = (x, z) => {
     let last = -1;
     for (const i of plazaGrid.at(x, z)) if (i > last && inside([plazas[i].ring], x, z)) last = i;
-    return last >= 0 && plazas[last].hard;
+    return plazas[last];
   };
-  const skip = (x, z) => !inBox(x, z) || inBuilding(x, z) || hardPlaza(x, z) || raised(x, z) || !!streets?.covers(x, z);
+  const hardPlaza = (x, z) => !!plazaAt(x, z)?.hard;
+  const skip = (x, z) => !inBox(x, z) || inBuilding(x, z) || hardPlaza(x, z) || !!streets?.covers(x, z) || raised(x, z);
+  // A walk also ends at a paved area of the map: that is one floor of its own. Roads and steps go through.
+  const paved = data.areas.filter(a => a.k === 'paving' && !a.lot).map(a => a.rings.map(toPts)), pavedGrid = new Grid(16);
+  for (const r of paved) { const xs = r[0].map(p => p[0]), zs = r[0].map(p => p[1]); pavedGrid.add(r, Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)); }
+  const onPaving = (x, z) => pavedGrid.at(x, z).some(r => inside(r, x, z));
+  const wall = quick(inBuilding), floor = quick((x, z) => raised(x, z) || PITS.some(p => inside([p.ring], x, z)));
+  const skipWalk = (x, z) => !inBox(x, z) || wall(x, z) || hardPlaza(x, z) || onPaving(x, z) || !!streets?.covers(x, z) || floor(x, z);
 
   // Every road and path segment near the box, to find where a curb meets another way.
   const segs = [], segGrid = new Grid(16);
   data.paths.forEach((p, id) => {
-    const pts = toPts(p.p), half = (p.k === 'path' ? Math.max(p.w, PATH_MIN) : p.w) / 2;
+    const pts = toPts(p.p), half = (p.k === 'path' ? walkWidth(p) : p.w) / 2, r = half + 1.2;
     for (let i = 0; i + 1 < pts.length; i++) {
       const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
       if (Math.max(ax, bx) < bx0 - 20 || Math.min(ax, bx) > bx1 + 20 || Math.max(az, bz) < bz0 - 20 || Math.min(az, bz) > bz1 + 20) continue;
-      segGrid.add(segs.length, Math.min(ax, bx) - half, Math.min(az, bz) - half, Math.max(ax, bx) + half, Math.max(az, bz) + half);
-      segs.push({ ax, az, bx, bz, half, id });
+      segGrid.add(segs.length, Math.min(ax, bx) - r, Math.min(az, bz) - r, Math.max(ax, bx) + r, Math.max(az, bz) + r);
+      segs.push({ ax, az, bx, bz, half, id, road: p.k === 'road' });
     }
   });
   const onOtherWay = (x, z, id) => segGrid.at(x, z).some(i => {
@@ -167,7 +175,6 @@ export function buildPathGeometry({ data, field, heightAt, buildings, ground, fl
   }
   function k0(S, x, z) { const q = S[S.length - 1]; return Math.abs(q.x - x) < 1e-6 && Math.abs(q.z - z) < 1e-6; }
 
-  // (Borders run 5 cm under the raised core, so no ground shows in the step between them.)
   // A strip across a run: bands = [[a, b, liftA, liftB, hex], ...] in metres left (+) of the centre line.
   function strip(run, bands) {
     for (let i = 0; i + 1 < run.length; i++) {
@@ -201,10 +208,11 @@ export function buildPathGeometry({ data, field, heightAt, buildings, ground, fl
     }
   }
 
-  data.paths.forEach((p, id) => {
+  const walks = [];
+  withExtra(data.paths).forEach((p, id) => {
     const pts = toPts(p.p);
     if (pts.length < 2 || !pts.some(([x, z]) => inBox(x, z))) return;
-    for (const run of runs(pts, skip)) {
+    for (const run of runs(pts, p.k === 'path' ? skipWalk : skip)) {
       if (p.k === 'road') {
         const curbed = p.w >= CURB.minWidth, r = p.w / 2 + (curbed ? 0 : BLUR);
         strip(run, [[-r, r, LIFT.road, LIFT.road, palette.road]]);
@@ -213,14 +221,24 @@ export function buildPathGeometry({ data, field, heightAt, buildings, ground, fl
         const r = p.w / 2 + BLUR;
         strip(run, [[-r, r, LIFT.steps, LIFT.steps, palette.steps]]);
       } else {
-        const c = Math.max(p.w, PATH_MIN) / 2, o = c + EDGE + BLUR;
-        strip(run, [
-          [-o, -c + 0.05, LIFT.edge, LIFT.edge, palette.pathEdge],
-          [-c, c, LIFT.core, LIFT.core, palette.path],
-          [c - 0.05, o, LIFT.edge, LIFT.edge, palette.pathEdge],
-        ]);
+        const ends = [run[0], run[run.length - 1]], from = [pts[0], pts[pts.length - 1]];
+        const open = ends.map((q, i) => { // cut by something, or it ends right at a wall
+          const r = run[i ? run.length - 2 : 1], L = Math.hypot(q.x - r.x, q.z - r.z);
+          return Math.hypot(q.x - from[i][0], q.z - from[i][1]) > 0.05 || (L > 0 && skipWalk(q.x + (q.x - r.x) / L * 0.4, q.z + (q.z - r.z) / L * 0.4));
+        });
+        walks.push({ pts: run.filter((q, i) => q.v || i === 0 || i === run.length - 1).map(q => [q.x, q.z]), half: walkWidth(p) / 2, id, open });
       }
     }
+  });
+
+  const plan = planWalks(walks, skipWalk), gray = colour(palette.path), dark = gray.map(v => v * 0.6);
+  const lay = ([x, z], lift) => [x, heightAt(x, z) + lift, z];
+  paveWalks(plan, { x0: field.x0, z0: field.z0, sx, sz }, poly => {
+    const ch = chunkAt(...poly[0]), up = poly.map(p => lay(p, WALK.lift));
+    for (let i = 1; i + 1 < up.length; i++) { tri(ch, up[0], up[i], up[i + 1], gray, UP); triangles++; }
+  }, (a, b, [nx, nz]) => {
+    quad(chunkAt(...a), lay(a, WALK.lift), lay(b, WALK.lift), lay(b, WALK.foot), lay(a, WALK.foot), gray, [nx, 0, nz]);
+    triangles += 2; stripMetres += Math.hypot(b[0] - a[0], b[1] - a[1]) / 2;
   });
 
   // Split the thin joints at every terrain triangle so they never dip into the paving.
@@ -229,15 +247,20 @@ export function buildPathGeometry({ data, field, heightAt, buildings, ground, fl
     drape(chunkAt(a[0], a[1]), a, b, c, d, colour(color), 0);
   }
 
-  // Plaza borders: a band in the plaza's own colour across each edge that meets open ground, so the plaza ends on a
+  // Plaza borders: a band in the plaza's own colour across each edge that meets open ground or a walk, so the plaza ends on a
   // crisp line instead of a blurred texel. Edges against other paving, a path or a building get no band. OSM paving
   // areas come first and sit 5 mm lower, as on the canvas, where ground.js paints them before the plazas.
+  const onWay = (x, z, road, r) => segGrid.at(x, z).some(i => { const s = segs[i]; return s.road === road && closest(x, z, s.ax, s.az, s.bx, s.bz)[2] < (s.half + r) ** 2; });
+  // Open ground beyond the edge. The tree mask has 1 m pixels and a margin round the walks, so ask a little further out too.
+  const lawnAt = (x, z, x1, z1) => !hardPlaza(x, z) && !onPaving(x, z) && (!ground.blocked(x, z) || !ground.blocked(x1, z1) || onWay(x, z, false, 1.2)) && !onWay(x, z, true, 0.3);
   const edged = [
     ...data.areas.filter(a => a.k === 'paving').map(a => ({ ring: toPts(a.rings[0]), color: a.lot ? palette.road : palette.paving, hard: true, lift: LIFT.band - 0.005 })),
     ...plazas,
   ];
+  // A lawn cut into a plaza gets the band on its outside, in the colour of the plaza there.
   for (const pl of edged) {
-    if (!pl.hard || Math.abs(area(pl.ring)) < BAND.minArea || !pl.ring.some(([x, z]) => inBox(x, z))) continue;
+    const lawn = pl.color === palette.grass;
+    if (!(pl.hard || lawn) || Math.abs(area(pl.ring)) < BAND.minArea || !pl.ring.some(([x, z]) => inBox(x, z))) continue;
     const r = pl.ring, lift = pl.lift ?? LIFT.band;
     for (let i = 0; i < r.length; i++) {
       const [ax, az] = r[i], [bx, bz] = r[(i + 1) % r.length], L = Math.hypot(bx - ax, bz - az);
@@ -245,17 +268,18 @@ export function buildPathGeometry({ data, field, heightAt, buildings, ground, fl
       let nx = (bz - az) / L, nz = -(bx - ax) / L; // pick the normal that points out of the plaza
       const mx = (ax + bx) / 2, mz = (az + bz) / 2;
       if (inside([r], mx + nx * 0.2, mz + nz * 0.2)) { nx = -nx; nz = -nz; }
-      const n = Math.ceil(L / STEP), S = [];
+      const n = Math.ceil(L / BAND.step), S = [];
       for (let k = 0; k <= n; k++) {
         const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n, px = x + nx * BAND.probe, pz = z + nz * BAND.probe;
-        S.push({ x, z, ok: inBox(x, z) && !streets?.covers(x, z) && !inBuilding(x, z) && !raised(x, z) && !ground.blocked(px, pz) && !inBuilding(px, pz) });
+        S.push({ x, z, ok: inBox(x, z) && !streets?.covers(x, z) && !inBuilding(x, z) && !raised(x, z) && !inBuilding(px, pz) && plazaAt(x - nx * 0.3, z - nz * 0.3) === (pl.lift ? undefined : pl) && (lawn ? plazaAt(px, pz)?.hard : ![0.3, 0.6, 1.1].some(o => hardPlaza(x + nx * o, z + nz * o)) && lawnAt(px, pz, x + nx * 1.7, z + nz * 1.7)) });
       }
       for (let k = 0; k < n; k++) {
         const p = S[k], q = S[k + 1];
         if (!p.ok || !q.ok) continue;
         const ch = chunkAt((p.x + q.x) / 2, (p.z + q.z) / 2);
         const at = (s, o) => { const x = s.x + nx * o, z = s.z + nz * o; return [x, z, lift]; };
-        drape(ch, at(p, -BAND.inside), at(q, -BAND.inside), at(q, BAND.outside), at(p, BAND.outside), colour(pl.color));
+        const [i, o] = lawn ? [BAND.outside, BAND.inside] : [BAND.inside, BAND.outside], hex = lawn ? plazaAt(p.x + nx * BAND.probe, p.z + nz * BAND.probe).color : pl.color;
+        drape(ch, at(p, -i), at(q, -i), at(q, o), at(p, o), colour(hex));
         bandMetres += Math.hypot(q.x - p.x, q.z - p.z);
       }
     }
@@ -293,8 +317,10 @@ export function buildPathGeometry({ data, field, heightAt, buildings, ground, fl
   streets?.draw({ chunkAt, drape, quad, colour, heightAt, inBuilding });
   markings?.draw({ chunkAt, drape, colour });
 
-  const material = solidMaterial(), group = new THREE.Group(), meshes = [];
+  const material = solidMaterial(), group = new THREE.Group(), meshes = [], slabs = nearCells('walk-slabs', material, { cell: 24, range: 38 });
   group.name = 'paths-geom';
+  group.add(slabs.group);
+  for (const [p, job] of slabJobs(walks, plan)) slabs.add(p, ch => job((ring, tone) => drape(ch, ...ring, tone ? gray.map(v => v * tone) : dark, 0.004)));
   for (const [key, { P, C }] of chunks) {
     chunks.delete(key); // the street joints keep this scope alive, but nobody needs the raw lists again
     if (!P.length) continue;
@@ -310,6 +336,7 @@ export function buildPathGeometry({ data, field, heightAt, buildings, ground, fl
   group.userData.stats = stats;
   const update = cam => {
     for (const m of meshes) m.visible = m.geometry.boundingSphere.center.distanceTo(cam) - m.geometry.boundingSphere.radius < range;
+    slabs.update(cam);
   };
   return { group, update, stats };
 }
