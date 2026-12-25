@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import { createBicycleRig } from '../src/vehicles.js';
 import { createCrowd } from '../src/crowd.js';
 import { createAvatar, tonesOf, TONES, AVATAR_PRESETS } from '../src/avatar.js';
 import { solidMaterial } from '../src/look.js';
@@ -103,4 +104,25 @@ test('far people outside the view are left out, near ones stay for their shadow'
   assert.equal(mesh(crowd, 'male head').count, 2, 'one in front, one close behind');
   crowd.update(1 / 60, eye);
   assert.equal(mesh(crowd, 'male head').count, 3);
+});
+
+test('riders have a frame and both wheels, also when a kept pose is drawn again', () => {
+  for (const [mode, axles] of [['bike', 1.06], ['scooter', 0.86]]) {
+    const crowd = createCrowd({ max: 2 }), at = (name, i) => { mesh(crowd, name).getMatrixAt(i, m); return new THREE.Vector3().setFromMatrixPosition(m); };
+    crowd.set(0, { ...base, mode }); crowd.set(1, { ...base, x: 30, mode, outfit: AVATAR_PRESETS.female });
+    for (let frame = 0; frame < 30; frame++) { // both stand still: the far one is drawn from its last pose in most frames
+      crowd.update(1 / 60, eye);
+      assert.deepEqual([mesh(crowd, mode).count, mesh(crowd, `${mode} wheel`).count], [2, 4]);
+      for (const i of [0, 2]) { const d = at(`${mode} wheel`, i).distanceTo(at(`${mode} wheel`, i + 1)); assert.ok(Math.abs(d - axles) < 0.01, `${mode}, rider ${i / 2}, frame ${frame}: the wheels are ${d} m apart`); }
+    }
+  }
+});
+test('a bicycle holds together: the frame reaches both axles, and the wheels stand on the ground', () => {
+  const { group, wheels, wheelR } = createBicycleRig(solidMaterial()), p = group.children[0].geometry.attributes.position;
+  for (const w of wheels) {
+    let near = 9; for (let i = 0; i < p.count; i++) near = Math.min(near, Math.hypot(p.getY(i) - w.position.y, p.getZ(i) - w.position.z));
+    assert.ok(near < 0.03, `the frame ends ${near} m beside an axle`);
+    const box = new THREE.Box3().setFromBufferAttribute(w.geometry.attributes.position); assert.ok(Math.abs(box.min.y + w.position.y) < 0.012 && Math.abs(w.position.y - wheelR) < 1e-9);
+  }
+  assert.ok((p.count + 2 * wheels[0].geometry.attributes.position.count) / 3 < 2200);
 });

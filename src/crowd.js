@@ -30,6 +30,7 @@ import { createBicycleRig, createScooterRig } from './vehicles.js';
 import { MODES, STRIDE, stepLength } from './player.js';
 
 const FAR = 200;          // unless `far` says otherwise, nobody is drawn further away (m)
+const PARTS = 16;         // the most parts of one person: 12 of the body, a cap, and a frame with two wheels
 const PEDAL = 4.2;        // metres per turn of the pedals
 const SLOT = Object.fromEntries(TONES.map((k, i) => [k, i + 1])); // 0 keeps the painted color
 const WEAR = ['aWearA', 'aWearB', 'aWearC', 'aWearD', 'aWearE'];
@@ -113,7 +114,7 @@ export function createCrowd({ max = 60, wear: clothes = '', far = FAR } = {}) {
     shown: false, fresh: true, outfit: null, colors: new Float32Array(13), build: 'male', hair: 'short',
     blend: freshBlend(), phase: 0, roll: 0, lean: 0, time: i * 7.3,
     x: 0, y: 0, z: 0, yaw: 0, px: 0, py: 0, pz: 0, pyaw: 0, vy: 0, turn: 0, flip: 0, mode: 'foot', speed: 0, boost: false, ground: true, vFwd: 0, vRight: 0, seat: 0.46, talk: 0, pose: '', watch: null, gesture: '', progress: 0, bare: false,
-    parts: [], matrices: new Float32Array(16 * 14), kept: false, // the last pose, for frames that show it again
+    parts: [], matrices: new Float32Array(16 * PARTS), kept: false, // the last pose, for frames that show it again
   }));
 
   function dress(p, outfit) {

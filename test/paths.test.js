@@ -31,3 +31,19 @@ test('no ground shows through a road, walk or step strip, sampled every 0.25 m o
   assert.ok(samples > 1e6, `${samples} samples`);
   assert.deepEqual([...places.keys()], [], 'places where the ground is above a strip');
 });
+
+test('people stand on the walks, not in them: the height for feet and wheels is the top of the slabs', () => {
+  const { group, lift } = buildPathGeometry({ data, field, heightAt, buildings, ground: { plazas: [], blocked: () => false }, floorAt, skipIds });
+  let on = 0, off = 0;
+  for (const mesh of group.children.filter(o => o.isMesh)) {
+    const a = mesh.geometry.attributes.position.array;
+    for (let k = 0; k < a.length; k += 9 * 7) {
+      const x = (a[k] + a[k + 3] + a[k + 6]) / 3, y = (a[k + 1] + a[k + 4] + a[k + 7]) / 3, z = (a[k + 2] + a[k + 5] + a[k + 8]) / 3, over = y - heightAt(x, z);
+      if (Math.abs(over - 0.065) > 0.002) continue; // the floor of a walk
+      if (Math.abs(lift(x, z) - over - 0.01) < 0.003) on++; else off++;
+    }
+  }
+  // The few others are thin pieces at round edges.
+  assert.ok(on > 2000 && off < on * 0.02, `${on} places right, ${off} wrong`);
+  assert.equal(lift(-246, -15), 0, 'a lawn is a lawn');
+});

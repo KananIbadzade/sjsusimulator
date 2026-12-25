@@ -182,10 +182,11 @@ export async function main() {
     $('switch-ride').hidden = !riding;
     $('switch-ride').textContent = mode === 'bike' ? 'Scooter' : 'Bike';
   };
-  const floorAt = streets ? (x, z, y) => Math.max(landmarks.floorAt(x, z, y), heightAt(x, z) + streets.lift(x, z)) : landmarks.floorAt;
+  const laid = (x, z) => heightAt(x, z) + Math.max(streets.lift(x, z), paths.lift(x, z)); // on the street, its sidewalk or a walk
+  const floorAt = streets ? (x, z, y) => Math.max(landmarks.floorAt(x, z, y), laid(x, z)) : landmarks.floorAt;
   const resolveCollision = (pos, r) => { landmarks.resolveCollision?.(pos, r); signs?.resolveCollision(pos, r); };
   const crowd = seats ? createCrowd({ max: CROWD + 2 }) : null;
-  const students = crowd ? createStudents({ crowd, seats, floor: (x, z) => Math.max(standing(x, z), heightAt(x, z) + streets.lift(x, z)) }) : null;
+  const students = crowd ? createStudents({ crowd, seats, floor: (x, z) => Math.max(standing(x, z), laid(x, z)) }) : null;
   const poolLife = pools && crowd ? createPoolLife({ pools, few: touch }) : null;
   if (poolLife) scene.add(poolLife.group);
   const blankets = crowd ? buildBlankets(heightAt) : null;

@@ -156,7 +156,7 @@ export function paveWalks({ segs, onWalk, paved }, { x0, z0, sx, sz }, emit, edg
     split(a, b, c, FINE); split(d, c, b, FINE);
   }
 }
-export const WALK = { lift: LIFT, foot: FOOT };
+export const WALK = { lift: LIFT, foot: FOOT, top: SLAB.lift }; // top: of the slabs, where people stand
 
 // Jobs for nearCells(): slabs and joints of each line. job = [point, (draw) => ...], where draw.quad gets four corners
 // [x, z, lift] and a tone (0 = joint, else a factor for the gray of the floor).
