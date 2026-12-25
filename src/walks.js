@@ -15,6 +15,8 @@ export const PATH_MIN = 3.2;  // metres. Most foot ways of the map have no width
 const EXTRA = [ // walks that the map does not have
   { k: 'path', w: 4.5, p: [-3, 158.9, -35.5, 178] },   // Sweeney Hall tunnel to the MacQuarrie Hall plaza
   { k: 'path', w: 4.2, p: [-166, 167, -176, 149] },    // alley between Uchida Hall and the Spartan Complex
+  { k: 'path', w: 7.4, p: [-293.8, 8, -314.7, 20.3] },  // between the library and the Science Building
+  { k: 'path', w: 3.2, p: [-291.1, 12.6, -295.5, 15.3] }, // the bicycle racks beside it
 ];
 export const withExtra = paths => paths.concat(EXTRA);
 export const walkWidth = p => Math.max(p.w, PATH_MIN);
@@ -43,11 +45,11 @@ export function planWalks(lines, skip) {
       segs.push(s);
     }
   }
-  // The end of a walk is cut square, but round where it lies on another walk: that fills the outside of the bend.
+  // The end of a walk is cut square, but round where it lies on a walk of about its width or more: that fills the outside of the bend.
   segs.forEach(s => s.flat.forEach((flat, k) => {
     if (!flat) return;
     const x = s.ax + (k ? s.ux * s.L : 0), z = s.az + (k ? s.uz * s.L : 0);
-    s.flat[k] = !grid.at(x, z).some(i => segs[i].id !== s.id && closest(x, z, segs[i].ax, segs[i].az, segs[i].ax + segs[i].ux * segs[i].L, segs[i].az + segs[i].uz * segs[i].L)[2] < segs[i].half ** 2);
+    s.flat[k] = !grid.at(x, z).some(i => segs[i].id !== s.id && segs[i].half > s.half * 0.6 && closest(x, z, segs[i].ax, segs[i].az, segs[i].ax + segs[i].ux * segs[i].L, segs[i].az + segs[i].uz * segs[i].L)[2] < segs[i].half ** 2);
   }));
 
   const near = [];
