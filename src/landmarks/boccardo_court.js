@@ -29,17 +29,25 @@ const LAMPS = [[235.4, -51.4], [235.7, -40.2], [235.7, -30.2], [249.9, -49.6], [
 const CORNER = { hedge: [230.8, 262, 9, 10.1], side: [228.2, 229.4, -12, 10.1], floor: [226.8, 262, 10.3, 11.8] };
 const FRONT = [[231.7, 240.3, -65.7, -60.6], [248.3, 262.6, -65.7, -58.8]]; // the sidewalk at the head of the stair
 const BED = [248, 262.9, -58.6, -52.2];
+// The lower walk goes on from the foot of the ramp along the teal wall, under the stair to its doors; the stair lands on the walk above.
+const LOWER = [[231.4, -31.3], [234.2, -29.6], [236.6, -28.6], [239.7, -28.7], [239.7, -3.4], [234.9, -3.4], [234.9, -24.4], [233.6, -26.2]];
+const LANDING = [226, 228.1, -22.5, -12.3];
 const OLIVE = ['#93934a', '#8d984a', '#86984a'], BOTTLE = '#4f7539', FICUS = '#4b7a35';
 
 export const place = {
   name: 'Boccardo court',
   paving: [
     { color: C.walk, ring: out(rect(240.4, 248.2, -64.8, -58.6)) },
-    { color: C.walk, ring: out([[228.9, -64], [231.5, -64], [231.5, -31.2], [237.6, -26.3], [236, -24.6], [228.9, -29.8]]) },
+    { color: C.floor, ring: out([[228.9, -64], [231.5, -64], [231.5, -31.2], [237.6, -26.3], [236, -24.6], [228.9, -29.8]]) },
     { color: C.floor, ring: out([[236.6, -50.4], [241.1, -50.4], [241.1, -58.6], [247.5, -58.6], [247.5, -51.6], [276.7, -51.6], [276.7, -26.4], [239.4, -26.4], [236.6, -28.6]]) },
+    { color: C.floor, ring: out(LOWER) },
+    { color: C.walk, ring: out(rect(...LANDING)) },
     { color: palette.grass, ring: out(MOUND) },
     ...[...FRONT.map(r => [C.walk, r]), [C.mulch, BED], [C.walk, CORNER.floor]].map(([color, r]) => ({ color, ring: out(shrink(rect(...r))) })),
   ],
+  // The map draws the stair and the way to its upper door on the ground; the way now begins at the foot of the stair.
+  gone: [[193.5, -137.6, 182.3, -131.2]],
+  cut: [[197.2, -136.5, 159.7, -114.3, 184.4, -129]],
   clear: [out(rect(228, 276.8, -58.4, -26.3)), out(rect(228, 262, -26.3, 12))],
   trees: [
     ...WELLS.map(([u, v, h, r], i) => [u, v, h, r, OLIVE[i % 3]]),
@@ -188,7 +196,12 @@ export default function boccardoCourt(ctx) {
   { const y = ground(232.5, -60) + 0.05; box(231.7, 233.3, -60.5, -59.5, y - 0.3, y + 0.06, C.slab); for (const s of [-0.38, 0.38]) put(new THREE.CylinderGeometry(0.27, 0.29, 0.5, 10), 232.5 + s, -60, y + 0.25, C.wall); box(231.7, 233.3, -60.4, -59.6, y + 0.45, y + 0.75, '#a39d90'); wall(231.7, 233.3, -60.4, -59.6, -2, y + 0.75); }
   for (let i = 0; i < 44; i++) g.tuft(...P(232.4 + rnd() * 1.5, -53.5 + rnd() * 23.5), 0.4, 0.34, C.grass, 7);
 
-  // 8. The west end: blocks at the foot of the building's stair, hedges round the corner, the sidewalk with its red curb, a stop sign.
+  // 8. The west end: the lower walk with its joints and the low wall that holds the lawn, blocks at the foot of the building's stair, hedges round the corner, the sidewalk with its red curb, a stop sign.
+  for (let v = -25; v < -4; v += 3) line([235.1, v], [239.1, v], 0.035, C.joint, 0.06);
+  sheet(LANDING, C.walk, 0.082, 1);
+  for (const [a, b] of [[[231.8, -31.2], [234.3, -29.6]], [[234.3, -29.6], [236.7, -28.6]]]) line(a, b, 0.24, C.wall, 0.1); // the tip of the long grass
+  line([237, -26.4], [237, -3.6], 0.035, C.joint, 0.075);
+  lowWall([234.75, -24.9], [234.75, -3.4], 0.16);
   for (const v of [-22, -16.2, -14.6, -13]) { const y = ground(228.6, v); box(228.1, 229.1, v - 0.5, v + 0.5, y - 0.3, y + 0.62, C.slab); kit.prism(rect(...R(228.1, 229.1, v - 0.5, v + 0.5)), -3, y + 0.62); }
   hedge(...CORNER.side, 1); hedge(...CORNER.hedge, 1);
   sheet(CORNER.floor, C.walk, 0.082);
