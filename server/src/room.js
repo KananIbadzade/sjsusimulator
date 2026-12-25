@@ -3,14 +3,16 @@
 //
 // People who moved are collected and sent together, once per beat (SEND_MS). The beat runs only while something changes. Without it the
 // object can hibernate (Cloudflare unloads it and keeps the connections); it then finds everybody again in the attachments.
-import { VERSION, SEND_MS, PING, PONG, CLOSE, readMessage } from '../../src/live_format.js';
+import { VERSION, SEND_MS, PING, PONG, CLOSE, WHY, readMessage, cleanText } from '../../src/live_format.js';
 import { giveName, orStars } from './names.js';
+import { judge, newTalk, newRoomTalk } from './talk.js';
 
 export const MAX_PEOPLE = 100;
 const NEAR = 300, NEAR_MAX = 40;    // metres, and the most people that one visitor is told about
 const SLOW_MS = 3000;               // online count and map dots
 const RATE = 10, BURST = 20;        // messages a second from one visitor; more are ignored,
 const PATIENCE = 40;                // and this many ignored ones in a row end the connection
+const MOVE_MS = 1000;               // between two waves or other moves of one person
 const SILENT_MS = 90000, SWEEP_MS = 60000;
 const JOINS = 60;                   // new connections a minute from one address; a whole classroom can share one
 
@@ -18,7 +20,9 @@ export class Room {
   constructor(ctx, env) {
     this.ctx = ctx;
     this.joins = +env.JOINS_PER_MINUTE || JOINS;
-    this.people = new Map(); // connection -> { id, seen, name, look, state } and, only in memory, what is in fresh()
+    this.chat = env.CHAT !== 'off';
+    this.talk = newRoomTalk();
+    this.people = new Map(); // connection -> { id, seen, name, look, state, talk } and, only in memory, what is in fresh()
     this.timer = null;
     this.news = false;       // somebody came, left or moved since the last slow message
     this.lastSlow = 0;
@@ -31,8 +35,8 @@ export class Room {
   }
 
   // known: id -> version of the name and look that this visitor has; null: unknown, so the next message starts from nothing.
-  fresh(kept) { return { ...kept, known: null, version: 1, moved: 0, offset: null, text: '', tokens: BURST, last: 0 }; }
-  keep(ws, { id, seen, name, look, state }) { ws.serializeAttachment({ id, seen, name, look, state }); }
+  fresh(kept) { return { ...kept, known: null, version: 1, moved: 0, offset: null, text: '', tokens: BURST, last: 0, words: '', waved: 0 }; }
+  keep(ws, { id, seen, name, look, state, talk }) { ws.serializeAttachment({ id, seen, name, look, state, talk }); }
 
   // ---- coming and going
   async fetch(request) {
@@ -51,7 +55,7 @@ export class Room {
   }
 
   join(ws, now) {
-    const p = this.fresh({ id: this.nextId++, seen: now, name: '', look: null, state: null });
+    const p = this.fresh({ id: this.nextId++, seen: now, name: '', look: null, state: null, talk: newTalk(now) });
     this.people.set(ws, p);
     this.keep(ws, p);
   }
@@ -108,6 +112,8 @@ export class Room {
     const m = readMessage(text);
     if (!m || (m.kind === 'h') !== !p.name) return this.kick(ws, CLOSE.bad); // hello first, and only once
     if (m.kind === 'h' && m.version !== VERSION) return this.kick(ws, CLOSE.version);
+    if (m.kind === 'x') return this.say(ws, p, m.text, now);
+    if (m.kind === 'm') return this.move(p, m.move, now);
     if (m.state) {
       if (!p.state) this.lastSlow = 0; // somebody new on the campus: tell everybody the new count at the next beat
       p.state = m.state;
@@ -119,10 +125,27 @@ export class Room {
       p.look = m.look;
       p.version++;
       this.keep(ws, p);
-      this.send(ws, JSON.stringify(['w', p.id, p.name, given.refused ? 1 : 0]));
+      this.send(ws, JSON.stringify(['w', p.id, p.name, given.refused ? 1 : 0, this.chat ? 1 : 0]));
     }
     this.news = true;
     this.wake();
+  }
+  // Words go to everybody who is on the campus, and are forgotten at once. Only the last ones of each person stay in memory, to refuse a repeat.
+  say(ws, p, raw, now) {
+    const text = cleanText(raw);
+    if (!text || !p.state) return;
+    const no = this.chat ? judge(p.talk, text, p.words, now, this.talk) : [WHY.off, 0];
+    this.keep(ws, p);
+    if (no) return this.send(ws, JSON.stringify(['n', ...no]));
+    p.words = text;
+    const message = JSON.stringify(['x', p.id, p.name, text]);
+    for (const [other, q] of [...this.people]) if (q.name && q.state) this.send(other, message);
+  }
+  move(p, move, now) {
+    if (!p.state || now - p.waved < MOVE_MS) return;
+    p.waved = now;
+    const message = JSON.stringify(['m', p.id, move]);
+    for (const [other, q] of [...this.people]) if (q !== p && q.state && Math.hypot(p.state[0] - q.state[0], p.state[2] - q.state[2]) < NEAR * 100) this.send(other, message);
   }
   // When a place was sent, on our clock. Messages arrive unevenly; the page's clock does not. offset: from its clock to ours with the
   // fastest message so far. It gives way slowly. The answer is never later than now and at most a second earlier, whatever the clock says.
