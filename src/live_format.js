@@ -4,24 +4,32 @@
 //   page to server    ["h", VERSION, name, look, state]   hello, once, first; state null: not on the campus yet, only choosing a name
 //                     ["s", clock, ...state]               I moved; clock: ms on the page's own clock, for even steps
 //                     ["i", name, look]                    my name or outfit changed
+//                     ["x", text]                          I say this to everybody
+//                     ["m", move]                          I wave, clap ... : a number from 0 to MOVES - 1
 //                     "p"                                  still here
-//   server to page    ["w", id, name, refused]             welcome, and again after "i"; refused: 1 if the wish was not allowed and name is a default one
+//   server to page    ["w", id, name, refused, chat]       welcome, and again after "i"; refused: 1 if the wish was not allowed and name is a default one; chat: 0 if it is off
 //                     ["t", time, news, moves, gone]       people near you; news: [id, name, look, age, ...state],
 //                                                          moves: [id, age, ...state], gone: ids, or 0 = forget all others first
 //                     ["c", online, dots]                  everybody, slowly; dots: id, x, z, id, x, z ... in metres
+//                     ["x", id, name, text]                somebody says this; also your own words come back
+//                     ["n", why, seconds]                  what you said goes to nobody: WHY, and how long to wait
+//                     ["m", id, move]                      somebody near you waves, claps ...
 //                     "q"                                  answer to "p"
-// state: x, y, z in cm, yaw in degrees, mode, flags (1 boost, 2 on the ground), and only while sitting: height of the seat in cm. While swimming y is the water
+// state: x, y, z in cm, yaw in degrees, mode, flags (1 boost, 2 on the ground, 4 in cap and gown), and only while sitting: height of the seat in cm. While swimming y is the water
 // look:  body, hairStyle, then five colors as numbers.   age: how old the state is, in ms.
-export const VERSION = 1;
+export const VERSION = 2;
 export const SEND_MS = 200;       // at most 5 states a second, and the server's beat
 export const PING_MS = 30000;
 export const PING = 'p', PONG = 'q';
 export const MAX_MESSAGE = 512;
+export const MOVES = 6;
+export const MAX_TEXT = 200;     // characters in one chat message
+export const WHY = { early: 1, same: 2, contact: 3, words: 4, paused: 5, busy: 6, off: 7 };
 export const CLOSE = { full: 4001, version: 4002, tooFast: 4003, bad: 4004, silent: 4005, tooMany: 4006 };
 
-const MODES = ['foot', 'bike', 'scooter', 'fly', 'sit', 'swim'];
+const MODES = ['foot', 'bike', 'scooter', 'fly', 'sit', 'swim', 'lie'];
 const BODIES = ['male', 'female'], HAIR = ['short', 'fade', 'ponytail', 'long'], COLORS = ['skin', 'hair', 'top', 'pants', 'backpack'];
-const LIMITS = [[-130000, 220000], [-6000, 40000], [-100000, 245000], [0, 359], [0, MODES.length - 1], [0, 3], [0, 150]]; // the baked terrain and a margin
+const LIMITS = [[-130000, 220000], [-6000, 40000], [-100000, 245000], [0, 359], [0, MODES.length - 1], [0, 7], [0, 150]]; // the baked terrain and a margin
 
 const within = (v, [a, b]) => Number.isInteger(v) && v >= a && v <= b;
 
@@ -33,14 +41,14 @@ export function goodLook(o) {
 }
 
 // null if the person is outside the world or a number is not finite
-export function packState({ x, y, z, yaw, mode, boost, ground, seat = 0.46 }) {
+export function packState({ x, y, z, yaw, mode, boost, ground, seat = 0.46, gown }) {
   const cm = v => Math.round(v * 100) + 0; // + 0: no minus zero
-  const s = [cm(x), cm(y), cm(z), ((Math.round(yaw * 180 / Math.PI) % 360) + 360) % 360, MODES.indexOf(mode), (boost ? 1 : 0) + (ground ? 2 : 0)];
+  const s = [cm(x), cm(y), cm(z), ((Math.round(yaw * 180 / Math.PI) % 360) + 360) % 360, MODES.indexOf(mode), (boost ? 1 : 0) + (ground ? 2 : 0) + (gown ? 4 : 0)];
   if (mode === 'sit') s.push(cm(seat));
   return goodState(s) ? s : null;
 }
 export function unpackState([x, y, z, yaw, mode, flags, seat = 46]) {
-  return { x: x / 100, y: y / 100, z: z / 100, yaw: yaw * Math.PI / 180, mode: MODES[mode], boost: !!(flags & 1), ground: !!(flags & 2), seat: seat / 100 };
+  return { x: x / 100, y: y / 100, z: z / 100, yaw: yaw * Math.PI / 180, mode: MODES[mode], boost: !!(flags & 1), ground: !!(flags & 2), gown: !!(flags & 4), seat: seat / 100 };
 }
 
 export function packLook(outfit) {
@@ -60,6 +68,8 @@ export function readMessage(text) {
   const [kind, ...rest] = m;
   if (kind === 's') return within(rest[0], [0, 1e12]) && goodState(rest.slice(1)) ? { kind, clock: rest[0], state: rest.slice(1) } : null;
   if (kind === 'i') return rest.length === 2 && typeof rest[0] === 'string' && goodLook(rest[1]) ? { kind, name: rest[0], look: rest[1] } : null;
+  if (kind === 'x') return rest.length === 1 && typeof rest[0] === 'string' ? { kind, text: rest[0] } : null;
+  if (kind === 'm') return rest.length === 1 && within(rest[0], [0, MOVES - 1]) ? { kind, move: rest[0] } : null;
   if (kind !== 'h') return null;
   const [version, name, look, state] = rest;
   if (version !== VERSION) return { kind, version }; // another version may look different: do not judge the rest
@@ -78,4 +88,10 @@ export function cleanName(raw) {
   if (n < 2 || n > 15) problem = 'Use 2 to 15 characters.';
   else if (!ALLOWED.test(name) || !/[\p{L}\p{Nd}]/u.test(name)) problem = 'Use letters, digits, spaces and - _ . only.';
   return { name, problem };
+}
+
+// One line of chat: no invisible or direction signs, no line breaks, no towers of accents, at most MAX_TEXT characters. '' if nothing is left.
+export function cleanText(raw) {
+  const text = String(raw).slice(0, 2000).toWellFormed().replace(/\s+/gu, ' ').replace(HIDDEN, '').normalize('NFKC').replace(/(\p{M}{2})\p{M}+/gu, '$1').replace(/ +/g, ' ').trim();
+  return [...text].slice(0, MAX_TEXT).join('').trim();
 }
