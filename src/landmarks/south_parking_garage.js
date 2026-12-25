@@ -175,20 +175,21 @@ export default function southParkingGarage(ctx) {
   g.wall(...room, ...tall);
   g.block(...room, tall, tall, C.panel, { skip: 'uvVyY' }); g.block(...room, tall, tall, C.dark, { skip: 'UVyY' });
 
-  // Stair towers: white steel flights between the levels, a cover and a curved brick foot on the street side.
+  // Stair towers: flights between the levels, a cover and a curved brick foot on the street side. White steel there, beige concrete
+  // on the campus side.
   for (const [u0, u1] of STAIRS) for (const o of [1, -1]) {
-    const um = (u0 + u1) / 2, face0 = o > 0 ? S : N, V = d => face0 + o * d, out = o > 0 ? 4.4 : 3.8, half = out / 2;
+    const frame = o > 0 ? C.steel : C.panel, um = (u0 + u1) / 2, face0 = o > 0 ? S : N, V = d => face0 + o * d, out = o > 0 ? 4.4 : 3.8, half = out / 2;
     const y = k => at(o > 0 ? SOUTH : NORTH, um) - FLOOR * k, foot = Math.max(y(4), o > 0 ? 1.4 : 0.98);
     box(C.cream, u0 - 0.05, u1 + 0.05, ...[V(0.02), V(out - 0.1)].sort((a, b) => a - b), FOOT, foot);
-    const slab = (a, b, d0, d1, h) => bar(C.steel, 'u', a, b, V(d0), V(d1), h - 0.2, h);
-    const rail = (a, b, d, h0, h1) => { for (const h of [0.55, 1.05]) bar(C.steel, 'u', a, b, V(d), V(d - 0.07), h0 + h, h0 + h + 0.07, h1 + h, h1 + h + 0.07); bar(C.steel, 'u', a, b, V(d), V(d - 0.07), h0 - 0.3, h0 + 0.08, h1 - 0.3, h1 + 0.08); };
-    const end = (u, h) => { for (const q of [0.55, 1.05]) bar(C.steel, 'v', ...[V(0.05), V(out - 0.05)].sort((a, b) => a - b), u - 0.035, u + 0.035, h + q, h + q + 0.07); };
+    const slab = (a, b, d0, d1, h) => bar(frame, 'u', a, b, V(d0), V(d1), h - 0.2, h);
+    const rail = (a, b, d, h0, h1) => { for (const h of [0.55, 1.05]) bar(frame, 'u', a, b, V(d), V(d - 0.07), h0 + h, h0 + h + 0.07, h1 + h, h1 + h + 0.07); bar(frame, 'u', a, b, V(d), V(d - 0.07), h0 - 0.3, h0 + 0.08, h1 - 0.3, h1 + 0.08); };
+    const end = (u, h) => { for (const q of [0.55, 1.05]) bar(frame, 'v', ...[V(0.05), V(out - 0.05)].sort((a, b) => a - b), u - 0.035, u + 0.035, h + q, h + q + 0.07); };
     const a = u0 + 1.3, b = u1 - 1.3, crown = y(0) + (o > 0 ? 2.6 : 1.1), R = (d0, d1) => [V(d0), V(d1)].sort((p, q) => p - q), door = o > 0 ? FOOT : y(3) - 0.14; // on the campus side one walks in under the first landing
     g.deck(u0 - 0.05, u1 + 0.05, ...R(-0.1, out - 0.1), foot, foot, { deep: 0, draw: false });
     g.wall(u0, a, ...R(out - 0.1, out + 0.05), door, TOP); g.wall(a, u1, ...R(out - 0.1, out + 0.05), FOOT, TOP);
     g.wall(u0 - 0.05, u0 + 0.1, ...R(0, out), door, TOP); g.wall(u1 - 0.1, u1 + 0.05, ...R(0, out), FOOT, TOP);
     g.wall(a, b, ...R(half - 0.03, half + 0.03), FOOT, TOP); g.wall(a - 0.05, a + 0.05, ...R(half, out), y(0) - 0.2, TOP);
-    for (const h of [0.55, 1.05]) bar(C.steel, 'v', ...R(half, out - 0.05), a - 0.035, a + 0.035, y(0) + h, y(0) + h + 0.07); // end of the roof landing
+    for (const h of [0.55, 1.05]) bar(frame, 'v', ...R(half, out - 0.05), a - 0.035, a + 0.035, y(0) + h, y(0) + h + 0.07); // end of the roof landing
     if (o < 0 && foot > 1.4) { box(C.cream, u0 - 0.05, a + 0.2, ...R(out - 0.1, out + 0.5), FOOT, 1.35); g.deck(u0 - 0.05, a + 0.2, ...R(out - 0.1, out + 0.5), 1.35, 1.35, { deep: 0, draw: false }); }
     for (let k = 0; k < 4; k++) {
       const top = y(k), low = k === 3 ? foot : y(k + 1), half1 = (top + low) / 2, n = 6;
@@ -203,9 +204,9 @@ export default function southParkingGarage(ctx) {
         slab(s0, s1, half + 0.05, out - 0.12, low + r * (i + 1)); slab(s0, s1, 0.05, half - 0.08, half1 + r * (n - i));
       }
     }
-    for (const u of [u0 + 0.12, u1 - 0.12]) for (const d of [0.12, out - 0.12]) { post(C.steel, u, V(d), 0.1, FOOT, crown); g.wall(u - 0.1, u + 0.1, ...R(d - 0.1, d + 0.1), FOOT, crown); }
+    for (const u of [u0 + 0.12, u1 - 0.12]) for (const d of [0.12, out - 0.12]) { post(frame, u, V(d), 0.1, FOOT, crown); g.wall(u - 0.1, u + 0.1, ...R(d - 0.1, d + 0.1), FOOT, crown); }
     if (o < 0) continue;
-    box(C.steel, u0 - 0.1, u1 + 0.1, S + 0.02, S + out + 0.1, crown, crown + 0.18);
+    box(frame, u0 - 0.1, u1 + 0.1, S + 0.02, S + out + 0.1, crown, crown + 0.18);
     const h = foot + 1.1, ring = (r, i) => { const w = Math.PI * i / 12; return [um - Math.cos(w) * (3.35 - r), S + 2.3 + Math.sin(w) * (2.3 - r)]; };
     const wall = [[um - 3.35, S], ...Array.from({ length: 13 }, (_, i) => ring(0, i)), [um + 3.35, S]], inner = [[um - 3.05, S], ...Array.from({ length: 13 }, (_, i) => ring(0.3, i)), [um + 3.05, S]];
     for (let i = 1; i < wall.length; i++) {

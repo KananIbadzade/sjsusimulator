@@ -5,7 +5,7 @@ import { QUALITY_MODES } from './quality.js';
 // Camera tracks are anchored to the SJSU bake. Drift across the facade, then
 // dissolve through blue instead of flying through intervening buildings.
 const tour = [
-  ['Tower Hall', -232, 16, 28, -192, 13, 0],
+  ['Tower Hall', -214, 16, 36, -188, 13, 0],
   ['Diaz Compean Student Union', 43, 32, -56, 38, 9, -133],
   ['Dr. Martin Luther King, Jr. Library', -266, 31, 18, -334, 15, -32],
   ['Spartan Recreation and Aquatic Center', 40, 36, 68, 112, 9, 85],

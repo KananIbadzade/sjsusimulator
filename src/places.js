@@ -11,6 +11,7 @@
 //                              terrain reaches up to 4.5 m past the ring, so the model covers that rim too
 //   seats   the lines of the table in seats.js
 //   gone    [[x0, z0, x1, z1]]  ways of the map that no longer exist, each by its first and last point
+//   cut     [[x0, z0, x1, z1, x, z]]  ways that begin at (x, z) instead of at their first point
 // Rings are [[x, z], ...] in world metres.
 import { inside } from './geom.js';
 import { place as chavezPlaza } from './landmarks/chavez_plaza.js';
@@ -40,7 +41,7 @@ export const PLACES = [chavezPlaza, artCourtyard, theaterCourtyard, northWalk, b
 const all = key => PLACES.flatMap(p => p[key] || []);
 export const PAVING = all('paving'), PLANTED = all('trees'), PITS = all('pits');
 export const PLACE_SEATS = Object.fromEntries(PLACES.filter(p => p.seats).map(p => [p.name, p.seats]));
-const GONE = all('gone');
-export const dropOldWays = data => { data.paths = data.paths.filter(({ p }) => !GONE.some(([a, b, c, d]) => p[0] === a && p[1] === b && p.at(-2) === c && p.at(-1) === d)); }; // once, before the world is built
+const GONE = all('gone'), CUT = all('cut');
+export const dropOldWays = data => { data.paths = data.paths.filter(({ p }) => !GONE.some(([a, b, c, d]) => p[0] === a && p[1] === b && p.at(-2) === c && p.at(-1) === d)); for (const { p } of data.paths) for (const [a, b, c, d, x, z] of CUT) if (p[0] === a && p[1] === b && p.at(-2) === c && p.at(-1) === d) p.splice(0, 2, x, z); }; // once, before the world is built
 const rings = all('clear');
 export const keptClear = (x, z) => rings.some(r => inside([r], x, z));

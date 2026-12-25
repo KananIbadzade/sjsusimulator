@@ -619,10 +619,21 @@ export default function scienceBuilding({ THREE, building, heightAt, paint, merg
     const w = uS - uN, uMid = (uN + uS) / 2;
     box(uN, uS, PASS_Y - 0.03, PASS_Y - 0.01, vE - 0.02, vW + 0.02, C.soffit);   // ceiling
     box(uN, uS, BASE_Y, FLOOR_Y, vE + 2.0, vW, C.floor);                         // raised floor
-    // Campus-side steps descend smoothly from FLOOR_Y to the campus terrace height.
-    const gE = Math.min(FLOOR_Y - 0.2, gAt(uMid, vE - 0.2));
-    const nE = Math.max(4, Math.round((FLOOR_Y - gE) / 0.16)), campusRun = 0.34, eRise = (FLOOR_Y - gE) / nE;
-    for (let k = 0; k < nE; k++) box(uN, uS, BASE_Y, FLOOR_Y - (k + 1) * eRise, vE + 2.0 - (k + 1) * campusRun, vE + 2.0 - k * campusRun, C.concrete);
+    // Campus-side steps go down to a flat landing. It lies just over the highest ground there; the ground falls away to both
+    // sides, so two low walls hold it. From the landing the floor slopes gently to the walk.
+    let gE = -Infinity;
+    for (let u = uN; u <= uS; u += 0.5) for (let v = vE - 2; v <= vE + 1; v += 0.5) gE = Math.max(gE, gAt(u, v) + 0.05);
+    const nE = Math.max(3, Math.round((FLOOR_Y - gE) / 0.15)), campusRun = 0.36, eRise = (FLOOR_Y - gE) / nE;
+    const LAND = vE - 2, OUT = vE - 5.5, foot0 = vE + 2 - (nE - 1) * campusRun;
+    const landing = (u, v) => { if (v >= LAND) return gE; const t = (LAND - v) / (LAND - OUT); return Math.max(gE * (1 - t) + (gAt(u, OUT) + 0.075) * t, gAt(u, v) + 0.075); };
+    {
+      const pos = [], nu = 14, nv = 15, at = (i, j) => { const u = uN + (uS - uN) * i / nu, v = foot0 + (OUT - foot0) * j / nv; return [u, landing(u, v), v]; };
+      for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = at(i, j), b = at(i + 1, j), c = at(i + 1, j + 1), d = at(i, j + 1); pos.push(...a, ...b, ...d, ...b, ...c, ...d); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); push(g, C.concrete);
+    }
+    const sides = [[uN - 0.3, uN], [uS, uS + 0.3]].map(([a, b]) => [a, b, OUT, vE - 0.02]);
+    for (const [a, b, c, d] of sides) { box(a, b, BASE_Y, gE + 0.42, c, d, C.concrete); box(a - 0.03, b + 0.03, gE + 0.42, gE + 0.5, c - 0.03, d, C.curb); }
+    for (let k = 0; k < nE - 1; k++) box(uN, uS, BASE_Y, FLOOR_Y - (k + 1) * eRise, vE + 2.0 - (k + 1) * campusRun, vE + 2.0 - k * campusRun, C.concrete);
     // Inside walls: brick wainscot and doors on both sides.
     for (const [uw, s] of [[uN, 1], [uS, -1]]) {
       box(uw, uw + s * 0.05, FLOOR_Y, FLOOR_Y + 1.0, vE + 2.0, vW - 0.3, C.brick);
@@ -664,19 +675,20 @@ export default function scienceBuilding({ THREE, building, heightAt, paint, merg
     // piece) and with each column, stand on the steps and the raised floor, and keep the camera under the passage ceiling.
     const south = southPiece.slice();
     south.splice(south.indexOf(P[6]), 0, P[3], P[4], P[5]);
-    const stepsOut = vW + runOut, campusFoot = vE + 2.0 - nE * campusRun;
+    const stepsOut = vW + runOut;
     walk = {
       collide: [northPiece, south, ...cols.map(([u, v]) => Array.from({ length: 8 }, (_, k) =>
-        [u + 0.32 * Math.cos(k * Math.PI / 4), v + 0.32 * Math.sin(k * Math.PI / 4)])), ...east.collide].map(r => r.map(toXZ)),
+        [u + 0.32 * Math.cos(k * Math.PI / 4), v + 0.32 * Math.sin(k * Math.PI / 4)])), ...sides.map(([a, b, c, d]) => [[a, c], [b, c], [b, d], [a, d]]), ...east.collide].map(r => r.map(toXZ)),
       floorAt(x, z) {
         const [u, v] = toUV([x, z]);
         const e = east.floorAt(u, v);
         if (e > -Infinity) return y0 + e;
         if (v > vW && u > uN - 1.2 && u < uS + 1.4 && (v > stepsOut || u < uN - 0.35 || u > uS) && v < stepsOut + 1.4) return y0 + gW + 0.04;
-        if (u < uN || u > uS || v > stepsOut || v < campusFoot) return -Infinity;
+        if (u < uN || u > uS || v > stepsOut || v < OUT) return -Infinity;
         if (v > vW) return u < sU0 || u > sU1 ? -Infinity : y0 + gW + Math.min(N, N - Math.floor((v - vW) / run)) * rise;
         if (v >= vE + 2.0) return y0 + FLOOR_Y;
-        return y0 + FLOOR_Y - (Math.min(nE - 1, Math.floor((vE + 2.0 - v) / campusRun)) + 1) * eRise;
+        if (v < foot0) return y0 + landing(u, v);
+        return y0 + FLOOR_Y - (Math.min(nE - 2, Math.floor((vE + 2.0 - v) / campusRun)) + 1) * eRise;
       },
       roofed(x, y, z) {
         const [u, v] = toUV([x, z]);

@@ -1004,23 +1004,10 @@ export default function mlkLibrary({ THREE, building, heightAt, paint, mergeGeom
   })();
   const gyE = (u, d) => gy(...e12.at(u, d));
   const BC = {
-    wall: '#d8d3c8', wallCap: '#e6e2d9', soil: '#5a4c3c', pave: '#d6d0c4',
+    wall: '#d8d3c8', wallCap: '#e6e2d9', soil: '#5a4c3c',
     culm1: '#6c8c42', culm2: '#557935',
     leaf1: '#4c7c34', leaf2: '#5d8e3f', leaf3: '#3f6b2c',
   };
-  // Pale concrete paving across the full 7.4 m walkway (u = -1..26, d = 0..7.4), the bike rack apron (u = -1..4.2,
-  // d = 7.4..10.6), and a clean outer concrete border along the planter (u = 4.2..26, d = 9.4..10.6).
-  const paveStrip = (uStart, uEnd, d0, d1, tile = 4.5) => {
-    for (let u = uStart; u < uEnd - 0.01; u += tile) {
-      const u1 = Math.min(u + tile, uEnd);
-      let g = -Infinity;
-      for (const [uu, dd] of [[u, d0], [u1, d0], [u1, d1], [u, d1], [(u + u1) / 2, (d0 + d1) / 2]]) g = Math.max(g, gyE(uu, dd));
-      edgeBox(P[12], P[13], u, u1, g - 0.6, g + 0.06, d0, d1, BC.pave);
-    }
-  };
-  paveStrip(-1.0, 26.0, 0.0, bed.d0);
-  paveStrip(-1.0, bed.u0, bed.d0, bed.d1 + 1.2, 5.5);
-  paveStrip(bed.u0, 26.0, bed.d1, bed.d1 + 1.2, 5.5);
   {
     // Slim single-line concrete-walled planter strictly inside d = 7.4..9.4 (zero intrusion into the 7.4 m walk)
     const wallT = 0.28;

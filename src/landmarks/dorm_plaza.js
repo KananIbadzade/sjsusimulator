@@ -43,7 +43,7 @@ function moundDelta(x, z) {
 
 // The uphill walk ends at a retaining wall (LiDAR: walk level up to v = 9.0, the Dining Commons yard from 9.6, up to
 // 3.4 m lower). The terrain grid can only draw that step as a slope one cell wide, so the walk is a slab with a real edge.
-const WALK = { u0: -100, u1: -26, v0: 4.4, v1: 9.3 };
+const WALK = { u0: -100, u1: -22, v0: 4.4, v1: 9.3 };
 
 export default function campusVillagePlaza({ THREE, heightAt, paint, mergeGeometries, material }) {
   const y0 = heightAt(QX, QZ);
@@ -229,7 +229,8 @@ export default function campusVillagePlaza({ THREE, heightAt, paint, mergeGeomet
   slopedWallU(-54, -28, 7.6, 0.32, -0.45, 0.82, 6, C.conc, walkY);
   slopedWallU(-54, -28, 7.6, 0.36, 0.82, 0.92, 6, C.benchTop, walkY);
   // Its south side, the soil between the two and small white flowers
-  slopedWallU(-54, -26, 9.1, 0.2, -0.45, 0.92, 6, C.conc, walkY);
+  slopedWallU(-54, -22.9, 9.1, 0.2, -0.45, 0.92, 7, C.conc, walkY); // up to the post of the fence at Joe West Hall, so nobody falls in between
+  uvBox(-28, -27.76, -0.45, 0.92, 7.45, 9.1, C.conc, 0, true, walkY(-28));
   slopedWallU(-54, -28, 8.4, 0.5, 0.3, 0.8, 6, C.soil, walkY);
   for (let u = -53.4; u < -28.4; u += 0.9) uvBox(u, u + 0.34, 0.8, 0.98, 8.2 + (u * 7.3 % 0.3), 8.55, Math.round(u * 1.1) % 3 ? C.shrubLit : '#eef0ee', 0, true, walkY(u));
 
@@ -411,7 +412,8 @@ export default function campusVillagePlaza({ THREE, heightAt, paint, mergeGeomet
   ];
   mesh.userData.collide = [
     uvRect(-106.4, -54.0, 8.7, 9.5), // Dining Commons ramp security fence
-    uvRect(-54.2, -26, 7.2, 9.4),   // CV2 south raised planter retaining wall
+    uvRect(-54.2, -28, 7.2, 9.4),   // CV2 south raised planter retaining wall
+    uvRect(-28.2, -22.9, 8.8, 9.4), // and its end
   ];
 
   return mesh;
