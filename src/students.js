@@ -1,4 +1,5 @@
-// students.js: students on campus. Some walk between doors, some cycle, some stand and talk, some sit on real benches.
+// students.js: students on campus. Some walk between doors, some cycle, some stand and talk, some sit on real benches, and
+// some rest on the lawns (lawn_life.js).
 //
 // Where everybody is comes from the clock alone: each way there and back divides a period of twenty minutes, so every visitor
 // sees the same students in the same places, and test/students.test.js can check a whole period for people who would meet.
@@ -6,17 +7,21 @@
 // anything: the student stops, steps aside if there is room, and catches up with the clock later.
 import { AVATAR_PRESETS } from './avatar.js';
 import { WALKS, RIDES, STROLLS } from './student_routes.js';
+import { LAWN, FEW_LAWN, lawnPlaces } from './lawn_life.js';
 
 export const PERIOD = 1200;
 const STEP = 0.5;                       // metres between two points of a track
-const FEW = { walks: 18, rides: 4, strolls: 6, groups: 2, sitters: 6 }; // on phones and at Low quality: 40 people instead of 96
-export const CROWD = 96;
+const FEW = { walks: 18, rides: 4, strolls: 6, groups: 2, sitters: 12, lawn: FEW_LAWN }; // on phones and at Low quality: 60 people instead of 190
+export const CROWD = 190;
 export const GROUPS = [
   { x: 14, z: -6, n: 3, turn: 0.4 }, { x: -208, z: 26.3, n: 3, turn: 1.2 }, { x: 258.6, z: -42.3, n: 2, turn: 0.8 }, { x: -95, z: 182, n: 4, turn: 0.3 },
   { x: 222.5, z: 50.2, n: 2, turn: 2 }, { x: 190, z: -120, n: 2, turn: 1.1 }, { x: 25.4, z: -161.2, n: 2, turn: 0.2 }, { x: -285, z: -12, n: 2, turn: 2.6 },
 ];
-// The nearest places in seats.js: friends at a table by the Student Union, at one in Campus Village and on a bench at Duncan Hall.
-export const SITTERS = [[0.8, -94.8], [-0.5, -94], [0.5, -93.7], [302, 19.3], [302.6, 18.9], [302.5, 19.4], [-114.7, 303.5], [-114, 303.2]];
+// The nearest places in seats.js: friends at a table by the Student Union, at one in Campus Village and on a bench at Duncan Hall;
+// then pairs on the benches of the tree walk, at Tower Hall, by the fountains, at the tables of the Boccardo court and on the plaza.
+export const SITTERS = [[0.8, -94.8], [-0.5, -94], [0.5, -93.7], [302, 19.3], [302.6, 18.9], [302.5, 19.4], [-114.7, 303.5], [-114, 303.2],
+  [-262.94, 3.95], [-263.3, 3.35], [-272.69, -11.2], [-273.05, -11.8], [-281.23, -23.23], [-281.59, -22.63], [-256.89, 14.08], [-257.25, 13.48], [-225.54, 65], [-225.9, 64.4], [-217.95, 77.71], [-218.31, 77.11],
+  [-173.95, 81.73], [-174.55, 82.09], [-236.27, 19.52], [-236.87, 19.88], [-187.8, 64.81], [-188.4, 65.17], [37.7, 72.09], [38.77, 71.46], [189.46, -166.92], [190.06, -167.28], [195.27, -165.97], [194.67, -165.61], [-46.6, 152.2], [-47.2, 152.5]];
 
 // Colors and hair from the character editor, chosen by number.
 const LOOKS = {
@@ -119,11 +124,12 @@ export function createStudents({ crowd, first = 0, seats, floor }) {
   tracks.forEach((T, i) => { const ride = T.mode === 'bike', few = ride ? i - WALKS.length < FEW.rides : T.loop ? i - WALKS.length - RIDES.length < FEW.strolls : i < FEW.walks; people.push({ T, few, lag: 0, wait: 0, side: 0, go: 1, r: ride ? 0.5 : 0.28, at: {} }); });
   GROUPS.forEach((g, k) => groupPlaces(g).forEach((p, i) => people.push({ stand: p, group: g, turn: i, few: k < FEW.groups, r: 0.28, x: p.x, z: p.z })));
   takeSeats(seats, floor).forEach((s, k) => { if (s) people.push({ seat: s, few: k < FEW.sitters, r: 0, x: s.x, z: s.z }); });
+  LAWN.forEach((g, k) => { const group = { n: g[3] }; lawnPlaces(g).forEach((p, i) => people.push({ rest: p, group, turn: i, few: k < FEW.lawn, r: p.mode === 'lie' ? 0.45 : 0.34, x: p.x, z: p.z })); });
   const friends = company(people);
-  people.forEach((p, i) => { // of 16 outfits each takes the one least like those of its company, and never one that somebody has
+  people.forEach((p, i) => { // of 64 outfits each takes the one least like those of its company, and never one that somebody has
     const others = people.slice(0, i).map(o => [o.person.outfit, friends[i].includes(o)]);
     const price = look => others.reduce((sum, [o, friend]) => { const same = likeness(look, o); return sum + (friend || same === 8 ? same ** 2 : 0); }, 0);
-    const [outfit] = Array.from({ length: 16 }, (_, k) => look(i + k * CROWD)).map(o => [o, price(o)]).reduce((a, b) => (b[1] < a[1] ? b : a));
+    const [outfit] = Array.from({ length: 64 }, (_, k) => look(i + k * CROWD)).map(o => [o, price(o)]).reduce((a, b) => (b[1] < a[1] ? b : a));
     p.id = i; p.person = { x: 0, y: 0, z: 0, yaw: 0, mode: 'foot', speed: 0, talk: 0, outfit };
   });
   const height = (T, k) => (Number.isNaN(T.y[k]) ? T.y[k] = floor(T.pts[k].x, T.pts[k].z) : T.y[k]);
@@ -175,6 +181,11 @@ export function createStudents({ crowd, first = 0, seats, floor }) {
         if (p.shown && !spot.by) spot.by = p; else if (!p.shown && spot.by === p) spot.by = null;
         p.shown &&= spot.by === p;
         Object.assign(person, { x: p.seat.x, y: p.seat.floor, z: p.seat.z, yaw: p.seat.yaw, mode: 'sit', seat: p.seat.y - p.seat.floor });
+      } else if (p.rest) {
+        p.y ??= floor(p.x, p.z) + (p.rest.mode === 'foot' ? 0 : 0.035); // on the blanket
+        const { yaw, mode, pose, talks } = p.rest, speaks = talks && Math.floor(now / 5) % p.group.n === p.turn;
+        person.talk += ((speaks ? 1 : talks ? 0.1 : 0) - person.talk) * Math.min(1, dt * 2);
+        Object.assign(person, { x: p.x, y: p.y, z: p.z, yaw, mode, pose, seat: 0 });
       } else if (p.stand) {
         p.y ??= floor(p.x, p.z);
         const speaks = Math.floor(now / 5) % p.group.n === p.turn;

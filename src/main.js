@@ -30,6 +30,7 @@ import { createSeats } from './seats.js';
 import { createCrowd } from './crowd.js';
 import { AVATAR_PRESETS } from './avatar.js';
 import { createStudents, CROWD } from './students.js';
+import { buildBlankets, onBlanket } from './lawn_life.js';
 import { createMinimap } from './minimap.js';
 import { createLanding } from './landing.js';
 import { installDebug } from './debug.js';
@@ -138,7 +139,7 @@ export async function main() {
     skipIds: new Set(Object.keys(LANDMARKS)), range: touch ? 220 : 360, streets, markings }) : null;
   if (paths) scene.add(paths.group, streets.joints);
   // grass tufts on the lawns near the camera (smaller radius on phones)
-  const grass = name === 'sjsu' ? buildGrass({ data, heightAt, buildings, ground: { ...ground, blocked: (x, z) => ground.blocked(x, z) || streets.covers(x, z) }, landmarks, radius: touch ? 18 : 36 }) : null;
+  const grass = name === 'sjsu' ? buildGrass({ data, heightAt, buildings, ground: { ...ground, blocked: (x, z) => ground.blocked(x, z) || streets.covers(x, z) || onBlanket(x, z) }, landmarks, radius: touch ? 18 : 36 }) : null;
   if (grass) scene.add(grass.mesh);
 
   bar(0.8, 'Trees and sky'); await tick();
@@ -175,7 +176,8 @@ export async function main() {
   const resolveCollision = (pos, r) => { landmarks.resolveCollision?.(pos, r); signs?.resolveCollision(pos, r); };
   const crowd = seats ? createCrowd({ max: CROWD }) : null;
   const students = crowd ? createStudents({ crowd, seats, floor: (x, z) => Math.max(standing(x, z), heightAt(x, z) + streets.lift(x, z)) }) : null;
-  if (crowd) scene.add(crowd.group);
+  const blankets = crowd ? buildBlankets(heightAt) : null;
+  if (crowd) scene.add(crowd.group, blankets);
   const showSeat = near => { // near: 'near' a free place, 'sit' while sitting, null otherwise
     const text = near === 'sit' ? 'Stand up' : 'Sit down';
     $('sit').hidden = $('seat-hint').hidden = !near;
@@ -228,6 +230,7 @@ export async function main() {
     return closeBuildings < 2 && (!ground.blocked(x, z) || nearTrees >= 6);
   };
 
+  const facing = new THREE.Vector3();
   let getFreeCam = () => null;
   const frame = dt => {
     U.uTime.value += dt;
@@ -253,12 +256,12 @@ export async function main() {
       live.report({ x, y, z, yaw, mode, boost, ground, seat: seat ? seat.y - seat.floor : 0 });
       others.update(dt, player.pos, quality.state().tier === 'low' ? 20 : 40);
     }
-    crowd?.update(dt, camera.position); sky.update(camera.position); trees.update(camera.position); paths?.update(camera.position); streets?.update(camera.position); grass?.update(camera.position);
+    crowd?.update(dt, camera.position, camera.getWorldDirection(facing)); sky.update(camera.position); trees.update(camera.position); paths?.update(camera.position); streets?.update(camera.position); grass?.update(camera.position);
     shadows.update(camera);
     renderer.render(scene, camera);
     scene.matrixWorldAutoUpdate = true;
   };
-  for (const still of [buildings.group, landmarks.group, trees.group, docks.mesh, props?.group, signs?.group]) shadows.add(still);
+  for (const still of [buildings.group, landmarks.group, trees.group, docks.mesh, props?.group, signs?.group, blankets]) shadows.add(still);
   for (const moving of [player.rig, crowd?.group, others.group, squirrels?.mesh, petitioners?.group]) shadows.add(moving, true);
   for (const still of [landmarks.group, paths?.group, props?.group]) roughen(still);
   const info = { name, buildings: buildings.stats, landmarks: landmarks.stats, trees: trees.stats, lamps: lamps.length, paths: paths?.stats, grass: grass?.stats };

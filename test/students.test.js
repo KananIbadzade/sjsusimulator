@@ -18,16 +18,16 @@ const doorstep = i => (WALKS[i] ? Math.max(3, 0.5 + Math.max(...[WALKS[i].points
 const open = (T, porch = 1.7) => T.pts.filter((p, i) => T.loop || Math.min(...[0, T.join, T.join + 1, T.pts.length - 1].map(k => Math.hypot(p.x - T.pts[k].x, p.z - T.pts[k].z))) > porch);
 const name = (T, p) => `${T.mode} ${tracks.indexOf(T)} at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`;
 
-test('96 people, 40 on phones, the same for the same time', () => {
+test('190 people, 60 on phones, the same for the same time', () => {
   const a = crowd(), b = crowd(), one = createStudents({ crowd: a, seats, floor }), t = 1766440000;
   one.update(1 / 60, t, away, false);
-  assert.deepEqual([WALKS, RIDES, STROLLS, GROUPS, GROUPS.flatMap(groupPlaces), SITTERS].map(l => l.length), [40, 12, 16, 8, 20, 8]);
+  assert.deepEqual([WALKS, RIDES, STROLLS, GROUPS, GROUPS.flatMap(groupPlaces), SITTERS].map(l => l.length), [40, 12, 16, 8, 20, 34]);
   assert.equal(one.people.length, CROWD);
-  assert.equal(CROWD, 96);
-  assert.ok(one.people.filter(p => p.seat).length === 8 && a.drawn.size > 75, `${a.drawn.size} people are outside`);
+  assert.equal(CROWD, 190);
+  assert.ok(one.people.filter(p => p.seat).length === 34 && a.drawn.size > 165, `${a.drawn.size} people are outside`);
   one.update(1 / 60, t, away, true);
-  assert.equal(one.people.filter(p => p.few).length, 40);
-  assert.ok(a.drawn.size <= 40 && a.drawn.size > 28 && one.people.filter(p => p.seat && p.seat.spot.by).length === 6, 'two seats are free again');
+  assert.equal(one.people.filter(p => p.few).length, 60);
+  assert.ok(a.drawn.size <= 60 && a.drawn.size > 48 && one.people.filter(p => p.seat && p.seat.spot.by).length === 12, 'the other seats are free again');
   one.people.forEach(p => { if (p.seat) p.seat.spot.by = null; });
   const two = createStudents({ crowd: b, seats, floor });
   for (let k = 200; k >= 0; k--) two.update(1 / 30, t - k / 30, away, false); // somebody who came earlier
