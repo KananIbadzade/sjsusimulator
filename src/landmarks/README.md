@@ -1,7 +1,8 @@
 # Landmarks
 
-Most buildings are extruded from their map footprint by `src/buildings.js`. The few that people recognise first
-(the library, the chapel, the clock tower) deserve a hand-built model. This folder is where those live.
+Most buildings are extruded from their map footprint by `src/buildings.js`. The halls, gates, and plazas that people
+recognise first, such as Tower Hall, the MLK Library, and the Student Union, get a hand-built model. This folder is
+where those live.
 
 ## The pattern
 

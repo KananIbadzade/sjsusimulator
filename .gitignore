@@ -32,3 +32,11 @@ data-images/
 
 # Local state of the live server (wrangler dev)
 .wrangler/
+
+# Local art-direction notes and screenshots
+improvements/
+
+# Local share videos. Do not commit clips to the repo.
+*.mp4
+*.mov
+*.webm
