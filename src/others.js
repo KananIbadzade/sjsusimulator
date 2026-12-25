@@ -153,6 +153,20 @@ export function createOthers({ live, camera, buildings, seats, host, max }) {
     places.push(...live.dots.values());
   }
 
-  return { group, show, places, update, refresh() { wait = 0; },
+  // Who is drawn at this place of the page, at most `most` pixels beside it and `reach` metres from the visitor?
+  function pick(px, py, most, reach) {
+    let best = null, least = most;
+    for (const id of slots.keys()) {
+      const p = live.people.get(id);
+      if (!p || !(p.far < reach)) continue;
+      const { x, y, z, mode } = p.person, at = up => { v.set(x, y + up, z).project(camera); return v.z < 1 ? [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight] : null; }, a = at(0.1), b = at(TOP[mode]);
+      if (!a || !b) continue;
+      const k = Math.max(0, Math.min(1, (py - b[1]) / (a[1] - b[1] || 1))), d = Math.hypot(px - b[0] - (a[0] - b[0]) * k, py - b[1] - (a[1] - b[1]) * k);
+      if (d < least + (a[1] - b[1]) * 0.12) { best = p; least = d; }
+    }
+    return best;
+  }
+
+  return { group, show, places, pick, shows: id => slots.has(id), update, refresh() { wait = 0; },
     say(id, text) { words.set(id, { text, until: time + Math.min(12, 4 + text.length * 0.06) }); }, hush: id => words.delete(id) };
 }

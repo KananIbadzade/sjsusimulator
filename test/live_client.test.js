@@ -193,3 +193,16 @@ test('chat and moves: words, refusals and waves are told; nothing is sent while 
   assert.deepEqual(heard, [['said', { id: 9, name: 'Ana', text: '<i>hi</i>' }], ['refused', { why: 1, seconds: 6 }], ['move', { id: 9, move: 0 }]]);
   live.close();
 });
+
+test('private talks: questions, answers and words; an older server without them is noticed', t => {
+  const { live, sockets } = setup(t), heard = [];
+  live.listen((what, data) => { if (data) heard.push(what, data.id); });
+  live.report(person); live.start();
+  const s = sockets[0]; s.readyState = 1; s.onopen(); s.get(['w', 7, 'User 4', 0, 1]); assert.equal(live.private, false);
+  s.get(['w', 7, 'User 4', 0, 2]); assert.deepEqual([live.chat, live.private], [true, true]);
+  live.ask(9); live.answer(9, true); live.whisper('hi'); live.leaveTalk();
+  assert.deepEqual(s.sent.slice(-4).map(m => JSON.parse(m)), [['a', 9], ['r', 9, 1], ['y', 'hi'], ['e']]);
+  for (const m of [['a', 9, 'Ana'], ['r', 9, 0], ['b', 9, 'Ana'], ['y', 9, 'Ana', 'hi'], ['e', 9]]) s.get(m);
+  assert.deepEqual(heard, ['ask', 9, 'no', 9, 'talk', 9, 'words', 9, 'end', 9]);
+  live.close();
+});

@@ -139,6 +139,7 @@ The world uses clean, stylized low-poly geometry with flat colors, soft vertical
     volley_match.js  — the rules and the players of that game, as numbers only
     ball.js          — how a ball flies, bounces and rolls, for the games
     chat.js          — the chat panel: messages, mute, and why the server refused something
+    meet.js          — one other visitor: the menu after a click, and the invitation to a private talk
     moves.js         — the wheel with waves and other moves, and the hint near other visitors
     photo_spot.js    — graduation photos at the arch of Tower Hall; a visitor can pose in cap and gown
     nature.js        — bees at the flower beds and falling leaves, near the camera

@@ -145,6 +145,7 @@
     <dt>Hard hit at the net, in volleyball</dt><dd>Space</dd>
     <dt>Chat</dt><dd>T, Esc to close</dd>
     <dt>Wave, dance and other moves</dt><dd>B, then a number</dd>
+    <dt>Talk with one visitor near you, or mute</dt><dd>Click on them, or V</dd>
     <dt>Map</dt><dd>M</dd>
   </dl>
   <dl id="gestures">
@@ -155,6 +156,7 @@
     <dt>Sit</dt><dd>Tap Sit near a bench or on the grass, then Lie</dd>
     <dt>Join in</dt><dd>Tap the new button near a game, the dog or the photographer</dd>
     <dt>Chat, wave</dt><dd>Buttons at the top left</dd>
+    <dt>Talk with one visitor, or mute</dt><dd>Tap on them</dd>
     <dt>Shuttle</dt><dd>Open Map and tap a stop</dd>
   </dl>
   <h3>Credits</h3>
@@ -165,15 +167,19 @@
 <div id="names" aria-hidden="true"></div>
 <section id="chat" aria-label="Chat" hidden>
   <button id="chat-close" type="button" aria-label="Close the chat">×</button>
+  <div id="chat-tabs" role="group" aria-label="Who hears you" hidden><button id="tab-all" type="button">Everybody</button><button id="tab-one" type="button" dir="auto"></button><button id="tab-leave" type="button">End talk</button></div>
   <div id="chat-list" role="log" aria-live="polite"></div>
+  <div id="pair-list" role="log" aria-live="polite" hidden></div>
   <p id="chat-note" role="status"></p>
   <form id="chat-form">
     <input id="chat-text" type="text" autocomplete="off" enterkeyhint="send" placeholder="Say something to everybody" aria-label="Your message">
     <button>Send</button>
   </form>
 </section>
+<div id="person-menu" role="group" aria-label="This visitor" hidden></div>
+<div id="invite" class="hud" role="alert" hidden></div>
 <div id="wheel" role="group" aria-label="Moves" hidden></div>
-<div id="touch-talk"><button id="touch-chat">Chat</button><button id="touch-moves">Wave</button></div>
+<div id="touch-talk"><button id="touch-chat">Chat</button><button id="touch-moves">Wave</button><button id="touch-meet" hidden>Talk</button></div>
 <div id="bubble" role="status" hidden></div>
 <div id="stick" hidden aria-hidden="true"><span></span></div>
 <div id="touch-actions">
@@ -201,7 +207,7 @@
 <div id="act-note" class="hud" aria-live="polite" hidden></div>
 <div id="act-hint" class="hud" hidden></div>
 <div id="seat-hint" class="hud" hidden></div>
-<div id="wave-hint" class="hud" hidden>B  Wave</div>
+<div id="wave-hint" class="hud" hidden>B  Wave     V or click  Talk, mute</div>
 <div id="hint" class="hud">Click to look · WASD move · Shift fast · 4 Superman · Q or F copies 10 m · Z then Q/F copies 20 m</div>
 <div id="minimap-wrap" title="Click or press M for Full Campus Map"><canvas id="minimap" width="156" height="156"></canvas></div>
 <dialog id="map-modal" aria-labelledby="map-heading" tabindex="-1">

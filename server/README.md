@@ -24,6 +24,8 @@ If a real name is refused, add it to `src/normal_names.js`. No filter is perfect
 - The same word packages as for names, with rules for sentences. Three refused messages in 5 minutes mean 5 minutes without chat. A refused message goes to nobody.
 - If a harmless word is refused, add it to `src/normal_words.js`. Nobody watches the chat, and no filter is perfect.
 
+**Private talk.** `src/pairs.js`: a visitor asks somebody within 20 m. Without a yes in 20 seconds it is a no, and after a no the same person cannot ask again for 5 minutes. What the two say goes only to them, under the same rules. It ends when one of them ends it or leaves. The server does not store it, but it reads it for the word check: it is not encrypted between the two.
+
 **The switch.** To turn the chat off, write `"CHAT": "off"` in `wrangler.jsonc` and run `npm run deploy`. Or, without a computer with this folder: Cloudflare dashboard > **Workers & Pages** > `sjsu-live` > **Settings** > **Variables and Secrets** > `CHAT` = `off` > **Deploy**. The next `npm run deploy` sets it to what stands in the file again. The pages come back by themselves after some seconds, without a chat; everything else goes on.
 
 ## On your computer
