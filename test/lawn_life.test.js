@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { LAWN, FEW_LAWN, lawnPlaces, buildBlankets } from '../src/lawn_life.js';
+import { FLOWERS, toFlowers } from '../src/nature.js';
 import { planTracks } from '../src/students.js';
+import { createPlayer } from '../src/player.js';
 import { createAvatar } from '../src/avatar.js';
 import { solidMaterial } from '../src/look.js';
 import { Grid, inside } from '../src/geom.js';
@@ -46,4 +48,23 @@ test('on the ground nobody sinks in or floats, in any pose', () => {
     assert.ok(joint(headPivot) > (mode === 'lie' ? 0.1 : 0.45) && joint(headPivot) < 0.75, `${build} ${mode} ${pose}: neck at ${joint(headPivot)}`);
     for (const y of [...legs.flatMap(l => [joint(l.knee), foot(l.knee)]), ...arms.flatMap(q => [joint(q.elbow), hand(q.elbow)])]) assert.ok(y > -0.08, `${build} ${mode} ${pose}: ${y.toFixed(2)} m`);
   }
+});
+
+test('a visitor sits down on the grass, lies down, stands up again, and not on paving', () => {
+  globalThis.addEventListener ??= () => {};
+  const hints = [], p = createPlayer({ camera: new THREE.PerspectiveCamera(), dom: { addEventListener() {} }, heightAt: () => 0, buildings: { grid: new Grid(16), records: [] }, playing: () => true, grass: x => x < 50, onSeat: h => hints.push(h) });
+  const run = (seconds, each = 1 / 60) => { for (let t = 0; t < seconds; t += each) p.update(each); };
+  run(2); assert.equal(hints.at(-1), 'grass', 'the hint comes after a moment of rest');
+  p.toggleSit(); run(0.5); assert.deepEqual([p.getMode(), hints.at(-1)], ['sit', 'down']);
+  p.toggleSit(); run(3); assert.deepEqual([p.getMode(), hints.at(-1)], ['lie', 'lie']);
+  assert.ok(p.state.camPitch > 0.6, 'the view goes up to the sky');
+  p.toggleSit(); run(3); assert.equal(p.getMode(), 'foot'); assert.ok(p.state.camPitch < 0, 'and down again');
+  p.toggleSit(); p.toggleSit(); run(0.2); p.stick.y = 1; run(1); assert.equal(p.getMode(), 'foot'); assert.ok(Math.hypot(p.pos.x, p.pos.z) > 1, 'a move key stands up and walks');
+  p.stick.y = 0; run(1); p.toggleSit(); p.toggleSit(); p.setMode('bike'); assert.deepEqual([p.getMode(), p.state.seat], ['bike', null]);
+  p.setMode('foot'); p.toggleSit(); p.toggleSit(); p.go(60, 0); assert.deepEqual([p.getMode(), p.state.seat], ['foot', null], 'a trip by map ends the rest');
+  run(2); p.toggleSit(); p.setMode('lie'); assert.equal(p.getMode(), 'foot', 'nobody sits on paving');
+});
+
+test('the bees have flowers: every bed is on campus and outside the buildings', () => {
+  for (const [x, z] of FLOWERS) { assert.equal(toFlowers(x, z), 0); assert.ok(!buildings.grid.at(x, z).some(b => inside(b.collide || b.rings, x, z)), `${x}, ${z}`); }
 });

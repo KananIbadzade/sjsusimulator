@@ -1,4 +1,4 @@
-// player.js: third-person student character, walk/sprint/jump, bicycle & e-scooter riding, sitting on benches, swimming, and orbit camera.
+// player.js: third-person student character, walk/sprint/jump, bicycle & e-scooter riding, sitting on benches and on the grass, swimming, and orbit camera.
 import * as THREE from 'three';
 import { solidMaterial } from './look.js';
 import { inside, closest } from './geom.js';
@@ -22,7 +22,7 @@ export const MODES = {
 const RIDES = ['bike', 'scooter'];
 const MOVE_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 
-export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, docks, seats, pools, onMode, onSeat, playing, floorAt, ceilAt, roofed, resolveCollision }) {
+export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, docks, seats, grass, pools, onMode, onSeat, playing, floorAt, ceilAt, roofed, resolveCollision }) {
   // Walkable ground: the terrain, raised by landmark floors (a passage floor, its steps, or multi-level decks) where they exist.
   // A pool floor lies under the terrain, so inside a pool it alone counts.
   const heightAt = (x, z, y) => pools?.floorAt(x, z) ?? (floorAt ? Math.max(terrainAt(x, z), floorAt(x, z, y)) : terrainAt(x, z));
@@ -32,7 +32,7 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
     mode: 'foot', yaw: 0, camYaw: 0, camPitch: -0.18, sensitivity: 1,
     vx: 0, vz: 0, vy: 0, ground: true, phase: 0, lean: 0, camDist: 4.5, boost: false,
     flip: 0, flipped: false, // 0 to 1 through a flip; one flip until the feet touch the ground
-    seat: null, // while sitting: the place from seats.js
+    seat: null, // while sitting or lying: the place from seats.js, or { grass: true, ... } on a lawn
   };
   const keys = new Set();
 
@@ -53,10 +53,11 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
   rig.add(tilt);
 
   function setMode(next) {
-    if (!MODES[next] || next === st.mode || next === 'swim' || next === 'lie') return; // only students lie down
+    if (!MODES[next] || next === st.mode || next === 'swim' || (next === 'lie' && !st.seat?.grass)) return;
     if (next !== 'fly' && (st.mode === 'swim' || climb || (RIDES.includes(next) && wet()))) return; // in the water: swim, or fly away
     climb = null;
     if (next === 'sit') return sit();
+    if (next === 'lie') { tip = 0.72; return change('lie'); }
     if (st.seat) rise();
     change(next);
   }
@@ -71,14 +72,16 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
 
   // ---- sitting. The view glides from the old place to the new one; the way back is always free, because the player came from there.
   const glide = new THREE.Vector3();
-  let eye = EYE, wayBack = null, moving = false, waitForStop = false, hint = null;
+  let eye = EYE, wayBack = null, moving = false, waitForStop = false, hint = null, idle = 0;
+  let tip = null; // while the view goes up to the sky or back by itself: where to; turning the view by hand ends it
   function place(x, y, z) {
     glide.set(pos.x + glide.x - x, pos.y + glide.y - y, pos.z + glide.z - z);
     pos.set(x, y, z);
     st.vx = st.vz = st.vy = 0;
   }
   function sit() {
-    const s = st.mode === 'foot' && st.ground && seats?.nearest(pos.x, pos.y, pos.z);
+    if (st.mode !== 'foot' || !st.ground) return;
+    const s = seats?.nearest(pos.x, pos.y, pos.z) || (grass?.(pos.x, pos.z) ? { grass: true, x: pos.x, y: pos.y, z: pos.z, floor: pos.y, yaw: st.yaw, spot: {} } : null);
     if (!s) return;
     wayBack = [pos.x, pos.y, pos.z];
     waitForStop = moving;
@@ -97,13 +100,15 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
   function rise() {
     const s = st.seat, fx = -Math.sin(s.yaw), fz = -Math.cos(s.yaw);
     s.spot.by = st.seat = null;
+    if (st.mode === 'lie') tip = -0.18;
+    if (s.grass) return;
     for (const [f, side] of [[0.75, 0], [0.75, 0.5], [0.75, -0.5], [1.1, 0], [0, 0.95], [0, -0.95], [-0.9, 0]]) {
       const x = s.x + fx * f - fz * side, z = s.z + fz * f + fx * side, y = heightAt(x, z, s.floor + 0.3);
       if (Math.abs(y - s.floor) < 0.5 && fits(x, y, z)) return place(x, y, z);
     }
     place(...wayBack);
   }
-  const toggleSit = () => setMode(st.mode === 'sit' ? 'foot' : 'sit');
+  const toggleSit = () => setMode(st.mode === 'lie' ? 'foot' : st.mode !== 'sit' ? 'sit' : st.seat.grass ? 'lie' : 'foot'); // on the grass: sit, lie, stand up
 
   // ---- water. A swimmer leaves by swimming against an edge, or with Space near one: up the wall, then over the coping.
   let climb = null, push = 0, stroke = 0, bob = 0, bobSpeed = 0, dry = true;
@@ -187,9 +192,10 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
     st.ground = false;
   }
   function ride() {
-    setMode(st.mode === 'foot' || st.mode === 'sit' ? (docks?.nearest(pos.x, pos.z)?.kind ?? 'scooter') : 'foot');
+    setMode(st.mode === 'foot' || st.seat ? (docks?.nearest(pos.x, pos.z)?.kind ?? 'scooter') : 'foot');
   }
   function turn(dx, dy) {
+    tip = null;
     st.camYaw -= dx * st.sensitivity;
     st.camPitch = Math.min(0.85, Math.max(-1.15, st.camPitch - dy * st.sensitivity));
   }
@@ -264,7 +270,7 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
     moving = Math.hypot(stick.x, stick.y) > 0.2 || MOVE_KEYS.some(k => keys.has(k));
     if (!moving) waitForStop = false; // a key still held from walking up to the bench does not stand up again
     if (st.seat && moving && !waitForStop) setMode('foot');
-    const cfg = MODES[st.mode], sitting = st.mode === 'sit';
+    const cfg = MODES[st.mode], sitting = st.seat !== null, lying = st.mode === 'lie';
     const flying = st.mode === 'fly';
     if (flying) {
       const cp = Math.cos(st.camPitch);
@@ -353,7 +359,8 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
     else if (st.mode === 'scooter') for (const w of scooter.wheels) w.rotation.x -= moved / scooter.wheelR;
 
     // third-person camera with ray pull-in and dynamic speed FOV
-    eye += ((swimming ? FLOAT : EYE - (sitting ? 0.42 : 0)) - eye) * Math.min(1, dt * 8);
+    eye += ((swimming ? FLOAT : lying ? 0.42 : EYE - (sitting ? st.seat.grass ? 0.86 : 0.42 : 0)) - eye) * Math.min(1, dt * (lying ? 4 : 8));
+    if (tip !== null) { st.camPitch += (tip - st.camPitch) * Math.min(1, dt * 3); if (Math.abs(tip - st.camPitch) < 0.01) tip = null; }
     pivot.set(pos.x, pos.y + eye + (st.mode === 'bike' ? 0.25 : 0), pos.z).add(glide);
     if (pools?.floorAt(pos.x, pos.z) != null) pivot.y = Math.max(pivot.y, pools.level + 0.55); // the view stays over the water
     dir.set(Math.sin(st.camYaw) * Math.cos(st.camPitch), -Math.sin(st.camPitch), Math.cos(st.camYaw) * Math.cos(st.camPitch));
@@ -371,7 +378,8 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
     if (Math.abs(camera.fov - fov) > 0.05) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 6); camera.updateProjectionMatrix(); }
 
     const nearSeat = st.mode === 'foot' && st.ground && seats ? seats.nearest(pos.x, pos.y, pos.z) : null;
-    const show = sitting ? 'sit' : nearSeat ? 'near' : null;
+    idle = st.mode === 'foot' && st.ground && !moving && speed < 0.2 ? idle + dt : 0;
+    const show = lying ? 'lie' : sitting ? st.seat.grass ? 'down' : 'sit' : nearSeat ? 'near' : idle > 1 && grass?.(pos.x, pos.z) ? 'grass' : null;
     if (show !== hint) onSeat?.(hint = show);
   }
 
@@ -379,6 +387,6 @@ export function createPlayer({ camera, dom, heightAt: terrainAt, buildings, dock
     rig, pos, state: st, update, setMode, setOutfit, getMode: () => st.mode,
     clearInput, stick, jump, ride, turn, toggleSit,
     go(x, z, y) { if (st.seat) setMode('foot'); climb = null; if (st.mode === 'swim') change('foot'); eye = EYE; glide.set(0, 0, 0); pos.set(x, heightAt(x, z, y), z); st.vx = st.vz = st.vy = 0; st.ground = true; },
-    look(yaw, pitch = st.camPitch) { st.camYaw = yaw; st.camPitch = pitch; },
+    look(yaw, pitch = st.camPitch) { tip = null; st.camYaw = yaw; st.camPitch = pitch; },
   };
 }

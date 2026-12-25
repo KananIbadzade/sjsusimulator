@@ -31,6 +31,7 @@ Play it at [https://sjsu-simulator.pages.dev/](https://sjsu-simulator.pages.dev/
 | Jump / Hop | `Space` | Tap **Jump** |
 | Forward flip | `Space` again in the air | Tap **Jump** again in the air |
 | Sit / Stand, near a bench | `C` | Tap **Sit** |
+| Sit, lie down, stand up, on the grass | `C`, `C`, `C` | Stand still, tap **Sit**, **Lie**, **Stand** |
 | Walk / Bike / Scooter / Superman | `1` / `2` / `3` / `4`, or `E` near docks | Tap **Ride** / vehicle switcher |
 | Full Map & Search | `M` or click minimap, then click a place or type its name | Tap **Map**, then tap a place |
 
