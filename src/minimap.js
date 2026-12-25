@@ -27,7 +27,8 @@ function mapShapes(data, streets) {
   const shapes = [], fills = new Map();
   const shape = (color, w) => { const s = { color, w, path: new Path2D() }; shapes.push(s); return s.path; };
   const line = (path, pts, close) => { pts.forEach((p, i) => (i ? path.lineTo(...p) : path.moveTo(...p))); if (close) path.closePath(); };
-  const fill = (color, rings) => { if (!fills.has(color)) fills.set(color, shape(color)); for (const r of rings) line(fills.get(color), r, true); };
+  // A path gets slower with each line in it: a new one after every 100 shapes.
+  const fill = (color, rings) => { const f = fills.get(color); if (!f || f.n >= 100) fills.set(color, { path: shape(color), n: 0 }); const to = fills.get(color); to.n++; for (const r of rings) line(to.path, r, true); };
   for (const k of ['grass', 'park', 'wood', 'pitch', 'paving', 'water']) for (const a of data.areas) if (a.k === k) fill(palette[k], a.rings.map(toPts));
   for (const k of ['road', 'path']) {
     const widths = new Map();

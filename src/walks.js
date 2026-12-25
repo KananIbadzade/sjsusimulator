@@ -2,7 +2,7 @@
 //
 // A walk of the map is only a line and a width. Drawn one by one, two walks lie over each other where they meet. Here all
 // walks together are one shape: a point is paved when it lies on any walk, or in the round corner between two of them
-// (radius ROUND). paveWalks() finds the outline of that shape and lays one floor on the terrain, with a low edge to the lawn.
+// (radius ROUND). planFloor() finds the outline of that shape, layFloor() lays one floor on the terrain, with a low edge to the lawn.
 //
 // The floor is cut from the triangles of the terrain. A triangle that is all paved is laid whole; one that the outline
 // crosses is split into four until a straight cut fits the outline, so long straight walks need few triangles.
@@ -96,39 +96,55 @@ export function quick(stop, step = 1.5) {
   };
 }
 
-// Lays the floor. emit(polygon) gets corners [x, z], each polygon inside one triangle of the terrain; edge(a, b, out) gets
-// each piece of outline that borders open ground.
-export function paveWalks({ segs, onWalk, paved }, { x0, z0, sx, sz }, emit, edge) {
-  const cells = new Set(), hx = sx / FINE, hz = sz / FINE, W = 1 << 20;
+// The floor as a plan of numbers. What to ask at each point is slow and the answers never change, so the campus brings its plan
+// along (data/walk_floor.json, made by tools/plan_walk_floor.mjs) and the page only lays it with layFloor().
+//   cells: the terrain cells that hold floor, as steps from one to the next
+//   ops:   one digit for each triangle, in the order of layFloor(): 0 open, 1 paved, 2 to 7 cut, 8 split into four
+//   cuts:  two numbers for each cut: where it crosses the two sides, in 1/512, and whether there is a low edge to the lawn
+const ROW = 4096, PARTS = 512, SPLIT = 8;
+const lattice = ({ x0, z0, sx, sz }) => (i, j) => [x0 + i * sx / FINE, z0 + j * sz / FINE];
+const between = (p, q, k) => [p[0] + (q[0] - p[0]) * k / PARTS, p[1] + (q[1] - p[1]) * k / PARTS];
+const corners = (i, j) => [[i, j], [i + 1, j], [i, j + 1], [i + 1, j + 1]].map(p => p.map(v => v * FINE));
+const quarters = (a, b, c) => { const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], ab = mid(a, b), bc = mid(b, c), ca = mid(c, a); return [[a, ab, ca], [ab, b, bc], [ca, bc, c], [bc, ca, ab]]; };
+
+// A triangle V with one corner o that differs from the other two. `only`: o alone is paved, else o alone is open.
+function cutOf(at, V, k, only, s, t) {
+  const o = at(...V[k]), p = at(...V[(k + 1) % 3]), q = at(...V[(k + 2) % 3]); // s and t count from the paved end
+  const m = only ? between(o, p, s) : between(p, o, s), n = only ? between(o, q, t) : between(q, o, t), L = Math.hypot(n[0] - m[0], n[1] - m[1]);
+  let nx = -(n[1] - m[1]) / (L || 1), nz = (n[0] - m[0]) / (L || 1);
+  if (((o[0] - m[0]) * nx + (o[1] - m[1]) * nz < 0) !== only) { nx = -nx; nz = -nz; } // away from the paving
+  return { m, n, L, nx, nz, poly: only ? [o, m, n] : [m, p, q, n] };
+}
+
+export function planFloor({ segs, onWalk, paved }, field) {
+  const { x0, z0, sx, sz } = field, at = lattice(field), found = new Set(), cells = [], cuts = [];
   for (const s of segs) {
     const r = s.half + ROUND, n = Math.ceil(s.L / 2);
     for (let k = 0; k <= n; k++) {
       const x = s.ax + s.ux * s.L * k / n, z = s.az + s.uz * s.L * k / n;
-      for (let i = Math.floor((x - r - x0) / sx); i <= (x + r - x0) / sx; i++) for (let j = Math.floor((z - r - z0) / sz); j <= (z + r - z0) / sz; j++) cells.add(j * W + i);
+      for (let i = Math.floor((x - r - x0) / sx); i <= (x + r - x0) / sx; i++) for (let j = Math.floor((z - r - z0) / sz); j <= (z + r - z0) / sz; j++) found.add(j * ROW + i);
     }
   }
-  const at = (i, j) => [x0 + i * hx, z0 + j * hz];
-  let seen;
-  const has = (i, j) => { const k = j * W + i; let v = seen.get(k); if (v === undefined) seen.set(k, v = paved(...at(i, j))); return v; };
-  const cuts = new Map(); // the triangle on the other side asks for the same cut
+  let seen, ops = '';
+  const has = (i, j) => { const k = j * ROW * FINE + i; let v = seen.get(k); if (v === undefined) seen.set(k, v = paved(...at(i, j))); return v; };
+  const known = new Map(); // the triangle on the other side asks for the same cut
   const cross = (a, b) => { // the outline between a paved point a and an open point b
-    const key = ((a[0] * 16384 + a[1]) * 8192 + (b[0] - a[0] + 64) * 128) + b[1] - a[1] + 64, old = cuts.get(key);
-    if (old) return old;
-    let p = at(...a), q = at(...b);
-    for (let l = Math.hypot(q[0] - p[0], q[1] - p[1]); l > 0.01; l /= 2) { const m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; if (paved(...m)) p = m; else q = m; }
-    cuts.set(key, p);
-    return p;
+    const key = [a, b].join();
+    let lo = known.get(key);
+    if (lo !== undefined) return lo;
+    lo = 0;
+    for (let step = PARTS / 2; step >= 1; step /= 2) if (paved(...between(at(...a), at(...b), lo + step))) lo += step;
+    known.set(key, lo);
+    return lo;
   };
-  function split(a, b, c, size) {
+  function look(a, b, c, size) {
     const step = Math.max(1, size >> 2), count = size / step, V = [a, b, c], I = V.map(p => has(...p)), yes = I.filter(Boolean).length;
-    let same = yes === 0 || yes === 3, cut = null;
+    let same = yes === 0 || yes === 3, cut = null, k, s, t;
     if (!same) { // one corner differs from the other two
-      const k = I.findIndex(v => v === (yes === 1)), o = V[k], p = V[(k + 1) % 3], q = V[(k + 2) % 3];
-      const m = yes === 1 ? cross(o, p) : cross(p, o), n = yes === 1 ? cross(o, q) : cross(q, o), L = Math.hypot(n[0] - m[0], n[1] - m[1]);
-      let nx = -(n[1] - m[1]) / (L || 1), nz = (n[0] - m[0]) / (L || 1);
-      const w = at(...o), side = (w[0] - m[0]) * nx + (w[1] - m[1]) * nz;
-      if ((side < 0) !== (yes === 1)) { nx = -nx; nz = -nz; } // away from the paving
-      cut = { m, n, L, nx, nz, poly: yes === 1 ? [w, m, n] : [m, at(...p), at(...q), n] };
+      k = I.findIndex(v => v === (yes === 1));
+      const o = V[k], p = V[(k + 1) % 3], q = V[(k + 2) % 3];
+      s = yes === 1 ? cross(o, p) : cross(p, o); t = yes === 1 ? cross(o, q) : cross(q, o);
+      cut = cutOf(at, V, k, yes === 1, s, t);
     }
     if (size > 1 && (same || cut)) for (let i = 0; i <= count; i++) for (let j = 0; i + j <= count; j++) {
       const p = [0, 1].map(h => a[h] + (b[h] - a[h]) / count * i + (c[h] - a[h]) / count * j), v = has(...p);
@@ -136,24 +152,50 @@ export function paveWalks({ segs, onWalk, paved }, { x0, z0, sx, sz }, emit, edg
       const [x, z] = at(...p), d = (x - cut.m[0]) * cut.nx + (z - cut.m[1]) * cut.nz;
       if (Math.abs(d) > FIT && (d < 0) !== v) { cut = null; i = count; break; }
     }
-    if (cut && size > 1) for (let t = 0.25; t < 1; t += 0.25) {
-      const x = cut.m[0] + (cut.n[0] - cut.m[0]) * t, z = cut.m[1] + (cut.n[1] - cut.m[1]) * t, dx = cut.nx * FIT, dz = cut.nz * FIT;
+    if (cut && size > 1) for (let h = 0.25; h < 1; h += 0.25) {
+      const x = cut.m[0] + (cut.n[0] - cut.m[0]) * h, z = cut.m[1] + (cut.n[1] - cut.m[1]) * h, dx = cut.nx * FIT, dz = cut.nz * FIT;
       if (paved(x + dx, z + dz) || !paved(x - dx, z - dz)) { cut = null; break; }
     }
-    if (same) { if (yes) emit(V.map(p => at(...p))); return; }
+    if (same) { ops += yes ? 1 : 0; return; }
     if (cut) {
-      emit(cut.poly);
-      const { m, n, L, nx, nz } = cut;
-      if (L > 0.01 && !onWalk((m[0] + n[0]) / 2 + nx * 0.06, (m[1] + n[1]) / 2 + nz * 0.06)) edge(m, n, [nx, nz]);
+      const { m, n, L, nx, nz } = cut, edge = L > 0.01 && !onWalk((m[0] + n[0]) / 2 + nx * 0.06, (m[1] + n[1]) / 2 + nz * 0.06);
+      ops += 2 + k * 2 + (yes - 1);
+      cuts.push(s * 2 + (edge ? 1 : 0), t);
       return;
     }
-    const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], ab = mid(a, b), bc = mid(b, c), ca = mid(c, a);
-    for (const t of [[a, ab, ca], [ab, b, bc], [ca, bc, c], [bc, ca, ab]]) split(...t, size / 2);
+    ops += SPLIT;
+    for (const q of quarters(a, b, c)) look(...q, size / 2);
   }
-  for (const k of cells) {
-    const j = Math.floor(k / W + 0.5), i = k - j * W, [a, b, c, d] = [[i, j], [i + 1, j], [i, j + 1], [i + 1, j + 1]].map(p => p.map(v => v * FINE));
+  let last = 0;
+  for (const cell of [...found].sort((a, b) => a - b)) {
+    const j = Math.floor(cell / ROW), [a, b, c, d] = corners(cell - j * ROW, j), before = ops;
     seen = new Map();
-    split(a, b, c, FINE); split(d, c, b, FINE);
+    look(a, b, c, FINE); look(d, c, b, FINE);
+    if (ops === before + '00') { ops = before; continue; }
+    cells.push(cell - last); last = cell;
+  }
+  return { cells, ops, cuts };
+}
+
+// Lays the floor. emit(polygon) gets corners [x, z], each polygon inside one triangle of the terrain; edge(a, b, out) gets
+// each piece of outline that borders open ground.
+export function layFloor({ cells, ops, cuts }, field, emit, edge) {
+  const at = lattice(field);
+  let next = 0, k = 0, cell = 0;
+  function lay(a, b, c) {
+    const op = +ops[next++], V = [a, b, c];
+    if (op === 1) emit(V.map(p => at(...p)));
+    else if (op === SPLIT) for (const q of quarters(a, b, c)) lay(...q);
+    else if (op) {
+      const s = cuts[k++], { m, n, nx, nz, poly } = cutOf(at, V, op - 2 >> 1, op % 2 === 0, s >> 1, cuts[k++]);
+      emit(poly);
+      if (s & 1) edge(m, n, [nx, nz]);
+    }
+  }
+  for (const step of cells) {
+    cell += step;
+    const j = Math.floor(cell / ROW), [a, b, c, d] = corners(cell - j * ROW, j);
+    lay(a, b, c); lay(d, c, b);
   }
 }
 export const WALK = { lift: LIFT, foot: FOOT, top: SLAB.lift }; // top: of the slabs, where people stand

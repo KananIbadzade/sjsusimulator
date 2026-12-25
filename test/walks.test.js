@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { planWalks, paveWalks, slabJobs, quick } from '../src/walks.js';
+import { planWalks, planFloor, layFloor, slabJobs, quick } from '../src/walks.js';
 import { area, inside } from '../src/geom.js';
 
 const FIELD = { x0: -50, z0: -50, sx: 3.1, sz: 3.1 };
 const line = (id, ...pts) => ({ id, pts, half: 1.6, open: [false, false] });
 function floor(lines, skip = () => false) {
   const plan = planWalks(lines, skip), polys = [], edges = [];
-  paveWalks(plan, FIELD, p => polys.push(p), (a, b) => edges.push([a, b]));
+  layFloor(planFloor(plan, FIELD), FIELD, p => polys.push(p), (a, b) => edges.push([a, b]));
   return { plan, polys, edges, over: (x, z) => polys.filter(p => inside([p], x, z)).length, size: polys.reduce((s, p) => s + Math.abs(area(p)), 0) };
 }
 

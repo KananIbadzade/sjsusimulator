@@ -8,6 +8,7 @@ import { planStreetEdges } from '../src/street_edges.js';
 import { planMarkings } from '../src/street_markings.js';
 import { buildStreetSigns } from '../src/street_signs.js';
 import { buildBuildings } from '../src/buildings.js';
+import { buildPathGeometry } from '../src/paths_geom.js';
 import { buildTrees } from '../src/trees.js';
 import { buildStreetProps } from '../src/street_props.js';
 import { dropOldWays } from '../src/places.js';
@@ -64,7 +65,8 @@ export function buildWorld() {
   const signs = buildStreetSigns({ frames: markings.frames, marks, heightAt, streets });
   const floorAt = (x, z, y) => Math.max(heightAt(x, z) + Math.max(0, streets.lift(x, z)), landmarks.floorAt(x, z, y));
   const floor = (x, z) => Math.max(standing(x, z), heightAt(x, z) + streets.lift(x, z)); // where people stand, curbs included
-  return { data, field, heightAt, standing, floor, floorAt, streets, ground, buildings, landmarks, trees, props, signs };
+  const paths = () => buildPathGeometry({ data, field, heightAt, buildings, ground, floorAt: landmarks.floorAt, skipIds: new Set(Object.keys(LANDMARKS)), streets, markings }); // slow
+  return { paths, data, field, heightAt, standing, floor, floorAt, streets, ground, buildings, landmarks, trees, props, signs };
 }
 
 // Every triangle of an object in world space: each(ax, ay, az, bx, ..., cz). Instanced meshes are unrolled.

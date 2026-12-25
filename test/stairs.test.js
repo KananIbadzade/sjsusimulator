@@ -6,6 +6,7 @@ import { makeHeightField } from '../src/terrain.js';
 import { buildBuildings } from '../src/buildings.js';
 import { LANDMARKS, buildLandmarks } from '../src/landmarks/index.js';
 import { inside, closest } from '../src/geom.js';
+import { createView, NEAR } from '../src/view.js';
 
 const data = JSON.parse(readFileSync(new URL('../data/sjsu.json', import.meta.url)));
 const { heightAt } = makeHeightField(data.terrain);
@@ -33,7 +34,7 @@ function collide(pos) {
 }
 
 // Walks through world points like the player does. Returns the last height, the highest step up and down, and whether it arrived.
-function walk(points, y, speed = 4.6, dt = 1 / 30) {
+function walk(points, y, speed = 4.6, dt = 1 / 30, each = null) { // each(place, yaw): after every step
   collide({ x: 1e5, y: 0, z: 1e5 }); // away from every landmark: forgets the walk before
   const p = { x: points[0][0], y: 0, z: points[0][1] };
   p.y = floor(p.x, p.z, y ?? heightAt(p.x, p.z));
@@ -55,6 +56,7 @@ function walk(points, y, speed = 4.6, dt = 1 / 30) {
       const room = landmarks.ceilAt(p.x, p.z, p.y) - g;
       if (room < 1.85 && room < landmarks.ceilAt(x0, z0, p.y) - floor(x0, z0, p.y)) { p.x = x0; p.z = z0; p.y = y0; }
       up = Math.max(up, p.y - y0);
+      each?.(p, Math.atan2(-dx, -dz));
     }
   }
   return { arrived: true, y: p.y, up, drop };
@@ -152,6 +154,18 @@ for (const [name, id, way, height] of STAIRS) test(`${name}: up and down`, () =>
   const [x, z] = pts.at(-1), ray = new THREE.Raycaster(new THREE.Vector3(x, top + 1, z), new THREE.Vector3(0, -1, 0));
   const hit = ray.intersectObject(meshOf(id))[0];
   assert.ok(hit && Math.abs(hit.point.y - top) < 0.1, `drawn surface at ${hit?.point.y.toFixed(2)}, floor at ${top.toFixed(2)}`);
+});
+
+test('the person stays in view on every outside stair, also with the camera behind', () => {
+  const view = createView({ floor, roofed: landmarks.roofed, grid: buildings.grid });
+  for (const [name, id, way, height] of STAIRS) for (const down of [false, true]) for (const pitch of [-0.05, -0.18, -0.35]) {
+    const pts = at(id, way), top = meshOf(id).position.y + height;
+    let hidden = 0;
+    walk(down ? pts.reverse() : pts, down ? top + 0.05 : undefined, 3, 1 / 30, (p, yaw) => {
+      hidden += view({ x: p.x, y: p.y + 1.62, z: p.z }, { x: Math.sin(yaw) * Math.cos(pitch), y: -Math.sin(pitch), z: Math.cos(yaw) * Math.cos(pitch) }, 4.5) <= NEAR;
+    });
+    assert.ok(hidden < 10, `${name}, ${down ? 'down' : 'up'}: hidden in ${hidden} frames of 1/30 s`); // a third of a second: with the back to a door, or under a beam
+  }
 });
 
 // [name, landmark, from, toward, height of the start above the model's zero]

@@ -1039,14 +1039,17 @@ export default function buildEventCenter({ THREE, building, heightAt, paint, mer
     const [u, v] = toUV([x, z]);
     const yRel = y - y0;
     // Portal bridge beams (keep camera clear of beams)
-    if (u >= -73.4 && u <= -71.4 && yRel >= yL(3.05) && yRel <= yL(4.85)) {
+    if (u >= -73.4 && u <= -71.4 && yRel >= yL(3.25) && yRel <= yL(4.85)) {
       if ((v >= -17.0 && v <= -7.2) || (v >= 16.2 && v <= 26.2)) return true;
     }
-    // Main arena mass, central spine, medallion tower, Sport Club & SW Box Office body
-    if (u >= -27.0 && u <= 78.0 && v >= -37.0 && v <= (u < -10.5 ? 33.5 : EDGE) && !(underEdge(u, v) && yRel < soffit(v)) && yRel >= yFloorSink && yRel <= yL(24.2)) return true;
+    // Main arena mass, central spine, medallion tower, Sport Club & SW Box Office body. West of u = -15.2 its corners are cut
+    // off: over the upper deck behind the slanted walls, and north of the concourse, where the Music Building stands.
+    const cutOff = u < -15.2 && (v < -30.3 || (yRel > yUDeck && (u + v < -43.6 || u - v < -40.3)));
+    if (!cutOff && u >= -27.0 && u <= 78.0 && v >= -37.0 && v <= (u < -10.5 ? 33.5 : EDGE) && !(underEdge(u, v) && yRel < soffit(v)) && yRel >= yFloorSink && yRel <= yL(24.2)) return true;
     if (u >= -41.5 && u <= -34.1 && v >= -16.9 && v <= 16.4 && yRel >= yFloorSink && yRel <= yL(9.5)) return true;
     if (u >= -48.1 && u <= -41.3 && v >= -4.3 && v <= 16.4 && yRel >= yFloorSink && yRel <= yL(10.4)) return true;
-    if (u >= -73.4 && u <= -15.0 && v >= 16.2 && v <= 33.4 && yRel >= yFloorSink && yRel < yUDeck - 0.1) return true;
+    const southStair = u < -59.5 && v > 16.8 && v < 25.6; // open to the sky between its two walls
+    if (!southStair && u >= -73.4 && u <= -15.0 && v >= 16.2 && v <= 33.4 && yRel >= yFloorSink && yRel < yUDeck - 0.1) return true;
     if (u >= -73.4 && u <= -39.4 && v >= -30.3 && v <= -16.7 && yRel >= yFloorSink && yRel < yNDeck - 0.1) return true;
     return false;
   };

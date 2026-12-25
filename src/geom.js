@@ -26,6 +26,31 @@ export function inside(rings, x, z) {
   return c;
 }
 
+// The same answer as inside(), for rings that are asked many times: (x, z) => is it inside? The edges are sorted into rows by
+// z once, so that a question looks at a few of them only.
+export function insideOf(rings) {
+  const E = [];
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (const r of rings) for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+    const [xi, zi] = r[i], [xj, zj] = r[j];
+    x0 = Math.min(x0, xi); x1 = Math.max(x1, xi); z0 = Math.min(z0, zi); z1 = Math.max(z1, zi);
+    if (zi !== zj) E.push([xi, zi, xj, zj]);
+  }
+  const n = Math.max(1, Math.min(256, E.length >> 2)), k = n / (z1 - z0 || 1), row = z => Math.min(n - 1, Math.floor((z - z0) * k));
+  const rows = Array.from({ length: n }, () => []);
+  for (const e of E) for (let q = row(Math.min(e[1], e[3])); q <= row(Math.max(e[1], e[3])); q++) rows[q].push(...e);
+  return (x, z) => {
+    if (!(x >= x0 && x <= x1 && z >= z0 && z <= z1)) return false;
+    const e = rows[row(z)];
+    let c = false;
+    for (let i = 0; i < e.length; i += 4) {
+      const zi = e[i + 1], zj = e[i + 3];
+      if ((zi > z) !== (zj > z) && x < (e[i + 2] - e[i]) * (z - zi) / (zj - zi) + e[i]) c = !c;
+    }
+    return c;
+  };
+}
+
 export const centroid = r => { let x = 0, z = 0; for (const p of r) { x += p[0]; z += p[1]; } return [x / r.length, z / r.length]; };
 export const area = r => { let a = 0; for (let i = 0; i < r.length; i++) { const p = r[i], q = r[(i + 1) % r.length]; a += p[0] * q[1] - q[0] * p[1]; } return a / 2; };
 
