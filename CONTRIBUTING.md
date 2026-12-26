@@ -7,7 +7,7 @@
 1. Start from the latest `main`.
 2. Create a branch with a short name, for example `fix-boccardo-palms`.
 3. Keep the change small. One building, one ground fix, or one bug.
-4. Run the site locally and look at the place you changed.
+4. Run the site locally and look at the place you changed. Run `npm test`.
 5. Open a pull request into `main`.
 6. Fill in the pull request form. Attach a screenshot of the place before and after when the change is visual.
 
