@@ -38,12 +38,12 @@ Benches, lamps, and the bike rack by Duncan Hall / ISB were removed. That remova
 | `pos: (193.2, 0.8, 112.6), yaw: -0.68, pitch: 0.01, near: The Commons` | The walk rises about 1.9 m in 43 m toward the dorms, about 4.5% (LiDAR). Ground 1. |
 | `pos: (227.0, 1.0, 84.0), yaw: -0.64, pitch: 0.10, near: The Commons` | This spot is in the Dining Commons service yard, the low part, at about −0.8 m. The walk just north is the high part, at about +2.2 m (LiDAR). Ground 1. |
 
-## Earlier list, not flagged yet
+## Open
 
-- Rose Garden in front of Tower Hall and Morris Dailey. The park polygon is already named Spartan Rose Garden.
-- No cars past this point, between Engineering (`r22601`) and Clark Hall (`w411542659`).
-- Plain blocks to rebuild in batches: Central Classroom (`w25774674`), Dwight Bentel (`w25774647`), Music (`w25774728`), Art (`w25774609`), Industrial Studies (`w25774737`), Campus Village A/B/C/CV2 (`w25774741`, `w25774742`, `w25774740`, `w594034896`), then Hugh Gillis, Dudley Moorhead, Joe West, Washburn.
-- Garage interiors later: real open face, stairs, a few parked cars. Deck stripes already exist and are not this list.
+- No cars past the point between Engineering (`r22601`) and Clark Hall (`w411542659`): not checked yet.
+- The first row of houses across the four streets around the campus.
+- Walls that no photo shows yet: issue #128.
+- A check on a real phone and in Safari.
 
 ## What a finished note looks like
 

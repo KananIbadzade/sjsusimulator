@@ -10,6 +10,10 @@ Wave 4 is merged (#92 to #96). Ground 3 is merged (#97 to #99). Wave 5 is merged
 (#140 to #144). Wave 9 is merged (#149 to #151, #157, #158). Wave 10 is merged (#174 to #178). Wave 11 is merged
 (#179 to #183). All 55 planned buildings are built. Six codes were on hold; M-F is built since.
 
+**After the waves** (version 2.1.0, December 2026): all garages are walkable (#209 to #211), the ground around the main buildings
+is built from photos (#214 to #231, #234), the Event Center is open inside (#247), and the Smith and Carlos statue is rebuilt (#250).
+Still open: the first row of houses across the streets.
+
 ## Order of work
 
 Five ground steps go between the building waves:

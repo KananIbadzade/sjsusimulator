@@ -10,7 +10,7 @@ This is an independent project. It is not affiliated with or endorsed by San Jos
 
 Walk, sprint, jump, and climb stairs. Ride a campus bicycle or e-scooter, or fly as Superman. Sit on benches and on the grass, swim in the recreation pools, and join soccer, volleyball, the dog, or the graduation photos.
 
-The clock and the light follow the real time in San José. Everybody who opens the site shares one campus, up to 100 people, with chat and simple moves. No account.
+The clock and the light follow the real time in San José. Everybody who opens the site shares one campus, up to 100 people, with chat, private talks and simple moves. No account.
 
 The map covers Main Campus, nearby downtown blocks, and South Campus across I-280. Building shapes come from OpenStreetMap. Ground, roofs, and curb lines come from public USGS LiDAR. Recognizable halls, gates, and plazas are hand-built in this repo.
 
@@ -50,6 +50,20 @@ After changing `data/sjsu.json`, `data/streets.json`, or `data/street_marks.json
 
 ```sh
 npm run pack
+```
+
+After changing walks, plazas, buildings, or streets, prepare the floor of the walks again. After adding something that people cannot walk through, plan the student routes again:
+
+```sh
+node tools/plan_walk_floor.mjs && npm run pack
+node tools/plan_student_routes.mjs
+```
+
+Tests:
+
+```sh
+npm install
+npm test
 ```
 
 ## Production build

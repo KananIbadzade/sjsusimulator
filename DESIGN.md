@@ -150,13 +150,26 @@ The world uses clean, stylized low-poly geometry with flat colors, soft vertical
     buildings.js     — 250 m spatial chunks, shared procedural facade shader, pads
     landmarks/       — hand-built landmark builders registered by OSM ID
     trees.js         — instanced species prototypes + LOD tiers (mesh / impostor / blob)
-    player.js        — walk, sprint, jump, 2D footprint collision, bike & e-scooter modes
+    player.js        — walk, sprint, jump, swim, sit, 2D footprint collision, bike, e-scooter and Superman modes
+    view.js          — how far the camera can go back before something is in the way
+    avatar.js, avatar_design.js, avatar_shapes.js — the student character: poses, look, body shapes
+    crowd.js         — draws many people with few draw calls
+    students.js, student_routes.js — students on campus; the routes are written by tools/plan_student_routes.mjs
+    seats.js         — every place to sit
+    sky.js           — sky dome with moving clouds, stars, a moon and shooting stars
+    san_jose.js      — the time in San José, for the clock and the light
+    lamps.js, shadows.js, above.js — night lamps, soft shadows, shade seen from above
+    ambience.js      — sounds: steps, birds, wind, fountains, soft music
+    live.js, live_format.js, live_motion.js, others.js — the connection to other visitors, and how they are drawn
+    greeter_talk.js, greeter_lines.js — what the people with a clipboard say
+    landing.js, place_search.js — where a map click lands, and the search
     place_banner.js  — spatial grid lookup + top building notification bar + SJSU lore data
     campus_life.js   — fearless squirrels + 7th St clipboard petitioners
     street_props.js  — instanced benches, lamps, and blue/gold banners
     minimap.js       — pre-rendered minimap + full map overlay + shuttle fast-travel
     mobile.js        — pointer-event virtual joystick, drag-look, portrait FOV
-    ui.js            — title flyover, character customizer, settings panel
+    customizer.js    — name, hair, clothes and colors
+    ui.js            — title flyover, settings panel
     debug.js         — dev-only window.toolkit handles (stripped from production build)
 ```
 
@@ -291,9 +304,11 @@ After V1 ships, accuracy and visual craft improve in four targeted waves—run l
   - The current plan (11 building waves with ground steps between them) and its status are in [docs/building-waves.md](docs/building-waves.md) and replace this list.
   - [x] 3 m LiDAR ground heights for the main campus and one block around it (Ground 1)
   - [x] Campus streets at their measured width, with curbs, sidewalks and crosswalks (Ground 2, PR #90)
-  - [ ] Detailed plaza paving, court lines, and campus-wide per-building style table
+  - [x] Plazas, gardens and walks built from photos, and one concrete floor for all walks (#214 to #234)
+  - [ ] Campus-wide per-building style table
 - **M11 — Live visitors:**
   - [x] Shared campus, names, chat, and moves through a Cloudflare Worker and Durable Object. The room stores nothing.
+  - [x] Private talks between two visitors (PR #245)
   - [ ] Custom domain cutover and submission to `https://stanfordsimulator.com/world`
 
 ---
